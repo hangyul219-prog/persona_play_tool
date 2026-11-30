@@ -1,7 +1,7 @@
 /* game feel (Persona play, in a room): the web chrome goes into the Esc menu */
 html.vp-gf #plRight>:not(.vp-gf-btn),html.vp-gf #vtCmdTog,html.vp-gf .vd-hint{display:none!important}
 html.vp-gf .vt-fxchips{display:none!important}
-html.vp-gf .tk-bar:focus-within .vt-fxchips{display:flex!important}
+html.vp-gf .tk-bar:has(#tkTxt:not(:placeholder-shown)) .vt-fxchips{display:flex!important}
 .vp-gf-btn{display:none}
 html.vp-gf .vp-gf-btn{display:flex;align-items:baseline;gap:6px;background:none;border:0;color:#fff;cursor:pointer;font:italic 900 26px/1 'Anton',sans-serif;letter-spacing:.04em;text-shadow:3px 3px 0 #000;transform:rotate(-6deg)}
 html.vp-gf .vp-gf-btn small{font:italic 800 10px/1 sans-serif;letter-spacing:.2em;opacity:.8}
@@ -16,3 +16,7 @@ html.vp-gf .vd-ore:not(:has(button)){display:none!important}
 #vpMenu .vd-cards{left:4%!important;right:auto!important;width:600px;top:10%!important;bottom:10%!important;z-index:1;-webkit-mask:none!important;mask:none!important;overflow:visible!important}
 #vpMenu .vc{position:absolute;left:0;top:50%;cursor:pointer;transition:transform .22s cubic-bezier(.2,.9,.25,1),opacity .2s}
 @keyframes vpgffade{from{opacity:0}}
+/* standing line bar: the speaker / expression pickers read as a name plate, not a form dropdown */
+html.vp-gf .tk-bar select{-webkit-appearance:none;appearance:none;background:transparent!important;border:0!important;box-shadow:none!important;outline:0;font:italic 900 22px/1.2 'Anton',var(--vd-disp,sans-serif);color:#fff;text-shadow:3px 3px 0 #000;padding:4px 12px;cursor:pointer;transform:rotate(-4deg)}
+html.vp-gf .tk-bar select option{font:15px sans-serif;text-shadow:none;color:#111;background:#fff}
+html[data-theme="p3"].vp-gf .tk-bar select{color:#bfe8ff}html[data-theme="p4"].vp-gf .tk-bar select{color:#ffd400}

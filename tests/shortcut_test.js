@@ -28,6 +28,16 @@ const R = []; const ok = (lab, c, v = '') => { R.push(!!c); console.log((c ? 'OK
   await pg.keyboard.press('Shift+KeyZ'); await pg.waitForTimeout(300); const ooc1 = await pg.evaluate(() => !!PL.ui.ooc);
   await pg.evaluate(() => document.activeElement?.blur?.()); await pg.keyboard.press('Shift+KeyZ'); await pg.waitForTimeout(300);
   ok('real: Shift+Z opens and closes 잡담', ooc1 === !ooc0 && await pg.evaluate(() => !!PL.ui.ooc) === ooc0, [ooc0, ooc1]);
+  // (2026-11-30) typing in the 잡담 box: Shift+Z still closes it, the draft is kept for when it opens again
+  if (!await pg.evaluate(() => !!PL.ui.ooc)) { await pg.keyboard.press('Shift+KeyZ'); await pg.waitForTimeout(300); }
+  const box = '#plOoc :is(textarea,input:not([type=hidden]):not([type=checkbox]))';
+  await pg.focus(box); await pg.keyboard.type('hello');
+  await pg.keyboard.press('Shift+KeyZ'); await pg.waitForTimeout(300);
+  const closed = await pg.evaluate(() => !PL.ui.ooc);
+  await pg.evaluate(() => document.activeElement?.blur?.()); await pg.keyboard.press('Shift+KeyZ'); await pg.waitForTimeout(300);
+  const draft = await pg.evaluate((s) => document.querySelector(s)?.value, box);
+  ok('real: Shift+Z closes 잡담 while typing, draft kept', closed && draft === 'hello', [closed, draft]);
+  await pg.evaluate(() => document.activeElement?.blur?.()); await pg.keyboard.press('Shift+KeyZ'); await pg.waitForTimeout(300);
   await pg.evaluate(() => {
     window.__n = { c: 0, l: 0, tab: [] }; PL.tab = 'talk';
     A.plOocToggle = () => { __n.c++; }; A.plTalkLog = () => { __n.l++; }; A.plTab = (e) => { __n.tab.push(e.dataset.v); };

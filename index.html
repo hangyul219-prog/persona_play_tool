@@ -26293,6 +26293,12 @@ html.vp-gf .vd-ore:not(:has(button)){display:none!important}
 html.vp-gf .tk-bar select{-webkit-appearance:none;appearance:none;background:transparent!important;border:0!important;box-shadow:none!important;outline:0;font:italic 900 22px/1.2 'Anton',var(--vd-disp,sans-serif);color:#fff;text-shadow:3px 3px 0 #000;padding:4px 12px;cursor:pointer;transform:rotate(-4deg)}
 html.vp-gf .tk-bar select option{font:15px sans-serif;text-shadow:none;color:#111;background:#fff}
 html[data-theme="p3"].vp-gf .tk-bar select{color:#bfe8ff}html[data-theme="p4"].vp-gf .tk-bar select{color:#ffd400}
+/* line bar without the web box: no ring or panel, the line field is an underline; Enter sends (the dialogue box already says so) */
+@media (min-width:900px){
+html.vp-gf .tk-bar{box-shadow:none!important;background:linear-gradient(transparent,rgba(0,0,0,.55))!important;border:0!important}
+html.vp-gf .tk-bar input{background:transparent!important;border:0!important;border-bottom:2px solid var(--tk-acc,#ff2348)!important;border-radius:0!important;box-shadow:none!important;outline:0!important;font-size:17px}
+html.vp-gf .tk-bar [data-a=plTalkSend]{display:none!important}
+}
 </style><script id="vp-gf-js">/* ================= game feel (Persona play): web chrome out, a pause menu in */
 // In a room the small top-right web buttons (room · connection · GM · BGM · tutorial · settings · exit), the floating
 // 「접기」 tab and the key-hint boxes are hidden; Esc opens a pause menu drawn with the battle card stack's own art

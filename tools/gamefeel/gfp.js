@@ -1,0 +1,55 @@
+/* ================= game feel (Persona play): web chrome out, a pause menu in */
+// In a room the small top-right web buttons (room · connection · GM · BGM · tutorial · settings · exit), the floating
+// 「접기」 tab and the key-hint boxes are hidden; Esc opens a pause menu drawn with the battle card stack's own art
+// (the #vdUI card rules are cloned for #vpMenu at start, so P3/P4/P5 look the same as the action cards). Every menu item
+// clicks the real (hidden) button, so all existing handlers stay in charge. localStorage vp.gf='0' brings the old layout back.
+(()=>{
+const ON=()=>{try{return localStorage.getItem('vp.gf')!=='0'}catch(e){return true}};
+const esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const G={menu:null,sel:0,items:[],cloned:false};
+// the card look: copy every #vdUI rule as a #vpMenu rule (no art is duplicated: the card pictures are html-level variables)
+function clone(){if(G.cloned)return;const out=[];
+  for(const sh of document.styleSheets){let rs;try{rs=sh.cssRules}catch(e){continue}
+    const walk=(L,wrap)=>{for(const r of L){if(r.cssRules&&r.conditionText!=null){walk(r.cssRules,x=>wrap(`@media ${r.conditionText}{${x}}`));continue}
+      if(r.selectorText&&r.selectorText.includes('#vdUI'))out.push(wrap(r.cssText.split('#vdUI').join('#vpMenu')))}};
+    walk(rs,x=>x)}
+  if(!out.length)return;const st=document.createElement('style');st.id='vp-gf-clone';st.textContent=out.join('\n');
+  document.getElementById('vp-gf-css')?.before(st);G.cloned=true}// before our own rules, so the menu layout below wins
+const inRoom=()=>{try{return !!(S.settings.room&&document.querySelector('.pl-top'))}catch(e){return false}};
+const typing=t=>t&&(t.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
+// anything else that Esc already closes, or a screen that owns the keyboard
+const busy=()=>{try{return (typeof M!=='undefined'&&M.open)||(typeof DV!=='undefined'&&DV.open)||(typeof CHAT!=='undefined'&&CHAT.open)||(typeof TOUR!=='undefined'&&TOUR.on)||
+  (typeof PL!=='undefined'&&(PL.talkLog||PL.ui?.ooc))||!!document.querySelector('#vr,.gate,#wizroot,.modal-bg.on,.modal.on,.vp11-ov')}catch(e){return true}};
+const click=s=>{const b=document.querySelector(s);if(b){b.click();return true}return false};
+function items(){const gm=(()=>{try{return plIsGM()}catch(e){return false}})(),room=(()=>{try{return S.settings.room}catch(e){return ''}})();return[
+  ['RESUME','계속하기','',()=>{}],
+  ['CHAT','잡담','Shift+Z',()=>A.plOocToggle()],
+  ['LOG','대화 기록','Shift+X',()=>{if(PL.tab!=='talk'){PL.talkLog=true;A.plTab({dataset:{v:'talk'}})}else A.plTalkLog()}],
+  ['BGM','배경음악','',()=>click('[data-a=plBgm]')],
+  ['HELP','튜토리얼','',()=>click('.gx-guide-btn')],
+  ['ONLINE','연결',esc(room),()=>click('#plRight .pl-chip')],
+  gm&&['GM','GM 도구','',()=>click('[data-a=vgxGm]')],
+  ['SETTINGS','설정','',()=>click('[data-a=plSettings]')],
+  ['CLASSIC','예전 화면으로','',()=>{try{localStorage.setItem('vp.gf','0')}catch(e){}location.reload()}],
+  ['EXIT','나가기','',()=>click('[data-a=plExit]')]].filter(Boolean)}
+function paint(){const m=G.menu;if(!m)return;
+  m.querySelectorAll('.vc').forEach((c,i)=>{const d=i-G.sel,a=Math.abs(d);c.classList.toggle('on',!d);c.dataset.dist=String(Math.min(a,3));
+    c.style.transform=`translate(${-a*a*3}px,calc(${d*74}px - 50%)) rotate(-6deg) scale(${d?1-a*.04:1.06})`;c.style.opacity=a>3?0:1;c.style.pointerEvents=a>3?"none":"";c.style.zIndex=String(20-a)})}
+function open(){clone();close();G.items=items();G.sel=0;const m=document.createElement('div');m.id='vpMenu';m.className='vp-gf-menu';
+  m.innerHTML=`<div class="vp-gf-dim"></div><div class="vd-back"></div><div class="vd-head"><small>PAUSE</small><b>MENU</b></div><div class="vd-cards">${G.items.map(([en,ko,k],i)=>`<div class="vc" data-i="${i}"><span class="vc-no">${String(i+1).padStart(2,'0')}</span><span class="vc-kind">${en}</span><b class="vc-t">${ko}</b><span class="vc-sub">${k}</span></div>`).join('')}</div>`;
+  m.addEventListener('click',e=>{const c=e.target.closest('.vc');if(!c){if(e.target.classList.contains('vp-gf-dim'))close();return}const i=+c.dataset.i;if(i===G.sel)pick();else{G.sel=i;paint()}});
+  m.addEventListener('wheel',e=>{e.preventDefault();move(e.deltaY>0?1:-1)},{passive:false});
+  document.body.append(m);G.menu=m;paint()}
+function close(){G.menu?.remove();G.menu=null}
+function move(n){G.sel=(G.sel+n+G.items.length)%G.items.length;paint()}
+function pick(){const it=G.items[G.sel];close();it&&it[3]()}
+addEventListener('keydown',e=>{if(e.isComposing||!ON())return;
+  if(G.menu){if(e.key==='Escape')close();else if(e.key==='ArrowDown'||e.key==='ArrowUp')move(e.key==='ArrowDown'?1:-1);else if(e.key==='Enter'||e.key===' ')pick();else return;
+    e.preventDefault();e.stopImmediatePropagation();return}
+  if(e.key==='Escape'&&inRoom()&&!(typing(e.target)&&e.target.value)&&!busy()&&!document.fullscreenElement){e.preventDefault();e.stopImmediatePropagation();e.target.blur?.();open()}/* an empty, auto-focused line box doesn't block the menu; a half-written line does */},true);
+// in-room flag drives the CSS that hides the web chrome; the MENU button takes the place of the hidden buttons
+setInterval(()=>{const on=ON()&&inRoom();document.documentElement.classList.toggle('vp-gf',on);if(!on&&G.menu)close();
+  const r=document.getElementById('plRight');if(r&&!r.querySelector('.vp-gf-btn')){const b=document.createElement('button');b.type='button';b.className='vp-gf-btn';b.innerHTML='<b>MENU</b><small>ESC</small>';b.onclick=open;r.append(b)}},500);
+window.__VP_gf={open,close,get menu(){return G.menu},get sel(){return G.sel}};
+})();
+/* ================= end game feel */

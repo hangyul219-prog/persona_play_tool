@@ -1,5 +1,5 @@
 /* game feel (Persona play, in a room): the web chrome goes into the Esc menu */
-html.vp-gf #plRight>:not(.vp-gf-btn),html.vp-gf #vtCmdTog,html.vp-gf .vd-hint{display:none!important}
+html.vp-gf #plRight>:not(.vp-gf-btn):not(.vp-gf-keep),html.vp-gf #vtCmdTog,html.vp-gf .vd-hint{display:none!important}
 .vp-gf-btn{display:none}
 html.vp-gf .vp-gf-btn{display:flex;align-items:baseline;gap:6px;background:none;border:0;color:#fff;cursor:pointer;font:italic 900 26px/1 'Anton',sans-serif;letter-spacing:.04em;text-shadow:3px 3px 0 #000;transform:rotate(-6deg)}
 html.vp-gf .vp-gf-btn small{font:italic 800 10px/1 sans-serif;letter-spacing:.2em;opacity:.8}

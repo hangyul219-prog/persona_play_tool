@@ -1,0 +1,4 @@
+/* breathing mesh: the <img> stays as the (invisible) click layer, the canvas beside it shows the figure */
+.br-img{opacity:0!important;animation:none!important}
+.br-cv{position:absolute;pointer-events:none;max-width:none;max-height:none;margin:0}
+.spr .bob.br-host,#stagein .bre.br-host{animation:none!important}

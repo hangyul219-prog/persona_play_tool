@@ -3848,6 +3848,13 @@ html[data-theme=p5] .vtm-board{background:linear-gradient(rgba(0,0,0,.08),rgba(0
 .vtx-red{color:#ff3b4f}
 .vtx-blue{color:#5ec8ff}
 .vtx-gold{color:#ffd23f}
+.vtx-green{color:#5be37d}
+.vtx-purple{color:#b98cff}
+.vtx-pink{color:#ff86c8}
+.vtx-orange{color:#ff9d3a}
+.vtx-gray{color:#9aa0ab}
+/* colour chips show their own colour */
+.vt-fxchips [data-tag=빨강]{color:#ff3b4f}.vt-fxchips [data-tag=파랑]{color:#5ec8ff}.vt-fxchips [data-tag=노랑]{color:#ffd23f}.vt-fxchips [data-tag=초록]{color:#5be37d}.vt-fxchips [data-tag=보라]{color:#b98cff}.vt-fxchips [data-tag=분홍]{color:#ff86c8}.vt-fxchips [data-tag=주황]{color:#ff9d3a}.vt-fxchips [data-tag=회색]{color:#9aa0ab}
 .vtx-glitch{animation:vtxGlitch 1.7s steps(1) infinite;animation-delay:calc(var(--i) * -.13s)}
 @keyframes vtxGlitch{0%,84%,100%{text-shadow:none;translate:0 0;opacity:1}86%{text-shadow:-2px 0 #ff2a6d,2px 0 #19e6ff;translate:2px 0}90%{text-shadow:2px 0 #ff2a6d,-2px 0 #19e6ff;translate:-2px 0;opacity:.7}94%{translate:0 1px}}
 @media (prefers-reduced-motion:reduce){.vtx{animation:none!important}}
@@ -20590,7 +20597,7 @@ Object.assign(window.VPD_ART||(window.VPD_ART={}),{"cut-p3": "assets/4138ba7eba6
   const master = () => (typeof plIsGM === 'function' && plIsGM()) || !inRoom();
 
   /* ---------- 1) line effect tags ---------- */
-  const TAGS = { '흔들': 'shake', '떨림': 'wave', '크게': 'big', '작게': 'small', '굵게': 'bold', '빨강': 'red', '파랑': 'blue', '노랑': 'gold', '글리치': 'glitch' };
+  const TAGS = { '흔들': 'shake', '떨림': 'wave', '크게': 'big', '작게': 'small', '굵게': 'bold', '빨강': 'red', '파랑': 'blue', '노랑': 'gold', '초록': 'green', '보라': 'purple', '분홍': 'pink', '주황': 'orange', '회색': 'gray', '글리치': 'glitch' };
   const TAG_RE = new RegExp(`\\{(/|${Object.keys(TAGS).join('|')})\\}`, 'g');
   function norm(m) {  // strip tags once per message, keep per-character classes
     if (!m || typeof m.txt !== 'string' || m.vtfx !== undefined) return m;
@@ -20630,7 +20637,7 @@ Object.assign(window.VPD_ART||(window.VPD_ART={}),{"cut-p3": "assets/4138ba7eba6
   function chips() {
     const bar = document.querySelector('#plvTalk .tk-bar'); if (!bar || bar.querySelector('.vt-fxchips')) return;
     const box = document.createElement('div'); box.className = 'vt-fxchips';
-    box.innerHTML = '<span>효과</span>' + Object.entries({ '흔들': '글자가 덜덜', '떨림': '물결처럼', '크게': '크게', '작게': '작게', '굵게': '굵게', '빨강': '빨강', '파랑': '파랑', '노랑': '노랑', '글리치': '지지직', '/': '효과 끝' })
+    box.innerHTML = '<span>효과</span>' + Object.entries({ '흔들': '글자가 덜덜', '떨림': '물결처럼', '크게': '크게', '작게': '작게', '굵게': '굵게', '빨강': '빨강', '파랑': '파랑', '노랑': '노랑', '초록': '초록', '보라': '보라', '분홍': '분홍', '주황': '주황', '회색': '회색', '글리치': '지지직', '/': '효과 끝' })
       .map(([k, d]) => `<button type="button" data-tag="${k}" title="${d}">{${k}}</button>`).join('');
     box.addEventListener('mousedown', e => e.preventDefault());  // keep the caret in the input
     box.addEventListener('click', e => {
@@ -26273,8 +26280,6 @@ apply();
 })();
 </script><!--/vp-uiscale--><!--/VT:body--><style id="vp-gf-css">/* game feel (Persona play, in a room): the web chrome goes into the Esc menu */
 html.vp-gf #plRight>:not(.vp-gf-btn),html.vp-gf #vtCmdTog,html.vp-gf .vd-hint{display:none!important}
-html.vp-gf .vt-fxchips{display:none!important}
-html.vp-gf .tk-bar:has(#tkTxt:not(:placeholder-shown)) .vt-fxchips{display:flex!important}
 .vp-gf-btn{display:none}
 html.vp-gf .vp-gf-btn{display:flex;align-items:baseline;gap:6px;background:none;border:0;color:#fff;cursor:pointer;font:italic 900 26px/1 'Anton',sans-serif;letter-spacing:.04em;text-shadow:3px 3px 0 #000;transform:rotate(-6deg)}
 html.vp-gf .vp-gf-btn small{font:italic 800 10px/1 sans-serif;letter-spacing:.2em;opacity:.8}

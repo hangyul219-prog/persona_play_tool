@@ -26,3 +26,5 @@ html.vp-gf .tk-bar{box-shadow:none!important;background:linear-gradient(transpar
 html.vp-gf .tk-bar input{background:transparent!important;border:0!important;border-bottom:2px solid var(--tk-acc,#ff2348)!important;border-radius:0!important;box-shadow:none!important;outline:0!important;font-size:17px}
 html.vp-gf .tk-bar [data-a=plTalkSend]{display:none!important}
 }
+/* the screen tabs and the GM tool rows live in the Esc menu; kept in the DOM (off screen) so the menu can click them */
+html.vp-gf #plTabs,html.vp-gf :is(.tk-tools,.bx-tools){position:absolute!important;left:-9999px!important;top:0!important}

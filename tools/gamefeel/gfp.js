@@ -21,8 +21,13 @@ const typing=t=>t&&(t.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagN
 const busy=()=>{try{return (typeof M!=='undefined'&&M.open)||(typeof DV!=='undefined'&&DV.open)||(typeof CHAT!=='undefined'&&CHAT.open)||(typeof TOUR!=='undefined'&&TOUR.on)||
   (typeof PL!=='undefined'&&(PL.talkLog||PL.ui?.ooc))||!!document.querySelector('#vr,.gate,#wizroot,.modal-bg.on,.modal.on,.vp11-ov')}catch(e){return true}};
 const click=s=>{const b=document.querySelector(s);if(b){b.click();return true}return false};
+const TABEN={talk:'SCENE',battle:'BATTLE',town:'TOWN MAP',cal:'CALENDAR'};
 function items(){const gm=(()=>{try{return plIsGM()}catch(e){return false}})(),room=(()=>{try{return S.settings.room}catch(e){return ''}})();return[
   ['RESUME','계속하기','',()=>{}],
+  // screens (the hidden top tab row) and this screen's GM tool row, each card clicks the real hidden button
+  ...[...document.querySelectorAll('#plTabs .pl-tab:not([disabled])')].map(b=>[TABEN[b.dataset.v]||'ARCHIVE',b.textContent.trim(),b.classList.contains('on')?'지금 화면':'',()=>b.click()]),
+  ...[...document.querySelectorAll('#plTabs .vt-go:not([disabled])')].map(b=>['SHOW ALL',b.textContent.replace(/^[●»>\s]+/,'').trim(),'',()=>b.click()]),
+  ...[...document.querySelectorAll('.tk-tools button,.bx-tools button')].filter(b=>b.getClientRects().length&&!b.disabled).map(b=>['GM TOOL',b.textContent.trim(),'',()=>b.click()]),
   ['CHAT','잡담','Shift+Z',()=>A.plOocToggle()],
   ['LOG','대화 기록','Shift+X',()=>{if(PL.tab!=='talk'){PL.talkLog=true;A.plTab({dataset:{v:'talk'}})}else A.plTalkLog()}],
   ['BGM','배경음악','',()=>click('[data-a=plBgm]')],

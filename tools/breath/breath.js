@@ -15,9 +15,9 @@ const BR={sel:'#units .spr .bob>img,#stagein .slot .bre>img,#tkStage .tk-fig:not
    gl_Position=vec4(q.x/C.x*2.-1.,1.-q.y/C.y*2.,0,1);}`,
  FS:`precision mediump float;varying vec2 v;uniform sampler2D T;void main(){gl_FragColor=texture2D(T,v);}`,
  rm:matchMedia('(prefers-reduced-motion:reduce)'),
- offs(){try{const a=JSON.parse(localStorage.getItem('br.off')||'[]');return Array.isArray(a)?a:[]}catch{return[]}},
- setOff(k,off){if(!k)return;const a=this.offs().filter(x=>x!==k);if(off)a.push(k);try{localStorage.setItem('br.off',JSON.stringify(a))}catch{}this.scan()},
- isOff(k){return this.offs().includes(k)},
+ offs(){if(this._offSet)return this._offSet;try{const a=JSON.parse(localStorage.getItem('br.off')||'[]');return this._offSet=new Set(Array.isArray(a)?a:[])}catch{return this._offSet=new Set()}},
+ setOff(k,off){if(!k)return;const s=this.offs();off?s.add(k):s.delete(k);try{localStorage.setItem('br.off',JSON.stringify([...s]))}catch{}this.scan()},
+ isOff(k){return this.offs().has(k)},
  key(im){const s=im.closest('.spr');if(s){const k=s.dataset.k||'';return typeof CH!=='undefined'&&CH[k]?'c:'+k:k}
   const w=im.closest('[data-who]');if(w)return w.dataset.who;return im.closest('.tk-fig')?.dataset.k||im.dataset.img||''},
  init(){if(this.gl||this.fail)return!!this.gl;try{const cv=document.createElement('canvas'),gl=cv.getContext('webgl',{premultipliedAlpha:true,alpha:true,preserveDrawingBuffer:true,antialias:false});if(!gl)throw 0;
@@ -38,7 +38,7 @@ const BR={sel:'#units .spr .bob>img,#stagein .slot .bre>img,#tkStage .tk-fig:not
    const c=document.createElement('canvas');c.width=sw;c.height=sh;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0,sw,sh);const d=g.getImageData(0,0,sw,sh).data;
    let x0=sw,y0=sh,x1=-1,y1=-1,clear=0;for(let y=0;y<sh;y++)for(let x=0;x<sw;x++){if(d[(y*sw+x)*4+3]>16){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}else clear++}
    r=x1<0?{bad:true}:{op:clear<sw*sh*.03,b:[x0/sw,y0/sh,(x1+1)/sw,(y1+1)/sh]}}catch{}// unreadable art: left alone
-  this.info.set(src,r);return r},
+  this.info.set(src,r);if(this.info.size>96){this.info.delete(this.info.keys().next().value)}return r},
  texOf(im){const gl=this.gl,src=im.currentSrc||im.src;let t=this.tex.get(src);if(t)return t;t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);
   for(const[k,v]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v);
   // big uploads are downscaled to what the screen can show (2x the figure's box, at most 2048)
@@ -52,9 +52,9 @@ const BR={sel:'#units .spr .bob>img,#stagein .slot .bre>img,#tkStage .tk-fig:not
      e={im,cv,ctx:cv.getContext('2d'),k,foe,T:(foe?4800:3500)+Math.random()*(foe?1400:1000),ph:Math.random()*6.283,bend:null};this.list.set(im,e)}
    if(e.cv.previousElementSibling!==im)im.after(e.cv);e.inf=inf;
    im.classList.add('br-img');im.parentElement.classList.add('br-host');
-   const cs=getComputedStyle(im);e.fit=cs.objectFit;e.pos=cs.objectPosition;e.cv.style.filter=cs.filter==='none'?'':cs.filter;e.tf=cs.transform==='none'?'':cs.transform;e.org=cs.transformOrigin}
+   const cs=getComputedStyle(im);e.fit=cs.objectFit;e.pos=cs.objectPosition;const fl=cs.filter==='none'?'':cs.filter;if(e._fl!==fl){e._fl=fl;e.cv.style.filter=fl}e.tf=cs.transform==='none'?'':cs.transform;e.org=cs.transformOrigin}
   for(const[im,e]of this.list)if(!seen.has(im))this.drop(e);
-  if(this.list.size&&!this.raf)this.raf=requestAnimationFrame(t=>this.frame(t))},
+  if(this.list.size&&!this.raf&&!document.hidden)this.raf=requestAnimationFrame(t=>this.frame(t))},
  drop(e){e.cv.remove();e.im.classList.remove('br-img');if(e.im.parentElement&&![...e.im.parentElement.children].some(x=>x!==e.im&&x.classList?.contains('br-img')))e.im.parentElement.classList.remove('br-host');this.list.delete(e.im)},
  off(){for(const e of[...this.list.values()])this.drop(e)},
  // where the picture's pixels sit inside the <img> box (object-fit / object-position)
@@ -63,33 +63,37 @@ const BR={sel:'#units .spr .bob>img,#stagein .slot .bre>img,#tkStage .tk-fig:not
   const cw=nw*sx,ch=nh*sy,p=(e.pos||'50% 50%').split(' '),f=(s,free)=>s.endsWith('%')?parseFloat(s)/100*free:parseFloat(s)||free/2;
   return[f(p[0]||'50%',w-cw),f(p[1]||'50%',h-ch),cw,ch]},
  hit(im,dir,p){const e=im&&this.list.get(im);if(e)e.bend={t0:performance.now(),dir,amp:.045*Math.min(1.2,Math.max(.4,p||1))}},
- frame(now){this.raf=0;if(!this.gl||!this.list.size)return;this.raf=requestAnimationFrame(t=>this.frame(t));if(document.hidden||now-this.last<30)return;this.last=now;
-  const gl=this.gl,L=this.L,dpr=Math.min(2,devicePixelRatio||1),tm=this.at??now;
-  for(const e of this.list.values()){const im=e.im;if(!im.isConnected){this.drop(e);continue}
+ frame(now){this.raf=0;if(!this.gl||!this.list.size||document.hidden)return;this.raf=requestAnimationFrame(t=>this.frame(t));if(now-this.last<30)return;this.last=now;
+  const gl=this.gl,L=this.L,dpr=Math.min(2,devicePixelRatio||1),tm=this.at??now,jobs=[];
+  for(const e of [...this.list.values()]){const im=e.im;if(!im.isConnected){this.drop(e);continue}
    const w=im.offsetWidth,h=im.offsetHeight;if(w<4||h<4)continue;
+   jobs.push({e,im,w,h,ol:im.offsetLeft,ot:im.offsetTop,still:!!im.closest('.spr.down'),src:im.currentSrc||im.src})}
+  for(const{e,im,w,h,ol,ot,still,src}of jobs){
    const px=Math.round(h*.08),pt=Math.round(h*.05),W=Math.round((w+px*2)*dpr),H=Math.round((h+pt)*dpr);
-   const cv=e.cv,s=cv.style;if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}
-   s.left=im.offsetLeft-px+'px';s.top=im.offsetTop-pt+'px';s.width=w+px*2+'px';s.height=h+pt+'px';
-   if(e.tf){s.transform=e.tf;const o=e.org.split(' ');s.transformOrigin=`${parseFloat(o[0])+px}px ${parseFloat(o[1])+pt}px`}else s.transform='';
+   const cv=e.cv,s=cv.style,resized=cv.width!==W||cv.height!==H;if(resized){cv.width=W;cv.height=H}
+   const st=e._st||(e._st={}),sl=ol-px+'px',stop=ot-pt+'px',sw=w+px*2+'px',sh=h+pt+'px';
+   if(st.l!==sl){st.l=sl;s.left=sl}if(st.t!==stop){st.t=stop;s.top=stop}if(st.w!==sw){st.w=sw;s.width=sw}if(st.h!==sh){st.h=sh;s.height=sh}
+   if(e.tf){const o=e.org.split(' '),org=`${parseFloat(o[0])+px}px ${parseFloat(o[1])+pt}px`;if(st.tf!==e.tf){st.tf=e.tf;s.transform=e.tf}if(st.org!==org){st.org=org;s.transformOrigin=org}}
+   else if(st.tf){st.tf='';s.transform=''}
+   if(still&&!e.bend&&!resized&&e._stillSrc===src)continue;
    if(this.cv.width<W||this.cv.height<H){this.cv.width=Math.max(this.cv.width,W);this.cv.height=Math.max(this.cv.height,H)}
-   const still=!!im.closest('.spr.down'),ph=still?0:e.ph+tm/e.T*6.2832,lp=ph-.55*Math.sin(ph)**2;// head phase: same zeros as the body (0, pi), late in between
+   const ph=still?0:e.ph+tm/e.T*6.2832,lp=ph-.55*Math.sin(ph)**2;// head phase: same zeros as the body (0, pi), late in between
    let K=0;if(e.bend){const a=now-e.bend.t0;if(a>1400)e.bend=null;else K=e.bend.dir*e.bend.amp*Math.exp(-a/150)*Math.cos(a/60)}
    const[rx,ry,rw,rh]=this.rect(e,w,h),D=e.inf.op?0:1;
    gl.viewport(0,0,W,H);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);
    gl.uniform2f(L.C,W,H);gl.uniform4f(L.R,(rx+px)*dpr,(ry+pt)*dpr,rw*dpr,rh*dpr);gl.uniform4f(L.B,...e.inf.b);
    gl.uniform1f(L.S,Math.sin(ph));gl.uniform1f(L.Sh,Math.sin(lp));gl.uniform1f(L.A,D?(e.foe?.011:.0075):.004);gl.uniform1f(L.W,e.foe?.012:.008);gl.uniform1f(L.K,K);gl.uniform1f(L.D,D);
    gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,this.texOf(im));gl.uniform1i(L.T,0);gl.drawElements(gl.TRIANGLES,this.n,gl.UNSIGNED_SHORT,0);
-   e.ctx.clearRect(0,0,W,H);e.ctx.drawImage(this.cv,0,this.cv.height-H,W,H,0,0,W,H)}},
+   e.ctx.clearRect(0,0,W,H);e.ctx.drawImage(this.cv,0,this.cv.height-H,W,H,0,0,W,H);
+   e._stillSrc=still&&!e.bend?src:''}},
  // for checks: what each figure is doing
  state(){return[...this.list.values()].map(e=>({k:e.k,mode:e.inf.op?'bob':'deform',foe:e.foe,T:Math.round(e.T)}))}};
 setInterval(()=>BR.scan(),600);BR.rm.addEventListener?.('change',()=>BR.scan());
+window.addEventListener('storage',e=>{if(e.key==='br.off'){BR._offSet=null;BR.scan()}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&BR.list.size&&!BR.raf)BR.raf=requestAnimationFrame(t=>BR.frame(t))});
 // a hit bends the body away from the blow and it springs back (HFX keeps its own translate shake on .body)
 if(typeof HFX!=='undefined'){const h0=HFX.hit;HFX.hit=function(el,u,d){const r=h0.apply(this,arguments);try{if(r)BR.hit(el.querySelector('.bob>img'),(u.pc||u.ally)?-1:1,Math.abs(d)/Math.max(1,u.max||1)*3)}catch{}return r}}
 // Alt+click on a figure: breathing off/on for that character (kept in this browser)
 document.addEventListener('click',e=>{if(!e.altKey)return;const im=e.target.closest?.(BR.sel.split(',').map(s=>s.replace(/>img$/,'')).join(','))?.querySelector('img');if(!im)return;
  const k=BR.key(im),off=!BR.isOff(k);BR.setOff(k,off);if(typeof toast==='function')toast(off?'이 캐릭터 숨쉬기 끄기':'이 캐릭터 숨쉬기 켜기');e.preventDefault();e.stopPropagation()},true);
 /* ================= end breathing */
-// Fabula pause menu: the player's own character can switch it off where the other per-player options live
-if(typeof GF!=='undefined'&&GF.on){const i0=GF.items,r0=GF.run;
- GF.items=function(){const a=i0.call(this),id=typeof myPcId==='function'&&myPcId();if(id){const at=a.findIndex(x=>x&&x[0]==='audio');a.splice(at<0?a.length:at,0,['breath',BR.isOff('c:'+id)?'숨쉬기 켜기 · 내 캐릭터':'숨쉬기 끄기 · 내 캐릭터','BREATH'])}return a};
- GF.run=function(k){if(k!=='breath')return r0.apply(this,arguments);this.close();const c='c:'+myPcId(),off=!BR.isOff(c);BR.setOff(c,off);if(typeof toast==='function')toast(off?'숨쉬기 끄기':'숨쉬기 켜기')}}

@@ -17757,12 +17757,14 @@ A.rApply=function(){const post=R.post,c=typeof C==='function'?C():null;if(post?.
    const th=V.theme(),thought=node.classList.contains('vp-speech-thought');
    node.classList.add('vp11-head','th-'+th);
    const svg=document.createElementNS(NS,'svg');svg.setAttribute('class','vp11-hb');svg.setAttribute('aria-hidden','true');copy.prepend(svg);
-   let dx=0;
-   const place=()=>{if(!node.isConnected||!tok.isConnected)return false;const b=tok.getBoundingClientRect(),w=node.offsetWidth,x=b.left+b.width/2,cx=Math.max(w/2+14,Math.min(innerWidth-w/2-14,x));
-     dx=x-cx;node.style.left=cx+'px';node.style.top=Math.max(node.offsetHeight+44,b.top-34)+'px';return true};
+   let dx=0,lx=NaN,lt=NaN,raf=0;
+   const place=()=>{if(!node.isConnected||!tok.isConnected)return false;const b=tok.getBoundingClientRect(),w=node.offsetWidth,h=node.offsetHeight,x=b.left+b.width/2,cx=Math.max(w/2+14,Math.min(innerWidth-w/2-14,x)),top=Math.max(h+44,b.top-34);
+     dx=x-cx;if(Math.abs(cx-lx)>=.5){lx=cx;node.style.left=cx+'px'}if(Math.abs(top-lt)>=.5){lt=top;node.style.top=top+'px'}return true};
    const draw=()=>{const w=copy.offsetWidth,h=copy.offsetHeight;svg.setAttribute('viewBox',`0 0 ${w} ${h}`);svg.innerHTML=shape(th,w,h,thought,V.hash(name+w),Math.max(-w/2+26,Math.min(w/2-26,dx)))+(V.still()?'':burst(th,w,h))};
    if(!place())return;draw();
-   const loop=()=>{const old=dx;if(!place())return;if(Math.abs(old-dx)>3)draw();requestAnimationFrame(loop)};requestAnimationFrame(loop);
+   const onVis=()=>{if(!document.hidden&&!raf&&node.isConnected&&tok.isConnected)raf=requestAnimationFrame(loop)};
+   document.addEventListener('visibilitychange',onVis);
+   const loop=()=>{raf=0;const old=dx;if(!place()){document.removeEventListener('visibilitychange',onVis);return}if(document.hidden)return;if(Math.abs(old-dx)>3)draw();raf=requestAnimationFrame(loop)};raf=requestAnimationFrame(loop);
    if(!V.still())node.animate(...ANIM[th]);
    V.safe(()=>th==='p5'?PSFX.hit(.12):th==='p3'?PSFX.tone(700,900,.18,'sine',.05):PSFX.tone(520,380,.06,'square',.04),'sfx');
  }
@@ -20867,14 +20869,16 @@ Object.assign(window.VPD_ART||(window.VPD_ART={}),{"cut-p3": "assets/4138ba7eba6
     const t = (now - CAM.t0) / 1000, a = .055;
     CAM.x += (CAM.tx - CAM.x) * a; CAM.s += (CAM.ts - CAM.s) * a; CAM.mx += (CAM.tmx - CAM.mx) * .06; CAM.my += (CAM.tmy - CAM.my) * .06;
     const pic = st.style.backgroundImage, has = !!pic && pic !== 'none';
+    const W = st.clientWidth, H = st.clientHeight;
+    const figs = [...st.querySelectorAll(':scope>.tk-fig')].map(f => [f, f.offsetLeft + f.offsetWidth / 2]);
     st.classList.toggle('vt-bgcam', has); bgL.hidden = !has;
     if (has && bgL._pic !== pic) { bgL._pic = pic; bgL.style.backgroundImage = pic }
-    const W = st.clientWidth, H = st.clientHeight, px = CAM.x * W, py = H * .62, s = CAM.s;
+    const px = CAM.x * W, py = H * .62, s = CAM.s;
     const dx = Math.sin(t * .07) * W * .004 - CAM.mx * W * .012, dy = Math.sin(t * .05 + 1) * H * .003 - CAM.my * H * .01;  // slow drift + pointer, far layer
     bgL.style.transformOrigin = `${(CAM.x * 100).toFixed(2)}% 62%`;
     bgL.style.transform = `translate(${dx.toFixed(1)}px,${dy.toFixed(1)}px) scale(${(1 + (s - 1) * .7).toFixed(4)})`;
-    for (const f of st.querySelectorAll(':scope>.tk-fig')) {  // near layer: moves more with the pointer, pushed in around the camera point
-      const cx = f.offsetLeft + f.offsetWidth / 2, fx = (cx - px) * (s - 1) - CAM.mx * W * .022, fy = (H - py) * (s - 1) - CAM.my * H * .008;
+    for (const [f, cx] of figs) {  // near layer: moves more with the pointer, pushed in around the camera point
+      const fx = (cx - px) * (s - 1) - CAM.mx * W * .022, fy = (H - py) * (s - 1) - CAM.my * H * .008;
       f.style.translate = `${fx.toFixed(1)}px ${fy.toFixed(1)}px`; f.style.scale = s.toFixed(4);
     }
   }
@@ -21150,8 +21154,16 @@ Object.assign(window.VPD_ART||(window.VPD_ART={}),{"cut-p3": "assets/4138ba7eba6
   const LVC = ['#3ee0a1', '#ffd84a', '#ff7a2f', '#ff2a3d'], lvOf = a => a >= 100 ? 3 : a >= 70 ? 2 : a >= 30 ? 1 : 0;
   const rgba = (c, a) => { const n = parseInt(c.slice(1), 16); return `rgba(${n >> 16},${n >> 8 & 255},${n & 255},${a})` };
   const state = () => { const t = PL.town || {}, f = t.field || {}, d = f.mode === 'dungeon' && t.dungeons && t.dungeons[f.did]; if (!d) return null; const r = (d.r || {})[d.at] || {}; return { id: f.did, at: d.at || '', al: clamp(+d.al || 0, 0, 100), type: COL[r.t] ? r.t : 'room' } };
-  const FX = { cv: null, raf: 0, at: null, lv: 0, dive: 0, hit: 0, t0: performance.now(), px: 0, py: 0, tx: 0, ty: 0, P: null };
+  const FX = { cv: null, raf: 0, at: null, lv: 0, dive: 0, hit: 0, t0: performance.now(), px: 0, py: 0, tx: 0, ty: 0, P: null, glows: new Map(), css: {} };
   const reduce = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
+  function glowSprite(hex) {
+    let c = FX.glows.get(hex); if (c) return c;
+    c = document.createElement('canvas'); c.width = c.height = 64;
+    const g2 = c.getContext('2d'), rg = g2.createRadialGradient(32, 32, 0, 32, 32, 32);
+    rg.addColorStop(0, rgba(hex, 1)); rg.addColorStop(1, 'rgba(0,0,0,0)');
+    g2.fillStyle = rg; g2.fillRect(0, 0, 64, 64);
+    FX.glows.set(hex, c); return c;
+  }
 
   function mount() {
     const stage = document.getElementById('dgStage'); if (!stage) return null;
@@ -21174,8 +21186,13 @@ Object.assign(window.VPD_ART||(window.VPD_ART={}),{"cut-p3": "assets/4138ba7eba6
     if (FX.at !== null && lv > FX.lv && !calm) { FX.hit = now; stage.classList.remove('vt-alarm'); void stage.offsetWidth; stage.classList.add('vt-alarm') }
     FX.at = s.id + '|' + s.at; FX.lv = lv;
     FX.px += (FX.tx - FX.px) * .06; FX.py += (FX.ty - FX.py) * .06;  // the picture leans a little with the pointer: depth without a 3D scene
-    stage.style.setProperty('--vt-px', (-FX.px * 26).toFixed(1) + 'px'); stage.style.setProperty('--vt-py', (-FX.py * 16).toFixed(1) + 'px');
-    stage.style.setProperty('--vt-room', col); stage.style.setProperty('--vt-alert', LVC[lv]); stage.dataset.vtLv = lv;
+    const pxS = (-FX.px * 26).toFixed(1) + 'px', pyS = (-FX.py * 16).toFixed(1) + 'px', alS = LVC[lv], lvS = String(lv);
+    if (FX.css.st !== stage) FX.css = { st: stage };
+    if (FX.css.px !== pxS) { FX.css.px = pxS; stage.style.setProperty('--vt-px', pxS); }
+    if (FX.css.py !== pyS) { FX.css.py = pyS; stage.style.setProperty('--vt-py', pyS); }
+    if (FX.css.col !== col) { FX.css.col = col; stage.style.setProperty('--vt-room', col); }
+    if (FX.css.al !== alS) { FX.css.al = alS; stage.style.setProperty('--vt-alert', alS); }
+    if (FX.css.lv !== lvS) { FX.css.lv = lvS; stage.dataset.vtLv = lvS; }
     ctx.clearRect(0, 0, W, H); if (calm) return;
     ctx.globalCompositeOperation = 'screen';
     for (let i = 0; i < 3; i++) {  // light shafts from above
@@ -21188,11 +21205,13 @@ Object.assign(window.VPD_ART||(window.VPD_ART={}),{"cut-p3": "assets/4138ba7eba6
       const g = ctx.createRadialGradient(fx, fy, 0, fx, fy, r); g.addColorStop(0, rgba(col, .11)); g.addColorStop(.5, 'rgba(210,220,235,.05)'); g.addColorStop(1, 'rgba(0,0,0,0)');
       ctx.fillStyle = g; ctx.fillRect(fx - r, fy - r * .6, r * 2, r * 1.2);
     }
+    const sp = glowSprite(lv >= 2 ? LVC[lv] : col);
     for (const p of FX.P) {  // embers / dust, nearer ones move more with the pointer
       p.y -= p.v * p.z * .016 * (1 + lv * .5); p.s += .02; if (p.y < -.05) { p.y = 1.05; p.x = Math.random() }
-      const x = (p.x + Math.sin(p.s) * .012) * W - FX.px * W * .09 * p.z, y = p.y * H - FX.py * H * .06 * p.z, r = (1 + p.z * 2.6) * d, a = (.25 + .5 * Math.abs(Math.sin(p.s * 1.7))) * p.z;
-      const g = ctx.createRadialGradient(x, y, 0, x, y, r * 3.2); g.addColorStop(0, rgba(lv >= 2 ? LVC[lv] : col, a)); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.fillRect(x - r * 3.2, y - r * 3.2, r * 6.4, r * 6.4);
+      const x = (p.x + Math.sin(p.s) * .012) * W - FX.px * W * .09 * p.z, y = p.y * H - FX.py * H * .06 * p.z, R = (1 + p.z * 2.6) * d * 3.2, a = (.25 + .5 * Math.abs(Math.sin(p.s * 1.7))) * p.z;
+      ctx.globalAlpha = a; ctx.drawImage(sp, x - R, y - R, R * 2, R * 2);
     }
+    ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = 'source-over';
     const beat = lv >= 2 ? Math.pow(Math.max(0, Math.sin(t * TAU * (lv === 3 ? 1.9 : 1.15))), 6) : 0, base = [0, .1, .22, .4][lv];  // alert: the edges close in, then start to beat
     const vg = ctx.createRadialGradient(W / 2, H / 2, H * (.42 - beat * .06), W / 2, H / 2, Math.hypot(W, H) * .62);
@@ -21207,7 +21226,7 @@ Object.assign(window.VPD_ART||(window.VPD_ART={}),{"cut-p3": "assets/4138ba7eba6
     }
     const q = (now - FX.hit) / 500; if (q >= 0 && q < 1) { ctx.fillStyle = rgba(LVC[lv], (1 - q) * .4); ctx.fillRect(0, 0, W, H) }
   }
-  const kick = () => { if (!FX.raf && state() && PL.tab === 'town') FX.raf = requestAnimationFrame(frame) };
+  const kick = () => { if (!FX.raf && !document.hidden && state() && PL.tab === 'town') FX.raf = requestAnimationFrame(frame) };
   const paint0 = plTownPaint;
   plTownPaint = function () { const out = paint0.apply(this, arguments); try { kick() } catch (e) { console.warn('[VT] dungeon fx', e) } return out };
   document.addEventListener('visibilitychange', kick);
@@ -21282,7 +21301,7 @@ Object.assign(window.VPD_ART||(window.VPD_ART={}),{"cut-p3": "assets/4138ba7eba6
   const bursts = [];
   addEventListener('pointermove', e => { C.tx = e.clientX / innerWidth - .5; C.ty = e.clientY / innerHeight - .5 }, { passive: true });
 
-  const wanted = () => PL.tab === 'battle' && document.body.classList.contains('vt-full') && innerWidth > 760 && PL.ui?.bview !== 'table' && !reduce();
+  const wanted = () => PL.tab === 'battle' && document.body.classList.contains('vt-full') && innerWidth > 760 && PL.ui?.bview !== 'table' && !document.hidden && !window.VT3D?.on && !reduce();
   function fit(cv, cap) { const d = Math.min(devicePixelRatio || 1, cap), w = Math.round(innerWidth * d), h = Math.round(innerHeight * d); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h } return d }
 
   /* The board turns through the separate rotate/scale properties (the hit punch animates transform: the two stack instead of fighting);
@@ -21390,7 +21409,7 @@ Object.assign(window.VPD_ART||(window.VPD_ART={}),{"cut-p3": "assets/4138ba7eba6
   const paint0 = plPaint;
   plPaint = function () { const out = paint0.apply(this, arguments); kick(); try { if (PL.tab === 'battle') keystone() } catch (e) { console.warn('[VT] screen keystone', e) } return out };
   addEventListener('resize', () => { kick(); setTimeout(() => { try { keystone() } catch (_) { } }, 60) }); document.addEventListener('visibilitychange', kick);
-  window.VTBattleFx = { impact, cam: C, keystone };
+  window.VTBattleFx = { impact, cam: C, keystone, kick };
   kick();
 })();
 </script><script id="vt-theater3d_assets">/* generated by theater3d/pack.py - the baked 3D theatre (see theater3d.js) */
@@ -21868,6 +21887,7 @@ void main(){vec3 c=texture(uHdr,vQ).rgb;
   function off() {
     R.on = false; document.body.classList.remove('vt3d-on'); window.VT3D.on = false;
     lastAff = ''; for (const el of WORLD_LAYERS()) el.style.transform = '';
+    window.VTBattleFx?.kick?.();
   }
   function loop(now) {
     R.raf = 0;
@@ -22326,7 +22346,7 @@ void main(){vec3 c=texture(uHdr,vQ).rgb;
     S.raf = requestAnimationFrame(frame);
   }
   function unmount() {
-    if (!S) return; cancelAnimationFrame(S.raf);
+    if (!S) return; cancelAnimationFrame(S.raf); S.raf = 0;
     try { const x = S.gl.getExtension('WEBGL_lose_context'); x && x.loseContext() } catch (e) { }
     S.cv.remove(); S = null;
   }
@@ -22373,11 +22393,13 @@ void main(){vec3 c=texture(uHdr,vQ).rgb;
     else if (S.ema < 17.5) { if (S.half) S.half = false; else S.scale = Math.min(1, S.scale + .08) }
   }
   function frame(now) {
-    if (!S) return; S.raf = requestAnimationFrame(frame);
+    if (!S) return; S.raf = 0;
     if (!S.ov.isConnected) return unmount();
+    if (document.hidden) { S.last = 0; return }
+    S.raf = requestAnimationFrame(frame);
     const th = (S.ov.className.match(/th-(p\d)/) || [])[1] || 'p3';
     if (th !== S.want) theme(th);
-    if (!S.tex || document.hidden) { S.last = 0; return }
+    if (!S.tex) { S.last = 0; return }
     adapt(now);
     if (S.half && (S.odd = !S.odd)) return;
     const { gl, cv, main: { pr, u }, tex } = S, css = Math.min(devicePixelRatio || 1, 1.25) * S.scale;
@@ -22398,6 +22420,7 @@ void main(){vec3 c=texture(uHdr,vQ).rgb;
   }
   new MutationObserver(() => { const ov = document.getElementById('vdex'); if (ov && ov.classList.contains('vdex')) mount(ov); else if (S && !S.ov.isConnected) unmount() })
     .observe(document.body, { childList: true });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && S && !S.raf && S.ov.isConnected) S.raf = requestAnimationFrame(frame); });
   window.VTDexFx = { get state() { return S } };  // test hook
 })();
 </script><!--vp-dial--><style id="vp-dial-css">

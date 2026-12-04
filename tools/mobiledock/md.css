@@ -48,9 +48,9 @@ html.vp-md.vp-md-talk #plvTalk .tk-bar{position:fixed!important;left:0!important
   z-index:56;margin:0!important;padding:8px 10px!important;box-sizing:border-box;background:#0b0c11!important;box-shadow:none!important;border:0!important;transform:none!important;opacity:1!important;visibility:visible!important;
   display:grid!important;grid-template-columns:auto auto minmax(0,1fr) auto;grid-template-rows:minmax(0,1fr) auto auto;gap:6px;align-items:center}
 html.vp-md #plvTalk .tk-bar .vt-faces{grid-column:1/-1;grid-row:1;align-self:stretch;min-height:0;overflow-x:hidden;overflow-y:auto;
-  grid-template-columns:repeat(auto-fill,minmax(54px,1fr))!important;justify-content:stretch;align-content:start;gap:8px 6px;padding:2px 2px 4px}
+  grid-template-columns:repeat(auto-fill,56px)!important;justify-content:space-between;align-content:start;gap:8px 6px;padding:2px 2px 4px}
 html.vp-md #plvTalk .tk-bar:not(.vt-has-faces)::before{content:'';grid-column:1/-1;grid-row:1}
-html.vp-md #plvTalk .vt-face i{width:100%;height:auto;aspect-ratio:3/4}
+html.vp-md #plvTalk .vt-face i{width:56px;height:75px}/* same size on every phone: more columns on a wider screen, not bigger faces */
 html.vp-md #plvTalk .vt-face span{max-width:100%}
 html.vp-md #plvTalk .tk-bar .vt-fxchips{grid-column:1/-1;grid-row:2;margin:0}
 html.vp-md #plvTalk .tk-bar #tkSp{grid-column:1;grid-row:3;max-width:34vw;height:42px;font-size:15px;padding:2px 6px;transform:none}

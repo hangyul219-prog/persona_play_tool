@@ -20590,7 +20590,7 @@ Object.assign(window.VPD_ART||(window.VPD_ART={}),{"cut-p3": "assets/4138ba7eba6
 })();
 </script><script id="vt-standfx">/* VT stand-fx: the standing (스탠딩) screen, made livelier.
    1) Line effects: {흔들} {떨림} {크게} {작게} {굵게} {빨강} {파랑} {노랑} {글리치} inside a line style the characters after it,
-      until {/} or the end of the line. Tags are parsed out when a line arrives, so typing, the log and the export see clean text;
+      until {/} or the end of the line. Tags are parsed out when a line arrives, so typing sees clean text and the log and its download draw the same effects;
       the per-character effects ride on the message as m.vtfx. Chips in the input bar insert the tags.
    2) Reactions: a line ending in ! makes the speaker hop, ? tilts, … droops, !? / ?! jolts.
    3) Weather & hour on the standing picture, from the session clock and the day's weather (same source as the travel cut):
@@ -20618,7 +20618,25 @@ Object.assign(window.VPD_ART||(window.VPD_ART={}),{"cut-p3": "assets/4138ba7eba6
   }
   const new0 = plTalkNew; plTalkNew = function (m) { norm(m); return new0.apply(this, arguments) };
   const seed0 = plTalkSeed; plTalkSeed = function () { (PL.talk || []).forEach(norm); return seed0.apply(this, arguments) };
-  const rows0 = plTalkRows; plTalkRows = function (messages) { (messages || []).forEach(norm); return rows0.apply(this, arguments) };
+  const fxHtml = m => Array.from(m.txt).map((ch, j) => { const f = m.vtfx[j]; return ch === '\n' ? '<br>' : f ? `<span class="vtx ${f.split(' ').map(c => 'vtx-' + c).join(' ')}" style="--i:${j}">${esc(ch)}</span>` : esc(ch) }).join('');
+  const rows0 = plTalkRows;
+  plTalkRows = function (messages, ...rest) {  // the log (and its download) shows the same effects as the line box
+    const list = messages || []; list.forEach(norm);
+    if (!list.some(m => m && m.vtfx)) return rows0.apply(this, arguments);
+    return list.map(m => {
+      const h = rows0.call(this, [m], ...rest); if (!m || !m.vtfx) return h;
+      const plain = '<div>' + esc(m.txt).replace(/\n/g, '<br>') + '</div>', i = h.lastIndexOf(plain);
+      return i < 0 ? h : h.slice(0, i) + '<div>' + fxHtml(m) + '</div>' + h.slice(i + plain.length);
+    }).join('');
+  };
+  if (typeof plLogStyles === 'function') {  // the downloaded log carries the effect styles too
+    const styles0 = plLogStyles;
+    plLogStyles = function () {
+      const rules = [];
+      for (const sheet of document.styleSheets) { try { for (const r of sheet.cssRules) if (r.selectorText?.includes('.vtx') || (r.name || '').startsWith('vtx') || (r.media && /reduce/.test(r.media.mediaText) && r.cssText.includes('.vtx'))) rules.push(r.cssText) } catch (_) { } }
+      return styles0.apply(this, arguments) + '\n' + rules.join('\n');
+    };
+  }
   const type0 = plTypeStart;
   plTypeStart = function (m, resume) { norm(m); const out = type0.apply(this, arguments); if (!resume) react(m); return out };
   (PL.talk || []).forEach(norm);
@@ -26404,8 +26422,9 @@ function items(){const gm=(()=>{try{return plIsGM()}catch(e){return false}})(),r
   // screens (the hidden top tab row) and this screen's GM tool row, each card clicks the real hidden button
   ...[...document.querySelectorAll('#plTabs .pl-tab:not([disabled]):not(.vt-go)')].map(b=>[TABEN[b.dataset.v]||'ARCHIVE',b.textContent.trim(),b.classList.contains('on')?'지금 화면':'',()=>b.click()]),
   ...[...document.querySelectorAll('#plTabs .vt-go:not([disabled])')].map(b=>['SHOW ALL',b.textContent.replace(/^[●»>\s]+/,'').trim(),'',()=>b.click()]),
-  ...[...document.querySelectorAll('.tk-tools button,.bx-tools button')].filter(b=>b.getClientRects().length&&!b.disabled).map(b=>[gm?'GM TOOL':'TOOL',b.textContent.trim(),'',()=>b.click()]),
+  ...[...document.querySelectorAll('.tk-tools button,.bx-tools button')].filter(b=>b.getClientRects().length&&!b.disabled&&b.dataset.a!=='plTalkLog').map(b=>[gm?'GM TOOL':'TOOL',b.textContent.trim(),'',()=>b.click()]),
   ['CHAT','잡담','Shift+Z',()=>A.plOocToggle()],
+  // the stage's 📜 기록 button opens this same log, so it is folded into this one card
   ['LOG','대화 기록','Shift+X',()=>{if(PL.tab!=='talk'){PL.talkLog=true;A.plTab({dataset:{v:'talk'}})}else A.plTalkLog()}],
   ['BGM','배경음악','',()=>click('[data-a=plBgm]')],
   ['HELP','튜토리얼','',()=>click('.gx-guide-btn')],

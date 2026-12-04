@@ -29,8 +29,9 @@ function items(){const gm=(()=>{try{return plIsGM()}catch(e){return false}})(),r
   // screens (the hidden top tab row) and this screen's GM tool row, each card clicks the real hidden button
   ...[...document.querySelectorAll('#plTabs .pl-tab:not([disabled]):not(.vt-go)')].map(b=>[TABEN[b.dataset.v]||'ARCHIVE',b.textContent.trim(),b.classList.contains('on')?'지금 화면':'',()=>b.click()]),
   ...[...document.querySelectorAll('#plTabs .vt-go:not([disabled])')].map(b=>['SHOW ALL',b.textContent.replace(/^[●»>\s]+/,'').trim(),'',()=>b.click()]),
-  ...[...document.querySelectorAll('.tk-tools button,.bx-tools button')].filter(b=>b.getClientRects().length&&!b.disabled).map(b=>[gm?'GM TOOL':'TOOL',b.textContent.trim(),'',()=>b.click()]),
+  ...[...document.querySelectorAll('.tk-tools button,.bx-tools button')].filter(b=>b.getClientRects().length&&!b.disabled&&b.dataset.a!=='plTalkLog').map(b=>[gm?'GM TOOL':'TOOL',b.textContent.trim(),'',()=>b.click()]),
   ['CHAT','잡담','Shift+Z',()=>A.plOocToggle()],
+  // the stage's 📜 기록 button opens this same log, so it is folded into this one card
   ['LOG','대화 기록','Shift+X',()=>{if(PL.tab!=='talk'){PL.talkLog=true;A.plTab({dataset:{v:'talk'}})}else A.plTalkLog()}],
   ['BGM','배경음악','',()=>click('[data-a=plBgm]')],
   ['HELP','튜토리얼','',()=>click('.gx-guide-btn')],

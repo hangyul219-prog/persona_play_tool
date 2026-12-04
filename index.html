@@ -26561,4 +26561,124 @@ if(typeof HFX!=='undefined'){const h0=HFX.hit;HFX.hit=function(el,u,d){const r=h
 document.addEventListener('click',e=>{if(!e.altKey)return;const im=e.target.closest?.(BR.sel.split(',').map(s=>s.replace(/>img$/,'')).join(','))?.querySelector('img');if(!im)return;
  const k=BR.key(im),off=!BR.isOff(k);BR.setOff(k,off);if(typeof toast==='function')toast(off?'이 캐릭터 숨쉬기 끄기':'이 캐릭터 숨쉬기 켜기');e.preventDefault();e.stopPropagation()},true);
 /* ================= end breathing */
-</script><!--/br--></body> </html> 
+</script><!--/br--><style id="vp-md-css">/* mobile dock (phone, in a room): the screen on top, a fixed chat dock below.
+   스탠딩: tabs 말하기 / 잡담 · other screens: 잡담 only. Sizes come from md.js as px variables on <html>:
+   --md-hdr (top bar), --md-top (dock top edge), --md-bot (dock bottom edge from the viewport bottom), --md-tabs (tab row). */
+html.vp-md body{overflow:hidden}
+html.vp-md #app .pl{height:100dvh;overflow:hidden}
+/* compact top bar: small date, MENU on the right (the screen tabs are already in the menu) */
+html.vp-md .pl-top{display:flex!important;align-items:center;justify-content:space-between;padding:4px 10px 2px!important;position:relative!important}
+html.vp-md .pl-top::after{display:none}
+html.vp-md .pl-top .pl-date{zoom:.5;flex:none}
+html.vp-md .pl-top .pl-right{flex:none;gap:6px}
+html.vp-md .vp-gf-btn{font-size:21px}
+/* the screen fills the space between the top bar and the dock */
+html.vp-md #app .pl-main{height:var(--md-main,50dvh);overflow:auto;overscroll-behavior:contain;padding:0 6px}
+html.vp-md #app .pl-main>.plv{min-height:0}
+html.vp-md.vp-md-on-talk #app .pl-main{overflow:hidden;padding:0}
+html.vp-md #plvTalk,html.vp-md #plvTalk>.tk{height:100%;margin:0}
+html.vp-md #plvTalk .tk-stage{aspect-ratio:auto;width:100%;height:100%;min-height:0;max-height:none;border:0;box-shadow:none;border-radius:0}
+html.vp-md #plvTalk #tkHint{display:none!important}
+/* the old pop-out tab on the right edge is gone: the dock has the 잡담 tab */
+html.vp-md #plOoc .oc-tab{display:none!important}
+html.vp-md #plRP{bottom:calc(var(--md-bot,0px) + var(--md-dock,40dvh) + 6px)!important}
+html.vp-md.vp-md-kb #plMini{display:none!important}
+
+/* ---------- tab row ---------- */
+#vpDock{display:none}
+html.vp-md #vpDock{display:flex;position:fixed;left:0;right:0;top:var(--md-top);height:var(--md-tabs);z-index:57;justify-content:flex-end;align-items:flex-end;gap:4px;
+  padding:0 14px;background:#07080c;border-bottom:3px solid var(--fr-acc,#e5001a);box-shadow:0 -6px 14px rgba(0,0,0,.45)}
+#vpDock button{position:relative;height:calc(var(--md-tabs) - 8px);min-width:68px;padding:0 14px;border:2px solid #fff;border-bottom:0;background:#000;color:#fff;cursor:pointer;
+  font:400 16px/1 'Black Han Sans','Noto Sans KR',sans-serif;letter-spacing:.06em;transform:skewX(-6deg);transform-origin:bottom}
+#vpDock button.on{background:#fff;color:#000;height:calc(var(--md-tabs) - 3px);font-size:18px}
+#vpDock.one [data-k=talk]{display:none}
+#vpDock i{position:absolute;top:-8px;right:-8px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--fr-acc,#e5001a);color:#fff;font:700 11px/18px sans-serif;font-style:normal;transform:skewX(6deg)}
+#vpDock i:empty{display:none}
+html[data-theme="p4"] #vpDock i{color:#111}
+
+/* ---------- 잡담 in the dock ---------- */
+html.vp-md #plOoc{display:none;zoom:1!important}/* the battle UI scale (--vp-ui-k) is for desktop */
+html.vp-md.vp-md-ooc #plOoc{display:flex;position:fixed;left:0;right:0;width:auto;top:calc(var(--md-top) + var(--md-tabs));bottom:var(--md-bot);height:auto;
+  transform:none!important;transition:none;border:0!important;box-shadow:none!important;z-index:56}
+html.vp-md #plOoc .oc-hd{position:absolute;top:4px;right:8px;z-index:2;padding:0;border:0;background:none;min-height:0}
+html.vp-md #plOoc .oc-hd>:not(#ocTools){display:none!important}
+html.vp-md #plOoc .oc-list{flex:1;min-height:0}
+html.vp-md #plOoc .oc-in input{font-size:16px}/* 16px: iOS does not zoom the page on focus */
+
+/* ---------- 말하기 in the dock: faces (scroll) · effect chips · speaker + line ---------- */
+html.vp-md.vp-md-ooc #plvTalk .tk-bar{display:none!important}
+html.vp-md.vp-md-talk #plvTalk .tk-bar{position:fixed!important;left:0!important;right:0!important;top:calc(var(--md-top) + var(--md-tabs))!important;bottom:var(--md-bot)!important;
+  z-index:56;margin:0!important;padding:8px 10px!important;box-sizing:border-box;background:#0b0c11!important;box-shadow:none!important;border:0!important;transform:none!important;opacity:1!important;visibility:visible!important;
+  display:grid!important;grid-template-columns:auto auto minmax(0,1fr) auto;grid-template-rows:minmax(0,1fr) auto auto;gap:6px;align-items:center}
+html.vp-md #plvTalk .tk-bar .vt-faces{grid-column:1/-1;grid-row:1;align-self:stretch;min-height:0;overflow-x:hidden;overflow-y:auto;
+  grid-template-columns:repeat(auto-fill,minmax(54px,1fr))!important;justify-content:stretch;align-content:start;gap:8px 6px;padding:2px 2px 4px}
+html.vp-md #plvTalk .tk-bar:not(.vt-has-faces)::before{content:'';grid-column:1/-1;grid-row:1}
+html.vp-md #plvTalk .vt-face i{width:100%;height:auto;aspect-ratio:3/4}
+html.vp-md #plvTalk .vt-face span{max-width:100%}
+html.vp-md #plvTalk .tk-bar .vt-fxchips{grid-column:1/-1;grid-row:2;margin:0}
+html.vp-md #plvTalk .tk-bar #tkSp{grid-column:1;grid-row:3;max-width:34vw;height:42px;font-size:15px;padding:2px 6px;transform:none}
+html.vp-md #plvTalk .tk-bar #tkEx{grid-column:2;grid-row:3;max-width:24vw;height:42px;font-size:15px;padding:2px 6px;transform:none}
+html.vp-md #plvTalk .tk-bar #tkTxt{grid-column:3;grid-row:3;min-width:0;width:100%;height:42px;font-size:16px}
+html.vp-md #plvTalk .tk-bar [data-a=plTalkSend]{grid-column:4;grid-row:3;display:inline-flex!important;min-height:42px}
+</style><script id="vp-md-js">/* ================= mobile dock (phone, in a room) =================
+   The screen sits on top and a chat dock is fixed below it, so the line input never scrolls away.
+   스탠딩 has two dock tabs, 말하기 (the standing line bar: faces, effect chips, speaker, line) and 잡담 (the 잡담 panel);
+   every other screen shows 잡담 only. The dock only re-seats the tool's own line bar and 잡담 panel (CSS, md.css),
+   so their handlers stay as they are. Same switch as the game-feel layer: localStorage vp.gf='0' keeps the old layout. */
+(()=>{
+const MQ=matchMedia('(max-width:760px)');
+const gfOn=()=>{try{return localStorage.getItem('vp.gf')!=='0'}catch(e){return true}};
+const inRoom=()=>{try{return !!(S.settings.room&&document.querySelector('#app .pl-top'))}catch(e){return false}};
+const on=()=>MQ.matches&&gfOn()&&inRoom()&&typeof PL!=='undefined'&&!!PL.ui;
+let want='talk';// the dock tab chosen on 스탠딩 (other screens always show 잡담)
+let lastSig='';
+function dock(){
+  const host=document.querySelector('#app .pl');if(!host)return null;
+  let d=document.getElementById('vpDock');
+  if(!d||d.parentElement!==host){d?.remove();d=document.createElement('nav');d.id='vpDock';d.setAttribute('aria-label','대화 패널');
+    d.innerHTML='<button type="button" data-k="talk">말하기</button><button type="button" data-k="ooc">잡담<i></i></button>';
+    d.addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;want=b.dataset.k;sync()});host.append(d)}
+  return d}
+function layout(talk){
+  const R=document.documentElement,vv=window.visualViewport,vh=vv?vv.height:innerHeight,top0=vv?vv.offsetTop:0;
+  const kb=innerHeight-vh-top0>120;// on-screen keyboard (it shrinks the visual viewport only)
+  R.classList.toggle('vp-md-kb',kb);
+  const mini=document.getElementById('plMini'),miniH=!kb&&mini&&mini.getClientRects().length?mini.offsetHeight:0;
+  const hdr=document.querySelector('#app .pl-top')?.offsetHeight||0;
+  const tabs=40,dockH=Math.round(Math.max(170,vh*(kb?.6:talk?.5:.42)));
+  const bot=Math.max(0,innerHeight-(top0+vh))+miniH,top=innerHeight-bot-dockH;
+  const sig=[hdr,tabs,dockH,bot,top,kb].join();if(sig===lastSig)return;lastSig=sig;
+  R.style.setProperty('--md-hdr',hdr+'px');R.style.setProperty('--md-tabs',tabs+'px');R.style.setProperty('--md-dock',dockH+'px');
+  R.style.setProperty('--md-bot',bot+'px');R.style.setProperty('--md-top',top+'px');R.style.setProperty('--md-main',Math.max(90,top-hdr)+'px');
+  dispatchEvent(new Event('resize'));// stages re-fit (the tool's own resize handlers)
+}
+let busy=false;
+function sync(){
+  if(busy)return;busy=true;
+  try{
+    const R=document.documentElement,o=on();
+    if(!o){if(R.classList.contains('vp-md')){R.classList.remove('vp-md','vp-md-ooc','vp-md-talk','vp-md-on-talk','vp-md-kb');lastSig='';document.getElementById('vpDock')?.remove();dispatchEvent(new Event('resize'))}return}
+    R.classList.add('vp-md');
+    const d=dock();if(!d)return;
+    const talk=PL.tab==='talk',ooc=!talk||want==='ooc';
+    R.classList.toggle('vp-md-on-talk',talk);R.classList.toggle('vp-md-ooc',ooc);R.classList.toggle('vp-md-talk',!ooc);
+    d.classList.toggle('one',!talk);
+    d.querySelectorAll('[data-k]').forEach(b=>{const x=(b.dataset.k==='ooc')===ooc;b.classList.toggle('on',x);b.setAttribute('aria-pressed',String(x))});
+    // the 잡담 panel draws its list only while it is "open": open it while the dock shows it
+    if(!!PL.ui.ooc!==ooc){PL.ui.ooc=ooc;try{plSaveUI()}catch(e){}PL.oocJump=true;try{plOocPaint();plMini()}catch(e){}}
+    const n=ooc?0:(PL.oocUnread||0),i=d.querySelector('i'),t=n?(n>99?'99+':String(n)):'';if(i.textContent!==t)i.textContent=t;
+    layout(talk);
+  }catch(e){console.warn('[mobile dock]',e)}finally{busy=false}
+}
+if(typeof plPaint==='function'){const p0=plPaint;plPaint=function(){const out=p0.apply(this,arguments);sync();return out}}
+if(typeof plOocPaint==='function'){const o0=plOocPaint;plOocPaint=function(){const out=o0.apply(this,arguments);if(!busy)sync();return out}}
+// a 잡담 line sent from the dock keeps the keyboard; Shift+Z / the old toggle switch the dock tab instead of hiding the panel
+if(typeof A!=='undefined'&&A.plOocToggle){const t0=A.plOocToggle;A.plOocToggle=function(){if(!on())return t0.apply(this,arguments);if(PL.tab==='talk'){want=want==='ooc'?'talk':'ooc';sync()}}}
+addEventListener('resize',()=>{if(on())layout(PL.tab==='talk')});
+window.visualViewport?.addEventListener('resize',()=>{if(on())layout(PL.tab==='talk')});
+MQ.addEventListener?.('change',sync);
+setInterval(sync,700);// entering / leaving a room, the shell being rebuilt
+window.__VP_md={sync,get want(){return want},set want(v){want=v;sync()}};
+})();
+/* ================= end mobile dock */
+</script><!--/vp-md--></body> </html> 

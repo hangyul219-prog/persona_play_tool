@@ -1,0 +1,59 @@
+/* mobile dock (phone, in a room): the screen on top, a fixed chat dock below.
+   스탠딩: tabs 말하기 / 잡담 · other screens: 잡담 only. Sizes come from md.js as px variables on <html>:
+   --md-hdr (top bar), --md-top (dock top edge), --md-bot (dock bottom edge from the viewport bottom), --md-tabs (tab row). */
+html.vp-md body{overflow:hidden}
+html.vp-md #app .pl{height:100dvh;overflow:hidden}
+/* compact top bar: small date, MENU on the right (the screen tabs are already in the menu) */
+html.vp-md .pl-top{display:flex!important;align-items:center;justify-content:space-between;padding:4px 10px 2px!important;position:relative!important}
+html.vp-md .pl-top::after{display:none}
+html.vp-md .pl-top .pl-date{zoom:.5;flex:none}
+html.vp-md .pl-top .pl-right{flex:none;gap:6px}
+html.vp-md .vp-gf-btn{font-size:21px}
+/* the screen fills the space between the top bar and the dock */
+html.vp-md #app .pl-main{height:var(--md-main,50dvh);overflow:auto;overscroll-behavior:contain;padding:0 6px}
+html.vp-md #app .pl-main>.plv{min-height:0}
+html.vp-md.vp-md-on-talk #app .pl-main{overflow:hidden;padding:0}
+html.vp-md #plvTalk,html.vp-md #plvTalk>.tk{height:100%;margin:0}
+html.vp-md #plvTalk .tk-stage{aspect-ratio:auto;width:100%;height:100%;min-height:0;max-height:none;border:0;box-shadow:none;border-radius:0}
+html.vp-md #plvTalk #tkHint{display:none!important}
+/* the old pop-out tab on the right edge is gone: the dock has the 잡담 tab */
+html.vp-md #plOoc .oc-tab{display:none!important}
+html.vp-md #plRP{bottom:calc(var(--md-bot,0px) + var(--md-dock,40dvh) + 6px)!important}
+html.vp-md.vp-md-kb #plMini{display:none!important}
+
+/* ---------- tab row ---------- */
+#vpDock{display:none}
+html.vp-md #vpDock{display:flex;position:fixed;left:0;right:0;top:var(--md-top);height:var(--md-tabs);z-index:57;justify-content:flex-end;align-items:flex-end;gap:4px;
+  padding:0 14px;background:#07080c;border-bottom:3px solid var(--fr-acc,#e5001a);box-shadow:0 -6px 14px rgba(0,0,0,.45)}
+#vpDock button{position:relative;height:calc(var(--md-tabs) - 8px);min-width:68px;padding:0 14px;border:2px solid #fff;border-bottom:0;background:#000;color:#fff;cursor:pointer;
+  font:400 16px/1 'Black Han Sans','Noto Sans KR',sans-serif;letter-spacing:.06em;transform:skewX(-6deg);transform-origin:bottom}
+#vpDock button.on{background:#fff;color:#000;height:calc(var(--md-tabs) - 3px);font-size:18px}
+#vpDock.one [data-k=talk]{display:none}
+#vpDock i{position:absolute;top:-8px;right:-8px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--fr-acc,#e5001a);color:#fff;font:700 11px/18px sans-serif;font-style:normal;transform:skewX(6deg)}
+#vpDock i:empty{display:none}
+html[data-theme="p4"] #vpDock i{color:#111}
+
+/* ---------- 잡담 in the dock ---------- */
+html.vp-md #plOoc{display:none;zoom:1!important}/* the battle UI scale (--vp-ui-k) is for desktop */
+html.vp-md.vp-md-ooc #plOoc{display:flex;position:fixed;left:0;right:0;width:auto;top:calc(var(--md-top) + var(--md-tabs));bottom:var(--md-bot);height:auto;
+  transform:none!important;transition:none;border:0!important;box-shadow:none!important;z-index:56}
+html.vp-md #plOoc .oc-hd{position:absolute;top:4px;right:8px;z-index:2;padding:0;border:0;background:none;min-height:0}
+html.vp-md #plOoc .oc-hd>:not(#ocTools){display:none!important}
+html.vp-md #plOoc .oc-list{flex:1;min-height:0}
+html.vp-md #plOoc .oc-in input{font-size:16px}/* 16px: iOS does not zoom the page on focus */
+
+/* ---------- 말하기 in the dock: faces (scroll) · effect chips · speaker + line ---------- */
+html.vp-md.vp-md-ooc #plvTalk .tk-bar{display:none!important}
+html.vp-md.vp-md-talk #plvTalk .tk-bar{position:fixed!important;left:0!important;right:0!important;top:calc(var(--md-top) + var(--md-tabs))!important;bottom:var(--md-bot)!important;
+  z-index:56;margin:0!important;padding:8px 10px!important;box-sizing:border-box;background:#0b0c11!important;box-shadow:none!important;border:0!important;transform:none!important;opacity:1!important;visibility:visible!important;
+  display:grid!important;grid-template-columns:auto auto minmax(0,1fr) auto;grid-template-rows:minmax(0,1fr) auto auto;gap:6px;align-items:center}
+html.vp-md #plvTalk .tk-bar .vt-faces{grid-column:1/-1;grid-row:1;align-self:stretch;min-height:0;overflow-x:hidden;overflow-y:auto;
+  grid-template-columns:repeat(auto-fill,minmax(54px,1fr))!important;justify-content:stretch;align-content:start;gap:8px 6px;padding:2px 2px 4px}
+html.vp-md #plvTalk .tk-bar:not(.vt-has-faces)::before{content:'';grid-column:1/-1;grid-row:1}
+html.vp-md #plvTalk .vt-face i{width:100%;height:auto;aspect-ratio:3/4}
+html.vp-md #plvTalk .vt-face span{max-width:100%}
+html.vp-md #plvTalk .tk-bar .vt-fxchips{grid-column:1/-1;grid-row:2;margin:0}
+html.vp-md #plvTalk .tk-bar #tkSp{grid-column:1;grid-row:3;max-width:34vw;height:42px;font-size:15px;padding:2px 6px;transform:none}
+html.vp-md #plvTalk .tk-bar #tkEx{grid-column:2;grid-row:3;max-width:24vw;height:42px;font-size:15px;padding:2px 6px;transform:none}
+html.vp-md #plvTalk .tk-bar #tkTxt{grid-column:3;grid-row:3;min-width:0;width:100%;height:42px;font-size:16px}
+html.vp-md #plvTalk .tk-bar [data-a=plTalkSend]{grid-column:4;grid-row:3;display:inline-flex!important;min-height:42px}

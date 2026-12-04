@@ -11647,8 +11647,8 @@ function playSocial(v){
   at(500+items.length*STEP,end);
 }
 
-/* ---------- standing talk: after 30 seconds of silence the earlier figures drift off the stage ---------- */
-const TALK_IDLE=30000,TALK_GONE=new Set; // speakers who drifted off after the silence keep their place on stage, unseen
+/* ---------- standing talk: after 10 seconds of silence the earlier figures drift off the stage (2026-12-05 30초→10초) ---------- */
+const TALK_IDLE=10000,TALK_GONE=new Set; // speakers who drifted off after the silence keep their place on stage, unseen
 let talkLastAt=Date.now(),talkIdleBusy=false;
 const prevPresent=plTalkPresent;
 plTalkPresent=function(m){talkLastAt=Date.now();if(m)TALK_GONE.delete(plSpKey(m));return prevPresent.apply(this,arguments)};
@@ -11667,7 +11667,7 @@ function talkIdleCheck(){
   if(!figs.length){finish();return}
   figs.forEach(f=>f.classList.add('vp-leave'));setTimeout(finish,1300);
 }
-setInterval(()=>safe(talkIdleCheck,'standing idle'),4000);
+setInterval(()=>safe(talkIdleCheck,'standing idle'),1000);
 const prevTalkPaintIdle=plTalkPaint;
 plTalkPaint=function(){const out=prevTalkPaintIdle.apply(this,arguments);safe(talkGonePaint,'standing idle');return out};
 

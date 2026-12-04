@@ -17096,11 +17096,12 @@ A.rApply=function(){const post=R.post,c=typeof C==='function'?C():null;if(post?.
    if(!ghost||PL.talkLog){el?.remove();return}
    if(!el){el=document.createElement('div');el.className='vp11-ghost';el.setAttribute('aria-hidden','true');st.append(el)}
    if(el.dataset.k!==ghost.k){el.dataset.k=ghost.k;el.innerHTML=(ghost.name?`<b>${H(ghost.name)}</b>`:'')+`<span>${H(ghost.txt)}</span>`}
-   // 현재 화자 이름표 바로 오른쪽, 같은 줄에 (이름표가 없는 나레이션이면 창 위 오른쪽)
+   // 현재 화자 이름표 바로 오른쪽, 같은 줄에
    const nm=st.querySelector(':scope>.tk-name'),sr=st.getBoundingClientRect(),nr=nm&&nm.offsetWidth?nm.getBoundingClientRect():null;
-   if(nr){el.classList.add('by-name');el.style.left=Math.round(nr.right-sr.left+18)+'px';el.style.right='4%';
-     el.style.bottom=Math.round(sr.bottom-nr.bottom+(nr.height-el.offsetHeight)/2)+'px'}
-   else{el.classList.remove('by-name');el.style.left=el.style.right='';el.style.bottom=(st.offsetHeight-box.offsetTop+(V.theme()==='p5'?30:16))+'px'}
+   // 나레이션(이름표 없음)도 이름표가 있을 자리, 곧 대사창 왼쪽 위 같은 줄에
+   const br=box.getBoundingClientRect();el.classList.add('by-name');el.style.right='4%';
+   if(nr){el.style.left=Math.round(nr.right-sr.left+23)+'px';el.style.bottom=Math.round(sr.bottom-nr.bottom+(nr.height-el.offsetHeight)/2)+'px'}
+   else{el.style.left=Math.round(br.left-sr.left+30)+'px';el.style.bottom=Math.round(sr.bottom-br.top+6+(34-el.offsetHeight)/2)+'px'}
    if(!raf)raf=requestAnimationFrame(ghostTick);
  }
  const prevPresent=plTalkPresent;

@@ -35,12 +35,15 @@ function sync(){
   if(busy)return;busy=true;
   try{
     const R=document.documentElement,o=on();
-    if(!o){if(R.classList.contains('vp-md')){R.classList.remove('vp-md','vp-md-ooc','vp-md-talk','vp-md-on-talk','vp-md-kb');lastSig='';document.getElementById('vpDock')?.remove();dispatchEvent(new Event('resize'))}return}
+    if(!o){if(R.classList.contains('vp-md')){R.classList.remove('vp-md','vp-md-ooc','vp-md-talk','vp-md-on-talk','vp-md-kb','vp-md-watch');lastSig='';document.getElementById('vpDock')?.remove();dispatchEvent(new Event('resize'))}return}
     R.classList.add('vp-md');
     const d=dock();if(!d)return;
     const talk=PL.tab==='talk',ooc=!talk||want==='ooc';
     R.classList.toggle('vp-md-on-talk',talk);R.classList.toggle('vp-md-ooc',ooc);R.classList.toggle('vp-md-talk',!ooc);
     d.classList.toggle('one',!talk);
+    // battle held upright: watch only (the battle controls are hidden by md.css); sideways the phone is wider than 760px and plays as usual
+    const watch=PL.tab==='battle';R.classList.toggle('vp-md-watch',watch);
+    if(watch){const st=document.getElementById('btStage');if(st&&!st.querySelector(':scope>#vpWatch')){const w=document.createElement('div');w.id='vpWatch';w.innerHTML='<b>관전 중</b> · 폰을 가로로 돌리면 직접 조작';st.append(w)}}
     d.querySelectorAll('[data-k]').forEach(b=>{const x=(b.dataset.k==='ooc')===ooc;b.classList.toggle('on',x);b.setAttribute('aria-pressed',String(x))});
     // the 잡담 panel draws its list only while it is "open": open it while the dock shows it
     if(!!PL.ui.ooc!==ooc){PL.ui.ooc=ooc;try{plSaveUI()}catch(e){}PL.oocJump=true;try{plOocPaint();plMini()}catch(e){}}

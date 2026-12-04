@@ -57,3 +57,17 @@ html.vp-md #plvTalk .tk-bar #tkSp{grid-column:1;grid-row:3;max-width:34vw;height
 html.vp-md #plvTalk .tk-bar #tkEx{grid-column:2;grid-row:3;max-width:24vw;height:42px;font-size:15px;padding:2px 6px;transform:none}
 html.vp-md #plvTalk .tk-bar #tkTxt{grid-column:3;grid-row:3;min-width:0;width:100%;height:42px;font-size:16px}
 html.vp-md #plvTalk .tk-bar [data-a=plTalkSend]{grid-column:4;grid-row:3;display:inline-flex!important;min-height:42px}
+/* per series: P3 white tab on blue rule (as drawn), P4 yellow tab, P5 red tab */
+html[data-theme="p4"] #vpDock button.on{background:#ffe52c;color:#111;border-color:#ffe52c}
+html[data-theme="p5"] #vpDock button.on{background:#ff2348;color:#fff;border-color:#fff}
+html[data-theme="p4"] #vpDock button{border-color:#ffe52c}
+
+/* ---------- battle on a phone held upright: watch only (chat still works); turn the phone sideways to play ---------- */
+html.vp-md #plvBattle{height:100%}
+html.vp-md #btWrap{height:100%!important;min-height:0!important}
+html.vp-md-watch #vdUI,html.vp-md-watch #btWrap .vp-ore-declare-area,html.vp-md-watch #btWrap #btCmd,html.vp-md-watch #btWrap #btTools,
+html.vp-md-watch #btWrap .vp-mobile-battlebar [data-v=actions],html.vp-md-watch #plMini,html.vp-md-watch #btTgt{display:none!important}
+#vpWatch{display:none}
+html.vp-md-watch #vpWatch{display:block;position:absolute;right:10px;bottom:10px;z-index:21;padding:5px 10px;background:rgba(0,0,0,.78);color:#fff;border:1px solid rgba(255,255,255,.35);
+  font:700 11px/1.3 'Noto Sans KR',sans-serif;pointer-events:none;transform:skewX(-6deg)}
+html.vp-md-watch #vpWatch b{color:var(--vp-ui-accent,#ff2348)}

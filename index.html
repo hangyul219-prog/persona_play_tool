@@ -26422,7 +26422,7 @@ function items(){const gm=(()=>{try{return plIsGM()}catch(e){return false}})(),r
   // screens (the hidden top tab row) and this screen's GM tool row, each card clicks the real hidden button
   ...[...document.querySelectorAll('#plTabs .pl-tab:not([disabled]):not(.vt-go)')].map(b=>[TABEN[b.dataset.v]||'ARCHIVE',b.textContent.trim(),b.classList.contains('on')?'지금 화면':'',()=>b.click()]),
   ...[...document.querySelectorAll('#plTabs .vt-go:not([disabled])')].map(b=>['SHOW ALL',b.textContent.replace(/^[●»>\s]+/,'').trim(),'',()=>b.click()]),
-  ...[...document.querySelectorAll('.tk-tools button,.bx-tools button')].filter(b=>b.getClientRects().length&&!b.disabled&&b.dataset.a!=='plTalkLog').map(b=>[gm?'GM TOOL':'TOOL',b.textContent.trim(),'',()=>b.click()]),
+  ...[...document.querySelectorAll(document.documentElement.classList.contains('vp-md-watch')?'.tk-tools button':'.tk-tools button,.bx-tools button')].filter(b=>b.getClientRects().length&&!b.disabled&&b.dataset.a!=='plTalkLog').map(b=>[gm?'GM TOOL':'TOOL',b.textContent.trim(),'',()=>b.click()]),
   ['CHAT','잡담','Shift+Z',()=>A.plOocToggle()],
   // the stage's 📜 기록 button opens this same log, so it is folded into this one card
   ['LOG','대화 기록','Shift+X',()=>{if(PL.tab!=='talk'){PL.talkLog=true;A.plTab({dataset:{v:'talk'}})}else A.plTalkLog()}],
@@ -26620,6 +26620,20 @@ html.vp-md #plvTalk .tk-bar #tkSp{grid-column:1;grid-row:3;max-width:34vw;height
 html.vp-md #plvTalk .tk-bar #tkEx{grid-column:2;grid-row:3;max-width:24vw;height:42px;font-size:15px;padding:2px 6px;transform:none}
 html.vp-md #plvTalk .tk-bar #tkTxt{grid-column:3;grid-row:3;min-width:0;width:100%;height:42px;font-size:16px}
 html.vp-md #plvTalk .tk-bar [data-a=plTalkSend]{grid-column:4;grid-row:3;display:inline-flex!important;min-height:42px}
+/* per series: P3 white tab on blue rule (as drawn), P4 yellow tab, P5 red tab */
+html[data-theme="p4"] #vpDock button.on{background:#ffe52c;color:#111;border-color:#ffe52c}
+html[data-theme="p5"] #vpDock button.on{background:#ff2348;color:#fff;border-color:#fff}
+html[data-theme="p4"] #vpDock button{border-color:#ffe52c}
+
+/* ---------- battle on a phone held upright: watch only (chat still works); turn the phone sideways to play ---------- */
+html.vp-md #plvBattle{height:100%}
+html.vp-md #btWrap{height:100%!important;min-height:0!important}
+html.vp-md-watch #vdUI,html.vp-md-watch #btWrap .vp-ore-declare-area,html.vp-md-watch #btWrap #btCmd,html.vp-md-watch #btWrap #btTools,
+html.vp-md-watch #btWrap .vp-mobile-battlebar [data-v=actions],html.vp-md-watch #plMini,html.vp-md-watch #btTgt{display:none!important}
+#vpWatch{display:none}
+html.vp-md-watch #vpWatch{display:block;position:absolute;right:10px;bottom:10px;z-index:21;padding:5px 10px;background:rgba(0,0,0,.78);color:#fff;border:1px solid rgba(255,255,255,.35);
+  font:700 11px/1.3 'Noto Sans KR',sans-serif;pointer-events:none;transform:skewX(-6deg)}
+html.vp-md-watch #vpWatch b{color:var(--vp-ui-accent,#ff2348)}
 </style><script id="vp-md-js">/* ================= mobile dock (phone, in a room) =================
    The screen sits on top and a chat dock is fixed below it, so the line input never scrolls away.
    스탠딩 has two dock tabs, 말하기 (the standing line bar: faces, effect chips, speaker, line) and 잡담 (the 잡담 panel);
@@ -26657,12 +26671,15 @@ function sync(){
   if(busy)return;busy=true;
   try{
     const R=document.documentElement,o=on();
-    if(!o){if(R.classList.contains('vp-md')){R.classList.remove('vp-md','vp-md-ooc','vp-md-talk','vp-md-on-talk','vp-md-kb');lastSig='';document.getElementById('vpDock')?.remove();dispatchEvent(new Event('resize'))}return}
+    if(!o){if(R.classList.contains('vp-md')){R.classList.remove('vp-md','vp-md-ooc','vp-md-talk','vp-md-on-talk','vp-md-kb','vp-md-watch');lastSig='';document.getElementById('vpDock')?.remove();dispatchEvent(new Event('resize'))}return}
     R.classList.add('vp-md');
     const d=dock();if(!d)return;
     const talk=PL.tab==='talk',ooc=!talk||want==='ooc';
     R.classList.toggle('vp-md-on-talk',talk);R.classList.toggle('vp-md-ooc',ooc);R.classList.toggle('vp-md-talk',!ooc);
     d.classList.toggle('one',!talk);
+    // battle held upright: watch only (the battle controls are hidden by md.css); sideways the phone is wider than 760px and plays as usual
+    const watch=PL.tab==='battle';R.classList.toggle('vp-md-watch',watch);
+    if(watch){const st=document.getElementById('btStage');if(st&&!st.querySelector(':scope>#vpWatch')){const w=document.createElement('div');w.id='vpWatch';w.innerHTML='<b>관전 중</b> · 폰을 가로로 돌리면 직접 조작';st.append(w)}}
     d.querySelectorAll('[data-k]').forEach(b=>{const x=(b.dataset.k==='ooc')===ooc;b.classList.toggle('on',x);b.setAttribute('aria-pressed',String(x))});
     // the 잡담 panel draws its list only while it is "open": open it while the dock shows it
     if(!!PL.ui.ooc!==ooc){PL.ui.ooc=ooc;try{plSaveUI()}catch(e){}PL.oocJump=true;try{plOocPaint();plMini()}catch(e){}}

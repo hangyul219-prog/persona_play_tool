@@ -20746,6 +20746,128 @@ Object.assign(window.VPD_ART||(window.VPD_ART={}),{"cut-p3": "assets/4138ba7eba6
     plTalkBar = function () { const out = bar0.apply(this, arguments); try { faces() } catch (e) { console.warn('[VT] faces', e) } return out };
   }
   document.addEventListener('change', e => { if (e.target?.id === 'tkSp' || e.target?.id === 'tkEx') setTimeout(faces, 0) });
+
+  /* ---------- speaker picker: portraits + search + recent, in place of the 누가 말하나요 dropdown (many NPCs) ----------
+     #tkSp stays the source of truth (every reader of the speaker still reads it); the picker only sets its value and fires
+     its own change. The panel lives inside the line bar, so the bar keeps focus and stays open while it is up. */
+  const SPCSS = document.createElement('style'); SPCSS.id = 'vt-spk-css';
+  SPCSS.textContent = `
+#plvTalk .tk-bar #tkSp{display:none!important}
+.tk-bar .vt-spk{display:inline-flex;align-items:center;gap:7px;flex:none;max-width:220px;height:44px;padding:0 10px 0 6px;cursor:pointer;color:#fff;
+  background:#08090d;border:2px solid rgba(255,255,255,.16);border-left:5px solid var(--tk-acc,#e5001a);border-radius:4px;font:700 15px/1 'Noto Sans KR',sans-serif}
+.tk-bar .vt-spk i{flex:none;width:30px;height:30px;border-radius:50%;background:#222 center/cover no-repeat;display:grid;place-items:center;font-style:normal;font-size:14px;border:2px solid rgba(255,255,255,.6)}
+.tk-bar .vt-spk span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tk-bar .vt-spk em{font-style:normal;font-size:11px;opacity:.7}
+html.vp-gf .tk-bar .vt-spk{background:transparent;border:0;box-shadow:none;height:auto;padding:4px 10px;font:italic 900 22px/1.2 'Anton',var(--vd-disp,sans-serif);text-shadow:3px 3px 0 #000;transform:rotate(-4deg)}
+html[data-theme="p3"].vp-gf .tk-bar .vt-spk{color:#bfe8ff}html[data-theme="p4"].vp-gf .tk-bar .vt-spk{color:#ffd400}
+.vt-spp{position:absolute;left:0;bottom:calc(100% + 12px);z-index:40;width:min(600px,94vw);height:min(60vh,520px);display:flex;flex-direction:column;gap:8px;padding:10px;box-sizing:border-box;
+  background:rgba(6,7,12,.97);color:#fff;border:2px solid #fff;box-shadow:6px 6px 0 var(--vp-ui-accent,#e5001a);font:14px/1.3 'Noto Sans KR',sans-serif;text-align:left;transform:none}
+.vt-spp-hd{display:flex;gap:6px}
+.vt-spp-hd input{flex:1;min-width:0;height:38px!important;font-size:16px!important;background:#111!important;color:#fff;border:2px solid rgba(255,255,255,.3)!important;padding:0 10px!important;border-radius:0!important}
+.vt-spp-x{flex:none;width:38px;height:38px;background:#000;color:#fff;border:2px solid #fff;font-size:16px;cursor:pointer}
+.vt-spp-tabs{display:flex;gap:4px}.vt-spp-tabs:empty{display:none}
+.vt-spp-tabs button{padding:5px 12px;background:#000;color:#fff;border:2px solid rgba(255,255,255,.5);font:700 13px 'Noto Sans KR',sans-serif;cursor:pointer;transform:skewX(-6deg)}
+.vt-spp-tabs button.on{background:#fff;color:#000;border-color:#fff}
+.vt-spp-list{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:grid;grid-template-columns:repeat(auto-fill,64px);justify-content:space-between;align-content:start;gap:10px 6px;padding:2px}
+.vt-spp-list h4{grid-column:1/-1;margin:4px 0 -4px;font:700 11px 'Noto Sans KR',sans-serif;letter-spacing:.08em;color:rgba(255,255,255,.6)}
+.vt-spp-list p{grid-column:1/-1;margin:20px 0;text-align:center;color:rgba(255,255,255,.6)}
+.vt-spp-c{display:flex;flex-direction:column;align-items:center;gap:4px;width:64px;padding:0;background:none;border:0;color:#fff;cursor:pointer;font:600 11px/1.2 'Noto Sans KR',sans-serif}
+.vt-spp-c i{width:56px;height:75px;background:#1a1b22 center top/cover no-repeat;border:2px solid rgba(255,255,255,.25);display:grid;place-items:center;font-style:normal;font-size:22px;color:rgba(255,255,255,.7)}
+.vt-spp-c span{max-width:64px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vt-spp-c:hover i,.vt-spp-c:focus-visible i{border-color:#fff}
+.vt-spp-c.on i{border-color:var(--vp-ui-accent,#e5001a);box-shadow:0 0 0 2px var(--vp-ui-accent,#e5001a)}
+.vt-spp-c.hit i{border-color:#fff}
+html.vp-md .vt-spp{position:absolute;inset:0;width:auto;height:auto;border:0;box-shadow:none;z-index:20;background:#0b0c11}
+html.vp-md #plvTalk .tk-bar .vt-spk{grid-column:1;grid-row:3;max-width:36vw;height:42px;font-size:15px;transform:none;padding:0 6px}`;
+  document.head.append(SPCSS);
+  const RKEY = () => 'vt.spRecent.' + (S.settings?.room || '');
+  const recent = () => { try { return JSON.parse(localStorage.getItem(RKEY()) || '[]') } catch (_) { return [] } };
+  const remember = v => { try { localStorage.setItem(RKEY(), JSON.stringify([v, ...recent().filter(x => x !== v)].slice(0, 8))) } catch (_) { } };
+  const spName = t => String(t || '').replace(/^NPC · /, '');
+  function spPic(v) {
+    if (v.startsWith('c:')) { const c = Object.values(S.chars || {}).find(x => x.id === v.slice(2)); return c?.play?.stands?.[0]?.img || c?.info?.portrait || '' }
+    if (v.startsWith('n:')) { const n = PL.npc?.[v.slice(2)] || {}; return n.stands?.[0]?.img || n.portrait || '' }
+    return '';
+  }
+  function paintPic(el, v, name) {
+    el.style.backgroundImage = ''; el.textContent = v === 'nar' ? '✎' : (spName(name).trim()[0] || '?');
+    const raw = spPic(v); if (!raw) return;
+    const src = pImg(raw);
+    if (!src) { setTimeout(() => { if (el.isConnected) paintPic(el, v, name) }, 1500); return }  // picture still loading
+    const set = u => { if (u && el.isConnected) { el.style.backgroundImage = `url("${u}")`; el.textContent = '' } };
+    const t = headThumb(src); typeof t === 'string' ? set(t) : t.then(set);
+  }
+  const spOpts = () => { const sel = document.getElementById('tkSp'); return sel ? [...sel.options].map(o => ({ v: o.value, n: spName(o.textContent), g: o.value.startsWith('n:') ? 'npc' : o.value === 'nar' ? 'nar' : 'pc' })) : [] };
+  function spkBtn() {
+    const sel = document.getElementById('tkSp'); if (!sel) return;
+    let b = sel.parentElement.querySelector('.vt-spk');
+    if (!b) {
+      b = document.createElement('button'); b.type = 'button'; b.className = 'vt-spk'; b.title = '누가 말하나요'; b.setAttribute('aria-haspopup', 'dialog');
+      b.innerHTML = '<i></i><span></span><em>▾</em>';
+      b.addEventListener('mousedown', e => e.preventDefault());  // keep the caret (and the open bar) in the line input
+      b.addEventListener('click', () => pk ? spClose() : spOpen());
+      sel.after(b);
+    }
+    const v = sel.value || 'nar', n = spName(sel.selectedOptions[0]?.textContent || '지문'), key = v + '|' + n + '|' + spPic(v).slice(-24);
+    if (b._k !== key) { b._k = key; b.querySelector('span').textContent = n; paintPic(b.querySelector('i'), v, n); b.setAttribute('aria-label', '말하는 사람: ' + n + ' (바꾸기)') }
+  }
+  let pk = null, pkTab = 'all';
+  function spClose(back) { if (!pk) return; pk.remove(); pk = null; if (back) document.getElementById('tkTxt')?.focus({ preventScroll: true }) }
+  function spPick(v) {
+    const sel = document.getElementById('tkSp'); if (!sel || ![...sel.options].some(o => o.value === v)) return;
+    remember(v); spClose(true);
+    if (sel.value !== v) { sel.value = v; sel.dispatchEvent(new Event('change', { bubbles: true })) }
+    spkBtn();
+  }
+  function spList() {
+    if (!pk) return;
+    const q = pk.querySelector('input').value.trim().toLowerCase(), all = spOpts(), cur = document.getElementById('tkSp')?.value;
+    const card = o => `<button type="button" class="vt-spp-c ${o.v === cur ? 'on' : ''}" data-v="${esc(o.v)}" title="${esc(o.n)}"><i></i><span>${esc(o.n)}</span></button>`;
+    let html = '';
+    if (q) { const L = all.filter(o => o.n.toLowerCase().includes(q)); html = L.length ? L.map(card).join('') : '<p>찾는 이름이 없어요</p>' }
+    else {
+      const L = pkTab === 'all' ? all : all.filter(o => o.g === pkTab);
+      const R = pkTab === 'all' ? recent().map(v => all.find(o => o.v === v)).filter(Boolean).slice(0, 6) : [];
+      if (R.length) html += '<h4>최근</h4>' + R.map(card).join('');
+      const G = [['pc', '캐릭터'], ['npc', 'NPC'], ['nar', '지문']];
+      for (const [g, t] of G) { const X = L.filter(o => o.g === g); if (X.length) html += (R.length || pkTab === 'all' ? `<h4>${t}</h4>` : '') + X.map(card).join('') }
+    }
+    const box = pk.querySelector('.vt-spp-list'); box.innerHTML = html; box.querySelector('.vt-spp-c')?.classList.toggle('hit', !!q);
+    box.querySelectorAll('.vt-spp-c').forEach(b => paintPic(b.querySelector('i'), b.dataset.v, b.title));
+  }
+  function spOpen() {
+    const sel = document.getElementById('tkSp'), bar = sel?.closest('.tk-bar'); if (!bar) return;
+    spClose();
+    const all = spOpts(), hasNpc = all.some(o => o.g === 'npc');
+    pk = document.createElement('div'); pk.className = 'vt-spp'; pk.setAttribute('role', 'dialog'); pk.setAttribute('aria-label', '말할 캐릭터 고르기');
+    pk.innerHTML = `<div class="vt-spp-hd"><input type="search" placeholder="이름 검색 (Enter = 첫 번째)" aria-label="이름 검색" autocomplete="off" enterkeyhint="done"><button type="button" class="vt-spp-x" aria-label="닫기">✕</button></div>
+<div class="vt-spp-tabs">${hasNpc ? [['all', '전체'], ['pc', '캐릭터'], ['npc', 'NPC']].map(([k, t]) => `<button type="button" data-t="${k}" class="${pkTab === k ? 'on' : ''}">${t}</button>`).join('') : ''}</div><div class="vt-spp-list"></div>`;
+    if (!hasNpc) pkTab = 'all';
+    const inp = pk.querySelector('input');
+    inp.addEventListener('input', spList);
+    inp.addEventListener('keydown', e => {
+      if (e.isComposing || e.keyCode === 229) return;
+      if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); const f = pk.querySelector('.vt-spp-c'); f ? spPick(f.dataset.v) : spClose(true) }
+      else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); spClose(true) }
+    });
+    pk.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); spClose(true) } });
+    pk.addEventListener('click', e => {
+      const c = e.target.closest('.vt-spp-c'); if (c) return spPick(c.dataset.v);
+      const t = e.target.closest('[data-t]'); if (t) { pkTab = t.dataset.t; pk.querySelectorAll('[data-t]').forEach(x => x.classList.toggle('on', x === t)); spList(); return }
+      if (e.target.closest('.vt-spp-x')) spClose(true);
+    });
+    pk.addEventListener('mousedown', e => { if (!e.target.closest('input')) e.preventDefault() });  // clicks keep focus where it is
+    bar.append(pk); spList();
+    if (!matchMedia('(pointer:coarse)').matches) inp.focus({ preventScroll: true });  // a phone keeps its keyboard down until the search box is tapped
+    else pk.tabIndex = -1, pk.focus({ preventScroll: true });
+  }
+  document.addEventListener('pointerdown', e => { if (pk && !e.target.closest('.vt-spp,.vt-spk')) spClose() }, true);
+  addEventListener('keydown', e => { if (pk && e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); spClose(true) } }, true);  // before the menu / bar Escape handlers
+  if (typeof plTalkBar === 'function') {
+    const bar1 = plTalkBar;
+    plTalkBar = function () { const out = bar1.apply(this, arguments); try { spkBtn(); if (pk && !document.getElementById('plvTalk')?.contains(pk)) pk = null } catch (e) { console.warn('[VT] speaker', e) } return out };
+  }
+  document.addEventListener('change', e => { if (e.target?.id === 'tkSp') setTimeout(spkBtn, 0) });
   // the open input row grows with the faces; lift the line box by exactly its height
   if (window.ResizeObserver) {
     let seen = null;

@@ -17096,7 +17096,11 @@ A.rApply=function(){const post=R.post,c=typeof C==='function'?C():null;if(post?.
    if(!ghost||PL.talkLog){el?.remove();return}
    if(!el){el=document.createElement('div');el.className='vp11-ghost';el.setAttribute('aria-hidden','true');st.append(el)}
    if(el.dataset.k!==ghost.k){el.dataset.k=ghost.k;el.innerHTML=(ghost.name?`<b>${H(ghost.name)}</b>`:'')+`<span>${H(ghost.txt)}</span>`}
-   el.style.bottom=(st.offsetHeight-box.offsetTop+(V.theme()==='p5'?30:16))+'px';
+   // 현재 화자 이름표 바로 오른쪽, 같은 줄에 (이름표가 없는 나레이션이면 창 위 오른쪽)
+   const nm=st.querySelector(':scope>.tk-name'),sr=st.getBoundingClientRect(),nr=nm&&nm.offsetWidth?nm.getBoundingClientRect():null;
+   if(nr){el.classList.add('by-name');el.style.left=Math.round(nr.right-sr.left+18)+'px';el.style.right='4%';
+     el.style.bottom=Math.round(sr.bottom-nr.bottom+(nr.height-el.offsetHeight)/2)+'px'}
+   else{el.classList.remove('by-name');el.style.left=el.style.right='';el.style.bottom=(st.offsetHeight-box.offsetTop+(V.theme()==='p5'?30:16))+'px'}
    if(!raf)raf=requestAnimationFrame(ghostTick);
  }
  const prevPresent=plTalkPresent;
@@ -17131,6 +17135,7 @@ A.rApply=function(){const post=R.post,c=typeof C==='function'?C():null;if(post?.
  #plvTalk .tk-cur{border-radius:0}
  #plvTalk .tk-stage>.vp11-ghost{position:absolute;left:10%;right:10%;z-index:6;pointer-events:none;filter:url(#vp11-mirage);will-change:opacity,transform;text-align:right;
    font:700 clamp(13px,1.5vw,18px)/1.5 'Noto Sans KR',sans-serif;color:#fff;text-shadow:0 0 12px rgba(255,255,255,.55),0 2px 0 rgba(0,0,0,.6);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ #plvTalk .tk-stage>.vp11-ghost.by-name{text-align:left}
  #plvTalk .tk-stage>.vp11-ghost b{font-family:'Black Han Sans','Noto Sans KR',sans-serif;font-weight:400;margin-right:12px;opacity:.85}
  html[data-theme="p3"] #plvTalk .tk-stage>.vp11-ghost{color:#cfeeff;text-shadow:0 0 14px rgba(110,200,255,.8),0 2px 0 rgba(0,10,40,.7)}
  html[data-theme="p4"] #plvTalk .tk-stage>.vp11-ghost{color:#ffe9a8;text-shadow:0 0 12px rgba(255,190,40,.7),2px 2px 0 rgba(0,0,0,.7)}
@@ -20056,6 +20061,12 @@ Object.assign(window.VPD_ART||(window.VPD_ART={}),{"cut-p3": "assets/4138ba7eba6
     if (e.key === 'Enter' && !typingElsewhere(e) && !document.querySelector('.modal,.mback,#vr,#wizroot:not([style*="none"])')) { e.preventDefault(); t.focus() }
     else if (e.key === 'Escape' && e.target === t) t.blur();  // (Enter keeps the box open: the user types line after line)
   });
+  // (2026-12-05 사용자 요청) 아무것도 안 쓴 채 Enter → 입력창 닫기. 보내기 처리보다 먼저(캡처) 봐야 방금 보낸 줄이 비워진 걸 '빈 칸'으로 오해하지 않음
+  document.addEventListener('keydown', e => {
+    const t = txt();
+    if (e.key !== 'Enter' || e.shiftKey || e.altKey || e.ctrlKey || e.metaKey || e.isComposing || e.keyCode === 229 || !t || e.target !== t || PL.tab !== 'talk' || t.value.trim()) return;
+    e.preventDefault(); e.stopImmediatePropagation(); t.blur();
+  }, true);
   // 잡담 → 스탠딩: Shift+Enter in the OOC box jumps to the standing chat box (standing view only); captured before the
   // OOC box's own Enter handler, which would otherwise send the half-typed OOC line
   document.addEventListener('keydown', e => {

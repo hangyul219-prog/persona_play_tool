@@ -11647,7 +11647,7 @@ function playSocial(v){
   at(500+items.length*STEP,end);
 }
 
-/* ---------- standing talk: after 10 seconds of silence the earlier figures drift off the stage (2026-12-05 30초→10초) ---------- */
+/* ---------- standing talk: after 10 seconds of silence every figure (the last speaker too) drifts off the stage (2026-12-05 30초→10초) ---------- */
 const TALK_IDLE=10000,TALK_GONE=new Set; // speakers who drifted off after the silence keep their place on stage, unseen
 let talkLastAt=Date.now(),talkIdleBusy=false;
 const prevPresent=plTalkPresent;
@@ -11660,7 +11660,7 @@ function talkGonePaint(){
 }
 function talkIdleCheck(){
   if(talkIdleBusy||document.hidden||!DIALOGUE.current||Date.now()-talkLastAt<TALK_IDLE)return;
-  const key=plSpKey(DIALOGUE.current),keys=new Set(DIALOGUE.shown.map(plSpKey).filter(k=>k!=='nar'&&k!==key&&!TALK_GONE.has(k)));if(!keys.size)return;
+  const keys=new Set(DIALOGUE.shown.map(plSpKey).filter(k=>k!=='nar'&&!TALK_GONE.has(k)));if(!keys.size)return; // (2026-12-05) 마지막 화자도 같이 퇴장 — 다시 말하면 돌아옴
   const st=document.getElementById('tkStage'),figs=st&&PL.tab==='talk'?[...st.querySelectorAll('.tk-fig')].filter(f=>keys.has(f.dataset.k)):[];
   const finish=()=>{keys.forEach(k=>TALK_GONE.add(k));talkIdleBusy=false;safe(talkGonePaint,'standing idle')};
   talkIdleBusy=true;

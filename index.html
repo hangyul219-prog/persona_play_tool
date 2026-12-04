@@ -26634,6 +26634,8 @@ html.vp-md-watch #btWrap .vp-mobile-battlebar [data-v=actions],html.vp-md-watch 
 html.vp-md-watch #vpWatch{display:block;position:absolute;right:10px;bottom:10px;z-index:21;padding:5px 10px;background:rgba(0,0,0,.78);color:#fff;border:1px solid rgba(255,255,255,.35);
   font:700 11px/1.3 'Noto Sans KR',sans-serif;pointer-events:none;transform:skewX(-6deg)}
 html.vp-md-watch #vpWatch b{color:var(--vp-ui-accent,#ff2348)}
+/* battle speech bubbles sit just above the dock instead of behind it */
+html.vp-md .vp-combat-speech{bottom:calc(var(--md-bot,0px) + var(--md-dock,40dvh) + 8px)!important;z-index:58}
 </style><script id="vp-md-js">/* ================= mobile dock (phone, in a room) =================
    The screen sits on top and a chat dock is fixed below it, so the line input never scrolls away.
    스탠딩 has two dock tabs, 말하기 (the standing line bar: faces, effect chips, speaker, line) and 잡담 (the 잡담 panel);

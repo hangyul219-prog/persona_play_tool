@@ -1,4 +1,16 @@
-<!doctype html> <html lang="ko" data-theme="p3"> <head> <script>window.VELVET_PLAY=1;</script> <meta charset="utf-8"> <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"> <title>VELVET PLAY</title> <meta name="description" content="더 벨벳 북(페르소나 TRPG) 공용 캐릭터 시트 — P3/P4/P5 테마, 자동 계산, Firebase 공유"> <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin> <link href="https://fonts.googleapis.com/css2?family=Anton&family=Bebas+Neue&family=Black+Han+Sans&family=Do+Hyeon&family=Gothic+A1:wght@400;700;900&family=Noto+Sans+KR:wght@400;500;700;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet"> <style>/* ================= BASE ================= */
+<!doctype html> <html lang="ko" data-theme="p3"> <head> <script>window.VELVET_PLAY=1;</script> <meta charset="utf-8"> <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><!--vp-mob-head--><script>(()=>{/* phone landscape only: fixed logical height H0, keyboard overlays the page instead of resizing it.
+   Portrait stays exactly as before (original viewport meta, no html.mob). */
+if(!matchMedia('(pointer:coarse)').matches||matchMedia('(any-pointer:fine)').matches)return;
+const d=document.documentElement,v=document.querySelector('meta[name=viewport]'),H0=640,ORIG=v&&v.content;
+const fit=()=>{if(!v)return;const land=innerWidth>innerHeight;
+  if(land===d.classList.contains('mob')&&document.activeElement?.matches?.('input,textarea,[contenteditable]'))return;/* same orientation while typing = keyboard resize: no reflow */
+  d.classList.toggle('mob',land);
+  const c=land?`width=${Math.round(H0*innerWidth/innerHeight)},user-scalable=no,viewport-fit=cover,interactive-widget=overlays-content`:ORIG;if(v.content!==c)v.content=c};
+fit();addEventListener('resize',fit);addEventListener('orientationchange',()=>setTimeout(fit,300));
+document.addEventListener('fullscreenchange',()=>{if(v&&d.classList.contains('mob')){v.content=ORIG;fit()}});/* re-assert: entering fullscreen can drop the page scale */
+window.__vpMobPhone=1;
+})();
+</script><!--/vp-mob-head--> <title>VELVET PLAY</title> <meta name="description" content="더 벨벳 북(페르소나 TRPG) 공용 캐릭터 시트 — P3/P4/P5 테마, 자동 계산, Firebase 공유"> <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin> <link href="https://fonts.googleapis.com/css2?family=Anton&family=Bebas+Neue&family=Black+Han+Sans&family=Do+Hyeon&family=Gothic+A1:wght@400;700;900&family=Noto+Sans+KR:wght@400;500;700;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet"> <style>/* ================= BASE ================= */
 :root{--r:10px;--gap:14px;--fh:'Gothic A1','Noto Sans KR',sans-serif;--fb:'Noto Sans KR','Gothic A1',sans-serif;--fn:'Rajdhani','Noto Sans KR',sans-serif;
  --bg:#05112b;--bg2:#0b2a63;--panel:rgba(9,28,72,.78);--panel2:rgba(20,52,120,.55);--ink:#e6f3ff;--ink2:#9fbfe6;--mute:#6f8fbf;--line:rgba(110,190,255,.28);
  --acc:#4fc3ff;--acc2:#1f6bff;--on-acc:#03122e;--hl:#b8ecff;--bad:#ff5d73;--good:#56f0b0;--warn:#ffd166;--shock:#ffd166;--scar:#ff5d73;--chip:rgba(79,195,255,.14);--field:rgba(3,14,40,.65);--shadow:0 10px 30px rgba(0,0,0,.35)}
@@ -26841,4 +26853,63 @@ setInterval(sync,700);// entering / leaving a room, the shell being rebuilt
 window.__VP_md={sync,get want(){return want},set want(v){want=v;sync()}};
 })();
 /* ================= end mobile dock */
-</script><!--/vp-md--></body> </html> 
+</script><!--/vp-md--><!--vp-mob--><style id="vp-mob-css">/* phone landscape — everything under html.mob (PC never gets the class) */
+html:not(.mob) :is(.vp-qc,.vt-mback){display:none!important}
+/* key hints mean nothing on a phone */
+html.mob :is(.vt-hint,.vt-keys,.vd-hint),html.mob .vp-gf-btn small,html.mob .vt-sayhint kbd{display:none!important}
+/* bigger targets */
+html.mob .vp-gf-btn{padding:8px 4px 8px 14px}
+/* iOS zooms into any text box under 16px */
+html.mob :is(input:not([type=checkbox]):not([type=radio]):not([type=range]),textarea,select){font-size:16px!important}
+/* wheels take the swipe, the page does not scroll */
+html.mob :is(#vpMenu,#vdUI .vd-cards){touch-action:none}
+html.mob .vt-login .vt-row .vt-mback{flex:none}
+/* typing: the panel slides up so its input row and the newest lines sit right on the keyboard */
+html.mob.kb-tk .pl-main{transform:translateY(calc(-1 * var(--kbs,0px)));transition:transform .12s}
+html.mob.kb-ooc #plOoc{transform:translateY(calc(-1 * var(--kbs,0px) / var(--vp-ui-k,1)));transition:transform .12s}/* #plOoc carries zoom:--vp-ui-k */
+/* quick chat row above the 잡담 input */
+html.mob .vp-qc{display:flex;gap:6px;overflow-x:auto;padding:6px 8px 2px;scrollbar-width:none;flex:none}
+html.mob .vp-qc::-webkit-scrollbar{display:none}
+html.mob .vp-qc .pl-btn{flex:none;white-space:nowrap}
+/* the 잡담 edge tab and MENU are thumb targets */
+html.mob .oc-tab{transform:scale(1.25);transform-origin:right center}
+html.mob .vp-gf-btn{font-size:38px}
+/* game screen hides the GM tool rows, but the dial still made room for them (--vp-tools-height) and shrank to nothing */
+html.mob.vp-gf #btWrap>#vdUI{bottom:96px}
+</style><script id="vp-mob">(()=>{/* ================= phone landscape: rotate screen, fullscreen, touch for key-only bits, keyboard dock, quick chat ================= */
+const d=document.documentElement;if(!window.__vpMobPhone)return;
+const on=()=>d.classList.contains('mob');// landscape phone; portrait keeps the original page untouched
+// first landscape tap: fullscreen (Android; iPhone has none). __vpMobNoFs: tests only, headless fullscreen ignores the viewport meta
+if(!window.__vpMobNoFs)addEventListener('pointerup',function f(){if(!on())return;removeEventListener('pointerup',f,true);try{d.requestFullscreen?.({navigationUI:'hide'})?.catch(()=>{})}catch(_){}},true);
+// wheels (MENU, action dial): vertical swipe = mouse wheel
+let tEl=null,ty=0;
+addEventListener('touchstart',e=>{tEl=on()&&e.target.closest?.('#vpMenu,#vdUI .vd-cards')||null;ty=e.touches[0].clientY},{passive:true,capture:true});
+addEventListener('touchmove',e=>{if(!tEl)return;e.preventDefault();const y=e.touches[0].clientY;if(Math.abs(ty-y)<70)return;tEl.dispatchEvent(new WheelEvent('wheel',{deltaY:Math.sign(ty-y)*100,bubbles:true,cancelable:true}));ty=y},{passive:false,capture:true});
+addEventListener('touchend',()=>{tEl=null},true);
+// keyboard: --kb = keyboard height, --kbs = how far the typing panel moves up so its input row sits on the keyboard
+const vv=window.visualViewport,vk=navigator.virtualKeyboard;if(vk)try{vk.overlaysContent=true}catch(_){}
+let force=-1,shift=0;
+function kb(){const k=force>=0?force:Math.max(0,Math.round(vv?innerHeight-vv.height-vv.offsetTop:0),Math.round(vk?.boundingRect?.height||0));
+  const ae=document.activeElement,box=k>60&&ae?.matches?.('input,textarea')&&ae.closest('#plOoc,#plvTalk')?ae:null;
+  d.style.setProperty('--kb',k+'px');d.classList.toggle('kb-ooc',!!box&&!!box.closest('#plOoc'));d.classList.toggle('kb-tk',!!box&&!!box.closest('#plvTalk'));
+  if(box){const r=(box.closest('.oc-in,.tk-bar')||box).getBoundingClientRect();shift=Math.max(0,Math.round(r.bottom+shift-(innerHeight-k)+6))}else shift=0;
+  d.style.setProperty('--kbs',shift+'px')}
+vv?.addEventListener('resize',kb);vv?.addEventListener('scroll',kb);vk?.addEventListener('geometrychange',kb);
+addEventListener('focusin',()=>setTimeout(kb,60));addEventListener('focusout',()=>setTimeout(kb,60));
+window.__vpMob={kb:k=>{force=k;kb()}};// test handle: fake keyboard height (-1 = real)
+// quick chat in the 잡담 panel: empty box → send at once, half-written → add to it
+const QC=['ㅋㅋㅋ','좋아요','확인했어요','잠시만요!','다시 한 번만요','잠깐 자리 비울게요','돌아왔어요'];
+function qc(){const p=document.getElementById('plOoc'),inp=p?.querySelector('.oc-in');if(!inp||p.querySelector('.vp-qc'))return;
+  const r=document.createElement('div');r.className='vp-qc';r.innerHTML=QC.map(t=>`<button type="button" class="pl-btn sm">${t}</button>`).join('');
+  r.addEventListener('click',e=>{const b=e.target.closest('button'),t=document.getElementById('ocTxt');if(!b||!t)return;
+    if(t.value.trim()){t.value=t.value.replace(/\s*$/,' ')+b.textContent;t.dispatchEvent(new Event('input',{bubbles:true}))}else{t.value=b.textContent;A.plOocSend()}});
+  inp.before(r)}
+// login: Esc was the only way back to the title menu
+function back(){document.querySelectorAll('.vt-login .vt-row').forEach(f=>{if(f.querySelector('.vt-mback'))return;
+  const b=document.createElement('button');b.type='button';b.className='vt-mback';b.textContent='뒤로';
+  b.onclick=()=>document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',code:'Escape',bubbles:true,cancelable:true}));f.append(b)})}
+// MENU cards: drop the Shift+Z / Shift+X key notes
+function keys(){if(on())document.querySelectorAll('#vpMenu .vc-sub').forEach(s=>{if(/^(Shift|Alt|Esc|Enter)/.test(s.textContent))s.textContent=''})}
+setInterval(()=>{qc();back();keys()},500);qc();back();
+})();
+</script><!--/vp-mob--></body> </html> 

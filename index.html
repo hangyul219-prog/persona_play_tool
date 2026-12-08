@@ -11670,11 +11670,8 @@ function talkGonePaint(){
   const st=document.getElementById('tkStage');if(!st)return;
   st.querySelectorAll('.tk-fig').forEach(f=>{const g=TALK_GONE.has(f.dataset.k);f.classList.toggle('vp-gone',g);if(!g)f.classList.remove('vp-leave')});
 }
-// (2026-12-08) 누군가 스탠딩 대사창(잡담 아님)에 입력 중이면 10초를 세지 않는다 — 입력이 비면 그때부터 10초
-function talkTypingNow(){
-  if(String(document.getElementById('tkTxt')?.value||'').trim())return true;
-  const now=Date.now()+(TYPING.off||0);return TYPING.raw.some(x=>+x.at>now-20000);
-}
+// (2026-12-08) 내가 스탠딩 대사창(잡담 아님)에 입력 중이면 10초를 세지 않는다 — 입력이 비면 그때부터 10초 (다른 사람 입력은 무관)
+function talkTypingNow(){return !!String(document.getElementById('tkTxt')?.value||'').trim()}
 let talkLeaveTimer=0;
 function talkIdleCheck(){
   if(talkTypingNow()){

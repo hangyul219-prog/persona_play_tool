@@ -26552,6 +26552,8 @@ html.vp-gf .tk-bar [data-a=plTalkSend]{display:none!important}
 }
 /* the screen tabs and the GM tool rows live in the Esc menu; kept in the DOM (off screen) so the menu can click them */
 html.vp-gf #plTabs,html.vp-gf :is(.tk-tools,.bx-tools){position:absolute!important;left:-9999px!important;top:0!important}
+/* (2026-12-08) the hidden GM tool row is still measured into --vp-tools-height (off-screen it wraps tall) and squashed the action list/dial: keep only the bottom HUD's room */
+html.vp-gf #btWrap{--vp-tools-height:70px!important}
 </style><script id="vp-gf-js">/* ================= game feel (Persona play): web chrome out, a pause menu in */
 // In a room the small top-right web buttons (room · connection · GM · BGM · tutorial · settings · exit), the floating
 // 「접기」 tab and the key-hint boxes are hidden; Esc opens a pause menu drawn with the battle card stack's own art

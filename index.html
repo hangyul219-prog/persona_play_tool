@@ -17785,7 +17785,7 @@ A.rApply=function(){const post=R.post,c=typeof C==='function'?C():null;if(post?.
    const svg=document.createElementNS(NS,'svg');svg.setAttribute('class','vp11-hb');svg.setAttribute('aria-hidden','true');copy.prepend(svg);
    let dx=0,lx=NaN,lt=NaN,raf=0;
    const place=()=>{if(!node.isConnected||!tok.isConnected)return false;const b=tok.getBoundingClientRect(),w=node.offsetWidth,h=node.offsetHeight,x=b.left+b.width/2,cx=Math.max(w/2+14,Math.min(innerWidth-w/2-14,x)),top=Math.max(h+44,b.top-34);
-     dx=x-cx;if(Math.abs(cx-lx)>=.5){lx=cx;node.style.left=cx+'px'}if(Math.abs(top-lt)>=.5){lt=top;node.style.top=top+'px'}return true};
+     dx=x-cx;if(!(Math.abs(cx-lx)<.5)){lx=cx;node.style.left=cx+'px'}if(!(Math.abs(top-lt)<.5)){lt=top;node.style.top=top+'px'}return true};
    const draw=()=>{const w=copy.offsetWidth,h=copy.offsetHeight;svg.setAttribute('viewBox',`0 0 ${w} ${h}`);svg.innerHTML=shape(th,w,h,thought,V.hash(name+w),Math.max(-w/2+26,Math.min(w/2-26,dx)))+(V.still()?'':burst(th,w,h))};
    if(!place())return;draw();
    const onVis=()=>{if(!document.hidden&&!raf&&node.isConnected&&tok.isConnected)raf=requestAnimationFrame(loop)};

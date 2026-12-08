@@ -10721,9 +10721,9 @@ html[data-theme="p4"] #plvTalk .tk{--tk-box:rgba(16,14,10,.9);--tk-edge:rgba(255
 #plvTalk .tk-fig.pt img{border:4px solid #fff;box-shadow:0 0 0 3px #000,12px 12px 0 2px var(--tk-acc)}
 #plvTalk .tk-fig.enter{animation:vpTkIn .5s cubic-bezier(.2,.9,.25,1)}
 @keyframes vpTkIn{from{opacity:0;transform:translateX(calc(-50% + var(--fx,0%))) translateY(6%) scale(.96)}to{opacity:1}}
-#plvTalk .tk-fig.vp-leave{animation:vpTkLeave 1.25s ease-in forwards}
-#plvTalk .tk-fig.vp-gone{opacity:0!important;visibility:hidden;animation:none}
-@keyframes vpTkLeave{to{opacity:0;filter:brightness(.3) blur(6px);transform:translateX(-50%) translateY(6%) scale(.94)}}
+#plvTalk .tk-fig.vp-leave{animation:vpTkLeave 1.6s cubic-bezier(.4,0,.2,1) forwards}
+#plvTalk .tk-fig.vp-gone{opacity:0!important;visibility:hidden;animation:none;transition:opacity 1.6s ease,filter 1.6s ease,visibility 0s linear 1.6s}
+@keyframes vpTkLeave{0%{opacity:1}60%{opacity:.45;filter:brightness(.7) blur(2px)}100%{opacity:0;filter:brightness(.5) blur(5px);transform:translateX(-50%) translateY(3%) scale(.97)}} /* (2026-12-08) 스르륵 사라짐 */
 /* location card */
 #plvTalk .tk-place{left:0;top:16px;transform:none;background:linear-gradient(90deg,rgba(0,0,0,.92) 72%,transparent);border-left:6px solid var(--tk-acc);box-shadow:none;padding:6px 46px 7px 16px;font:900 15px/1.25 'Noto Sans KR',sans-serif;letter-spacing:.08em;z-index:9}
 #plvTalk .tk-place span{transform:none}
@@ -11670,14 +11670,25 @@ function talkGonePaint(){
   const st=document.getElementById('tkStage');if(!st)return;
   st.querySelectorAll('.tk-fig').forEach(f=>{const g=TALK_GONE.has(f.dataset.k);f.classList.toggle('vp-gone',g);if(!g)f.classList.remove('vp-leave')});
 }
+// (2026-12-08) 누군가 스탠딩 대사창(잡담 아님)에 입력 중이면 10초를 세지 않는다 — 입력이 비면 그때부터 10초
+function talkTypingNow(){
+  if(String(document.getElementById('tkTxt')?.value||'').trim())return true;
+  const now=Date.now()+(TYPING.off||0);return TYPING.raw.some(x=>+x.at>now-20000);
+}
+let talkLeaveTimer=0;
 function talkIdleCheck(){
+  if(talkTypingNow()){
+    talkLastAt=Date.now();
+    if(talkIdleBusy){clearTimeout(talkLeaveTimer);talkIdleBusy=false;document.querySelectorAll('#tkStage .tk-fig.vp-leave').forEach(f=>f.classList.remove('vp-leave'))}
+    return;
+  }
   if(talkIdleBusy||document.hidden||!DIALOGUE.current||Date.now()-talkLastAt<TALK_IDLE)return;
   const keys=new Set(DIALOGUE.shown.map(plSpKey).filter(k=>k!=='nar'&&!TALK_GONE.has(k)));if(!keys.size)return; // (2026-12-05) 마지막 화자도 같이 퇴장 — 다시 말하면 돌아옴
   const st=document.getElementById('tkStage'),figs=st&&PL.tab==='talk'?[...st.querySelectorAll('.tk-fig')].filter(f=>keys.has(f.dataset.k)):[];
   const finish=()=>{keys.forEach(k=>TALK_GONE.add(k));talkIdleBusy=false;safe(talkGonePaint,'standing idle')};
   talkIdleBusy=true;
   if(!figs.length){finish();return}
-  figs.forEach(f=>f.classList.add('vp-leave'));setTimeout(finish,1300);
+  figs.forEach(f=>f.classList.add('vp-leave'));talkLeaveTimer=setTimeout(finish,1650);
 }
 setInterval(()=>safe(talkIdleCheck,'standing idle'),1000);
 const prevTalkPaintIdle=plTalkPaint;

@@ -21600,15 +21600,24 @@ window.VT_THEATER={"meta":{"cam":{"pos":[0.0,1.6,-0.0],"pitch":2.17,"vfov":63.5}
    - flickering candles/lanterns, dust in the beam, swaying drapes/film/banners, spinning projector reels, HDR bloom, AgX
    - a living camera (slow drift, pointer lean, battlefx's turn whip and hit punch, the tool's own vpd zoom as a lens shift);
      the token layers are glued to the 3D floor by one affine transform per frame, fitted on the token feet.
-   Desktop full screen only (>760px, WebGL2 + float targets); anywhere else the old painting stays. */
+   Desktop full screen only (>760px, WebGL2 + float targets); anywhere else the old painting stays.
+   Stages: the GM picks the battle stage (PL.map.stage3d): 'theater' (inline above) or one of the extra Blender-baked stages
+   (stage3d_maps/: street 상점가, ward 폐병동, lobby 영화관 로비) fetched from assets/stage_<key>.json on first use.
+   They share the battle camera; the GM's picture is only shown on stages that have a screen (the theatre). */
 (() => {
   'use strict';
   if (!window.VELVET_PLAY || typeof PL === 'undefined' || typeof plPaint !== 'function' || !window.VT_THEATER) return;
-  const D = window.VT_THEATER, MT = D.meta;
+  const STAGES = { theater: { title: '극장', data: window.VT_THEATER }, street: { title: '상점가 밤거리', url: 'assets/stage_street.json' },
+    ward: { title: '폐허 병동', url: 'assets/stage_ward.json' }, lobby: { title: '영화관 로비', url: 'assets/stage_lobby.json' } };
+  window.VT_STAGES = STAGES;
+  let D = window.VT_THEATER, MT = D.meta, KEY = 'theater';
+  const stageKey = () => { const k = PL.map?.stage3d; return STAGES[k] && !STAGES[k].bad ? k : 'theater' };
+  // per-stage look: haze colour + fog density + exposure; the theatre keeps its own numbers
+  const LOOK = () => ({ haze: MT.haze || [.016, .008, .009], fog: MT.fog ?? .012, exp: MT.exp ?? 1, bloomK: MT.bloomK ?? .2, bloomTh: MT.bloomTh ?? 1.1 });
   const reduce = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
   const wanted = () => PL.tab === 'battle' && document.body.classList.contains('vt-full') && innerWidth > 760 && PL.ui?.bview !== 'table' && !document.hidden;
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, k) => a + (b - a) * k;
-  const R = { on: false, failed: false, ready: false, loading: false, raf: 0, last: 0, t0: performance.now(), q: 1, ema: 16, slow: 0, fast: 0,
+  const R = { stage: 'theater', on: false, failed: false, ready: false, loading: false, raf: 0, last: 0, t0: performance.now(), q: 1, ema: 16, slow: 0, fast: 0,
     has: 0, combat: 0, flash: 0, punch: 0, roll: 0, dolly: 0, snap: 0, img: '', imgAsp: 1.6, imgAvg: [1, 1, 1], drag: false };
   let gl, cv;
 
@@ -21654,8 +21663,8 @@ window.VT_THEATER={"meta":{"cam":{"pos":[0.0,1.6,-0.0],"pitch":2.17,"vfov":63.5}
   // board px <-> the 3D floor (the base camera): a token's feet stand on the floor; past the stage line, on the stage front
   function boardToWorld(px, py, W, H) {
     const nx = 2 * px / W - 1, ny = 1 - 2 * py / H, d = apply3(BASE.B, [nx * CAMV.tx, ny * CAMV.ty, -1]), e = BASE.pos;
-    if (d[1] < -1e-4) { const t = -e[1] / d[1], z = e[2] + d[2] * t; if (z > -11.74) return [e[0] + d[0] * t, 0, z] }
-    const t = (-11.74 - e[2]) / d[2]; return [e[0] + d[0] * t, e[1] + d[1] * t, -11.74];
+    if (d[1] < -1e-4) { const t = -e[1] / d[1], z = e[2] + d[2] * t; const zb = MT.back ?? -11.74; if (z > zb) return [e[0] + d[0] * t, 0, z] }
+    const zb = MT.back ?? -11.74, t = (zb - e[2]) / d[2]; return [e[0] + d[0] * t, e[1] + d[1] * t, zb];
   }
   function worldToBoard(P, w, W, H) {
     const [X, Y, Z] = P.B, r = [w[0] - P.pos[0], w[1] - P.pos[1], w[2] - P.pos[2]];
@@ -21744,6 +21753,24 @@ void main(){vec2 bp=vec2(vW.x,-vW.z);
  float spec=F*(1.-rough*1.4)*uRefK*(1.-strip*.6);
  vec3 c=alb*L*(1.-spec*.5)+R*spec;
  float d=length(vW-uCam);c=mix(c,uHaze,(1.-exp(-d*uFog))*.6);o=vec4(c,1);}`;
+  // baked stage floor (street / ward / lobby): baked light+albedo, planar mirror reflection on flat parts, procedural wet patches
+  const FS_FLOOR2 = `${DEC}
+uniform sampler2D uLight,uRefl;uniform vec2 uRes;uniform vec3 uCam,uHaze;uniform float uFog,uT,uRefK,uDim,uRough,uWetK;uniform vec4 uWet;
+in vec2 vU,vU2;in vec3 vW;out vec4 o;
+void main(){vec2 bp=vec2(vW.x,-vW.z);
+ vec3 L=dec(texture(uLight,vU).rgb)*uDim;
+ vec3 N=cross(dFdx(vW),dFdy(vW));float nl=length(N);float flat_=nl>1e-10?smoothstep(.9,.98,abs(N.y)/nl):1.;
+ vec2 wp=(bp-uWet.xy)/uWet.zw;float inb=step(0.,wp.x)*step(wp.x,1.)*step(0.,wp.y)*step(wp.y,1.);
+ float wn=n3(vec3(bp*.3,1.))*.6+n3(vec3(bp*1.3,4.))*.28+n3(vec3(bp*4.,7.))*.12;float wet=smoothstep(.5,.58,wn)*uWetK*inb*flat_;
+ float rough=mix(uRough,.025,wet);
+ vec3 V=normalize(uCam-vW);float ct=clamp(V.y,0.,1.);
+ float f0=mix(.04,.09,wet),F=f0+(1.-f0)*pow(1.-ct,5.);
+ vec2 wob=vec2(n3(vec3(bp*1.7,0.)),n3(vec3(bp*1.7+9.,3.)))-.5;
+ vec2 suv=gl_FragCoord.xy/uRes+wob*(.003+.012*(1.-wet));
+ vec3 Rf=textureLod(uRefl,suv,rough*10.+1.).rgb;
+ float spec=F*clamp(1.-rough*1.3,0.,1.)*uRefK*flat_;
+ vec3 c=L*(1.-wet*.3)*(1.-spec*.5)+Rf*spec;
+ float d=length(vW-uCam);c=mix(c,uHaze,(1.-exp(-d*uFog))*.6);o=vec4(c,1);}`;
   const VS_SCR = `layout(location=0) in vec2 aQ;uniform mat4 uVP;uniform vec4 uRect;uniform float uZ,uMirror;out vec2 vQ;out vec3 vW;
 void main(){vQ=aQ;vec3 p=vec3(mix(uRect.x,uRect.z,aQ.x),mix(uRect.y,uRect.w,aQ.y),uZ);vW=p;if(uMirror>.5)p.y=-p.y;gl_Position=uVP*vec4(p,1);}`;
   const FS_SCR = `${DEC}
@@ -21780,16 +21807,17 @@ void main(){vec3 p=aS.xyz;float s=aS.w;p+=vec3(sin(uT*.13+s*7.)*.6,sin(uT*.09+s*
  vec4 c=uVP*vec4(p,1);gl_Position=c;gl_PointSize=clamp(3.2*uH/c.w*14.,1.,5.);}`;
   const FS_DUST = `in float vB;out vec4 o;void main(){vec2 d=gl_PointCoord-.5;float a=smoothstep(.5,0.,length(d));o=vec4(vec3(1.,.95,.85)*vB*a,1);}`;
   // flames + lamp halos: camera-facing quads, instanced (pos.xyz, kind: 0 flame, 1 lamp)
-  const VS_GLOW = `layout(location=0) in vec2 aQ;layout(location=1) in vec4 aI;uniform mat4 uV,uP;uniform float uT,uMirror;out vec2 vQ;out float vK,vF;
-void main(){vQ=aQ*2.-1.;vK=aI.w;float s=fract(aI.x*13.1+aI.z*7.7);
- float fl=.82+.1*sin(uT*9.+s*40.)+.08*sin(uT*23.+s*11.)+.06*sin(uT*3.1+s*5.);vF=fl;
+  // instance: aI = position + size (0: candle flame), aC = halo colour + flicker amount
+  const VS_GLOW = `layout(location=0) in vec2 aQ;layout(location=1) in vec4 aI;layout(location=2) in vec4 aC;uniform mat4 uV,uP;uniform float uT,uMirror;out vec2 vQ;out float vK,vF;out vec3 vC;
+void main(){vQ=aQ*2.-1.;vK=aI.w;vC=aC.rgb;float s=fract(aI.x*13.1+aI.z*7.7);
+ float fl=.82+.1*sin(uT*9.+s*40.)+.08*sin(uT*23.+s*11.)+.06*sin(uT*3.1+s*5.);vF=vK<.001?fl:mix(1.,fl,aC.w);
  vec3 p=aI.xyz;if(uMirror>.5)p.y=-p.y;vec4 c=uV*vec4(p,1);
- vec2 sz=vK<.5?vec2(.035,.075)*(.9+.2*fl):vec2(.85);if(vK<.5)c.xy+=vec2(0.,.035);
+ vec2 sz=vK<.001?vec2(.035,.075)*(.9+.2*fl):vec2(.85*vK);if(vK<.001)c.xy+=vec2(0.,.035);
  c.xy+=vQ*sz;gl_Position=uP*c;}`;
-  const FS_GLOW = `in vec2 vQ;in float vK,vF;out vec4 o;
-void main(){if(vK<.5){vec2 q=vQ;q.y=(q.y+1.)*.5;float w=(1.-q.y)*.9+.1;float d=length(vec2(q.x/w,(q.y-.35)*1.4));float a=smoothstep(1.,.2,d);
+  const FS_GLOW = `in vec2 vQ;in float vK,vF;in vec3 vC;out vec4 o;
+void main(){if(vK<.001){vec2 q=vQ;q.y=(q.y+1.)*.5;float w=(1.-q.y)*.9+.1;float d=length(vec2(q.x/w,(q.y-.35)*1.4));float a=smoothstep(1.,.2,d);
   vec3 c=mix(vec3(1.,.38,.08),vec3(1.,.92,.7),smoothstep(.6,.1,d))*a*22.*vF;o=vec4(c,1);}
- else{float d=length(vQ);float a=exp(-d*d*5.)*.55+exp(-d*d*28.)*.9;o=vec4(vec3(1.,.62,.3)*a*vF*.9,1);}}`;
+ else{float d=length(vQ);float a=exp(-d*d*5.)*.55+exp(-d*d*28.)*.9;o=vec4(vC*a*vF*.9,1);}}`;
   const FS_PRE = `uniform sampler2D uSrc;uniform vec2 uTx;uniform float uTh;in vec2 vQ;out vec4 o;
 void main(){vec3 c=(texture(uSrc,vQ+uTx*vec2(-1,-1)).rgb+texture(uSrc,vQ+uTx*vec2(1,-1)).rgb+texture(uSrc,vQ+uTx*vec2(-1,1)).rgb+texture(uSrc,vQ+uTx*vec2(1,1)).rgb)*.25;
  float b=max(c.r,max(c.g,c.b));float k=clamp(b-uTh,0.,2.);k=k*k/(4.*.5+1e-4);c*=max(k,b-uTh)/max(b,1e-4);o=vec4(min(c,vec3(60.)),1);}`;
@@ -21822,52 +21850,71 @@ void main(){vec3 c=texture(uHdr,vQ).rgb;
     gl.getExtension('OES_texture_float_linear');
     cv.addEventListener('webglcontextlost', e => { e.preventDefault(); R.failed = true; off() });
     try {
-      S.mesh = prog(VS_MESH, FS_MESH); S.floor = prog(VS_MESH, FS_FLOOR); S.scr = prog(VS_SCR, FS_SCR); S.beam = prog(VS_FULL, FS_BEAM);
+      S.mesh = prog(VS_MESH, FS_MESH); S.floor = prog(VS_MESH, FS_FLOOR); S.floor2 = prog(VS_MESH, FS_FLOOR2); S.scr = prog(VS_SCR, FS_SCR); S.beam = prog(VS_FULL, FS_BEAM);
       S.dust = prog(VS_DUST, FS_DUST); S.glow = prog(VS_GLOW, FS_GLOW); S.pre = prog(VS_FULL, FS_PRE); S.down = prog(VS_FULL, FS_DOWN); S.up = prog(VS_FULL, FS_UP); S.comp = prog(VS_FULL, FS_COMP);
     } catch (e) { console.warn('[VT] theatre 3D shaders', e); R.failed = true; return false }
     // unit quad (0..1)
     S.quad = gl.createVertexArray(); gl.bindVertexArray(S.quad); const qb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, qb);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-    // glow instances: flames + lamp halos
-    const inst = [...MT.flames.map(p => [...p, 0]), ...MT.lamps.map(p => [...p, 1])].flat();
-    S.nGlow = inst.length / 4; S.glowVao = gl.createVertexArray(); gl.bindVertexArray(S.glowVao);
-    gl.bindBuffer(gl.ARRAY_BUFFER, qb); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-    const ib = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, ib); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(inst), gl.STATIC_DRAW);
-    gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 0, 0); gl.vertexAttribDivisor(1, 1);
-    // dust: a fixed cloud over the arena and the projector throw
-    const N = 1100, ds = new Float32Array(N * 4); let sd = 7;
-    const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
-    for (let i = 0; i < N; i++) { const inThrow = i < 650, t = rnd(); let p;
-      if (inThrow) { const sx = rnd() * 2 - 1, sy = rnd() * 2 - 1, L = MT.lens, sc = MT.screen, hx = sx * sc.x, hy = lerp(sc.z0, sc.z1, sy * .5 + .5); p = [lerp(L[0], hx, t), lerp(L[1], hy, t), lerp(L[2], -sc.y, t)] }
-      else p = [rnd() * 24 - 12, rnd() * 9 + .3, -rnd() * 16 - 1];
-      ds.set([...p, rnd()], i * 4) }
-    S.nDust = N; S.dustVao = gl.createVertexArray(); gl.bindVertexArray(S.dustVao); const db = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, db);
-    gl.bufferData(gl.ARRAY_BUFFER, ds, gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 0, 0);
+    S.qb = qb; S.glowVao = gl.createVertexArray(); S.dustVao = gl.createVertexArray(); S.ib = gl.createBuffer(); S.db = gl.createBuffer();
     gl.bindVertexArray(null);
     S.white = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, S.white); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([255, 255, 255, 255]));
     document.body.prepend(cv);
     return true;
   }
+  // per-stage instances: candle flames + lamp halos (theatre: meta.flames/lamps; baked stages: glows [x,y,z,size,r,g,b,flicker]),
+  // and the dust cloud (in the projector throw where there is one)
+  function buildInst() {
+    const inst = D.glows ? D.glows.map(g => [g[0], g[1], g[2], g[3], g[4], g[5], g[6], g[7]]) : [...MT.flames.map(p => [...p, 0, 1, 1, 1, 1]), ...MT.lamps.map(p => [...p, 1, 1, .62, .3, 1])];
+    S.nGlow = inst.length; gl.bindVertexArray(S.glowVao);
+    gl.bindBuffer(gl.ARRAY_BUFFER, S.qb); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, S.ib); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(inst.flat()), gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 32, 0); gl.vertexAttribDivisor(1, 1);
+    gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 4, gl.FLOAT, false, 32, 16); gl.vertexAttribDivisor(2, 1);
+    const throwOn = !!(MT.lens && MT.screen), DB = MT.dust || [-12, 12, .3, 9.3, -17, -1];
+    const N = MT.dustN ?? 1100, ds = new Float32Array(N * 4); let sd = 7;
+    const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < N; i++) { const inThrow = throwOn && i < 650, t = rnd(); let p;
+      if (inThrow) { const sx = rnd() * 2 - 1, sy = rnd() * 2 - 1, L = MT.lens, sc = MT.screen, hx = sx * sc.x, hy = lerp(sc.z0, sc.z1, sy * .5 + .5); p = [lerp(L[0], hx, t), lerp(L[1], hy, t), lerp(L[2], -sc.y, t)] }
+      else p = [lerp(DB[0], DB[1], rnd()), lerp(DB[2], DB[3], rnd()), lerp(DB[4], DB[5], rnd())];
+      ds.set([...p, rnd()], i * 4) }
+    S.nDust = N; gl.bindVertexArray(S.dustVao); gl.bindBuffer(gl.ARRAY_BUFFER, S.db);
+    gl.bufferData(gl.ARRAY_BUFFER, ds, gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 0, 0);
+    gl.bindVertexArray(null);
+  }
+  // drop the current stage's GPU data (switching stages)
+  function unload() {
+    for (const g of S.groups) { gl.deleteVertexArray(g.vao); g.bufs.forEach(b => gl.deleteBuffer(b)); gl.deleteTexture(g.tex) }
+    S.groups = []; if (S.alb) gl.deleteTexture(S.alb); if (S.wet) gl.deleteTexture(S.wet); S.alb = S.wet = null; R.ready = false; R.img = ''; R.has = R.hasT = 0;
+  }
   async function load() {
     if (R.loading || R.ready) return; R.loading = true;
+    const key = stageKey(), st = STAGES[key];
     try {
-      const fl = await Promise.all([imgTex(D.floor.albedo, { srgb: true, repeat: true }), imgTex(D.floor.wet)]);
-      S.alb = fl[0].t; S.wet = fl[1].t;
+      if (!st.data) st.data = await fetch(st.url).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json() });
+      D = st.data; MT = D.meta; KEY = key; R.stage = key; buildInst();
+      if (D.floor?.albedo) { const fl = await Promise.all([imgTex(D.floor.albedo, { srgb: true, repeat: true }), imgTex(D.floor.wet)]); S.alb = fl[0].t; S.wet = fl[1].t }
       for (const [name, g] of Object.entries(D.g)) {  // one group at a time: spreads the texture uploads over frames
         const [pos, uv, idx, uv2] = await Promise.all([bin(g.pos), bin(g.uv), bin(g.idx), g.uv2 ? bin(g.uv2) : null]);
-        const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
-        const vb = (data, loc, n, type, norm) => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, n, type, norm, 0, 0) };
+        const vao = gl.createVertexArray(), bufs = []; gl.bindVertexArray(vao);
+        const vb = (data, loc, n, type, norm) => { const b = gl.createBuffer(); bufs.push(b); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, n, type, norm, 0, 0) };
         vb(new Uint16Array(pos), 0, 3, gl.UNSIGNED_SHORT, true); vb(new Uint16Array(uv), 1, 2, gl.UNSIGNED_SHORT, true);
         if (uv2) vb(new Float32Array(uv2), 2, 2, gl.FLOAT, false); else gl.vertexAttrib2f(2, 0, 0);
-        const eb = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, eb); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, g.i32 ? new Uint32Array(idx) : new Uint16Array(idx), gl.STATIC_DRAW);
+        const eb = gl.createBuffer(); bufs.push(eb); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, eb); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, g.i32 ? new Uint32Array(idx) : new Uint16Array(idx), gl.STATIC_DRAW);
         gl.bindVertexArray(null);
         const t = (await imgTex(g.tex, { half: LOWMEM })).t;
         const spin = /^reel(\d)$/.exec(name), sp = spin && MT.spin?.[+spin[1]];
-        S.groups.push({ name, vao, n: g.n, type: g.i32 ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, tex: t, box0: g.box.slice(0, 3), boxS: g.box.slice(3), sway: SWAY[name] || 0, film: name === 'film', spin: sp, floor: name === 'floor' });
+        S.groups.push({ name, vao, bufs, n: g.n, type: g.i32 ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, tex: t, box0: g.box.slice(0, 3), boxS: g.box.slice(3), sway: SWAY[name] || 0, film: name === 'film', spin: sp, floor: name === (MT.floor || 'floor') });
         await new Promise(r => setTimeout(r, 0));
+        if (stageKey() !== key) { R.loading = false; unload(); kick(); return }  // the GM switched again while this one loaded
       }
       R.ready = true; kick();
-    } catch (e) { console.warn('[VT] theatre 3D load', e); R.failed = true; off() }
+    } catch (e) {
+      console.warn('[VT] theatre 3D load', key, e);
+      if (key !== 'theater') { st.bad = true; unload(); R.loading = false; kick(); return }  // a stage that cannot load falls back to the theatre
+      R.failed = true; off();
+    }
+    R.loading = false;
   }
   // render targets follow the canvas size
   const T = {};
@@ -21892,10 +21939,10 @@ void main(){vec3 c=texture(uHdr,vQ).rgb;
   }
   // a picture WebGL may not read (non-CORS URL, file://) would leave the 3D screen blank: give way to the old painted theatre,
   // whose 2D screen is keystoned onto the frame (battlefx.js), until the GM picks another picture
-  const picBad = () => !!R.badPic && R.badPic === curPic();
+  const picBad = () => !!MT.screen && !!R.badPic && R.badPic === curPic();
   function screenPic() {
     R.combatT = document.getElementById('btWrap')?.classList.contains('combat') ? 1 : 0;
-    const url = curPic();
+    const url = MT.screen ? curPic() : '';  // stages without a screen leave the GM's picture to the 2D layer
     R.hasT = url ? 1 : 0;
     if (url && url !== R.img) {
       R.img = url; const want = url;
@@ -21912,6 +21959,7 @@ void main(){vec3 c=texture(uHdr,vQ).rgb;
     }
   }
   function crop() {  // background-size: cover onto the 13 x 7.11 m screen
+    if (!MT.screen) return [0, 0, 1, 1];
     const sa = (2 * MT.screen.x) / (MT.screen.z1 - MT.screen.z0), ia = R.imgAsp;
     return ia > sa ? [(1 - sa / ia) / 2, 0, sa / ia, 1] : [0, (1 - ia / sa) / 2, 1, ia / sa];
   }
@@ -21965,9 +22013,9 @@ void main(){vec3 c=texture(uHdr,vQ).rgb;
     glue(m > 1e-3 ? P : null, W, H);
     const sx = cur.s, ox = 2 * cur.X / W + sx - 1, oy = 1 - sx - 2 * cur.Y / H;
     const L = 2 * (0 - r.left) / r.width - 1, Rt = 2 * (cw - r.left) / r.width - 1, Tp = 1 - 2 * (0 - r.top) / r.height, Bt = 1 - 2 * (ch - r.top) / r.height, n = .1;
-    const proj = frustum(n * CAMV.tx * (L - ox) / sx, n * CAMV.tx * (Rt - ox) / sx, n * CAMV.ty * (Bt - oy) / sx, n * CAMV.ty * (Tp - oy) / sx, n, 160);
+    const proj = frustum(n * CAMV.tx * (L - ox) / sx, n * CAMV.tx * (Rt - ox) / sx, n * CAMV.ty * (Bt - oy) / sx, n * CAMV.ty * (Tp - oy) / sx, n, MT.far || 160);
     const view = viewMat(P), VP = mul(proj, view);
-    const eye = P.pos, haze = [.016, .008, .009], fog = .012;
+    const LK = LOOK(), eye = P.pos, haze = LK.haze, fog = LK.fog;
     const dim = 1 - R.combat * .25, mx = Math.max(...R.imgAvg, .05), spill = R.imgAvg.map(v => .3 + .7 * v / mx);  // the picture's light on the stage
 
     gl.disable(gl.CULL_FACE); gl.disable(gl.BLEND);
@@ -21982,7 +22030,7 @@ void main(){vec3 c=texture(uHdr,vQ).rgb;
         gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, g.tex); gl.uniform1i(pr.u.uTex, 0);
         gl.bindVertexArray(g.vao); gl.drawElements(gl.TRIANGLES, g.n, g.type, 0);
       }
-      drawScreen(mirror, VP, t); drawGlow(mirror, view, proj, t, still);
+      if (MT.screen) drawScreen(mirror, VP, t); drawGlow(mirror, view, proj, t, still);
     };
     // 1) mirror pass (half res) for the floor
     gl.bindFramebuffer(gl.FRAMEBUFFER, T.fRfl); gl.viewport(0, 0, T.rw, T.rh); gl.clearColor(haze[0], haze[1], haze[2], 1); gl.enable(gl.DEPTH_TEST); gl.depthMask(true);
@@ -21992,7 +22040,15 @@ void main(){vec3 c=texture(uHdr,vQ).rgb;
     gl.bindFramebuffer(gl.FRAMEBUFFER, T.fHdr); gl.viewport(0, 0, pw, ph); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     drawMeshes(0);
     const fg = S.groups.find(g => g.floor);
-    if (fg) {
+    if (fg && !D.floor?.albedo) {  // baked stage floor
+      const pr = S.floor2, rf = MT.refl || {}; gl.useProgram(pr.p);
+      gl.uniformMatrix4fv(pr.u.uVP, false, VP); gl.uniform3fv(pr.u.uBox0, fg.box0); gl.uniform3fv(pr.u.uBoxS, fg.boxS); gl.uniformMatrix4fv(pr.u.uModel, false, ID);
+      gl.uniform1f(pr.u.uMirror, 0); gl.uniform1i(pr.u.uSway, 0); gl.uniform1f(pr.u.uT, t);
+      gl.uniform3fv(pr.u.uCam, eye); gl.uniform3fv(pr.u.uHaze, haze); gl.uniform1f(pr.u.uFog, fog); gl.uniform2f(pr.u.uRes, pw, ph);
+      gl.uniform1f(pr.u.uRefK, rf.k ?? 1); gl.uniform1f(pr.u.uRough, rf.rough ?? .3); gl.uniform1f(pr.u.uWetK, rf.wet ? 1 : 0); gl.uniform4fv(pr.u.uWet, rf.wet || [0, 0, 1, 1]); gl.uniform1f(pr.u.uDim, dim);
+      [[fg.tex, 'uLight'], [T.rfl, 'uRefl']].forEach(([tx, nm], i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, tx); gl.uniform1i(pr.u[nm], i) });
+      gl.bindVertexArray(fg.vao); gl.drawElements(gl.TRIANGLES, fg.n, fg.type, 0);
+    } else if (fg) {
       const pr = S.floor; gl.useProgram(pr.p);
       gl.uniformMatrix4fv(pr.u.uVP, false, VP); gl.uniform3fv(pr.u.uBox0, fg.box0); gl.uniform3fv(pr.u.uBoxS, fg.boxS); gl.uniformMatrix4fv(pr.u.uModel, false, ID);
       gl.uniform1f(pr.u.uMirror, 0); gl.uniform1i(pr.u.uSway, 0); gl.uniform1f(pr.u.uT, t);
@@ -22010,7 +22066,8 @@ void main(){vec3 c=texture(uHdr,vQ).rgb;
     gl.disable(gl.DEPTH_TEST);
     // 3) projector throw, quarter res, marched against the scene depth
     gl.bindFramebuffer(gl.FRAMEBUFFER, T.fBeam); gl.viewport(0, 0, T.bw, T.bh);
-    { const pr = S.beam; gl.useProgram(pr.p); gl.uniformMatrix4fv(pr.u.uInvVP, false, inv(VP)); gl.uniform3fv(pr.u.uCam, eye); gl.uniform1f(pr.u.uT, still ? 0 : t);
+    if (!MT.lens) { gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); gl.bindVertexArray(S.quad) }  // the bloom/composite passes below draw with the quad bound here
+    else { const pr = S.beam; gl.useProgram(pr.p); gl.uniformMatrix4fv(pr.u.uInvVP, false, inv(VP)); gl.uniform3fv(pr.u.uCam, eye); gl.uniform1f(pr.u.uT, still ? 0 : t);
       beamUniforms(pr); const fl = still ? 1 : .93 + .07 * Math.sin(t * 151) * Math.sin(t * 37);
       gl.uniform1f(pr.u.uPow, (.05 + .07 * R.has) * fl * (1 - R.combat * .3));
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, T.dep); gl.uniform1i(pr.u.uDepth, 0);
@@ -22019,7 +22076,7 @@ void main(){vec3 c=texture(uHdr,vQ).rgb;
     // 4) bloom
     const B = T.bl;
     gl.useProgram(S.pre.p); gl.bindFramebuffer(gl.FRAMEBUFFER, B[0].f); gl.viewport(0, 0, B[0].w, B[0].h);
-    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, T.hdr); gl.uniform1i(S.pre.u.uSrc, 0); gl.uniform2f(S.pre.u.uTx, 1 / pw, 1 / ph); gl.uniform1f(S.pre.u.uTh, 1.1);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, T.hdr); gl.uniform1i(S.pre.u.uSrc, 0); gl.uniform2f(S.pre.u.uTx, 1 / pw, 1 / ph); gl.uniform1f(S.pre.u.uTh, LK.bloomTh);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     gl.useProgram(S.down.p);
     for (let i = 1; i < B.length; i++) { gl.bindFramebuffer(gl.FRAMEBUFFER, B[i].f); gl.viewport(0, 0, B[i].w, B[i].h); gl.bindTexture(gl.TEXTURE_2D, B[i - 1].t); gl.uniform1i(S.down.u.uSrc, 0); gl.uniform2f(S.down.u.uTx, 1 / B[i - 1].w, 1 / B[i - 1].h); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4) }
@@ -22030,7 +22087,7 @@ void main(){vec3 c=texture(uHdr,vQ).rgb;
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, pw, ph);
     { const pr = S.comp; gl.useProgram(pr.p);
       [[T.hdr, 'uHdr'], [B[0].t, 'uBloom'], [T.beam, 'uBeam']].forEach(([tx, nm], i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, tx); gl.uniform1i(pr.u[nm], i) });
-      gl.uniform2f(pr.u.uBx, 1 / T.bw, 1 / T.bh); gl.uniform1f(pr.u.uExp, 1.0); gl.uniform1f(pr.u.uBloomK, .2); gl.uniform1f(pr.u.uCombat, R.combat); gl.uniform1f(pr.u.uFlash, R.flash); gl.uniform1f(pr.u.uT, t);
+      gl.uniform2f(pr.u.uBx, 1 / T.bw, 1 / T.bh); gl.uniform1f(pr.u.uExp, LK.exp); gl.uniform1f(pr.u.uBloomK, LK.bloomK); gl.uniform1f(pr.u.uCombat, R.combat); gl.uniform1f(pr.u.uFlash, R.flash); gl.uniform1f(pr.u.uT, t);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
     gl.bindVertexArray(null);
   }
@@ -22042,7 +22099,7 @@ void main(){vec3 c=texture(uHdr,vQ).rgb;
     return o;
   }
   function beamUniforms(pr) {
-    const sc = MT.screen; gl.uniform3fv(pr.u.uLens, MT.lens); gl.uniform4f(pr.u.uScr, -sc.x, sc.z0, sc.x, sc.z1); gl.uniform1f(pr.u.uZs, -sc.y);
+    const sc = MT.screen || { x: 1, y: 99, z0: 0, z1: 1 }; gl.uniform3fv(pr.u.uLens, MT.lens || [0, -99, 0]); gl.uniform4f(pr.u.uScr, -sc.x, sc.z0, sc.x, sc.z1); gl.uniform1f(pr.u.uZs, -sc.y);
     if (pr.u.uCrop) gl.uniform4fv(pr.u.uCrop, crop()); if (pr.u.uHas) gl.uniform1f(pr.u.uHas, R.has);
     if (pr.u.uTint) gl.uniform3f(pr.u.uTint, .95, .97, 1);
   }
@@ -22071,6 +22128,7 @@ void main(){vec3 c=texture(uHdr,vQ).rgb;
     R.raf = 0;
     if (R.failed || !wanted() || picBad()) { if (R.on) off(); return }
     if (!cv && !init()) return;
+    if (R.ready && KEY !== stageKey() && !R.loading) unload();
     if (!R.ready) { load(); return }
     R.raf = requestAnimationFrame(loop);
     const dt = R.last ? now - R.last : 16; if (dt < 12 && !R.snap) return;  // ~60-72 fps cap on fast displays
@@ -22088,10 +22146,31 @@ void main(){vec3 c=texture(uHdr,vQ).rgb;
     for (let i = 0; i < n; i++) { draw(performance.now()); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px) }
     return +((performance.now() - t0) / n).toFixed(2);
   }
-  window.VT3D = { on: false, kick, R, bench, punch(big, dir) { R.punch = big ? 1 : .55; R.roll = (dir || 1) * (big ? .03 : .015); R.flash = big ? .5 : .25; kick() } };
+  function probe() {  // debug: groups loaded + the HDR buffer's centre pixel and a few samples
+    const out = { key: KEY, ready: R.ready, groups: S.groups.map(g => [g.name, g.n]), px: [] };
+    if (!T.fHdr) return out; gl.bindFramebuffer(gl.FRAMEBUFFER, T.fHdr); const b = new Float32Array(4);
+    for (const [fx, fy] of [[.5, .5], [.5, .2], [.2, .7], [.8, .8]]) { gl.readPixels(Math.round(T.w * fx), Math.round(T.h * fy), 1, 1, gl.RGBA, gl.FLOAT, b); out.px.push([...b].map(v => +v.toFixed(4))) }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, T.bl[0].f); gl.readPixels(T.bl[0].w >> 1, T.bl[0].h >> 1, 1, 1, gl.RGBA, gl.FLOAT, b); out.bloom = [...b];
+    gl.bindFramebuffer(gl.FRAMEBUFFER, T.fBeam); gl.readPixels(T.bw >> 1, T.bh >> 1, 1, 1, gl.RGBA, gl.FLOAT, b); out.beam = [...b];
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); const u = new Uint8Array(4); gl.readPixels(cv.width >> 1, cv.height >> 1, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, u); out.canvas = [...u]; out.err = gl.getError(); return out;
+  }
+  window.VT3D = { on: false, kick, R, bench, probe, punch(big, dir) { R.punch = big ? 1 : .55; R.roll = (dir || 1) * (big ? .03 : .015); R.flash = big ? .5 : .25; kick() } };
   const paint0 = plPaint;
   plPaint = function () { const out = paint0.apply(this, arguments); R.layersDirty = true; kick(); return out };
   addEventListener('resize', kick); document.addEventListener('visibilitychange', kick);
+  // GM picks the battle stage in the 전투 스크린 · 맵 설정 window; it is shared through play/map like the rest of the map
+  if (typeof plMapModal === 'function' && typeof A === 'object' && typeof plMapWrite === 'function') {
+    const modal0 = plMapModal;
+    plMapModal = function () {
+      const r = modal0.apply(this, arguments);
+      try {
+        const cur = stageKey(), btns = Object.entries(STAGES).map(([k, st]) => `<button class="btn sm${k === cur ? ' pri' : ''}" data-a="plStage3d" data-v="${k}">${st.title}</button>`).join(' ');
+        if (r && typeof r.body === 'string') r.body = `<div class="pcard"><b>3D 전투 맵</b><div class="row">${btns}</div><p class="small muted">모두에게 같은 맵이 보여요. GM 스크린 그림은 극장 맵에서만 스크린에 투사돼요.</p></div>` + r.body;
+      } catch (e) { console.warn('[VT] stage picker', e) }
+      return r;
+    };
+    A.plStage3d = e => { if (!plIsGM()) return; const k = e?.dataset?.v; if (!STAGES[k]) return; plMapWrite({ stage3d: k === 'theater' ? null : k }); kick() };
+  }
   document.addEventListener('pointerdown', e => { if (R.on && e.target.closest?.('#btMap')) { R.snap = 1; kick() } }, true);  // a drag (PL.drag) squares the camera on the next frame
   kick();
 })();

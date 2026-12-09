@@ -21608,7 +21608,10 @@ window.VT_THEATER={"meta":{"cam":{"pos":[0.0,1.6,-0.0],"pitch":2.17,"vfov":63.5}
   'use strict';
   if (!window.VELVET_PLAY || typeof PL === 'undefined' || typeof plPaint !== 'function' || !window.VT_THEATER) return;
   const STAGES = { theater: { title: '극장', data: window.VT_THEATER }, street: { title: '상점가 밤거리', url: 'assets/stage_street.json' },
-    ward: { title: '폐허 병동', url: 'assets/stage_ward.json' }, lobby: { title: '영화관 로비', url: 'assets/stage_lobby.json' } };
+    ward: { title: '폐허 병동', url: 'assets/stage_ward.json' }, lobby: { title: '영화관 로비', url: 'assets/stage_lobby.json' },
+    station: { title: '시골 기차역', url: 'assets/stage_station.json' }, shrine: { title: '숲속 신사', url: 'assets/stage_shrine.json' },
+    river: { title: '강변 철교', url: 'assets/stage_river.json' }, gym: { title: '폐교 체육관', url: 'assets/stage_gym.json' },
+    mall: { title: '폐점 쇼핑몰', url: 'assets/stage_mall.json' }, roof: { title: '학교 옥상', url: 'assets/stage_roof.json' } };
   window.VT_STAGES = STAGES;
   let D = window.VT_THEATER, MT = D.meta, KEY = 'theater';
   const stageKey = () => { const k = PL.map?.stage3d; return STAGES[k] && !STAGES[k].bad ? k : 'theater' };
@@ -21729,11 +21732,14 @@ void main(){vec3 p=uBox0+aP*uBoxS;p=(uModel*vec4(p,1.)).xyz;
  else if(uSway==3){float k=clamp((14.6-p.y)/6.,0.,1.);p.z+=k*k*.07*sin(uT*.5+p.x*.6);p.x+=k*k*.03*sin(uT*.41);}
  vW=p;vU=aU;vU2=aU2;if(uMirror>.5)p.y=-p.y;gl_Position=uVP*vec4(p,1.);}`;
   const FS_MESH = `${DEC}
-uniform sampler2D uTex;uniform int uFilm;uniform float uMirror,uFog,uDim,uSpillK;uniform vec3 uCam,uHaze,uSpill;
+uniform sampler2D uTex;uniform int uFilm;uniform float uMirror,uFog,uDim,uSpillK,uMH;uniform vec3 uCam,uHaze,uSpill;
 in vec2 vU,vU2;in vec3 vW;out vec4 o;
-void main(){if(uMirror>.5&&vW.y<-.03)discard;
+void main(){if(uMirror>.5&&vW.y<uMH-.03)discard;
  if(uFilm==1){float fu=fract(vU2.x*3.6),e=abs(vU2.y-.5);if(abs(fu-.5)<.26&&e>.34&&e<.44)discard;}
- vec3 c=dec(texture(uTex,vU).rgb)*uDim;c*=mix(vec3(1),uSpill,exp(-length(vW-vec3(0.,7.,-18.2))/7.5)*uSpillK);float d=length(vW-uCam);c=mix(c,uHaze,(1.-exp(-d*uFog))*.6);o=vec4(c,1);}`;
+ float al=1.;
+ if(uFilm==2){vec2 q=vec2(vW.x+vW.z,vW.y)/.075;vec2 pp=vec2(q.x+q.y,q.x-q.y);vec2 dd=abs(fract(pp+.5)-.5),fw=fwidth(pp);
+  vec2 cv=1.-smoothstep(.07-fw*.5,.07+fw*.5,dd);cv=mix(cv,vec2(.14),clamp(fw*2.-.25,0.,1.));al=1.-(1.-cv.x)*(1.-cv.y);if(al<.004)discard;}
+ vec3 c=dec(texture(uTex,vU).rgb)*uDim;c*=mix(vec3(1),uSpill,exp(-length(vW-vec3(0.,7.,-18.2))/7.5)*uSpillK);float d=length(vW-uCam);c=mix(c,uHaze,(1.-exp(-d*uFog))*.6);o=vec4(c*al,al);}`;
   const FS_FLOOR = `${DEC}
 uniform sampler2D uAlb,uLight,uWet,uRefl;uniform vec2 uRes;uniform vec3 uCam,uHaze,uSpill;uniform float uFog,uT,uRefK,uDim,uSpillK;
 in vec2 vU,vU2;in vec3 vW;out vec4 o;
@@ -21904,10 +21910,11 @@ void main(){vec3 c=texture(uHdr,vQ).rgb;
         gl.bindVertexArray(null);
         const t = (await imgTex(g.tex, { half: LOWMEM })).t;
         const spin = /^reel(\d)$/.exec(name), sp = spin && MT.spin?.[+spin[1]];
-        S.groups.push({ name, vao, bufs, n: g.n, type: g.i32 ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, tex: t, box0: g.box.slice(0, 3), boxS: g.box.slice(3), sway: SWAY[name] || 0, film: name === 'film', spin: sp, floor: name === (MT.floor || 'floor') });
+        S.groups.push({ name, vao, bufs, n: g.n, type: g.i32 ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, tex: t, box0: g.box.slice(0, 3), boxS: g.box.slice(3), sway: SWAY[name] || 0, film: name === 'film', cut: /^fence/.test(name), spin: sp, floor: name === (MT.floor || 'floor') });
         await new Promise(r => setTimeout(r, 0));
         if (stageKey() !== key) { R.loading = false; unload(); kick(); return }  // the GM switched again while this one loaded
       }
+      S.groups.sort((a, b) => (a.cut ? 1 : 0) - (b.cut ? 1 : 0));  // see-through chain-link blends over everything else
       R.ready = true; kick();
     } catch (e) {
       console.warn('[VT] theatre 3D load', key, e);
@@ -22019,18 +22026,22 @@ void main(){vec3 c=texture(uHdr,vQ).rgb;
     const dim = 1 - R.combat * .25, mx = Math.max(...R.imgAvg, .05), spill = R.imgAvg.map(v => .3 + .7 * v / mx);  // the picture's light on the stage
 
     gl.disable(gl.CULL_FACE); gl.disable(gl.BLEND);
+    const mh = MT.refl?.h || 0, TM = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 2 * mh, 0, 1], VPm = mul(VP, TM), viewM = mul(view, TM);  // mirror about y = mh
     const drawMeshes = (mirror) => {
+      const VPx = mirror ? VPm : VP, viewX = mirror ? viewM : view;
       for (const g of S.groups) {
         if (g.floor) continue;
         const pr = S.mesh; gl.useProgram(pr.p);
-        gl.uniformMatrix4fv(pr.u.uVP, false, VP); gl.uniform3fv(pr.u.uBox0, g.box0); gl.uniform3fv(pr.u.uBoxS, g.boxS);
+        gl.uniformMatrix4fv(pr.u.uVP, false, VPx); gl.uniform1f(pr.u.uMH, mh); gl.uniform3fv(pr.u.uBox0, g.box0); gl.uniform3fv(pr.u.uBoxS, g.boxS);
         gl.uniformMatrix4fv(pr.u.uModel, false, g.spin && !still ? spinMat(g.spin, t * (g.name === 'reel0' ? 1.6 : -1.6)) : ID);
-        gl.uniform1f(pr.u.uT, still ? 0 : t); gl.uniform1f(pr.u.uMirror, mirror); gl.uniform1i(pr.u.uSway, still ? 0 : g.sway); gl.uniform1i(pr.u.uFilm, g.film ? 1 : 0);
+        gl.uniform1f(pr.u.uT, still ? 0 : t); gl.uniform1f(pr.u.uMirror, mirror); gl.uniform1i(pr.u.uSway, still ? 0 : g.sway); gl.uniform1i(pr.u.uFilm, g.film ? 1 : g.cut ? 2 : 0);
+        if (g.cut) { gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false) }
         gl.uniform3fv(pr.u.uCam, eye); gl.uniform3fv(pr.u.uHaze, haze); gl.uniform1f(pr.u.uFog, fog); gl.uniform1f(pr.u.uDim, dim); gl.uniform3fv(pr.u.uSpill, spill); gl.uniform1f(pr.u.uSpillK, R.has * .55);
         gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, g.tex); gl.uniform1i(pr.u.uTex, 0);
         gl.bindVertexArray(g.vao); gl.drawElements(gl.TRIANGLES, g.n, g.type, 0);
+        if (g.cut) { gl.disable(gl.BLEND); gl.depthMask(true) }
       }
-      if (MT.screen) drawScreen(mirror, VP, t); drawGlow(mirror, view, proj, t, still);
+      if (MT.screen) drawScreen(mirror, VPx, t); drawGlow(mirror, viewX, proj, t, still);
     };
     // 1) mirror pass (half res) for the floor
     gl.bindFramebuffer(gl.FRAMEBUFFER, T.fRfl); gl.viewport(0, 0, T.rw, T.rh); gl.clearColor(haze[0], haze[1], haze[2], 1); gl.enable(gl.DEPTH_TEST); gl.depthMask(true);

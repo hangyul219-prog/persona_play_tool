@@ -23458,7 +23458,7 @@ function paint(){const c=cmd(),wrap=document.getElementById('btWrap');if(!c||!wr
   const btns=[...c.querySelectorAll('.act-btn')];
   if(!btns.length){c.classList.remove('vd-hide');restoreIds(c);placeDeclare(wrap,null);ui?.remove();return}
   c.classList.add('vd-hide');
-  if(!ui){ui=document.createElement('div');ui.id='vdUI';ui.innerHTML='<div class="vd-back"></div><div class="vd-head"><small></small><b></b><button type="button" class="vd-tg" title="예전 목록 화면으로 바꾸기">≡ 목록으로</button></div><div class="vd-cards"></div><button type="button" class="vd-roll"><i>ROLL</i><b>굴리기</b><span></span></button><div class="vd-ore"><div class="vd-ore-body"></div><div class="vd-hint">휠 · ↑↓ 넘기기 · 클릭 · Enter 선택 · 고른 카드를 한 번 더 · Enter 굴리기</div></div>';
+  if(!ui){VD.sig='';ui=document.createElement('div');ui.id='vdUI';ui.innerHTML='<div class="vd-back"></div><div class="vd-head"><small></small><b></b><button type="button" class="vd-tg" title="예전 목록 화면으로 바꾸기">≡ 목록으로</button></div><div class="vd-cards"></div><button type="button" class="vd-roll"><i>ROLL</i><b>굴리기</b><span></span></button><div class="vd-ore"><div class="vd-ore-body"></div><div class="vd-hint">휠 · ↑↓ 넘기기 · 클릭 · Enter 선택 · 고른 카드를 한 번 더 · Enter 굴리기</div></div>';
     wrap.append(ui);VD.ui=ui;
     ui.querySelector('.vd-tg').addEventListener('click',()=>{try{localStorage.setItem(KEY,'0')}catch(_){}paint()});
     const L=ui.querySelector('.vd-cards');

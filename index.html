@@ -22883,7 +22883,6 @@ html.gx .pl-cal .cal-dw{color:#f2f0ea!important;font:italic 900 15px/1 "Noto San
 .pl-cal .vg{position:relative;height:min(560px,calc(100vh - 330px));min-height:380px;user-select:none}
 .pl-cal .vg-orb{position:absolute;left:38%;top:50%;width:min(52vh,420px);aspect-ratio:1;translate:-50% -50%;border-radius:50%}
 .pl-cal .vg-orb>i{position:absolute;inset:0;border-radius:50%;background:var(--vd-orb,radial-gradient(circle at 35% 30%,#555,#111)) center/100% 100% no-repeat;animation:vgFloat 7s ease-in-out infinite alternate}
-  transition:transform .45s cubic-bezier(.2,.9,.25,1),opacity .35s,filter .35s;clip-path:polygon(8% 0,100% 0,92% 100%,0 100%)}
 .pl-cal .vg-d small{display:block;font:italic 800 10px/1 sans-serif;letter-spacing:.22em;opacity:.8}
 .pl-cal .vg-d b{display:block;font:italic 900 46px/1 'Anton','Black Han Sans',sans-serif}
 .pl-cal .vg-d span{font-size:14px}
@@ -27274,4 +27273,13 @@ html[data-theme=p4] #vgxCon .vgx-b{background:#111!important;border:2px solid rg
 html[data-theme=p4] #vgxCon .vgx-b:hover:not(:disabled){border-color:#ffe100!important;box-shadow:3px 3px 0 #000}
 html[data-theme=p4] #vgxCon .vgx-b.vgx-big:not(.wait){background:#ffe100!important;color:#111!important;border-color:#111!important}
 html[data-theme=p4] #vgxCon :is(input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea){background:#0f0f0f!important;border:2px solid rgba(255,225,0,.3)!important;border-radius:4px!important}
+
+/* ---------- 3) warning colours the skins were hiding ----------
+   P3/P4 dialog buttons out-ranked "#modal .btn.danger" (설정 지우기, 현재 캐릭터 삭제 ...), and the console skin's
+   "#vgxCon .vgx-b{border/color !important}" hid .danger/.warn/.on in every theme (보드에서 지우기, 강제 퇴출 ...). */
+:is(html[data-theme=p3],html[data-theme=p4]) #modal .btn.danger{border-color:#ff5d73;color:#ff9aa8}
+:is(html[data-theme=p3],html[data-theme=p4]) #modal .btn.danger:hover:not(:disabled){border-color:#ff5d73}
+html:root #vgxCon .vgx-b.danger{border-color:#ff5d73!important;color:#ff9aa6!important}
+html:root #vgxCon .vgx-b.warn{border-color:#d9a23a!important}
+html:root #vgxCon .vgx-b.on{border-color:var(--vp-ui-accent,#e5001a)!important}
 </style><!--/su--></body> </html> 

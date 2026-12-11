@@ -260,3 +260,12 @@ html[data-theme=p4] #vgxCon .vgx-b{background:#111!important;border:2px solid rg
 html[data-theme=p4] #vgxCon .vgx-b:hover:not(:disabled){border-color:#ffe100!important;box-shadow:3px 3px 0 #000}
 html[data-theme=p4] #vgxCon .vgx-b.vgx-big:not(.wait){background:#ffe100!important;color:#111!important;border-color:#111!important}
 html[data-theme=p4] #vgxCon :is(input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea){background:#0f0f0f!important;border:2px solid rgba(255,225,0,.3)!important;border-radius:4px!important}
+
+/* ---------- 3) warning colours the skins were hiding ----------
+   P3/P4 dialog buttons out-ranked "#modal .btn.danger" (설정 지우기, 현재 캐릭터 삭제 ...), and the console skin's
+   "#vgxCon .vgx-b{border/color !important}" hid .danger/.warn/.on in every theme (보드에서 지우기, 강제 퇴출 ...). */
+:is(html[data-theme=p3],html[data-theme=p4]) #modal .btn.danger{border-color:#ff5d73;color:#ff9aa8}
+:is(html[data-theme=p3],html[data-theme=p4]) #modal .btn.danger:hover:not(:disabled){border-color:#ff5d73}
+html:root #vgxCon .vgx-b.danger{border-color:#ff5d73!important;color:#ff9aa6!important}
+html:root #vgxCon .vgx-b.warn{border-color:#d9a23a!important}
+html:root #vgxCon .vgx-b.on{border-color:var(--vp-ui-accent,#e5001a)!important}

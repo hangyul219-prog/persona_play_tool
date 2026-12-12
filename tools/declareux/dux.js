@@ -492,13 +492,44 @@ let cardTrackRaf=0;
 function positionTargetCardOverToken(){
   const hud=document.getElementById('vpDuxTargetHud'),wrap=document.getElementById('btWrap');
   if(!hud||!wrap||DUX.stage!=='picking_target'||!DUX.targetList.length){cardTrackRaf=0;return;}
+  const wr=wrap.getBoundingClientRect();
+  const oocEl=document.body.classList.contains('ooc-open')&&document.querySelector('#plOoc,.pl-ooc');
+  const oocW=oocEl?Math.max(0,innerWidth-oocEl.getBoundingClientRect().left):0;
+  if(hud.classList.contains('dux-area-mode')){
+    hud.style.left='0px';hud.style.top='0px';
+    const cards=[...hud.querySelectorAll('.dux-tcard-mini[data-tid]')];
+    const items=[];
+    for(const card of cards){
+      const id=card.dataset.tid;
+      const tok=PL.tokEls?.get(id)||document.querySelector(`#btToks [data-tid="${CSS.escape(id)}"]`);
+      if(!tok||!tok.isConnected){card.style.display='none';continue;}
+      card.style.display='';
+      const tr=tok.getBoundingClientRect();
+      const cw=card.offsetWidth||248,ch=card.offsetHeight||106;
+      const maxRight=Math.max(cw+16,wr.width-oocW-12);
+      const left=Math.max(12,Math.min(maxRight-cw,tr.left+tr.width/2-wr.left-cw/2));
+      const top=Math.max(94,Math.min(wr.height-ch-92,tr.top-wr.top-ch-28));
+      items.push({card,left,top,cw,maxRight});
+    }
+    items.sort((a,b)=>a.left-b.left);
+    for(let i=1;i<items.length;i++){
+      const prev=items[i-1],cur=items[i];
+      if(Math.abs(cur.top-prev.top)<90&&cur.left<prev.left+prev.cw+8){
+        cur.left=Math.min(cur.maxRight-cur.cw,prev.left+prev.cw+8);
+      }
+    }
+    for(const it of items){
+      it.card.style.left=Math.round(it.left)+'px';
+      it.card.style.top=Math.round(it.top)+'px';
+    }
+    cardTrackRaf=requestAnimationFrame(positionTargetCardOverToken);
+    return;
+  }
   const tid=DUX.targetList[DUX.targetIdx];
   const tok=PL.tokEls?.get(tid)||document.querySelector(`#btToks [data-tid="${CSS.escape(tid)}"]`);
   if(tok&&tok.isConnected){
-    const wr=wrap.getBoundingClientRect(),tr=tok.getBoundingClientRect();
+    const tr=tok.getBoundingClientRect();
     const cw=hud.offsetWidth||348,ch=hud.offsetHeight||130;
-    const oocEl=document.body.classList.contains('ooc-open')&&document.querySelector('#plOoc,.pl-ooc');
-    const oocW=oocEl?Math.max(0,innerWidth-oocEl.getBoundingClientRect().left):0;
     const maxRight=Math.max(cw+16,wr.width-oocW-12);
     const left=Math.max(12,Math.min(maxRight-cw,tr.left+tr.width/2-wr.left-cw/2));
     const top=Math.max(96,Math.min(wr.height-ch-92,tr.top-wr.top-ch-34));
@@ -508,13 +539,42 @@ function positionTargetCardOverToken(){
   cardTrackRaf=requestAnimationFrame(positionTargetCardOverToken);
 }
 
+function buildTargetCardHtml(r,M,actElem,idxText,mini=false,active=false){
+  let matchHtml='';
+  if(actElem&&r.kind!=='x'){
+    const vis=r.kind!=='s'||(typeof plSeen==='function'&&plSeen(r.s,actElem));
+    const v=r.aff?.[actElem]||'';
+    if(vis&&v==='weak')matchHtml=`<div class="dux-tc-match weak">⚡ ${esc(actElem)} WEAK (약점 · 1MORE!)</div>`;
+    else if(vis&&v==='res')matchHtml=`<div class="dux-tc-match res">🛡 ${esc(actElem)} RES (내성 · 경직 무시)</div>`;
+    else if(vis)matchHtml=`<div class="dux-tc-match">• ${esc(actElem)} 상성: 통상</div>`;
+    else matchHtml=`<div class="dux-tc-match">? ${esc(actElem)} 상성: 미공개</div>`;
+  }
+  const [hpCur,hpMax]=r.hp||[0,0];
+  const pct=hpMax?Math.max(0,Math.min(100,Math.round(hpCur/hpMax*100))):0;
+  const hpHtml=r.hpVis
+    ?`<div class="dux-hp-row"><div class="dux-hp-bar"><div class="dux-hp-fill ${pct<=30?'low':''}" style="width:${pct}%"></div></div><span class="dux-hp-txt">HP ${hpCur}/${hpMax}</span></div>`
+    :`<div class="dux-hp-hidden">HP 비공개 (분석으로 공개 가능)</div>`;
+  const parts=mini?'':targetPartsHtml(r);
+  const status=targetBuffBadges(r);
+  const affs=targetAffHtml(r,M,actElem);
+  const cls=mini?`dux-tcard dux-tcard-mini${active?' active':''}`:'dux-tcard';
+  return `<div class="${cls}" data-tid="${esc(r.id)}">`+
+    `<div class="dux-tc-top"><div><span class="dux-tc-name">${esc(r.name)}</span><span class="dux-tc-sub">${esc(r.sub||'')}</span></div>`+
+    `<span class="dux-tc-idx">${esc(idxText)}</span></div>`+
+    matchHtml+hpHtml+
+    (parts?`<div class="dux-parts">${parts}</div>`:'')+
+    (status?`<div class="dux-status">${status}</div>`:'')+
+    (affs?`<div class="dux-affs">${affs}</div>`:'')+
+  `</div>`;
+}
+
 function renderTargetHud(wrap,M,actor){
   let hud=document.getElementById('vpDuxTargetHud');
   if(!hud){hud=document.createElement('div');hud.id='vpDuxTargetHud';wrap.appendChild(hud);}
   let nav=document.getElementById('vpDuxNavBar');
   if(!nav){nav=document.createElement('div');nav.id='vpDuxNavBar';wrap.appendChild(nav);}
   if(DUX.stage!=='picking_target'||!DUX.targetList.length){
-    hud.classList.remove('on');if(hud.innerHTML)hud.innerHTML='';
+    hud.classList.remove('on','dux-area-mode');if(hud.innerHTML)hud.innerHTML='';
     nav.classList.remove('on');if(nav.innerHTML)nav.innerHTML='';
     if(cardTrackRaf){cancelAnimationFrame(cardTrackRaf);cardTrackRaf=0;}
     applyTargetTokenHighlight('');
@@ -527,35 +587,20 @@ function renderTargetHud(wrap,M,actor){
   else if(ai.maxTargets>1)applyTargetTokenHighlight([tid,...DUX.pickedTargets],DUX.pickedTargets);
   else applyTargetTokenHighlight(tid);
   const r=plBtFind(tid,M);
-  if(!r){hud.classList.remove('on');nav.classList.remove('on');return;}
+  if(!r){hud.classList.remove('on','dux-area-mode');nav.classList.remove('on');return;}
   const actElem=actionElementOf(actor,act);
-  let matchHtml='';
-  if(actElem&&r.kind!=='x'){
-    const vis=r.kind!=='s'||(typeof plSeen==='function'&&plSeen(r.s,actElem));
-    const v=r.aff?.[actElem]||'';
-    if(vis&&v==='weak')matchHtml=`<div class="dux-tc-match weak">⚡ ${esc(actElem)} 상성: WEAK (약점 · 1MORE!)</div>`;
-    else if(vis&&v==='res')matchHtml=`<div class="dux-tc-match res">🛡 ${esc(actElem)} 상성: RES (내성 · 경직 무시)</div>`;
-    else if(vis)matchHtml=`<div class="dux-tc-match">• ${esc(actElem)} 상성: 통상</div>`;
-    else matchHtml=`<div class="dux-tc-match">? ${esc(actElem)} 상성: 미공개</div>`;
-  }
-  const [hpCur,hpMax]=r.hp||[0,0];
-  const pct=hpMax?Math.max(0,Math.min(100,Math.round(hpCur/hpMax*100))):0;
-  const hpHtml=r.hpVis
-    ?`<div class="dux-hp-row"><div class="dux-hp-bar"><div class="dux-hp-fill ${pct<=30?'low':''}" style="width:${pct}%"></div></div><span class="dux-hp-txt">HP ${hpCur} / ${hpMax}</span></div>`
-    :`<div class="dux-hp-hidden">HP 비공개 (분석으로 공개 가능)</div>`;
-  const parts=targetPartsHtml(r);
-  const status=targetBuffBadges(r);
-  const affs=targetAffHtml(r,M,actElem);
   const multi=DUX.targetList.length>1;
 
-  hud.innerHTML=`<div class="dux-tcard">`+
-      `<div class="dux-tc-top"><div><span class="dux-tc-name">${esc(r.name)}</span><span class="dux-tc-sub">${esc(r.sub||'')}</span></div>`+
-      `<span class="dux-tc-idx">${DUX.targetIdx+1} / ${DUX.targetList.length}</span></div>`+
-      matchHtml+hpHtml+
-      (parts?`<div class="dux-parts">${parts}</div>`:'')+
-      (status?`<div class="dux-status">${status}</div>`:'')+
-      (affs?`<div class="dux-affs">${affs}</div>`:'')+
-    `</div>`;
+  if(ai.isAreaAttack){
+    hud.classList.add('dux-area-mode');
+    hud.innerHTML=DUX.targetList.map((id,i)=>{
+      const tr=plBtFind(id,M);
+      return tr?buildTargetCardHtml(tr,M,actElem,`${i+1}/${DUX.targetList.length}`,true,i===DUX.targetIdx):'';
+    }).join('');
+  }else{
+    hud.classList.remove('dux-area-mode');
+    hud.innerHTML=buildTargetCardHtml(r,M,actElem,`${DUX.targetIdx+1} / ${DUX.targetList.length}`,false,true);
+  }
   hud.classList.add('on');
 
   const midSub=ai.isAreaAttack

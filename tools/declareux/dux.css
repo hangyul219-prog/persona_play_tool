@@ -302,6 +302,26 @@ body.ooc-open #btWrap #btParty{
   backdrop-filter:blur(6px);
   pointer-events:auto;
 }
+#vpDuxTargetHud.dux-area-mode{
+  inset:0;width:100%;height:100%;pointer-events:none;
+}
+#vpDuxTargetHud .dux-tcard.dux-tcard-mini{
+  position:absolute;
+  width:248px;min-width:248px;max-width:248px;
+  padding:7px 10px;gap:3px;
+  border-color:rgba(255,255,255,.45);
+  opacity:.92;
+  transition:border-color .15s,box-shadow .15s,opacity .15s;
+}
+#vpDuxTargetHud .dux-tcard.dux-tcard-mini.active{
+  border-color:var(--dux-acc,#e60012);
+  box-shadow:0 0 14px rgba(56,189,248,.45),5px 5px 0 rgba(0,0,0,.82);
+  opacity:1;z-index:3;
+}
+#vpDuxTargetHud .dux-tcard.dux-tcard-mini .dux-tc-name{font-size:15px}
+#vpDuxTargetHud .dux-tcard.dux-tcard-mini .dux-tc-top{margin-bottom:2px}
+#vpDuxTargetHud .dux-tcard.dux-tcard-mini .dux-tc-match{font-size:10.5px;margin-bottom:3px;padding:1px 6px}
+#vpDuxTargetHud .dux-tcard.dux-tcard-mini .dux-af{font-size:10px;padding:1px 4px}
 
 /* 6b. Separate Bottom-Center Left/Right Target Navigation Bar (fixed to viewport, never moves!) */
 #vpDuxNavBar{

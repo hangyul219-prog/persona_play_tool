@@ -28510,9 +28510,16 @@ function createMemDB(){
         return Promise.resolve(res);
       },
       orderByChild:()=>ref,
+      orderByKey:()=>ref,
+      orderByValue:()=>ref,
+      orderByPriority:()=>ref,
       limitToLast:()=>ref,
       limitToFirst:()=>ref,
       equalTo:()=>ref,
+      startAt:()=>ref,
+      endAt:()=>ref,
+      startAfter:()=>ref,
+      endBefore:()=>ref,
       onDisconnect:()=>({remove:()=>Promise.resolve(),set:()=>Promise.resolve(),cancel:()=>Promise.resolve()})
     };
     ref.ref=ref;

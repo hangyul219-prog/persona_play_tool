@@ -28130,7 +28130,10 @@ body.ooc-open #vpDuxActDetail{right:calc(var(--dux-ooc-w,0px) + 18px)}
 }
 
 /* Responsive UI Scaling (--vp-ui-k based on 1600×900 proportional fit) */
-#vpDuxBrHud,#vpDuxNavBar,#vpDuxTargetHud,#vpDuxTab,#vpDuxCamBar,#vpDuxOrderTip,#vpDuxActDetail,#vpDuxLockNotice,#btStage .vp-ore-declaration,#vpOtBar{
+#vpDuxBrHud,#vpDuxNavBar,#vpDuxTargetHud,#vpDuxTab,#vpDuxCamBar,#vpDuxOrderTip,#vpDuxActDetail,#vpDuxLockNotice,#vpOtBar{
+  zoom:var(--vp-ui-k,1);
+}
+#btStage .vp-ore-declaration > .vp-ore-ribbon{
   zoom:var(--vp-ui-k,1);
 }
 body.ooc-open #vpDuxBrHud{right:calc(var(--dux-ooc-w,0px) / var(--vp-ui-k,1) + 18px)}

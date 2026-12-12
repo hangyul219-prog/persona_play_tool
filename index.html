@@ -29376,9 +29376,10 @@ function buildTokenToTokenArrowSvg(fromId,toId,theme='blue'){
   const isSelf=fromId===toId;
   let sx,sy,ex,ey,cx,cy;
   if(isSelf){
-    sx=fx-frad*.7;sy=fy-frad*.5;
-    ex=fx+frad*.7;ey=fy-frad*.5;
-    cx=fx;cy=fy-frad*2.1;
+    // Graceful loop on the right side of the token so it is NEVER covered by the stat card above!
+    sx=fx+frad*.55;sy=fy-frad*.78;
+    ex=fx+frad*.85;ey=fy+frad*.52;
+    cx=fx+frad*2.35;cy=fy-frad*.15;
   }else{
     const dx=tx-fx,dy=ty-fy,dist=Math.hypot(dx,dy)||1;
     sx=fx+dx/dist*Math.min(frad+6,dist*.3);
@@ -29462,6 +29463,13 @@ function paintFocusAndRibbonArrows(){
       if(hits){
         parts.push(buildArrowSvg(r,fid,r.dataset.actor||'',!ringDrawn&&DUX.stage!=='picking_target'));
         ringDrawn=true;
+      }
+    }
+    // Also show crimson arrows for the current actor's confirmed draft actions (including self-targets!)
+    if(inOreDeclare()&&DUX.stage==='picking_action'){
+      const actor=activeActorId();
+      for(const ca of getConfirmedDrafts(actor)){
+        for(const tid of getActionTargetIds(actor,ca))parts.push(buildTokenToTokenArrowSvg(actor,tid,'red'));
       }
     }
   }else{

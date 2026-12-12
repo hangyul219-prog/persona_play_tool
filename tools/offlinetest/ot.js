@@ -255,10 +255,22 @@ async function startOfflineTest(){
   const pcs=buildSamplePCs(room);
   const shadows=buildSampleShadows();
 
-  // Populate real S.chars & S.cur
-  for(const c of pcs)S.chars[c.id]=c;
+  // Populate real S.chars (own PC only) & clear stale test entries to avoid S.chars + S.remote duplication
+  for(const k of Object.keys(S.chars||{}))if(S.chars[k]?.room===room)delete S.chars[k];
+  for(const k of Object.keys(S.remote||{}))if(S.remote[k]?.room===room)delete S.remote[k];
+  S.chars[pcs[0].id]=pcs[0];
   S.cur=pcs[0].id;
   S.gm={...(S.gm||{}),by:'offline_gm',round:1,shadows};
+
+  // Deduplicate plParty by character id so S.chars + S.remote never double-counts a PC
+  if(typeof plParty==='function'&&!plParty._otDedup){
+    const origParty=plParty;
+    plParty=function(){
+      const seen=new Set();
+      return origParty.apply(this,arguments).filter(c=>{if(!c||seen.has(c.id))return false;seen.add(c.id);return true;});
+    };
+    plParty._otDedup=true;
+  }
 
   // Seed in-memory Firebase RTDB with the exact same paths used in live rooms
   const ref=mem.ref;

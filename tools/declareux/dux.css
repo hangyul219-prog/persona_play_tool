@@ -1,34 +1,117 @@
-/* VELVET Declare UX — turn-aware radial menu, camera focus control,
-   target cycling HUD, bottom-right confirm & multi-action queue,
-   and declare-order calculation tooltip + Combat Zine p.5 tie-breaking. */
+/* VELVET Declare UX v2 — turn-aware radial menu, selected-card left peek,
+   camera zoom/focus with manual unlock, target token tint+frame,
+   left/right target cycling HUD, chat-aware bottom-right unified button
+   (대상 확정 ↔ 굴리기/선언 확정 + action stack + dice/-nd summary),
+   and declare-order hover breakdown + Combat Zine p.5 tie-breaking. */
 
-/* 1. Radial Menu (#vdUI) fold/pop states */
+/* 1. Radial Menu (#vdUI) fold, pop, and selected-card-peek states */
 #btWrap.dux-active #vdUI{
   transition:translate .34s cubic-bezier(.18,.88,.24,1),opacity .24s ease;
 }
 #btWrap.dux-active #vdUI.dux-folded{
-  translate:-118% 0!important;
+  translate:-120% 0!important;
   opacity:0!important;
   pointer-events:none!important;
 }
 #btWrap.dux-active #vdUI.dux-pop{
-  animation:duxPopIn .38s cubic-bezier(.16,.92,.26,1);
+  animation:duxPopIn .36s cubic-bezier(.16,.92,.26,1);
 }
 @keyframes duxPopIn{
   0%{translate:-105% 0;opacity:0}
   70%{translate:10px 0;opacity:1}
   100%{translate:0 0;opacity:1}
 }
-/* Hide old left declare button when DUX bottom-right HUD is active in declare phase */
-#btWrap.dux-declare-hud #vpOreDeclareArea{
-  display:none!important;
+
+/* When an action is picked and we are selecting a target:
+   - Wheel background, header, other cards slide completely off-left
+   - ONLY the picked action card peeks slightly on the left edge! */
+#btWrap.dux-active #vdUI.dux-picking-target{
+  pointer-events:none!important;
 }
-/* Hide redundant vd-roll button during declare phase (rolling happens in roll phase) */
-#btWrap.dux-declare-hud #vdUI .vd-roll{
+#btWrap.dux-active #vdUI.dux-picking-target .vd-back,
+#btWrap.dux-active #vdUI.dux-picking-target .vd-head,
+#btWrap.dux-active #vdUI.dux-picking-target .vd-ore,
+#btWrap.dux-active #vdUI.dux-picking-target .vd-hint{
+  translate:-135% 0!important;
+  opacity:0!important;
+  pointer-events:none!important;
+  transition:translate .3s cubic-bezier(.2,.8,.2,1),opacity .22s ease;
+}
+#btWrap.dux-active #vdUI.dux-picking-target .vd-cards{
+  overflow:visible!important;
+  -webkit-mask:none!important;
+  mask:none!important;
+  pointer-events:none!important;
+}
+#btWrap.dux-active #vdUI.dux-picking-target .vc:not(.dux-picked-card){
+  translate:-150% 0!important;
+  opacity:0!important;
+  pointer-events:none!important;
+}
+#btWrap.dux-active #vdUI.dux-picking-target .vc.dux-picked-card{
+  left:0!important;
+  top:42%!important;
+  transform:translate(-96px,-50%) rotate(-4deg) scale(.94)!important;
+  opacity:1!important;
+  z-index:25!important;
+  pointer-events:auto!important;
+  box-shadow:6px 6px 0 rgba(0,0,0,.75);
+}
+#btWrap.dux-active #vdUI.dux-picking-target .vc.dux-picked-card:hover{
+  transform:translate(-72px,-50%) rotate(-3deg) scale(.97)!important;
+}
+
+/* Always hide legacy #vpOreDeclareArea and #vdUI .vd-roll during Declare phase
+   (and hide .vd-roll whenever no confirmed actions exist yet) */
+#btWrap.dux-declare-hud #vpOreDeclareArea,
+#btWrap.dux-declare-hud #vdUI .vd-roll,
+#btWrap.dux-hide-roll #vdUI .vd-roll{
   display:none!important;
 }
 
-/* 2. Collapsed left-edge tab when radial menu is tucked away */
+/* Fallback DOM #btParty (when PixiJS HUD is off) also moves to top-right, straight vertical */
+#btWrap #btParty{
+  top:104px!important;
+  bottom:auto!important;
+  right:14px!important;
+  left:auto!important;
+  transform:none!important;
+}
+body.ooc-open #btWrap #btParty{
+  right:min(378px,calc(88vw + 14px))!important;
+}
+
+/* 2. Target Token Highlight: subtle tint + bold targeting frame */
+#btToks .tk2.dux-tgt-focus{
+  z-index:28!important;
+  filter:drop-shadow(0 0 18px var(--dux-acc,#ff2a43)) saturate(1.3) brightness(1.12);
+  transition:filter .2s ease;
+}
+#btToks .tk2.dux-tgt-focus::before{
+  content:"";
+  position:absolute;
+  inset:-12px;
+  border:3px solid var(--dux-acc,#ff2a43);
+  box-shadow:0 0 0 2px rgba(0,0,0,.85),inset 0 0 18px rgba(255,42,67,.35),0 0 22px var(--dux-acc,#ff2a43);
+  pointer-events:none;
+  animation:duxFramePulse 1.15s ease-in-out infinite;
+}
+#btToks .tk2.dux-tgt-focus::after{
+  content:"TARGET";
+  position:absolute;
+  top:-28px;left:50%;translate:-50% 0;
+  padding:2px 8px;
+  background:var(--dux-acc,#ff2a43);color:var(--dux-acc-fg,#fff);
+  font:italic 900 10px/1.2 sans-serif;letter-spacing:.14em;
+  box-shadow:2px 2px 0 #000;
+  pointer-events:none;white-space:nowrap;
+}
+@keyframes duxFramePulse{
+  0%,100%{transform:scale(1);opacity:1}
+  50%{transform:scale(1.06);opacity:.82}
+}
+
+/* 3. Collapsed left-edge tab when radial menu is hidden (not your turn) */
 #vpDuxTab{
   position:absolute;left:0;top:50%;translate:0 -50%;z-index:16;
   display:none;align-items:center;gap:8px;
@@ -49,7 +132,7 @@
 #vpDuxTab.waiting .dux-tab-dot{background:#888;box-shadow:none}
 #vpDuxTab small{display:block;font-size:10px;opacity:.72;font-weight:600}
 
-/* 3. Filmstrip Tie badge & custom hover tooltip */
+/* 4. Filmstrip Tie badge & custom hover tooltip */
 #btFilm .fm.dux-tie{outline:2px dashed var(--dux-acc,#ffd400);outline-offset:2px}
 #btFilm .fm .dux-tie-tag{
   position:absolute;top:-7px;left:50%;translate:-50% 0;
@@ -67,10 +150,10 @@
 
 #vpDuxOrderTip{
   position:fixed;z-index:9999;pointer-events:none;
-  min-width:220px;max-width:320px;padding:10px 12px;
+  min-width:230px;max-width:340px;padding:10px 12px;
   background:rgba(12,13,18,.96);color:#f4f4f6;
   border:1.5px solid var(--dux-acc,#e60012);
-  box-shadow:5px 5px 0 rgba(0,0,0,.7);
+  box-shadow:5px 5px 0 rgba(0,0,0,.72);
   font:500 12px/1.45 sans-serif;
   opacity:0;transform:translateY(-4px);transition:opacity .12s,transform .12s;
 }
@@ -82,28 +165,33 @@
 #vpDuxOrderTip .dt-rule{font-size:11px;color:#cbd5e1}
 #vpDuxOrderTip .dt-tie{margin-top:5px;padding:4px 6px;background:rgba(255,212,0,.14);border-left:3px solid #ffd400;font-size:11px;color:#fef08a}
 
-/* 4. Camera Focus Control Pill */
+/* 5. Camera Focus Control Pill (top-center-right, never overlaps top-right party or chat) */
 #vpDuxCamBar{
-  position:absolute;top:92px;right:18px;z-index:18;
+  position:absolute;top:52px;left:50%;translate:-50% 0;z-index:35;
   display:none;align-items:center;gap:6px;
 }
 #vpDuxCamBar.on{display:flex}
 #vpDuxCamBar button{
-  border:1.5px solid rgba(255,255,255,.28);background:rgba(12,13,18,.88);color:#fff;
-  padding:5px 11px;font:700 11.5px/1.2 sans-serif;cursor:pointer;
-  box-shadow:3px 3px 0 rgba(0,0,0,.55);display:flex;align-items:center;gap:5px;
+  border:1.5px solid rgba(255,255,255,.32);background:rgba(12,13,18,.9);color:#fff;
+  padding:5px 12px;font:700 11.5px/1.2 sans-serif;cursor:pointer;
+  box-shadow:3px 3px 0 rgba(0,0,0,.6);display:flex;align-items:center;gap:5px;
   transition:background-color .15s,border-color .15s,transform .12s;
 }
 #vpDuxCamBar button:hover{border-color:var(--dux-acc,#e60012);transform:translateY(-1px)}
-#vpDuxCamBar button.locked{border-color:var(--dux-acc,#e60012);background:rgba(24,14,18,.92)}
+#vpDuxCamBar button.locked{border-color:var(--dux-acc,#e60012);background:rgba(24,14,18,.94)}
 
-/* 5. Target Selection Cycler & Info HUD (shown during picking_target) */
+/* 6. Target Selection Cycler & Info HUD (shown during picking_target) */
 #vpDuxTargetHud{
-  position:absolute;left:50%;bottom:calc(var(--vp-tools-height,96px) + 18px);
-  translate:-50% 0;z-index:18;
+  position:absolute;left:50%;bottom:26px;
+  translate:-50% 0;z-index:35;
   display:none;align-items:center;gap:12px;
-  max-width:min(680px,calc(100% - 340px));
+  max-width:min(620px,calc(100% - 420px));
   pointer-events:auto;
+  transition:left .24s ease;
+}
+body.ooc-open #vpDuxTargetHud{
+  left:calc(50% - min(180px,44vw));
+  max-width:min(540px,calc(100% - 420px - min(360px,88vw)));
 }
 #vpDuxTargetHud.on{display:flex;animation:duxSlideUp .22s ease-out}
 @keyframes duxSlideUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
@@ -119,92 +207,86 @@
 #vpDuxTargetHud .dux-nav:disabled{opacity:.35;cursor:default}
 
 #vpDuxTargetHud .dux-tcard{
-  flex:1;min-width:280px;padding:12px 16px;
+  flex:1;min-width:270px;padding:11px 15px;
   background:rgba(10,11,16,.93);color:#fff;
   border:2px solid var(--dux-acc,#e60012);
   box-shadow:6px 6px 0 rgba(0,0,0,.75);
   backdrop-filter:blur(6px);
 }
-#vpDuxTargetHud .dux-tc-top{
-  display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:6px;
-}
-#vpDuxTargetHud .dux-tc-name{font:italic 900 20px/1.1 sans-serif;letter-spacing:.01em}
+#vpDuxTargetHud .dux-tc-top{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:5px}
+#vpDuxTargetHud .dux-tc-name{font:italic 900 19px/1.1 sans-serif;letter-spacing:.01em}
 #vpDuxTargetHud .dux-tc-sub{font-size:11px;opacity:.75;margin-left:6px}
 #vpDuxTargetHud .dux-tc-idx{font:800 11px/1 sans-serif;padding:3px 7px;background:rgba(255,255,255,.12);white-space:nowrap}
 
 #vpDuxTargetHud .dux-tc-match{
-  display:inline-flex;align-items:center;gap:5px;margin-bottom:7px;
+  display:inline-flex;align-items:center;gap:5px;margin-bottom:6px;
   padding:2px 8px;font:800 11.5px/1.3 sans-serif;
   background:rgba(255,255,255,.1);border-left:3px solid #94a3b8;
 }
 #vpDuxTargetHud .dux-tc-match.weak{background:rgba(230,0,18,.28);border-color:#ff3b4e;color:#ffd0d5}
 #vpDuxTargetHud .dux-tc-match.res{background:rgba(56,189,248,.22);border-color:#38bdf8;color:#bae6fd}
 
-#vpDuxTargetHud .dux-hp-row{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+#vpDuxTargetHud .dux-hp-row{display:flex;align-items:center;gap:8px;margin-bottom:5px}
 #vpDuxTargetHud .dux-hp-bar{flex:1;height:9px;background:rgba(255,255,255,.14);overflow:hidden;transform:skewX(-12deg)}
 #vpDuxTargetHud .dux-hp-fill{height:100%;background:linear-gradient(90deg,#22c55e,#86efac);transition:width .25s}
 #vpDuxTargetHud .dux-hp-fill.low{background:linear-gradient(90deg,#ef4444,#fb923c)}
 #vpDuxTargetHud .dux-hp-txt{font:800 11.5px/1 ui-monospace,Consolas,monospace;white-space:nowrap}
-#vpDuxTargetHud .dux-hp-hidden{font-size:11.5px;color:#94a3b8;margin-bottom:6px}
+#vpDuxTargetHud .dux-hp-hidden{font-size:11.5px;color:#94a3b8;margin-bottom:5px}
 
-#vpDuxTargetHud .dux-parts{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px}
-#vpDuxTargetHud .dux-part{
-  font-size:10.5px;padding:2px 6px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);
-}
+#vpDuxTargetHud .dux-parts{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:5px}
+#vpDuxTargetHud .dux-part{font-size:10.5px;padding:2px 6px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14)}
 #vpDuxTargetHud .dux-part.broken{opacity:.45;text-decoration:line-through;border-color:rgba(239,68,68,.5)}
 
-#vpDuxTargetHud .dux-status{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px}
-#vpDuxTargetHud .dux-st{
-  font:800 10.5px/1.2 sans-serif;padding:2px 7px;border-radius:2px;
-  background:rgba(255,255,255,.12);color:#fff;
-}
+#vpDuxTargetHud .dux-status{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:5px}
+#vpDuxTargetHud .dux-st{font:800 10.5px/1.2 sans-serif;padding:2px 7px;border-radius:2px;background:rgba(255,255,255,.12);color:#fff}
 #vpDuxTargetHud .dux-st.down{background:#dc2626;color:#fff}
 #vpDuxTargetHud .dux-st.ail{background:#9333ea;color:#fff}
 #vpDuxTargetHud .dux-st.buff{background:#0284c7;color:#fff}
 #vpDuxTargetHud .dux-st.debuff{background:#d97706;color:#111}
 
 #vpDuxTargetHud .dux-affs{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
-#vpDuxTargetHud .dux-af{
-  display:inline-flex;align-items:center;gap:3px;padding:2px 6px;
-  font:800 10.5px/1.1 sans-serif;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);
-}
+#vpDuxTargetHud .dux-af{display:inline-flex;align-items:center;gap:3px;padding:2px 6px;font:800 10.5px/1.1 sans-serif;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12)}
 #vpDuxTargetHud .dux-af.weak{background:rgba(230,0,18,.3);border-color:#ff3b4e;color:#ffd4d8}
 #vpDuxTargetHud .dux-af.res{background:rgba(56,189,248,.22);border-color:#38bdf8;color:#bae6fd}
 #vpDuxTargetHud .dux-af.unk{opacity:.55}
 #vpDuxTargetHud .dux-af.hit{outline:2px solid #ffd400;outline-offset:1px}
-#vpDuxTargetHud .dux-hint{margin-top:6px;font-size:10px;opacity:.62;letter-spacing:.03em}
+#vpDuxTargetHud .dux-hint{margin-top:5px;font-size:10px;opacity:.62;letter-spacing:.03em}
 
-/* 6. Bottom-Right Confirm & Multi-Action Queue HUD */
+/* 7. Bottom-Right Unified Confirm / Roll HUD (chat-drawer aware!) */
 #vpDuxBrHud{
-  position:absolute;right:18px;bottom:calc(var(--vp-tools-height,96px) + 18px);z-index:19;
+  position:absolute;right:22px;bottom:26px;z-index:36;
   display:none;flex-direction:column;align-items:flex-end;gap:8px;
-  width:min(320px,36vw);pointer-events:none;
+  width:min(330px,34vw);pointer-events:none;
+  transition:right .24s ease;
+}
+body.ooc-open #vpDuxBrHud{
+  right:min(382px,calc(88vw + 18px));
 }
 #vpDuxBrHud.on{display:flex}
 #vpDuxBrHud>*{pointer-events:auto}
 
 #vpDuxBrHud .dux-qbox{
-  width:100%;padding:10px 12px;
+  width:100%;padding:9px 11px;
   background:rgba(10,11,16,.93);color:#fff;
   border-right:4px solid var(--dux-acc,#e60012);
   box-shadow:5px 5px 0 rgba(0,0,0,.72);
 }
 #vpDuxBrHud .dux-qhd{
   display:flex;align-items:center;justify-content:space-between;gap:8px;
-  font:900 11.5px/1.2 sans-serif;letter-spacing:.06em;margin-bottom:6px;
+  font:900 11px/1.2 sans-serif;letter-spacing:.06em;margin-bottom:5px;
   color:var(--dux-acc,#ff4d5e);
 }
 #vpDuxBrHud .dux-qhd small{color:#cbd5e1;font-weight:700}
-#vpDuxBrHud .dux-qlist{display:flex;flex-direction:column;gap:5px}
+#vpDuxBrHud .dux-qlist{display:flex;flex-direction:column;gap:4px}
 #vpDuxBrHud .dux-qitem{
   display:flex;align-items:center;justify-content:space-between;gap:6px;
   padding:5px 8px;background:rgba(255,255,255,.08);font-size:12px;
 }
-#vpDuxBrHud .dux-qitem.pending{border-left:3px solid #ffd400;background:rgba(255,212,0,.12)}
+#vpDuxBrHud .dux-qitem.pending{border-left:3px solid #ffd400;background:rgba(255,212,0,.14)}
 #vpDuxBrHud .dux-qitem b{font-weight:800}
 #vpDuxBrHud .dux-qitem span{font-size:11px;color:#cbd5e1}
 #vpDuxBrHud .dux-qdel{
-  border:0;background:rgba(255,255,255,.12);color:#fff;width:20px;height:20px;
+  border:0;background:rgba(255,255,255,.14);color:#fff;width:20px;height:20px;
   cursor:pointer;font:800 11px/20px sans-serif;flex:none;
 }
 #vpDuxBrHud .dux-qdel:hover{background:#dc2626}
@@ -221,11 +303,21 @@
 #vpDuxBrHud .dux-btn:disabled{opacity:.4;cursor:not-allowed}
 #vpDuxBrHud .dux-btn.pri{
   background:var(--dux-acc,#e60012);color:var(--dux-acc-fg,#fff);border-color:#fff;
-  padding:12px 22px;font-size:15px;
+  padding:12px 24px;font-size:16px;min-width:170px;text-align:left;
 }
-#vpDuxBrHud .dux-btn.pri small{display:block;font:italic 800 9px/1 sans-serif;letter-spacing:.22em;opacity:.85;margin-bottom:2px}
+#vpDuxBrHud .dux-btn.pri small{display:block;font:italic 800 9px/1 sans-serif;letter-spacing:.24em;opacity:.88;margin-bottom:2px}
 #vpDuxBrHud .dux-btn.sec{background:rgba(28,31,42,.94);border-color:rgba(255,255,255,.55)}
 #vpDuxBrHud .dux-btn.warn{background:#2a1216;border-color:#f87171;color:#fecaca}
+
+#vpDuxBrHud .dux-subinfo{
+  width:100%;padding:7px 10px;
+  background:rgba(8,10,16,.88);color:#e2e8f0;
+  border-right:3px solid rgba(255,255,255,.35);
+  font:700 11.5px/1.45 sans-serif;text-align:right;
+  box-shadow:3px 3px 0 rgba(0,0,0,.55);
+}
+#vpDuxBrHud .dux-subinfo b{color:#fff}
+#vpDuxBrHud .dux-subinfo .dux-pen{color:#fbbf24;font-weight:900}
 
 /* Series themes */
 html[data-theme="p5"]{--dux-acc:#e60012;--dux-acc-fg:#fff;--dux-bg:rgba(12,12,16,.94)}
@@ -233,9 +325,9 @@ html[data-theme="p3"]{--dux-acc:#33b6ff;--dux-acc-fg:#031329;--dux-bg:rgba(6,22,
 html[data-theme="p4"]{--dux-acc:#ffd400;--dux-acc-fg:#111;--dux-bg:rgba(26,23,12,.94)}
 
 @media (max-width:900px){
-  #vpDuxTargetHud{left:12px;right:12px;translate:0 0;max-width:none;bottom:calc(var(--vp-tools-height,96px) + 128px)}
-  #vpDuxBrHud{right:12px;width:calc(100% - 24px)}
+  #vpDuxTargetHud{left:12px!important;right:12px;translate:0 0;max-width:none!important;bottom:148px}
+  #vpDuxBrHud{right:12px!important;width:calc(100% - 24px)}
 }
 @media (prefers-reduced-motion:reduce){
-  #btWrap.dux-active #vdUI,#vpDuxTargetHud{animation:none!important;transition:none!important}
+  #btWrap.dux-active #vdUI,#vpDuxTargetHud,#btToks .tk2.dux-tgt-focus::before{animation:none!important;transition:none!important}
 }

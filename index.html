@@ -26440,9 +26440,13 @@ function portrait(c,t,box,ch){// cover-fit into box (top-aligned: faces sit high
 function hit(x,y,w,h,fn,tag){H.hits.push({x,y,w,h,fn,tag})}
 const proxy=sel=>()=>{const e=$(sel);e&&e.click()};
 
-async function plate(r,i,n,W,Hh,a){// party member: plate bottom-right, stacked upward
-  const pw=Math.min(360,W*.24),ph=pw*a.plate.h/a.plate.w,c=new P.Container(),turn=curTurn()===r.id,sel=PL.sel===r.id;
-  const x=W-pw-14-i*14-(turn?34:0),y=Hh-16-(n-i)*ph*.94;c.x=x;c.y=y;c.alpha=r.dep?1:.55;c.vbh={turn,bx:x,i};
+
+
+async function plate(r,i,n,W,Hh,a){// party member: top-right, straight vertical stack (no diagonal)
+  const pw=Math.min(310,W*.21),ph=pw*a.plate.h/a.plate.w,c=new P.Container(),turn=curTurn()===r.id,sel=PL.sel===r.id;
+  const oocOff=document.body.classList.contains('ooc-open')?Math.min(360,innerWidth*.88)/UK()+8:0;
+  const topY=((document.getElementById('btWrap')?.getBoundingClientRect().top??94)+(parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--vp-top-extra'))||0)+6)/UK();
+  const x=W-pw-14-oocOff-(turn?16:0),y=topY+i*(ph*.92);c.x=x;c.y=y;c.alpha=r.dep?1:.55;c.vbh={turn,bx:x,i};
   portrait(c,await tex(r.img),win(a.plate,pw,0),r.name);
   const g=[win(a.plate,pw,1),win(a.plate,pw,2)].filter(Boolean).sort((p,q)=>p.y-q.y),[h,t]=r.hp||[0,0],pal=PAL[th()];
   const fill=(b,p,col)=>{if(!b)return;c.addChild(new P.Graphics().rect(b.x,b.y,b.w*cl(p,0,1),b.h).fill(col))};
@@ -26462,9 +26466,9 @@ async function queue(M,W,a){// declaration order, top; current turn is the big r
   const rp=a.pill,rw=fw*2.2,rh=rw*rp.h/rp.w,R=new P.Container();R.addChild(spr(rp,rw));
   const t1=txt('ROUND',rh*.22,'#fff',0);t1.anchor.set(0,.5);t1.x=rw*.15;t1.y=rh*.5;R.addChild(t1);const t2=txt(String(M.round).padStart(2,'0'),rh*.56,PAL[th()].acc2,0);t2.anchor.set(1,.5);t2.x=rw*.86;t2.y=rh*.5;R.addChild(t2);
   c.addChild(R);x=rw+14;
-  for(const o of M.order){const big=curTurn()===o.id,pt=big?a.fbig:a.f1,w=big?bw:fw,h=w*pt.h/pt.w,f=new P.Container();f.x=x;f.y=big?-6:(bw*a.fbig.h/a.fbig.w-h)/2;
+  const ordList=window.__VP_duxOrderList?window.__VP_duxOrderList(M):M.order;const valCnt=new Map();for(const o of ordList)valCnt.set(o.v,(valCnt.get(o.v)||0)+1);for(const o of ordList){const big=curTurn()===o.id,pt=big?a.fbig:a.f1,w=big?bw:fw,h=w*pt.h/pt.w,f=new P.Container();f.x=x;f.y=big?-6:(bw*a.fbig.h/a.fbig.w-h)/2;
     portrait(f,await tex(o.img),win(pt,w,0),o.n);f.addChild(spr(pt,w));if(!o.pc){f.children.at(-1).tint=0xffd0d0}
-    c.addChild(f);hit(16+f.x,top+f.y,w,h,proxy(`#btFilm .fm[data-v="${CSS.escape(o.id)}"]`),'order:'+o.id);x+=w-4}
+    const sp=txt(String(o.v??''),Math.max(12,Math.round(w*.26)),'#fff',4);sp.anchor.set(.5,1);sp.x=w*.5;sp.y=h-2;f.addChild(sp);if((valCnt.get(o.v)||0)>1){const tb=txt('TIE',Math.max(9,Math.round(w*.17)),'#ffd400',3);tb.anchor.set(.5,0);tb.x=w*.5;tb.y=1;f.addChild(tb)}c.addChild(f);hit(16+f.x,top+f.y,w,h,proxy(`#btFilm .fm[data-v="${CSS.escape(o.id)}"]`),'order:'+o.id);x+=w-4}
   c.x=16;c.y=top;return c}
 function foeTag(r,a){const el=PL.tokEls&&PL.tokEls.get(r.id);if(!el||!el.isConnected)return null;const b=el.getBoundingClientRect(),k=UK();if(!b.width)return null;
   const w=210,h=w*a.ribbon.h/a.ribbon.w,c=new P.Container();c.x=(b.left+b.width/2)/k-w/2;c.y=b.top/k-h-4;c.addChild(spr(a.ribbon,w));
@@ -26510,12 +26514,12 @@ function tick(){if(document.hidden){H.hud?.ticker?.stop();return}const want=acti
 const inH=(h,x,y)=>x>=h.x&&x<=h.x+h.w&&y>=h.y&&y<=h.y+h.h;
 const mine=(x,y)=>{if(!H.on)return null;const k=UK(),vx=x/k,vy=y/k;if(H.menu){const m=H.hits.find(h=>h.tag.startsWith('menu')&&inH(h,vx,vy));if(m)return m}// an open menu sits over the card stack
   let hit=null;for(let i=H.hits.length-1;i>=0;i--){const h=H.hits[i];if(inH(h,vx,vy)){hit=h;break}}if(!hit)return null;
-  const e=document.elementFromPoint(x,y);if(e&&!(e===document.body||e.closest('#btWrap,.pl-main'))||e&&e.closest('#vdUI,#vtCmdTog,#btToks .tk2,.vp-ore-declare-area,#plOoc'))return null;
+  const e=document.elementFromPoint(x,y);if(e&&!(e===document.body||e.closest('#btWrap,.pl-main'))||e&&e.closest('#vdUI,#vtCmdTog,#btToks .tk2,.vp-ore-declare-area,#plOoc,#vpDuxBrHud,#vpDuxTargetHud,#vpDuxCamBar,#vpDuxTab,#vpOtBar'))return null;
   return hit};
 addEventListener('click',e=>{const h=mine(e.clientX,e.clientY);if(h){e.stopPropagation();e.preventDefault();h.fn()}else if(H.menu&&H.on){H.menu=false;H.sig=''}},true);
 addEventListener('pointerdown',e=>{if(mine(e.clientX,e.clientY))e.stopPropagation()},true);
 let pmRaf=0,pmX=0,pmY=0;
-addEventListener('pointermove',e=>{if(!H.on)return;pmX=e.clientX;pmY=e.clientY;if(!pmRaf)pmRaf=requestAnimationFrame(()=>{pmRaf=0;if(H.on)document.body.classList.toggle('vbh-hand',!!mine(pmX,pmY))})},{passive:true});
+addEventListener('pointermove',e=>{if(!H.on)return;pmX=e.clientX;pmY=e.clientY;if(!pmRaf)pmRaf=requestAnimationFrame(()=>{pmRaf=0;if(!H.on)return;const h=mine(pmX,pmY);document.body.classList.toggle('vbh-hand',!!h);window.__VP_duxHoverOrder?.(h&&h.tag?.startsWith('order:')?h.tag.slice(6):'',pmX,pmY)})},{passive:true});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&H.menu){H.menu=false;H.sig=''}});
 
 /* ---------- FX: turn cut-in, RESULT ---------- */
@@ -27308,37 +27312,120 @@ html[data-theme=p4] #vgxCon :is(input:not([type=checkbox]):not([type=radio]):not
 html:root #vgxCon .vgx-b.danger{border-color:#ff5d73!important;color:#ff9aa6!important}
 html:root #vgxCon .vgx-b.warn{border-color:#d9a23a!important}
 html:root #vgxCon .vgx-b.on{border-color:var(--vp-ui-accent,#e5001a)!important}
-</style><!--/su--><style id="vp-dux-css">/* VELVET Declare UX — turn-aware radial menu, camera focus control,
-   target cycling HUD, bottom-right confirm & multi-action queue,
-   and declare-order calculation tooltip + Combat Zine p.5 tie-breaking. */
+</style><!--/su--><style id="vp-dux-css">/* VELVET Declare UX v2 — turn-aware radial menu, selected-card left peek,
+   camera zoom/focus with manual unlock, target token tint+frame,
+   left/right target cycling HUD, chat-aware bottom-right unified button
+   (대상 확정 ↔ 굴리기/선언 확정 + action stack + dice/-nd summary),
+   and declare-order hover breakdown + Combat Zine p.5 tie-breaking. */
 
-/* 1. Radial Menu (#vdUI) fold/pop states */
+/* 1. Radial Menu (#vdUI) fold, pop, and selected-card-peek states */
 #btWrap.dux-active #vdUI{
   transition:translate .34s cubic-bezier(.18,.88,.24,1),opacity .24s ease;
 }
 #btWrap.dux-active #vdUI.dux-folded{
-  translate:-118% 0!important;
+  translate:-120% 0!important;
   opacity:0!important;
   pointer-events:none!important;
 }
 #btWrap.dux-active #vdUI.dux-pop{
-  animation:duxPopIn .38s cubic-bezier(.16,.92,.26,1);
+  animation:duxPopIn .36s cubic-bezier(.16,.92,.26,1);
 }
 @keyframes duxPopIn{
   0%{translate:-105% 0;opacity:0}
   70%{translate:10px 0;opacity:1}
   100%{translate:0 0;opacity:1}
 }
-/* Hide old left declare button when DUX bottom-right HUD is active in declare phase */
-#btWrap.dux-declare-hud #vpOreDeclareArea{
-  display:none!important;
+
+/* When an action is picked and we are selecting a target:
+   - Wheel background, header, other cards slide completely off-left
+   - ONLY the picked action card peeks slightly on the left edge! */
+#btWrap.dux-active #vdUI.dux-picking-target{
+  pointer-events:none!important;
 }
-/* Hide redundant vd-roll button during declare phase (rolling happens in roll phase) */
-#btWrap.dux-declare-hud #vdUI .vd-roll{
+#btWrap.dux-active #vdUI.dux-picking-target .vd-back,
+#btWrap.dux-active #vdUI.dux-picking-target .vd-head,
+#btWrap.dux-active #vdUI.dux-picking-target .vd-ore,
+#btWrap.dux-active #vdUI.dux-picking-target .vd-hint{
+  translate:-135% 0!important;
+  opacity:0!important;
+  pointer-events:none!important;
+  transition:translate .3s cubic-bezier(.2,.8,.2,1),opacity .22s ease;
+}
+#btWrap.dux-active #vdUI.dux-picking-target .vd-cards{
+  overflow:visible!important;
+  -webkit-mask:none!important;
+  mask:none!important;
+  pointer-events:none!important;
+}
+#btWrap.dux-active #vdUI.dux-picking-target .vc:not(.dux-picked-card){
+  translate:-150% 0!important;
+  opacity:0!important;
+  pointer-events:none!important;
+}
+#btWrap.dux-active #vdUI.dux-picking-target .vc.dux-picked-card{
+  left:0!important;
+  top:42%!important;
+  transform:translate(-96px,-50%) rotate(-4deg) scale(.94)!important;
+  opacity:1!important;
+  z-index:25!important;
+  pointer-events:auto!important;
+  box-shadow:6px 6px 0 rgba(0,0,0,.75);
+}
+#btWrap.dux-active #vdUI.dux-picking-target .vc.dux-picked-card:hover{
+  transform:translate(-72px,-50%) rotate(-3deg) scale(.97)!important;
+}
+
+/* Always hide legacy #vpOreDeclareArea and #vdUI .vd-roll during Declare phase
+   (and hide .vd-roll whenever no confirmed actions exist yet) */
+#btWrap.dux-declare-hud #vpOreDeclareArea,
+#btWrap.dux-declare-hud #vdUI .vd-roll,
+#btWrap.dux-hide-roll #vdUI .vd-roll{
   display:none!important;
 }
 
-/* 2. Collapsed left-edge tab when radial menu is tucked away */
+/* Fallback DOM #btParty (when PixiJS HUD is off) also moves to top-right, straight vertical */
+#btWrap #btParty{
+  top:104px!important;
+  bottom:auto!important;
+  right:14px!important;
+  left:auto!important;
+  transform:none!important;
+}
+body.ooc-open #btWrap #btParty{
+  right:min(378px,calc(88vw + 14px))!important;
+}
+
+/* 2. Target Token Highlight: subtle tint + bold targeting frame */
+#btToks .tk2.dux-tgt-focus{
+  z-index:28!important;
+  filter:drop-shadow(0 0 18px var(--dux-acc,#ff2a43)) saturate(1.3) brightness(1.12);
+  transition:filter .2s ease;
+}
+#btToks .tk2.dux-tgt-focus::before{
+  content:"";
+  position:absolute;
+  inset:-12px;
+  border:3px solid var(--dux-acc,#ff2a43);
+  box-shadow:0 0 0 2px rgba(0,0,0,.85),inset 0 0 18px rgba(255,42,67,.35),0 0 22px var(--dux-acc,#ff2a43);
+  pointer-events:none;
+  animation:duxFramePulse 1.15s ease-in-out infinite;
+}
+#btToks .tk2.dux-tgt-focus::after{
+  content:"TARGET";
+  position:absolute;
+  top:-28px;left:50%;translate:-50% 0;
+  padding:2px 8px;
+  background:var(--dux-acc,#ff2a43);color:var(--dux-acc-fg,#fff);
+  font:italic 900 10px/1.2 sans-serif;letter-spacing:.14em;
+  box-shadow:2px 2px 0 #000;
+  pointer-events:none;white-space:nowrap;
+}
+@keyframes duxFramePulse{
+  0%,100%{transform:scale(1);opacity:1}
+  50%{transform:scale(1.06);opacity:.82}
+}
+
+/* 3. Collapsed left-edge tab when radial menu is hidden (not your turn) */
 #vpDuxTab{
   position:absolute;left:0;top:50%;translate:0 -50%;z-index:16;
   display:none;align-items:center;gap:8px;
@@ -27359,7 +27446,7 @@ html:root #vgxCon .vgx-b.on{border-color:var(--vp-ui-accent,#e5001a)!important}
 #vpDuxTab.waiting .dux-tab-dot{background:#888;box-shadow:none}
 #vpDuxTab small{display:block;font-size:10px;opacity:.72;font-weight:600}
 
-/* 3. Filmstrip Tie badge & custom hover tooltip */
+/* 4. Filmstrip Tie badge & custom hover tooltip */
 #btFilm .fm.dux-tie{outline:2px dashed var(--dux-acc,#ffd400);outline-offset:2px}
 #btFilm .fm .dux-tie-tag{
   position:absolute;top:-7px;left:50%;translate:-50% 0;
@@ -27377,10 +27464,10 @@ html:root #vgxCon .vgx-b.on{border-color:var(--vp-ui-accent,#e5001a)!important}
 
 #vpDuxOrderTip{
   position:fixed;z-index:9999;pointer-events:none;
-  min-width:220px;max-width:320px;padding:10px 12px;
+  min-width:230px;max-width:340px;padding:10px 12px;
   background:rgba(12,13,18,.96);color:#f4f4f6;
   border:1.5px solid var(--dux-acc,#e60012);
-  box-shadow:5px 5px 0 rgba(0,0,0,.7);
+  box-shadow:5px 5px 0 rgba(0,0,0,.72);
   font:500 12px/1.45 sans-serif;
   opacity:0;transform:translateY(-4px);transition:opacity .12s,transform .12s;
 }
@@ -27392,28 +27479,33 @@ html:root #vgxCon .vgx-b.on{border-color:var(--vp-ui-accent,#e5001a)!important}
 #vpDuxOrderTip .dt-rule{font-size:11px;color:#cbd5e1}
 #vpDuxOrderTip .dt-tie{margin-top:5px;padding:4px 6px;background:rgba(255,212,0,.14);border-left:3px solid #ffd400;font-size:11px;color:#fef08a}
 
-/* 4. Camera Focus Control Pill */
+/* 5. Camera Focus Control Pill (top-center-right, never overlaps top-right party or chat) */
 #vpDuxCamBar{
-  position:absolute;top:92px;right:18px;z-index:18;
+  position:absolute;top:52px;left:50%;translate:-50% 0;z-index:35;
   display:none;align-items:center;gap:6px;
 }
 #vpDuxCamBar.on{display:flex}
 #vpDuxCamBar button{
-  border:1.5px solid rgba(255,255,255,.28);background:rgba(12,13,18,.88);color:#fff;
-  padding:5px 11px;font:700 11.5px/1.2 sans-serif;cursor:pointer;
-  box-shadow:3px 3px 0 rgba(0,0,0,.55);display:flex;align-items:center;gap:5px;
+  border:1.5px solid rgba(255,255,255,.32);background:rgba(12,13,18,.9);color:#fff;
+  padding:5px 12px;font:700 11.5px/1.2 sans-serif;cursor:pointer;
+  box-shadow:3px 3px 0 rgba(0,0,0,.6);display:flex;align-items:center;gap:5px;
   transition:background-color .15s,border-color .15s,transform .12s;
 }
 #vpDuxCamBar button:hover{border-color:var(--dux-acc,#e60012);transform:translateY(-1px)}
-#vpDuxCamBar button.locked{border-color:var(--dux-acc,#e60012);background:rgba(24,14,18,.92)}
+#vpDuxCamBar button.locked{border-color:var(--dux-acc,#e60012);background:rgba(24,14,18,.94)}
 
-/* 5. Target Selection Cycler & Info HUD (shown during picking_target) */
+/* 6. Target Selection Cycler & Info HUD (shown during picking_target) */
 #vpDuxTargetHud{
-  position:absolute;left:50%;bottom:calc(var(--vp-tools-height,96px) + 18px);
-  translate:-50% 0;z-index:18;
+  position:absolute;left:50%;bottom:26px;
+  translate:-50% 0;z-index:35;
   display:none;align-items:center;gap:12px;
-  max-width:min(680px,calc(100% - 340px));
+  max-width:min(620px,calc(100% - 420px));
   pointer-events:auto;
+  transition:left .24s ease;
+}
+body.ooc-open #vpDuxTargetHud{
+  left:calc(50% - min(180px,44vw));
+  max-width:min(540px,calc(100% - 420px - min(360px,88vw)));
 }
 #vpDuxTargetHud.on{display:flex;animation:duxSlideUp .22s ease-out}
 @keyframes duxSlideUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
@@ -27429,92 +27521,86 @@ html:root #vgxCon .vgx-b.on{border-color:var(--vp-ui-accent,#e5001a)!important}
 #vpDuxTargetHud .dux-nav:disabled{opacity:.35;cursor:default}
 
 #vpDuxTargetHud .dux-tcard{
-  flex:1;min-width:280px;padding:12px 16px;
+  flex:1;min-width:270px;padding:11px 15px;
   background:rgba(10,11,16,.93);color:#fff;
   border:2px solid var(--dux-acc,#e60012);
   box-shadow:6px 6px 0 rgba(0,0,0,.75);
   backdrop-filter:blur(6px);
 }
-#vpDuxTargetHud .dux-tc-top{
-  display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:6px;
-}
-#vpDuxTargetHud .dux-tc-name{font:italic 900 20px/1.1 sans-serif;letter-spacing:.01em}
+#vpDuxTargetHud .dux-tc-top{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:5px}
+#vpDuxTargetHud .dux-tc-name{font:italic 900 19px/1.1 sans-serif;letter-spacing:.01em}
 #vpDuxTargetHud .dux-tc-sub{font-size:11px;opacity:.75;margin-left:6px}
 #vpDuxTargetHud .dux-tc-idx{font:800 11px/1 sans-serif;padding:3px 7px;background:rgba(255,255,255,.12);white-space:nowrap}
 
 #vpDuxTargetHud .dux-tc-match{
-  display:inline-flex;align-items:center;gap:5px;margin-bottom:7px;
+  display:inline-flex;align-items:center;gap:5px;margin-bottom:6px;
   padding:2px 8px;font:800 11.5px/1.3 sans-serif;
   background:rgba(255,255,255,.1);border-left:3px solid #94a3b8;
 }
 #vpDuxTargetHud .dux-tc-match.weak{background:rgba(230,0,18,.28);border-color:#ff3b4e;color:#ffd0d5}
 #vpDuxTargetHud .dux-tc-match.res{background:rgba(56,189,248,.22);border-color:#38bdf8;color:#bae6fd}
 
-#vpDuxTargetHud .dux-hp-row{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+#vpDuxTargetHud .dux-hp-row{display:flex;align-items:center;gap:8px;margin-bottom:5px}
 #vpDuxTargetHud .dux-hp-bar{flex:1;height:9px;background:rgba(255,255,255,.14);overflow:hidden;transform:skewX(-12deg)}
 #vpDuxTargetHud .dux-hp-fill{height:100%;background:linear-gradient(90deg,#22c55e,#86efac);transition:width .25s}
 #vpDuxTargetHud .dux-hp-fill.low{background:linear-gradient(90deg,#ef4444,#fb923c)}
 #vpDuxTargetHud .dux-hp-txt{font:800 11.5px/1 ui-monospace,Consolas,monospace;white-space:nowrap}
-#vpDuxTargetHud .dux-hp-hidden{font-size:11.5px;color:#94a3b8;margin-bottom:6px}
+#vpDuxTargetHud .dux-hp-hidden{font-size:11.5px;color:#94a3b8;margin-bottom:5px}
 
-#vpDuxTargetHud .dux-parts{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px}
-#vpDuxTargetHud .dux-part{
-  font-size:10.5px;padding:2px 6px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);
-}
+#vpDuxTargetHud .dux-parts{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:5px}
+#vpDuxTargetHud .dux-part{font-size:10.5px;padding:2px 6px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14)}
 #vpDuxTargetHud .dux-part.broken{opacity:.45;text-decoration:line-through;border-color:rgba(239,68,68,.5)}
 
-#vpDuxTargetHud .dux-status{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px}
-#vpDuxTargetHud .dux-st{
-  font:800 10.5px/1.2 sans-serif;padding:2px 7px;border-radius:2px;
-  background:rgba(255,255,255,.12);color:#fff;
-}
+#vpDuxTargetHud .dux-status{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:5px}
+#vpDuxTargetHud .dux-st{font:800 10.5px/1.2 sans-serif;padding:2px 7px;border-radius:2px;background:rgba(255,255,255,.12);color:#fff}
 #vpDuxTargetHud .dux-st.down{background:#dc2626;color:#fff}
 #vpDuxTargetHud .dux-st.ail{background:#9333ea;color:#fff}
 #vpDuxTargetHud .dux-st.buff{background:#0284c7;color:#fff}
 #vpDuxTargetHud .dux-st.debuff{background:#d97706;color:#111}
 
 #vpDuxTargetHud .dux-affs{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
-#vpDuxTargetHud .dux-af{
-  display:inline-flex;align-items:center;gap:3px;padding:2px 6px;
-  font:800 10.5px/1.1 sans-serif;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);
-}
+#vpDuxTargetHud .dux-af{display:inline-flex;align-items:center;gap:3px;padding:2px 6px;font:800 10.5px/1.1 sans-serif;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12)}
 #vpDuxTargetHud .dux-af.weak{background:rgba(230,0,18,.3);border-color:#ff3b4e;color:#ffd4d8}
 #vpDuxTargetHud .dux-af.res{background:rgba(56,189,248,.22);border-color:#38bdf8;color:#bae6fd}
 #vpDuxTargetHud .dux-af.unk{opacity:.55}
 #vpDuxTargetHud .dux-af.hit{outline:2px solid #ffd400;outline-offset:1px}
-#vpDuxTargetHud .dux-hint{margin-top:6px;font-size:10px;opacity:.62;letter-spacing:.03em}
+#vpDuxTargetHud .dux-hint{margin-top:5px;font-size:10px;opacity:.62;letter-spacing:.03em}
 
-/* 6. Bottom-Right Confirm & Multi-Action Queue HUD */
+/* 7. Bottom-Right Unified Confirm / Roll HUD (chat-drawer aware!) */
 #vpDuxBrHud{
-  position:absolute;right:18px;bottom:calc(var(--vp-tools-height,96px) + 18px);z-index:19;
+  position:absolute;right:22px;bottom:26px;z-index:36;
   display:none;flex-direction:column;align-items:flex-end;gap:8px;
-  width:min(320px,36vw);pointer-events:none;
+  width:min(330px,34vw);pointer-events:none;
+  transition:right .24s ease;
+}
+body.ooc-open #vpDuxBrHud{
+  right:min(382px,calc(88vw + 18px));
 }
 #vpDuxBrHud.on{display:flex}
 #vpDuxBrHud>*{pointer-events:auto}
 
 #vpDuxBrHud .dux-qbox{
-  width:100%;padding:10px 12px;
+  width:100%;padding:9px 11px;
   background:rgba(10,11,16,.93);color:#fff;
   border-right:4px solid var(--dux-acc,#e60012);
   box-shadow:5px 5px 0 rgba(0,0,0,.72);
 }
 #vpDuxBrHud .dux-qhd{
   display:flex;align-items:center;justify-content:space-between;gap:8px;
-  font:900 11.5px/1.2 sans-serif;letter-spacing:.06em;margin-bottom:6px;
+  font:900 11px/1.2 sans-serif;letter-spacing:.06em;margin-bottom:5px;
   color:var(--dux-acc,#ff4d5e);
 }
 #vpDuxBrHud .dux-qhd small{color:#cbd5e1;font-weight:700}
-#vpDuxBrHud .dux-qlist{display:flex;flex-direction:column;gap:5px}
+#vpDuxBrHud .dux-qlist{display:flex;flex-direction:column;gap:4px}
 #vpDuxBrHud .dux-qitem{
   display:flex;align-items:center;justify-content:space-between;gap:6px;
   padding:5px 8px;background:rgba(255,255,255,.08);font-size:12px;
 }
-#vpDuxBrHud .dux-qitem.pending{border-left:3px solid #ffd400;background:rgba(255,212,0,.12)}
+#vpDuxBrHud .dux-qitem.pending{border-left:3px solid #ffd400;background:rgba(255,212,0,.14)}
 #vpDuxBrHud .dux-qitem b{font-weight:800}
 #vpDuxBrHud .dux-qitem span{font-size:11px;color:#cbd5e1}
 #vpDuxBrHud .dux-qdel{
-  border:0;background:rgba(255,255,255,.12);color:#fff;width:20px;height:20px;
+  border:0;background:rgba(255,255,255,.14);color:#fff;width:20px;height:20px;
   cursor:pointer;font:800 11px/20px sans-serif;flex:none;
 }
 #vpDuxBrHud .dux-qdel:hover{background:#dc2626}
@@ -27531,11 +27617,21 @@ html:root #vgxCon .vgx-b.on{border-color:var(--vp-ui-accent,#e5001a)!important}
 #vpDuxBrHud .dux-btn:disabled{opacity:.4;cursor:not-allowed}
 #vpDuxBrHud .dux-btn.pri{
   background:var(--dux-acc,#e60012);color:var(--dux-acc-fg,#fff);border-color:#fff;
-  padding:12px 22px;font-size:15px;
+  padding:12px 24px;font-size:16px;min-width:170px;text-align:left;
 }
-#vpDuxBrHud .dux-btn.pri small{display:block;font:italic 800 9px/1 sans-serif;letter-spacing:.22em;opacity:.85;margin-bottom:2px}
+#vpDuxBrHud .dux-btn.pri small{display:block;font:italic 800 9px/1 sans-serif;letter-spacing:.24em;opacity:.88;margin-bottom:2px}
 #vpDuxBrHud .dux-btn.sec{background:rgba(28,31,42,.94);border-color:rgba(255,255,255,.55)}
 #vpDuxBrHud .dux-btn.warn{background:#2a1216;border-color:#f87171;color:#fecaca}
+
+#vpDuxBrHud .dux-subinfo{
+  width:100%;padding:7px 10px;
+  background:rgba(8,10,16,.88);color:#e2e8f0;
+  border-right:3px solid rgba(255,255,255,.35);
+  font:700 11.5px/1.45 sans-serif;text-align:right;
+  box-shadow:3px 3px 0 rgba(0,0,0,.55);
+}
+#vpDuxBrHud .dux-subinfo b{color:#fff}
+#vpDuxBrHud .dux-subinfo .dux-pen{color:#fbbf24;font-weight:900}
 
 /* Series themes */
 html[data-theme="p5"]{--dux-acc:#e60012;--dux-acc-fg:#fff;--dux-bg:rgba(12,12,16,.94)}
@@ -27543,15 +27639,16 @@ html[data-theme="p3"]{--dux-acc:#33b6ff;--dux-acc-fg:#031329;--dux-bg:rgba(6,22,
 html[data-theme="p4"]{--dux-acc:#ffd400;--dux-acc-fg:#111;--dux-bg:rgba(26,23,12,.94)}
 
 @media (max-width:900px){
-  #vpDuxTargetHud{left:12px;right:12px;translate:0 0;max-width:none;bottom:calc(var(--vp-tools-height,96px) + 128px)}
-  #vpDuxBrHud{right:12px;width:calc(100% - 24px)}
+  #vpDuxTargetHud{left:12px!important;right:12px;translate:0 0;max-width:none!important;bottom:148px}
+  #vpDuxBrHud{right:12px!important;width:calc(100% - 24px)}
 }
 @media (prefers-reduced-motion:reduce){
-  #btWrap.dux-active #vdUI,#vpDuxTargetHud{animation:none!important;transition:none!important}
+  #btWrap.dux-active #vdUI,#vpDuxTargetHud,#btToks .tk2.dux-tgt-focus::before{animation:none!important;transition:none!important}
 }
-</style><script id="vp-dux-js">/* VELVET Declare UX — turn-aware radial menu, camera focusing with manual unlock,
-   left/right target cycling with status/HP/affinity HUD, bottom-right confirm & multi-action queue,
-   and declare-order hover breakdown + Combat Zine p.5 tie-breaking. */
+</style><script id="vp-dux-js">/* VELVET Declare UX v2 — turn-aware radial menu, selected-card left peek,
+   camera focusing with manual unlock, target tint+frame, left/right target cycling,
+   chat-aware bottom-right unified button (대상 확정 ↔ 굴리기/선언 확정 + action stack + dice/-nd),
+   and declare-order hover breakdown (DOM + PixiJS HUD) + Combat Zine p.5 tie-breaking. */
 (()=>{
 const esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 const num=(v,d=0)=>{const n=Number(v);return Number.isFinite(n)?n:d};
@@ -27560,11 +27657,12 @@ const BUFF_KEYS=['라쿠카쟈','스쿠카쟈','타루카쟈'];
 const DEBUFF_KEYS=['라쿤다','스쿤다','타룬다'];
 
 const DUX={
-  stage:'idle',          // 'idle' | 'picking_action' | 'picking_target' | 'reviewing'
+  stage:'idle',          // 'idle' | 'picking_action' | 'picking_target'
   manualOpen:false,
   lastTurnKey:'',
   camUnlocked:false,
   camFocusId:'',
+  pickedKey:'',
   targetList:[],
   targetIdx:0,
   tipMeta:new Map(),
@@ -27577,6 +27675,35 @@ const inOreDeclare=()=>!!(window.__VP_ORE_flowActive?.()&&oreData()?.phase==='de
 const isDialOn=()=>{try{return localStorage.getItem('vp.dial')!=='0'}catch(_){return true}};
 
 /* ---------- 1. Declare Order Breakdown & Combat Zine p.5 Tie-Breaking ---------- */
+function getOrderedList(M){
+  const base=(M?.order||[]).filter(o=>plBtFind(o.id,M)?.dep);
+  const d=oreData();
+  if(inOreDeclare()&&Array.isArray(d?.order)&&d.order.length){
+    const byId=new Map(base.map(o=>[o.id,o]));
+    const out=[];
+    for(const item of d.order){
+      const found=byId.get(item.id);
+      if(found){out.push(found);byId.delete(item.id)}
+    }
+    for(const rest of byId.values())out.push(rest);
+    return out;
+  }
+  return base;
+}
+window.__VP_duxOrderList=getOrderedList;
+
+function computeTieGroups(list){
+  const groups=new Map();
+  for(const o of list){
+    const k=String(o.v);
+    if(!groups.has(k))groups.set(k,{v:o.v,ids:[],allPc:true});
+    const g=groups.get(k);
+    g.ids.push(o.id);
+    if(!o.pc)g.allPc=false;
+  }
+  return groups;
+}
+
 function orderBreakdown(o,M,tieInfo){
   const r=plBtFind(o.id,M),gm=!!M?.gm;
   const mod=num(o.modOrder,0);
@@ -27595,7 +27722,7 @@ function orderBreakdown(o,M,tieInfo){
   }else if(r?.kind==='s'){
     const parts=r.s?.parts||[];
     const brainParts=parts.filter(p=>p.brains!=null);
-    if(gm){
+    if(gm||(typeof plSeenAll==='function'&&plSeenAll(r.s))){
       if(brainParts.length){
         const names=brainParts.map(p=>`${p.name||'부위'}(${p.brains}d)`).join(', ');
         calc=`두뇌(Brains) 부위: ${names} → ${base}`;
@@ -27604,13 +27731,7 @@ function orderBreakdown(o,M,tieInfo){
         calc=`두뇌 미지정 폴백: 최대 부위 ${maxD}d − 2 = ${base}`;
       }
     }else{
-      const scanned=typeof plSeenAll==='function'&&plSeenAll(r.s);
-      if(scanned&&brainParts.length){
-        const names=brainParts.map(p=>`${p.name||'부위'}(${p.brains}d)`).join(', ');
-        calc=`두뇌(Brains) 부위: ${names} → ${base}`;
-      }else{
-        calc=`두뇌(Brains) 부위 주사위 풀 = ${base}`;
-      }
+      calc=`두뇌(Brains) 부위 주사위 풀 = ${base}`;
     }
     if(mod)calc+=` ${mod>0?'+':'−'} 보정 ${Math.abs(mod)} → ${o.v}`;
   }else{
@@ -27627,32 +27748,14 @@ function orderBreakdown(o,M,tieInfo){
   return {name:o.n||r?.name||o.id,v:o.v,calc,rule,tieHtml,tieInfo};
 }
 
-function getOrderedList(M){
-  const base=(M.order||[]).filter(o=>plBtFind(o.id,M)?.dep);
-  const d=oreData();
-  if(inOreDeclare()&&Array.isArray(d?.order)&&d.order.length){
-    const byId=new Map(base.map(o=>[o.id,o]));
-    const out=[];
-    for(const item of d.order){
-      const found=byId.get(item.id);
-      if(found){out.push(found);byId.delete(item.id)}
-    }
-    for(const rest of byId.values())out.push(rest);
-    return out;
+function rebuildTipMeta(M){
+  const ordered=getOrderedList(M);
+  const tieGroups=computeTieGroups(ordered);
+  DUX.tipMeta.clear();
+  for(const o of ordered){
+    DUX.tipMeta.set(o.id,orderBreakdown(o,M,tieGroups.get(String(o.v))));
   }
-  return base;
-}
-
-function computeTieGroups(list){
-  const groups=new Map();
-  for(const o of list){
-    const k=String(o.v);
-    if(!groups.has(k))groups.set(k,{v:o.v,ids:[],allPc:true});
-    const g=groups.get(k);
-    g.ids.push(o.id);
-    if(!o.pc)g.allPc=false;
-  }
-  return groups;
+  return {ordered,tieGroups};
 }
 
 function ensureTip(){
@@ -27661,34 +27764,32 @@ function ensureTip(){
   return el;
 }
 
-function showTip(fm){
-  const id=fm?.dataset?.v;if(!id)return;
-  const info=DUX.tipMeta.get(id);if(!info)return;
+function showTipAt(id,anchorX,anchorY){
+  if(!id){hideTip();return}
+  if(!DUX.tipMeta.has(id)&&typeof plBtModel==='function')rebuildTipMeta(plBtModel());
+  const info=DUX.tipMeta.get(id);if(!info){hideTip();return}
   const tip=ensureTip();
   tip.innerHTML=`<div class="dt-hd"><b>${esc(info.name)}</b><span>선언 ${esc(info.v)}</span></div>`+
     `<div class="dt-calc">${esc(info.calc)}</div>`+
     `<div class="dt-rule">${esc(info.rule)}</div>`+
     (info.tieHtml?`<div class="dt-tie">${esc(info.tieHtml)}</div>`:'');
-  const r=fm.getBoundingClientRect();
   tip.classList.add('on');
   const tw=tip.offsetWidth||250,th=tip.offsetHeight||90;
-  let left=Math.max(8,Math.min(innerWidth-tw-8,r.left+r.width/2-tw/2));
-  let top=r.bottom+10;
-  if(top+th>innerHeight-8)top=Math.max(8,r.top-th-10);
+  let left=Math.max(8,Math.min(innerWidth-tw-8,anchorX-tw/2));
+  let top=anchorY+18;
+  if(top+th>innerHeight-8)top=Math.max(8,anchorY-th-14);
   tip.style.left=Math.round(left)+'px';
   tip.style.top=Math.round(top)+'px';
 }
 function hideTip(){document.getElementById('vpDuxOrderTip')?.classList.remove('on')}
+window.__VP_duxHoverOrder=(id,x,y)=>{if(id)showTipAt(id,x,y);else hideTip()};
 
-/* Wrap plBtFilmHTML to respect ORE tie-swapped order, attach hover breakdown & tie controls */
 if(typeof plBtFilmHTML==='function'){
   const origFilm=plBtFilmHTML;
   plBtFilmHTML=function(M){
-    const ordered=getOrderedList(M);
+    const {ordered,tieGroups}=rebuildTipMeta(M);
     const M2=inOreDeclare()?{...M,order:ordered}:M;
     const html=origFilm.call(this,M2);
-    const tieGroups=computeTieGroups(ordered);
-    DUX.tipMeta.clear();
     const gm=!!M.gm;
     const tmp=document.createElement('div');
     tmp.innerHTML=html;
@@ -27697,9 +27798,7 @@ if(typeof plBtFilmHTML==='function'){
       const o=ordered.find(x=>x.id===id);
       if(!o)return;
       const tg=tieGroups.get(String(o.v));
-      const meta=orderBreakdown(o,M,tg);
-      DUX.tipMeta.set(id,meta);
-      el.removeAttribute('title'); // replace delayed native title with instant custom tooltip
+      el.removeAttribute('title');
       if(tg&&tg.ids.length>1){
         el.classList.add('dux-tie');
         const tag=document.createElement('span');
@@ -27722,10 +27821,9 @@ if(typeof plBtFilmHTML==='function'){
   };
 }
 
-/* Hover listeners on #btFilm */
 document.addEventListener('pointerover',e=>{
   const fm=e.target?.closest?.('#btFilm .fm');
-  if(fm)showTip(fm);
+  if(fm){const r=fm.getBoundingClientRect();showTipAt(fm.dataset.v,r.left+r.width/2,r.bottom)}
 },true);
 document.addEventListener('pointerout',e=>{
   const fm=e.target?.closest?.('#btFilm .fm');
@@ -27737,20 +27835,17 @@ function tokenPos(id){
   const r=id&&plBtFind(id);
   return r?.dep&&Array.isArray(r.pos)?[num(r.pos[0],.5),num(r.pos[1],.8)]:null;
 }
-function focusCameraOn(id,zoom=1.32,force=false){
+function focusCameraOn(id,zoom=1.28,force=false){
   if(!id)return;
   if(DUX.camUnlocked&&!force)return;
-  const p=tokenPos(id);
-  if(!p||!window.__VPD?.want)return;
-  DUX.camFocusId=id;
-  window.__VPD.want(p[0],p[1]-.03,zoom,{prio:1,hold:600000,k:6});
-}
-function frameCameraOn(ids,force=false){
-  if(DUX.camUnlocked&&!force)return;
-  const valid=(ids||[]).filter(id=>!!tokenPos(id));
-  if(!valid.length||!window.__VPD?.frameIds)return;
-  DUX.camFocusId=valid[0];
-  window.__VPD.frameIds(valid,{prio:1,hold:600000,k:5,max:1.22});
+  const run=()=>{
+    const p=tokenPos(id);
+    if(!p||!window.__VPD?.want)return;
+    DUX.camFocusId=id;
+    window.__VPD.want(p[0],p[1]-.03,zoom,{prio:1,hold:600000,k:6});
+  };
+  run();
+  requestAnimationFrame(run);
 }
 function releaseCamera(manual=false){
   if(manual)DUX.camUnlocked=true;
@@ -27762,7 +27857,7 @@ function toggleCameraLock(){
   if(DUX.camUnlocked){
     DUX.camUnlocked=false;
     const tid=DUX.stage==='picking_target'?DUX.targetList[DUX.targetIdx]:activeActorId();
-    if(tid)focusCameraOn(tid,DUX.stage==='picking_target'?1.36:1.3,true);
+    if(tid)focusCameraOn(tid,DUX.stage==='picking_target'?1.34:1.26,true);
     toast?.('카메라 포커스 켜짐');
   }else{
     releaseCamera(true);
@@ -27781,17 +27876,10 @@ function activeTurnInfo(){
   const curEntry=ord.find(o=>o.id===curId);
   const myEntry=ord.find(o=>o.id===myId);
   const myDeclared=!!d.actors?.[myId];
-  // Combat Zine p.5: PCs tied with current declarer can choose who goes first
   const tiedPcEligible=!!(myId&&!myDeclared&&curEntry&&myEntry&&curEntry.pc&&myEntry.pc&&num(curEntry.base)===num(myEntry.base)&&curId!==myId);
-  if(curId===myId&&bridge.canDeclare(myId)){
-    return {active:true,isMyTurn:true,actor:myId,curId,tiedEligible:false};
-  }
-  if(gm&&curId.startsWith('s_')&&bridge.canDeclare(curId)){
-    return {active:true,isMyTurn:true,actor:curId,curId,tiedEligible:false};
-  }
-  if(tiedPcEligible&&bridge.canDeclare(myId)){
-    return {active:true,isMyTurn:true,actor:myId,curId,tiedEligible:true};
-  }
+  if(curId===myId&&bridge.canDeclare(myId))return {active:true,isMyTurn:true,actor:myId,curId,tiedEligible:false};
+  if(gm&&curId.startsWith('s_')&&bridge.canDeclare(curId))return {active:true,isMyTurn:true,actor:curId,curId,tiedEligible:false};
+  if(tiedPcEligible&&bridge.canDeclare(myId))return {active:true,isMyTurn:true,actor:myId,curId,tiedEligible:true};
   return {active:true,isMyTurn:false,actor:gm&&PL.sel?.startsWith('s_')?PL.sel:myId,curId,tiedEligible:false};
 }
 
@@ -27809,7 +27897,25 @@ function getDraftActions(actor){
   return bridge.getPending?.()?.[actor]?.actions||[];
 }
 
-/* ---------- 4. Target List & Cycling ---------- */
+/* Confirmed actions = all draft actions except the last one while currently picking its target */
+function getConfirmedDrafts(actor){
+  const all=getDraftActions(actor);
+  if(DUX.stage==='picking_target'&&all.length)return all.slice(0,-1);
+  return all;
+}
+
+/* ---------- 4. Target List, Token Highlight & Cycling ---------- */
+function applyTargetTokenHighlight(tid){
+  const toks=document.getElementById('btToks');if(!toks)return;
+  toks.querySelectorAll('.tk2.dux-tgt-focus').forEach(el=>{
+    if(el.dataset.tid!==tid)el.classList.remove('dux-tgt-focus');
+  });
+  if(tid){
+    const el=PL.tokEls?.get(tid)||toks.querySelector(`[data-tid="${CSS.escape(tid)}"]`);
+    el?.classList.add('dux-tgt-focus');
+  }
+}
+
 function buildTargetList(actor,type){
   const bridge=B(),M=plBtModel();
   if(!bridge||!M)return [];
@@ -27826,16 +27932,22 @@ function buildTargetList(actor,type){
 function enterTargetPicking(actor){
   const actions=getDraftActions(actor);
   const act=actions[actions.length-1];
-  if(!act){DUX.stage='picking_action';paintDuxOverlays();return;}
+  if(!act){DUX.stage='picking_action';DUX.pickedKey='';paintDuxOverlays();return;}
+  DUX.pickedKey=act.key||'';
   if(!NEEDS_TARGET.has(act.type)){
-    DUX.stage='reviewing';
+    // No target needed -> immediately confirm into stack & re-open wheel for multi-action!
+    B()?.setAppend?.(true);
+    DUX.stage='picking_action';
+    DUX.pickedKey='';
     paintDuxOverlays();
     return;
   }
   const list=buildTargetList(actor,act.type);
   if(!list.length){
     toast?.('지정할 수 있는 유효한 대상이 없어',1);
-    DUX.stage='reviewing';
+    B()?.setAppend?.(true);
+    DUX.stage='picking_action';
+    DUX.pickedKey='';
     paintDuxOverlays();
     return;
   }
@@ -27852,7 +27964,8 @@ function applySelectedTarget(actor,moveCam=true){
   if(!tid)return;
   B()?.selectTarget?.(tid);
   PL.sel=tid;
-  if(moveCam)focusCameraOn(tid,1.36);
+  applyTargetTokenHighlight(tid);
+  if(moveCam)focusCameraOn(tid,1.34);
   paintDuxOverlays();
 }
 
@@ -27864,7 +27977,7 @@ function cycleTarget(delta){
   applySelectedTarget(activeActorId(),true);
 }
 
-/* ---------- 5. Target Info HUD Rendering ---------- */
+/* ---------- 5. Target Info HUD ---------- */
 function targetBuffBadges(r){
   const out=[];
   if(r.down)out.push('<span class="dux-st down">DOWN</span>');
@@ -27879,8 +27992,7 @@ function targetPartsHtml(r){
   if(!r.hpVis)return '';
   if(r.kind==='s'){
     return (r.s?.parts||[]).map(p=>{
-      const cur=Math.max(0,num(p.hp)+num(p.over)-num(p.dmg));
-      const max=num(p.hp);
+      const cur=Math.max(0,num(p.hp)+num(p.over)-num(p.dmg)),max=num(p.hp);
       return `<span class="dux-part ${cur<=0?'broken':''}">${esc(p.name||'부위')} ${cur}/${max}</span>`;
     }).join('');
   }
@@ -27922,9 +28034,12 @@ function renderTargetHud(wrap,M,actor){
   let hud=document.getElementById('vpDuxTargetHud');
   if(!hud){hud=document.createElement('div');hud.id='vpDuxTargetHud';wrap.appendChild(hud);}
   if(DUX.stage!=='picking_target'||!DUX.targetList.length){
-    hud.classList.remove('on');if(hud.innerHTML)hud.innerHTML='';return;
+    hud.classList.remove('on');if(hud.innerHTML)hud.innerHTML='';
+    applyTargetTokenHighlight('');
+    return;
   }
   const tid=DUX.targetList[DUX.targetIdx];
+  applyTargetTokenHighlight(tid);
   const r=plBtFind(tid,M);
   if(!r){hud.classList.remove('on');return;}
   const actions=getDraftActions(actor),act=actions[actions.length-1];
@@ -27961,64 +28076,96 @@ function renderTargetHud(wrap,M,actor){
   hud.classList.add('on');
 }
 
-/* ---------- 6. Bottom-Right Confirm & Action Queue HUD ---------- */
-function renderBottomRightHud(wrap,M,actor,turnInfo){
+/* ---------- 6. Bottom-Right Unified Confirm / Roll HUD ---------- */
+function diceSummaryHtml(actor,actions){
+  if(!actions.length)return '';
+  const pools=actions.map(a=>{
+    let p=null;try{p=window.__VP_orePool?.(actor,a)}catch(_){}
+    return {label:a.label,type:a.type,pool:p};
+  });
+  const nonWait=actions.filter(a=>a.type!=='wait').length;
+  const pen=Math.max(0,nonWait-1);
+  const rollPools=pools.map(x=>x.pool).filter(n=>n!=null);
+  const minPool=rollPools.length?Math.min(...rollPools):null;
+  const finalDice=minPool!=null?Math.max(0,minPool-pen):null;
+  const names=pools.map(x=>esc(x.label)+(x.pool!=null?`(${x.pool}d)`:'')).join(' + ');
+  if(pen>0){
+    const diceLine=finalDice!=null
+      ?`굴림 <b>${finalDice}d</b> (최소 풀 ${minPool}d, <span class="dux-pen">복수 행동 −${pen}d</span>)`
+      :`<span class="dux-pen">복수 행동 −${pen}d</span>`;
+    return `<div class="dux-subinfo"><b>복수 행동 (${actions.length}개)</b> · ${names}<br>${diceLine}</div>`;
+  }
+  const singleDice=minPool!=null?`<b>${minPool}d</b>`:'굴림 없음';
+  return `<div class="dux-subinfo"><b>${esc(actions[0].label)}</b> · 주사위 ${singleDice}</div>`;
+}
+
+function renderBottomRightHud(wrap,M,actor){
   let br=document.getElementById('vpDuxBrHud');
   if(!br){br=document.createElement('div');br.id='vpDuxBrHud';wrap.appendChild(br);}
   const bridge=B();
   const canAct=inOreDeclare()&&isDialOn()&&actor&&bridge?.canDeclare?.(actor);
-  const show=canAct&&(DUX.stage==='picking_target'||DUX.stage==='reviewing'||(DUX.stage==='picking_action'&&getDraftActions(actor).length>0));
-  if(!show){
-    const rec=actor&&bridge?.actorData?.(actor);
-    if(inOreDeclare()&&isDialOn()&&rec&&(plIsGM()||actor===bridge.ownActor())){
-      br.innerHTML=`<div class="dux-qbox"><div class="dux-qhd"><span>선언 완료</span><small>${esc(plBtFind(actor,M)?.name||actor)}</small></div>`+
-        `<div class="dux-qlist">${(rec.actions||[]).map((a,i)=>`<div class="dux-qitem"><div><b>${i+1}. ${esc(a.label)}</b> <span>${a.target?'→ '+esc(plBtFind(a.target,M)?.name||a.target):''}</span></div></div>`).join('')}</div></div>`+
-        `<div class="dux-btns"><button type="button" class="dux-btn warn" data-a="duxRevoke">선언 취소 · 다시 선택</button></div>`;
-      br.classList.add('on');return;
-    }
+  const confirmed=getConfirmedDrafts(actor);
+  const allDrafts=getDraftActions(actor);
+
+  // Already declared -> show recall button
+  const rec=actor&&bridge?.actorData?.(actor);
+  if(inOreDeclare()&&isDialOn()&&rec&&(plIsGM()||actor===bridge.ownActor())&&DUX.stage==='idle'){
+    br.innerHTML=`<div class="dux-qbox"><div class="dux-qhd"><span>선언 완료</span><small>${esc(plBtFind(actor,M)?.name||actor)}</small></div>`+
+      `<div class="dux-qlist">${(rec.actions||[]).map((a,i)=>`<div class="dux-qitem"><div><b>${i+1}. ${esc(a.label)}</b> <span>${a.target?'→ '+esc(plBtFind(a.target,M)?.name||a.target):''}</span></div></div>`).join('')}</div></div>`+
+      `<div class="dux-btns"><button type="button" class="dux-btn warn" data-a="duxRevoke">선언 취소 · 다시 선택</button></div>`;
+    br.classList.add('on');return;
+  }
+
+  // Hide completely when nothing is confirmed AND not picking a target
+  if(!canAct||(DUX.stage!=='picking_target'&&!confirmed.length)){
     br.classList.remove('on');if(br.innerHTML)br.innerHTML='';return;
   }
 
-  const actions=getDraftActions(actor);
-  const nonWait=actions.filter(a=>a.type!=='wait').length;
-  const multiPen=Math.max(0,nonWait-1);
-  const listHtml=actions.map((a,i)=>{
-    const isPending=DUX.stage==='picking_target'&&i===actions.length-1;
-    const tName=a.target?(plBtFind(a.target,M)?.name||a.target):(NEEDS_TARGET.has(a.type)?'대상 선택 중…':'대상 없음');
-    return `<div class="dux-qitem ${isPending?'pending':''}"><div><b>${i+1}. ${esc(a.label)}</b> <span>→ ${esc(tName)}</span></div>`+
-      `<button type="button" class="dux-qdel" data-a="duxDelAct" data-i="${i}" title="이 행동 제거">✕</button></div>`;
-  }).join('');
+  const stackHtml=confirmed.length
+    ?`<div class="dux-qbox"><div class="dux-qhd"><span>확정된 행동 (${confirmed.length})</span><small>${confirmed.length>1?`복수 행동 −${Math.max(0,confirmed.filter(a=>a.type!=='wait').length-1)}d`:'추가 선택 가능'}</small></div>`+
+      `<div class="dux-qlist">${confirmed.map((a,i)=>{
+        const tName=a.target?(plBtFind(a.target,M)?.name||a.target):'대상 없음';
+        return `<div class="dux-qitem"><div><b>${i+1}. ${esc(a.label)}</b> <span>→ ${esc(tName)}</span></div><button type="button" class="dux-qdel" data-a="duxDelAct" data-i="${i}" title="행동 삭제">✕</button></div>`;
+      }).join('')}</div></div>`
+    :'';
 
-  let btns='';
+  let btns='',sub='';
   if(DUX.stage==='picking_target'){
-    const last=actions[actions.length-1];
-    btns=`<button type="button" class="dux-btn sec" data-a="duxBackAct">← 행동 다시 고르기</button>`+
+    const last=allDrafts[allDrafts.length-1];
+    btns=`<button type="button" class="dux-btn sec" data-a="duxBackAct">← 취소</button>`+
       `<button type="button" class="dux-btn pri" data-a="duxConfirmTgt" ${last?.target?'':'disabled'}><small>CONFIRM TARGET</small>대상 확정</button>`;
-  }else if(DUX.stage==='reviewing'){
-    btns=`<button type="button" class="dux-btn sec" data-a="duxAddMore">＋ 추가 행동</button>`+
-      `<button type="button" class="dux-btn pri" data-a="duxCommitAll" ${actions.length?'':'disabled'}><small>DECLARE</small>선언 확정 (${actions.length})</button>`;
-  }else if(DUX.stage==='picking_action'&&actions.length>0){
-    btns=`<button type="button" class="dux-btn sec" data-a="duxCancelAdd">추가 취소</button>`;
+    const tName=last?.target?(plBtFind(last.target,M)?.name||last.target):'대상 선택 중';
+    sub=`<div class="dux-subinfo"><b>${esc(last?.label||'행동')}</b> → ${esc(tName)}</div>`;
+  }else{
+    // picking_action with >= 1 confirmed action -> unified ROLL / DECLARE button!
+    btns=`<button type="button" class="dux-btn pri" data-a="duxCommitAll"><small>ROLL · DECLARE</small>굴리기 · 선언 확정</button>`;
+    sub=diceSummaryHtml(actor,confirmed);
   }
 
-  br.innerHTML=(actions.length?`<div class="dux-qbox"><div class="dux-qhd"><span>선택된 행동 목록</span><small>${multiPen?`복수 행동 −${multiPen}d`:'단일 행동'}</small></div><div class="dux-qlist">${listHtml}</div></div>`:'')+
-    `<div class="dux-btns">${btns}</div>`;
+  br.innerHTML=stackHtml+`<div class="dux-btns">${btns}</div>`+sub;
   br.classList.add('on');
 }
 
-/* ---------- 7. Left Tab & Camera Pill & #vdUI Visibility ---------- */
+/* ---------- 7. Left Tab, Camera Pill & #vdUI State ---------- */
+function syncPickedCardClass(ui){
+  if(!ui)return;
+  const items=window.__VP_dial?.items||[];
+  const cards=[...ui.querySelectorAll('.vc')];
+  cards.forEach((el,i)=>{
+    const key=items[i]?.k||'';
+    const isPicked=DUX.stage==='picking_target'&&!!DUX.pickedKey&&key===DUX.pickedKey;
+    el.classList.toggle('dux-picked-card',isPicked);
+  });
+}
+
 function renderLeftTab(wrap,M,turnInfo,uiFolded){
   let tab=document.getElementById('vpDuxTab');
   if(!tab){tab=document.createElement('button');tab.type='button';tab.id='vpDuxTab';tab.dataset.a='duxToggleMenu';wrap.appendChild(tab);}
-  if(!inOreDeclare()||!isDialOn()||!uiFolded){tab.classList.remove('on');return;}
+  if(!inOreDeclare()||!isDialOn()||!uiFolded||DUX.stage==='picking_target'){tab.classList.remove('on');return;}
   const curName=turnInfo.curId?(plBtFind(turnInfo.curId,M)?.name||turnInfo.curId):'';
   const myRec=B()?.actorData?.(turnInfo.actor);
   tab.className='on'+(turnInfo.isMyTurn?'':' waiting');
-  if(DUX.stage==='picking_target'){
-    tab.innerHTML='<span class="dux-tab-dot"></span><div><b>◀ 행동 메뉴</b><small>대상 지정 중</small></div>';
-  }else if(DUX.stage==='reviewing'){
-    tab.innerHTML='<span class="dux-tab-dot"></span><div><b>◀ 행동 메뉴</b><small>행동 목록 확인 중</small></div>';
-  }else if(myRec){
+  if(myRec){
     tab.innerHTML='<span class="dux-tab-dot"></span><div><b>✓ 선언 완료</b><small>메뉴 열기</small></div>';
   }else if(turnInfo.isMyTurn){
     tab.innerHTML='<span class="dux-tab-dot"></span><div><b>▶ 내 선언 차례!</b><small>행동 메뉴 열기</small></div>';
@@ -28045,64 +28192,70 @@ function paintDuxOverlays(){
   wrap.classList.toggle('dux-active',isDialOn()&&!!ui);
   wrap.classList.toggle('dux-declare-hud',declareActive);
 
+  // Even outside ORE declare, hide ROLL button if no action is selected yet
+  const hasSel=!!ui?.querySelector('.vc.sel');
+  wrap.classList.toggle('dux-hide-roll',!declareActive&&!hasSel);
+
   if(!declareActive){
-    ui?.classList.remove('dux-folded','dux-pop');
+    ui?.classList.remove('dux-folded','dux-pop','dux-picking-target');
+    applyTargetTokenHighlight('');
     document.getElementById('vpDuxTab')?.classList.remove('on');
     document.getElementById('vpDuxTargetHud')?.classList.remove('on');
     document.getElementById('vpDuxBrHud')?.classList.remove('on');
     document.getElementById('vpDuxCamBar')?.classList.remove('on');
-    DUX.stage='idle';DUX.manualOpen=false;DUX.lastTurnKey='';
+    DUX.stage='idle';DUX.manualOpen=false;DUX.lastTurnKey='';DUX.pickedKey='';
     return;
   }
 
   const M=plBtModel(),d=oreData(),turnInfo=activeTurnInfo();
+  rebuildTipMeta(M);
   const turnKey=`${d.epoch}:${d.round}:${turnInfo.curId}:${turnInfo.isMyTurn?1:0}`;
 
-  // Detect turn transition -> auto-pop radial menu & focus camera on own token!
   if(turnKey!==DUX.lastTurnKey){
     DUX.lastTurnKey=turnKey;
     DUX.manualOpen=false;
     if(turnInfo.isMyTurn){
-      // If GM's shadow turn, focus that shadow in ORE + PL.sel so #vdUI shows that shadow's actions
       if(plIsGM()&&turnInfo.actor.startsWith('s_')&&PL.sel!==turnInfo.actor){
         PL.sel=turnInfo.actor;
         B()?.setFocus?.(turnInfo.actor);
       }
       DUX.camUnlocked=false;
-      const existingDraft=getDraftActions(turnInfo.actor);
-      DUX.stage=existingDraft.length?'reviewing':'picking_action';
-      if(ui&&DUX.stage==='picking_action'){
-        ui.classList.remove('dux-pop');void ui.offsetWidth;ui.classList.add('dux-pop');
-      }
-      focusCameraOn(turnInfo.actor,1.3,true);
+      DUX.stage='picking_action';
+      DUX.pickedKey='';
+      const existing=getDraftActions(turnInfo.actor);
+      B()?.setAppend?.(existing.length>0);
+      if(ui){ui.classList.remove('dux-pop');void ui.offsetWidth;ui.classList.add('dux-pop');}
+      focusCameraOn(turnInfo.actor,1.26,true);
     }else{
-      DUX.stage='idle';
+      DUX.stage='idle';DUX.pickedKey='';
       if(DUX.camFocusId)releaseCamera(false);
     }
   }
 
   const actor=activeActorId();
-  const shouldShowWheel=(DUX.stage==='picking_action')||DUX.manualOpen;
+  const isPickingTarget=DUX.stage==='picking_target';
+  const shouldFold=!isPickingTarget&&!(DUX.stage==='picking_action'||DUX.manualOpen);
   if(ui){
-    ui.classList.toggle('dux-folded',!shouldShowWheel);
+    ui.classList.toggle('dux-folded',shouldFold);
+    ui.classList.toggle('dux-picking-target',isPickingTarget);
+    syncPickedCardClass(ui);
   }
-  renderLeftTab(wrap,M,turnInfo,!shouldShowWheel);
+  renderLeftTab(wrap,M,turnInfo,shouldFold);
   renderTargetHud(wrap,M,actor);
-  renderBottomRightHud(wrap,M,actor,turnInfo);
+  renderBottomRightHud(wrap,M,actor);
   renderCamBar(wrap);
 }
 
-/* ---------- 8. Hook plActSel, Token Clicks, plBattlePaint & Actions ---------- */
+/* ---------- 8. Hooks & Actions ---------- */
 const origActSel=A.plActSel;
 A.plActSel=function(e){
   const wasDeclare=inOreDeclare()&&isDialOn();
   const actorBefore=activeActorId();
-  const countBefore=getDraftActions(actorBefore).length;
   const ret=origActSel.apply(this,arguments);
   if(wasDeclare){
     const actor=activeActorId()||actorBefore;
     const actions=getDraftActions(actor);
-    if(actions.length>0&&(actions.length>=countBefore)){
+    if(actions.length>0){
       DUX.manualOpen=false;
       enterTargetPicking(actor);
     }
@@ -28115,13 +28268,17 @@ window.__VPBattleTargetClick=function(id){
   const ret=origTokClick?.apply(this,arguments);
   if(inOreDeclare()&&isDialOn()&&DUX.stage==='picking_target'){
     const idx=DUX.targetList.indexOf(String(id));
-    if(idx>=0){
-      DUX.targetIdx=idx;
-      applySelectedTarget(activeActorId(),true);
-    }
+    if(idx>=0){DUX.targetIdx=idx;applySelectedTarget(activeActorId(),true);}
   }
   return ret;
 };
+
+/* Clicking the peeking left card while picking target cancels back to action wheel */
+document.addEventListener('click',e=>{
+  if(DUX.stage!=='picking_target')return;
+  const picked=e.target?.closest?.('#vdUI.dux-picking-target .vc.dux-picked-card');
+  if(picked){e.stopPropagation();e.preventDefault();A.duxBackAct();}
+},true);
 
 if(typeof plBattlePaint==='function'){
   const origPaint=plBattlePaint;
@@ -28132,7 +28289,6 @@ if(typeof plBattlePaint==='function'){
   };
 }
 
-/* Register DUX actions on global A */
 A.duxTieSwap=async e=>{
   if(DUX.swapBusy)return;
   const a1=e?.dataset?.a1,a2=e?.dataset?.a2;if(!a1||!a2)return;
@@ -28141,80 +28297,80 @@ A.duxTieSwap=async e=>{
 };
 A.duxTgtPrev=()=>cycleTarget(-1);
 A.duxTgtNext=()=>cycleTarget(1);
+
+/* Confirm Target -> stack action, enable multi-action append, re-pop left radial wheel! */
 A.duxConfirmTgt=()=>{
   const actor=activeActorId(),actions=getDraftActions(actor),last=actions[actions.length-1];
   if(!last?.target)return toast?.('대상을 먼저 선택해 줘',1);
-  DUX.stage='reviewing';
-  frameCameraOn([actor,last.target]);
+  applyTargetTokenHighlight('');
+  DUX.pickedKey='';
+  DUX.stage='picking_action';
+  B()?.setAppend?.(true);
+  const ui=document.getElementById('vdUI');
+  if(ui){ui.classList.remove('dux-pop');void ui.offsetWidth;ui.classList.add('dux-pop');}
+  focusCameraOn(actor,1.26);
   paintDuxOverlays();
 };
+
+/* Cancel current target selection -> remove unconfirmed last action, re-open wheel */
 A.duxBackAct=()=>{
   const actor=activeActorId(),actions=getDraftActions(actor);
   if(actions.length)B()?.removeDraftAction?.(actor,actions.length-1);
-  if(actions.length>1)B()?.setAppend?.(true);
+  const left=getDraftActions(actor);
+  B()?.setAppend?.(left.length>0);
+  applyTargetTokenHighlight('');
+  DUX.pickedKey='';
   DUX.stage='picking_action';
-  focusCameraOn(actor,1.3);
+  focusCameraOn(actor,1.26);
   paintDuxOverlays();
 };
-A.duxAddMore=()=>{
-  const actor=activeActorId();
-  B()?.setAppend?.(true);
-  DUX.stage='picking_action';
-  focusCameraOn(actor,1.3);
-  paintDuxOverlays();
-};
-A.duxCancelAdd=()=>{
-  B()?.setAppend?.(false);
-  DUX.stage='reviewing';
-  paintDuxOverlays();
-};
+
 A.duxDelAct=e=>{
   const actor=activeActorId(),idx=Number(e?.dataset?.i);
   B()?.removeDraftAction?.(actor,idx);
   const left=getDraftActions(actor);
+  B()?.setAppend?.(left.length>0);
   if(!left.length){
-    B()?.setAppend?.(false);
+    applyTargetTokenHighlight('');
+    DUX.pickedKey='';
     DUX.stage='picking_action';
-    focusCameraOn(actor,1.3);
-  }else if(DUX.stage==='picking_target'){
-    DUX.stage='reviewing';
+    focusCameraOn(actor,1.26);
   }
   paintDuxOverlays();
 };
+
 A.duxCommitAll=async()=>{
   await A.oreDeclare?.();
+  applyTargetTokenHighlight('');
+  DUX.pickedKey='';
   DUX.stage='idle';
   DUX.manualOpen=false;
   releaseCamera(false);
   paintDuxOverlays();
 };
+
 A.duxRevoke=async()=>{
   await A.oreRevoke?.();
   const actor=activeActorId();
+  B()?.setAppend?.(false);
+  DUX.pickedKey='';
   DUX.stage='picking_action';
-  focusCameraOn(actor,1.3);
+  focusCameraOn(actor,1.26);
   paintDuxOverlays();
 };
+
 A.duxToggleMenu=()=>{
   const ui=document.getElementById('vdUI');
-  if(DUX.stage==='picking_target'||DUX.stage==='reviewing'){
-    DUX.stage='picking_action';
-    focusCameraOn(activeActorId(),1.3);
-  }else{
-    DUX.manualOpen=!DUX.manualOpen;
-    if(DUX.manualOpen&&ui){ui.classList.remove('dux-pop');void ui.offsetWidth;ui.classList.add('dux-pop');}
-  }
+  DUX.manualOpen=!DUX.manualOpen;
+  if(DUX.manualOpen&&ui){ui.classList.remove('dux-pop');void ui.offsetWidth;ui.classList.add('dux-pop');}
   paintDuxOverlays();
 };
 A.duxCamToggle=()=>toggleCameraLock();
 
-/* Keyboard navigation: ←/→ target cycle, Enter confirm, Esc back/unlock, F camera toggle */
 addEventListener('keydown',e=>{
   if(!inOreDeclare()||!isDialOn()||e.isComposing)return;
   if(e.target?.closest?.('input,textarea,select,[contenteditable]')||document.querySelector('.modal-bg.on,.modal.on'))return;
-  if(e.key==='f'||e.key==='F'){
-    e.preventDefault();toggleCameraLock();return;
-  }
+  if(e.key==='f'||e.key==='F'){e.preventDefault();toggleCameraLock();return}
   if(DUX.stage==='picking_target'){
     if(e.key==='ArrowLeft'){e.preventDefault();cycleTarget(-1);return}
     if(e.key==='ArrowRight'){e.preventDefault();cycleTarget(1);return}
@@ -28225,13 +28381,17 @@ addEventListener('keydown',e=>{
   }
 },true);
 
-/* Double-clicking empty stage background unlocks camera smoothly */
 document.addEventListener('dblclick',e=>{
   if(!inOreDeclare())return;
   if(e.target?.closest?.('#btMap')&&!e.target.closest('.tk2')){
     if(!DUX.camUnlocked&&DUX.camFocusId)releaseCamera(true);
   }
 });
+
+/* Redraw PixiJS HUD & overlays whenever chat drawer (body.ooc-open) toggles */
+new MutationObserver(()=>{
+  if(typeof plDirty==='function'&&PL?.tab==='battle')plDirty('battle');
+}).observe(document.body,{attributes:true,attributeFilter:['class']});
 
 window.__VP_dux=DUX;
 })();
@@ -28492,10 +28652,22 @@ async function startOfflineTest(){
   const pcs=buildSamplePCs(room);
   const shadows=buildSampleShadows();
 
-  // Populate real S.chars & S.cur
-  for(const c of pcs)S.chars[c.id]=c;
+  // Populate real S.chars (own PC only) & clear stale test entries to avoid S.chars + S.remote duplication
+  for(const k of Object.keys(S.chars||{}))if(S.chars[k]?.room===room)delete S.chars[k];
+  for(const k of Object.keys(S.remote||{}))if(S.remote[k]?.room===room)delete S.remote[k];
+  S.chars[pcs[0].id]=pcs[0];
   S.cur=pcs[0].id;
   S.gm={...(S.gm||{}),by:'offline_gm',round:1,shadows};
+
+  // Deduplicate plParty by character id so S.chars + S.remote never double-counts a PC
+  if(typeof plParty==='function'&&!plParty._otDedup){
+    const origParty=plParty;
+    plParty=function(){
+      const seen=new Set();
+      return origParty.apply(this,arguments).filter(c=>{if(!c||seen.has(c.id))return false;seen.add(c.id);return true;});
+    };
+    plParty._otDedup=true;
+  }
 
   // Seed in-memory Firebase RTDB with the exact same paths used in live rooms
   const ref=mem.ref;

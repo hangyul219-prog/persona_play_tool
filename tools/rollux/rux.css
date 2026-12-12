@@ -3,8 +3,8 @@
    assigned ribbon dice chips, high-contrast loose dice under tokens, and
    #btTgt z-index priority above declaration ribbons. */
 
-/* 1. Hide radial wheel completely outside Declare phase & keep #btTgt above ribbons */
-body.rux-hide-wheel #vdUI,
+/* 1. Hide radial wheel completely outside Declare phase (except during native 1MORE wheel) */
+body.rux-hide-wheel:not(.rsx-om-wheel-open) #vdUI,
 body.rux-hide-wheel #vpDuxTab{
   display:none!important;
 }

@@ -145,7 +145,9 @@ function omCameraFocus(tid,zoom=1.28){
 function closeOneMoreFlow(restoreCam=true){
   if(!OM.open)return;
   OM.open=false;OM.actor='';OM.step='action';OM.choice=null;OM.target='';OM.targets=[];OM.setIdx=null;
-  document.getElementById('vpOmWheel')?.classList.remove('on','picking');
+  document.body.classList.remove('rsx-om-wheel-open');
+  document.getElementById('btWrap')?.classList.remove('dux-active','dux-declare-hud');
+  window.__VP_dial?.setOneMore?.(null);
   document.getElementById('vpOmNav')?.classList.remove('on');
   document.getElementById('vpOmHud')?.classList.remove('on');
   document.querySelectorAll('#btToks .tk2.om-tgt-focus').forEach(el=>el.classList.remove('om-tgt-focus'));
@@ -225,7 +227,6 @@ function omCycleTarget(delta){
 
 function paintOneMoreFlow(){
   const d=oreData(),bridge=B(),M=plBtModel();
-  let wheel=document.getElementById('vpOmWheel');
   let nav=document.getElementById('vpOmNav');
   let hud=document.getElementById('vpOmHud');
   if(!OM.open||!d||!['resolve','done'].includes(d.phase)||num(d.oneMore?.[OM.actor]?.credits)<1){
@@ -235,62 +236,47 @@ function paintOneMoreFlow(){
   const {sets,free,canUse}=oneMoreSetInfo(d,OM.actor);
   if(!canUse){closeOneMoreFlow(true);return;}
 
-  if(!wheel){wheel=document.createElement('div');wheel.id='vpOmWheel';document.body.appendChild(wheel);}
   if(!nav){nav=document.createElement('div');nav.id='vpOmNav';document.body.appendChild(nav);}
   if(!hud){hud=document.createElement('div');hud.id='vpOmHud';document.body.appendChild(hud);}
 
   const actions=bridge?.bonusActions?.(OM.actor)||[];
   if(OM.idx>=actions.length)OM.idx=0;
   const actorNm=actorLabel(OM.actor,M);
-
-  // Build radial wheel cards using EXACT #vdUI circular diagonal-rail math & .vd-back dial!
-  const n=actions.length;
   const setBadge=sets.length?`${sets[0].w}×${sets[0].h}`:(free?'2×1':'');
-  const cardsHtml=actions.map((a,i)=>{
+
+  // Drive the NATIVE #vdUI wheel directly (zero duplicated wheel UI!)
+  document.body.classList.add('rsx-om-wheel-open');
+  document.getElementById('btWrap')?.classList.add('dux-active','dux-declare-hud');
+  const vdItems=actions.map(a=>{
     const meta=omChoiceMeta(d,OM.actor,a);
-    let dist=((i-OM.idx)%n+n)%n;
-    if(dist>n/2)dist-=n;
-    const absD=Math.abs(dist);
-    const x=12-absD*absD*11;
-    const y=dist*44+(dist>0?12:dist<0?-12:0);
-    const rot=-4+dist*8.5;
-    const sc=absD?Math.max(.74,.96-.06*absD):1.06;
-    const op=absD>3?0:1-(absD>2?.3:0);
-    const isPicked=OM.step==='target'&&OM.choice?.key===a.key;
-    const cls=`om-vc${meta.special?' special':''}${dist===0?' on':''}${meta.disabled?' disabled':''}${isPicked?' picked':''}`;
-    return `<div class="${cls}" data-om-idx="${i}" data-dist="${Math.min(4,absD)}" style="transform:translate(${x}px,calc(${y}px - 50%)) rotate(${rot}deg) scale(${sc});opacity:${op};z-index:${20-absD};pointer-events:${op?'auto':'none'}">`+
-      `<i class="om-vc-no">${String(i+1).padStart(2,'0')}</i>`+
-      `<i class="om-vc-kind">${esc(meta.kind)}</i>`+
-      `<b class="om-vc-t">${esc(a.label)}</b>`+
-      `<b class="om-vc-pool">${esc(meta.disabled?'불가':setBadge)}</b>`+
-      `<span class="om-vc-sub">${esc(meta.sub)}</span>`+
-      (meta.warn?`<span class="om-vc-warn">✕ ${esc(meta.warn)}</span>`:'')+
-    `</div>`;
-  }).join('');
-
-  wheel.innerHTML=`<div class="vd-back" aria-hidden="true"></div>`+
-    `<div class="om-head"><small>1 MORE</small><b>${esc(actorNm)}</b><button type="button" class="om-close" data-om-cancel="1">✕ 닫기</button></div>`+
-    `<div class="om-cards">${cardsHtml}</div>`;
-  wheel.classList.add('on');
-  wheel.classList.toggle('picking',OM.step==='target');
-
-  wheel.querySelector('[data-om-cancel]')?.addEventListener('click',()=>closeOneMoreFlow(true));
-  wheel.querySelectorAll('.om-vc').forEach(el=>{
-    const idx=Number(el.dataset.omIdx);
-    el.addEventListener('click',e=>{
-      e.stopPropagation();
-      if(OM.step==='target'){
-        OM.step='action';
-        window.__VP_rsxActive=null;
-        window.__VP_duxEnsureArrow?.();
-        document.querySelectorAll('#btToks .tk2.om-tgt-focus').forEach(t=>t.classList.remove('om-tgt-focus'));
-        omCameraFocus(OM.actor,1.24);
-        paintOneMoreFlow();
-        return;
-      }
-      if(idx!==OM.idx){OM.idx=idx;try{window.__VPSfx?.('cursor')}catch(_){}paintOneMoreFlow();}
-      else omPickAction(idx);
-    });
+    const ex=bridge?.actionEx?.(OM.actor,a)||{};
+    const bits=[];
+    if(meta.warn)bits.push('FL:'+meta.warn);
+    else if(meta.special)bits.push(meta.sub);
+    else{
+      for(const [k,v] of Object.entries(ex))if(v&&Number(v)!==0)bits.push('EX:'+(v===true?k:`${k} ${v}`));
+      if(!bits.length)bits.push(meta.sub);
+    }
+    return {
+      k:a.key,label:a.label,sub:meta.special?'1MORE 전용':'',sel:false,special:meta.special,
+      m:{kind:meta.kind,pool:meta.disabled?'불가':setBadge,bits,off:meta.disabled}
+    };
+  });
+  window.__VP_dial?.setOneMore?.({
+    actorName:actorNm,
+    items:vdItems,
+    startIdx:OM.idx,
+    pickingKey:OM.step==='target'&&OM.choice?OM.choice.key:'',
+    onPick:(_,idx)=>omPickAction(idx),
+    onBack:()=>{
+      OM.step='action';
+      window.__VP_rsxActive=null;
+      window.__VP_duxEnsureArrow?.();
+      document.querySelectorAll('#btToks .tk2.om-tgt-focus').forEach(t=>t.classList.remove('om-tgt-focus'));
+      omCameraFocus(OM.actor,1.24);
+      paintOneMoreFlow();
+    },
+    onClose:()=>closeOneMoreFlow(true)
   });
 
   // Target reticle & bottom nav + bottom-right set/confirm HUD
@@ -345,27 +331,11 @@ function paintOneMoreFlow(){
   }
 }
 
-// Mouse wheel / keyboard / token click support while 1MORE radial wheel is open
-addEventListener('wheel',e=>{
-  if(!OM.open||OM.step!=='action')return;
-  if(!e.target?.closest?.('#vpOmWheel'))return;
-  e.preventDefault();
-  const actions=B()?.bonusActions?.(OM.actor)||[];
-  if(!actions.length)return;
-  OM.idx=(OM.idx+(e.deltaY>0?1:-1)+actions.length)%actions.length;
-  paintOneMoreFlow();
-},{passive:false});
-
+// Keyboard support while 1MORE target selection or Escape is active (#vdUI handles wheel/↑↓/Enter natively!)
 addEventListener('keydown',e=>{
   if(!OM.open||e.target?.closest?.('input,textarea,select,[contenteditable]'))return;
   if(e.key==='Escape'){e.preventDefault();closeOneMoreFlow(true);return;}
-  if(OM.step==='action'){
-    const actions=B()?.bonusActions?.(OM.actor)||[];
-    if(!actions.length)return;
-    if(e.key==='ArrowDown'||e.key==='s'){e.preventDefault();OM.idx=(OM.idx+1)%actions.length;paintOneMoreFlow();}
-    else if(e.key==='ArrowUp'||e.key==='w'){e.preventDefault();OM.idx=(OM.idx-1+actions.length)%actions.length;paintOneMoreFlow();}
-    else if(e.key==='Enter'){e.preventDefault();omPickAction(OM.idx);}
-  }else if(OM.step==='target'){
+  if(OM.step==='target'){
     if(e.key==='ArrowLeft'||e.key==='a'){e.preventDefault();omCycleTarget(-1);}
     else if(e.key==='ArrowRight'||e.key==='d'){e.preventDefault();omCycleTarget(1);}
   }
@@ -384,14 +354,14 @@ window.__VPBattleTargetClick=function(id){
 
 let omDownOnUi=false;
 document.addEventListener('pointerdown',e=>{
-  omDownOnUi=!!e.target?.closest?.('.tk2,#vpOmWheel,#vpOmNav,#vpOmHud,#vpOtBar,#plOoc,#btTgt');
+  omDownOnUi=!!e.target?.closest?.('.tk2,#vdUI,#vpOmNav,#vpOmHud,#vpOtBar,#plOoc,#btTgt');
 },true);
 
 document.addEventListener('click',e=>{
   if(!OM.open||OM.step!=='target')return;
   if(omDownOnUi)return;
   if(!e.target?.closest?.('#btMap'))return;
-  if(e.target.closest('.tk2,#vpOmWheel,#vpOmNav,#vpOmHud,#vpOtBar,#plOoc,#btTgt'))return;
+  if(e.target.closest('.tk2,#vdUI,#vpOmNav,#vpOmHud,#vpOtBar,#plOoc,#btTgt'))return;
   OM.step='action';
   window.__VP_rsxActive=null;
   window.__VP_duxEnsureArrow?.();
@@ -882,32 +852,18 @@ function detectSetBreaks(d){
 function paintGuardShields(){
   const d=oreData(),bridge=B();
   const byTarget=new Map();
-  if(d&&['roll','resolve'].includes(d.phase)){
-    if(d.phase==='resolve'){
-      for(const q of d.queue||[]){
-        if(!['guard','defense'].includes(q.type)||q.failed||q.cancelled||q.w<2)continue;
-        const totalW=Math.max(0,(num(bridge?.actionEx?.(q.actor,q)?.['범위'])?q.rawW:q.w));
-        const spent=Object.values(q.spent||{}).reduce((s,v)=>s+num(v),0);
-        const rem=Math.max(0,totalW-spent);
-        if(rem<=0)continue;
-        const tgts=Array.isArray(q.targets)&&q.targets.length?q.targets:[q.target||q.actor];
-        for(const t of tgts){
-          if(!byTarget.has(t))byTarget.set(t,[]);
-          byTarget.get(t).push({rem,h:q.h,who:q.name||''});
-        }
-      }
-    }else if(d.phase==='roll'){
-      for(const [aid,rec] of Object.entries(d.actors||{})){
-        for(const a of rec?.actions||[]){
-          if(!['guard','defense'].includes(a.type)||a.setIndex==null||a.setIndex<0)continue;
-          const s=rec.roll?.sets?.[a.setIndex];
-          if(!s||s.w<2)continue;
-          const tgts=Array.isArray(a.targets)&&a.targets.length?a.targets:[a.target||aid];
-          for(const t of tgts){
-            if(!byTarget.has(t))byTarget.set(t,[]);
-            byTarget.get(t).push({rem:s.w,h:s.h,who:rec.name||''});
-          }
-        }
+  // Only show active guard shield AFTER that guard action has actually resolved (status === 'done')!
+  if(d&&d.phase==='resolve'){
+    for(const q of d.queue||[]){
+      if(!['guard','defense'].includes(q.type)||q.status!=='done'||q.failed||q.cancelled||q.w<2)continue;
+      const totalW=Math.max(0,(num(bridge?.actionEx?.(q.actor,q)?.['범위'])?q.rawW:q.w));
+      const spent=Object.values(q.spent||{}).reduce((s,v)=>s+num(v),0);
+      const rem=Math.max(0,totalW-spent);
+      if(rem<=0)continue;
+      const tgts=Array.isArray(q.targets)&&q.targets.length?q.targets:[q.target||q.actor];
+      for(const t of tgts){
+        if(!byTarget.has(t))byTarget.set(t,[]);
+        byTarget.get(t).push({rem,h:q.h,who:q.name||''});
       }
     }
   }

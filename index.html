@@ -23492,11 +23492,11 @@ function meta(btn){
   return {kind:KIND[a.type]||'ACTION',pool:off?'불가':pool!=null?Math.max(0,pool-pen)+'d':(['item','wait','stand'].includes(a.type)?'굴림 없음':''),bits:off?['이 부위는 지금 쓸 수 없어 (파손·희생)']:bits,off};
 }
 /* card at offset d from the front: diagonal rail like the reference (cards step down-left, tilt, shrink) */
-function place(d){const a=Math.abs(d);return {x:d*-14+(a?18:0),y:d*38+(d>0?18:d<0?-18:0),s:a?Math.max(.72,.9-.05*a):1.06,o:a>3?0:1-(a>2?.35:0)}}
+function place(d){const a=Math.abs(d);return {x:12-a*a*11,y:d*44+(d>0?12:d<0?-12:0),r:-4+d*8.5,s:a?Math.max(.74,.96-.06*a):1.06,o:a>3?0:1-(a>2?.3:0)}}
 function lay(){const ui=VD.ui,cards=[...ui.querySelectorAll('.vc')],n=cards.length,f=VD.f;
   cards.forEach((c,i)=>{let d=((i-f)%n+n)%n;if(d>n/2)d-=n;const p=place(d),jump=VD.d[i]!=null&&Math.abs(d-VD.d[i])>1;VD.d[i]=d;
     c.classList.toggle('on',!d);c.dataset.dist=Math.min(4,Math.abs(d));c.style.transition=jump?'none':'';
-    c.style.transform=`translate(${p.x}px,calc(${p.y}px - 50%)) rotate(-6deg) scale(${p.s})`;c.style.opacity=p.o;c.style.zIndex=20-Math.abs(d);c.style.pointerEvents=p.o?'':'none'});
+    c.style.transform=`translate(${p.x}px,calc(${p.y}px - 50%)) rotate(${p.r}deg) scale(${p.s})`;c.style.opacity=p.o;c.style.zIndex=20-Math.abs(d);c.style.pointerEvents=p.o?'':'none'});
   VD.key=VD.items[f]?.k||''}
 function turn(dir){const n=VD.items.length;if(!dir||n<2)return;VD.f=((VD.f+dir)%n+n)%n;lay();try{window.__VPSfx?.('cursor')}catch(e){}}
 const orig=k=>[...(cmd()?.querySelectorAll('.act-btn')||[])].find(b=>b.dataset.k===k);
@@ -32543,13 +32543,14 @@ function paintOneMoreFlow(){
     let dist=((i-OM.idx)%n+n)%n;
     if(dist>n/2)dist-=n;
     const absD=Math.abs(dist);
-    const x=dist*-14+(absD?18:0);
-    const y=dist*38+(dist>0?18:dist<0?-18:0);
-    const sc=absD?Math.max(.72,.9-.05*absD):1.06;
-    const op=absD>3?0:1-(absD>2?.35:0);
+    const x=12-absD*absD*11;
+    const y=dist*44+(dist>0?12:dist<0?-12:0);
+    const rot=-4+dist*8.5;
+    const sc=absD?Math.max(.74,.96-.06*absD):1.06;
+    const op=absD>3?0:1-(absD>2?.3:0);
     const isPicked=OM.step==='target'&&OM.choice?.key===a.key;
     const cls=`om-vc${meta.special?' special':''}${dist===0?' on':''}${meta.disabled?' disabled':''}${isPicked?' picked':''}`;
-    return `<div class="${cls}" data-om-idx="${i}" data-dist="${Math.min(4,absD)}" style="transform:translate(${x}px,calc(${y}px - 50%)) rotate(-6deg) scale(${sc});opacity:${op};z-index:${20-absD};pointer-events:${op?'auto':'none'}">`+
+    return `<div class="${cls}" data-om-idx="${i}" data-dist="${Math.min(4,absD)}" style="transform:translate(${x}px,calc(${y}px - 50%)) rotate(${rot}deg) scale(${sc});opacity:${op};z-index:${20-absD};pointer-events:${op?'auto':'none'}">`+
       `<i class="om-vc-no">${String(i+1).padStart(2,'0')}</i>`+
       `<i class="om-vc-kind">${esc(meta.kind)}</i>`+
       `<b class="om-vc-t">${esc(a.label)}</b>`+

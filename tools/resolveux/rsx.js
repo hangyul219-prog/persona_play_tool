@@ -251,13 +251,14 @@ function paintOneMoreFlow(){
     let dist=((i-OM.idx)%n+n)%n;
     if(dist>n/2)dist-=n;
     const absD=Math.abs(dist);
-    const x=dist*-14+(absD?18:0);
-    const y=dist*38+(dist>0?18:dist<0?-18:0);
-    const sc=absD?Math.max(.72,.9-.05*absD):1.06;
-    const op=absD>3?0:1-(absD>2?.35:0);
+    const x=12-absD*absD*11;
+    const y=dist*44+(dist>0?12:dist<0?-12:0);
+    const rot=-4+dist*8.5;
+    const sc=absD?Math.max(.74,.96-.06*absD):1.06;
+    const op=absD>3?0:1-(absD>2?.3:0);
     const isPicked=OM.step==='target'&&OM.choice?.key===a.key;
     const cls=`om-vc${meta.special?' special':''}${dist===0?' on':''}${meta.disabled?' disabled':''}${isPicked?' picked':''}`;
-    return `<div class="${cls}" data-om-idx="${i}" data-dist="${Math.min(4,absD)}" style="transform:translate(${x}px,calc(${y}px - 50%)) rotate(-6deg) scale(${sc});opacity:${op};z-index:${20-absD};pointer-events:${op?'auto':'none'}">`+
+    return `<div class="${cls}" data-om-idx="${i}" data-dist="${Math.min(4,absD)}" style="transform:translate(${x}px,calc(${y}px - 50%)) rotate(${rot}deg) scale(${sc});opacity:${op};z-index:${20-absD};pointer-events:${op?'auto':'none'}">`+
       `<i class="om-vc-no">${String(i+1).padStart(2,'0')}</i>`+
       `<i class="om-vc-kind">${esc(meta.kind)}</i>`+
       `<b class="om-vc-t">${esc(a.label)}</b>`+

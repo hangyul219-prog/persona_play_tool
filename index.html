@@ -27804,31 +27804,81 @@ html #btStage .vp-ribbon-target{
 }
 html #btStage .vp-ore-ribbon-set{
   align-self:end;
-  padding-bottom:2px;
+  padding-bottom:4px;
   padding-left:0;
-  margin-right:-14px;
-  margin-bottom:-5px;
+  margin-left:-12px;
+  margin-right:-4px;
+  margin-bottom:4px;
   overflow:visible!important;
   color:var(--rib-set-ink,#07070c)!important;
-  transform:skewX(-7deg) rotate(-3deg);
+  transform:skewX(-7deg) rotate(-3deg) translate(-6px,-6px);
   z-index:2;
 }
 html #btStage .vp-ore-ribbon-set small{
-  font:italic 900 11px/1.05 'Noto Sans KR',sans-serif!important;
+  font:italic 900 12px/1.05 'Noto Sans KR',sans-serif!important;
   color:var(--rib-set-ink,#07070c)!important;
-  opacity:.82;
+  opacity:.85;
   letter-spacing:.03em;
 }
 html #btStage .vp-ore-ribbon-set strong{
-  font:italic 900 24px/.98 'Rajdhani','Noto Sans KR',sans-serif!important;
+  font:italic 900 28px/.96 'Rajdhani','Noto Sans KR',sans-serif!important;
   color:var(--rib-set-ink,#07070c)!important;
   white-space:nowrap!important;
-  letter-spacing:-.03em!important;
-  text-shadow:1.5px 1.5px 0 rgba(255,255,255,.92),-1.5px -1.5px 0 rgba(255,255,255,.92),1.5px -1.5px 0 rgba(255,255,255,.92),-1.5px 1.5px 0 rgba(255,255,255,.92)!important;
+  letter-spacing:-.04em!important;
+  text-shadow:2px 2px 0 rgba(255,255,255,.95),-1.5px -1.5px 0 rgba(255,255,255,.95),1.5px -1.5px 0 rgba(255,255,255,.95),-1.5px 1.5px 0 rgba(255,255,255,.95)!important;
 }
 html #btStage .vp-ore-ribbon:not([data-state="assigned"]) .vp-ore-ribbon-set strong{
-  font-size:19px!important;
-  line-height:1!important;
+  font-size:23px!important;
+  line-height:.98!important;
+}
+
+/* Keep declared ribbons visible during camera focus; dim non-targeting ribbons & highlight targeting ones */
+html #btStage.vpd-cam .vp-ore-declaration{
+  opacity:1!important;
+  pointer-events:none!important;
+}
+html #btStage .vp-ore-ribbon.dux-rib-dim{
+  opacity:.24!important;
+}
+html #btStage .vp-ore-ribbon.dux-rib-dim:hover{
+  opacity:1!important;
+}
+html #btStage .vp-ore-ribbon.dux-rib-focused{
+  opacity:1!important;
+  filter:drop-shadow(0 0 10px rgba(255,30,56,.8))!important;
+  z-index:4;
+}
+
+/* Locked-declaration shake & callout when trying to add actions from '선언 완료 메뉴 열기' */
+@keyframes duxShake{
+  0%,100%{transform:translateX(0)}
+  18%{transform:translateX(-10px)}
+  36%{transform:translateX(9px)}
+  54%{transform:translateX(-7px)}
+  72%{transform:translateX(5px)}
+  88%{transform:translateX(-3px)}
+}
+#vdUI.dux-shake-lock{animation:duxShake .38s ease}
+#vpDuxLockNotice{
+  position:fixed;left:360px;top:46%;z-index:85;
+  padding:10px 18px;
+  background:#0a0b12;color:#fff;
+  border:2px solid #ff2a46;
+  border-left:6px solid #ff2a46;
+  box-shadow:5px 5px 0 rgba(0,0,0,.82);
+  font:italic 900 15px/1.25 'Noto Sans KR',sans-serif;
+  transform:skewX(-8deg);
+  pointer-events:none;
+  animation:duxLockPop .18s ease-out;
+}
+#vpDuxLockNotice small{
+  display:block;margin-top:3px;
+  font:700 11px/1.2 'Noto Sans KR',sans-serif;
+  font-style:normal;color:#fca5a5;
+}
+@keyframes duxLockPop{
+  from{opacity:0;transform:skewX(-8deg) translateX(-14px) scale(.92)}
+  to{opacity:1;transform:skewX(-8deg) translateX(0) scale(1)}
 }
 
 #vpDuxHoverArrow{
@@ -28054,6 +28104,7 @@ function focusCameraOn(id,zoom=1.18,force=false){
     // Keep vertical focus framed cleanly so bottom-row tokens stay unclipped
     const fy=Math.min(.68,Math.max(.35,p[1]-.04));
     window.__VPD.want(p[0],fy,zoom,{prio:1,hold:600000,k:4.2});
+    ensureArrowLoop();
   };
   run();
   requestAnimationFrame(run);
@@ -28073,12 +28124,14 @@ function releaseCamera(manual=false){
   if(window.__VPD?.home){window.__VPD.home(2.4);}
   relayoutRibbonsLater();
   paintDuxOverlays();
+  ensureArrowLoop();
 }
 window.__VP_duxBgUnlock=()=>{
   if(!inOreDeclare())return;
   DUX.camUnlocked=true;
   DUX.camFocusId='';
   paintDuxOverlays();
+  ensureArrowLoop();
 };
 function toggleCameraLock(){
   if(DUX.camUnlocked){
@@ -28533,10 +28586,26 @@ function paintDuxOverlays(){
 }
 
 /* ---------- 8. Hooks & Actions ---------- */
+let lockNoticeTimer=0;
+function showLockedDeclNotice(){
+  const ui=document.getElementById('vdUI');
+  if(ui){ui.classList.remove('dux-shake-lock');void ui.offsetWidth;ui.classList.add('dux-shake-lock');}
+  let el=document.getElementById('vpDuxLockNotice');
+  if(!el){el=document.createElement('div');el.id='vpDuxLockNotice';document.body.appendChild(el);}
+  el.innerHTML='🔒 이미 선언이 확정됐어요!<small>행동을 바꾸려면 우측 하단의 선언 취소를 눌러주세요.</small>';
+  el.style.display='';
+  clearTimeout(lockNoticeTimer);
+  lockNoticeTimer=setTimeout(()=>{el.remove();ui?.classList.remove('dux-shake-lock');},1700);
+}
+
 const origActSel=A.plActSel;
 A.plActSel=function(e){
   const wasDeclare=inOreDeclare()&&isDialOn();
   const actorBefore=activeActorId();
+  if(wasDeclare&&actorBefore&&B()?.actorData?.(actorBefore)){
+    showLockedDeclNotice();
+    return;
+  }
   const ret=origActSel.apply(this,arguments);
   if(wasDeclare){
     const actor=activeActorId()||actorBefore;
@@ -28754,80 +28823,108 @@ document.addEventListener('pointerout',e=>{
   if(item&&!item.contains(e.relatedTarget))applyTargetTokenHighlight('');
 },true);
 
-/* Hovering a declared action ribbon draws a vivid crimson arrow to its target token(s) */
+/* Hovering a declared action ribbon OR focusing a token draws vivid crimson arrows */
 let hoverRib=null,hoverArrowRaf=0;
-function clearRibbonArrow(){
-  hoverRib=null;
-  if(hoverArrowRaf){cancelAnimationFrame(hoverArrowRaf);hoverArrowRaf=0;}
+function buildArrowSvg(rib,tid,actorId,withRing){
+  const tok=PL.tokEls?.get(tid)||document.querySelector(`#btToks [data-tid="${CSS.escape(tid)}"]`);
+  if(!tok||!tok.isConnected)return '';
+  const rr=rib.getBoundingClientRect(),tr=tok.getBoundingClientRect();
+  const tx=tr.left+tr.width/2,ty=tr.top+tr.height/2;
+  const rad=Math.min(tr.width,tr.height)*.48;
+  const isSelf=tid===actorId;
+  let sx,sy,ex,ey,cx,cy;
+  if(isSelf){
+    sx=rr.left+18;sy=rr.top+rr.height*.35;
+    ex=tx+rad*.68;ey=ty-rad*.68;
+    cx=(sx+ex)/2;cy=Math.min(sy,ey)-52;
+  }else{
+    const rcx=rr.left+rr.width/2,rcy=rr.top+rr.height/2;
+    sx=tx>=rcx?rr.right-12:rr.left+12;
+    sy=rcy;
+    const dx=tx-sx,dy=ty-sy,dist=Math.hypot(dx,dy)||1;
+    const pad=Math.min(rad+12,dist*.45);
+    ex=tx-dx/dist*pad;ey=ty-dy/dist*pad;
+    const mx=(sx+ex)/2,my=(sy+ey)/2;
+    const lift=Math.min(110,Math.max(38,dist*.24));
+    cx=mx;cy=my-lift;
+  }
+  const ang=Math.atan2(ey-cy,ex-cx),hl=18,hw=8.5;
+  const bx=ex-Math.cos(ang)*hl,by=ey-Math.sin(ang)*hl;
+  const px=-Math.sin(ang)*hw,py=Math.cos(ang)*hw;
+  const head=`${ex.toFixed(1)},${ey.toFixed(1)} ${(bx+px).toFixed(1)},${(by+py).toFixed(1)} ${(bx-px).toFixed(1)},${(by-py).toFixed(1)}`;
+  const d=`M ${sx.toFixed(1)} ${sy.toFixed(1)} Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${ex.toFixed(1)} ${ey.toFixed(1)}`;
+  return (withRing?`<circle cx="${tx.toFixed(1)}" cy="${ty.toFixed(1)}" r="${(rad+6).toFixed(1)}" fill="none" stroke="rgba(255,30,56,.85)" stroke-width="3" stroke-dasharray="10 6"/>`:'')+
+    `<path d="${d}" fill="none" stroke="rgba(255,20,52,.42)" stroke-width="11" stroke-linecap="round"/>`+
+    `<path d="${d}" fill="none" stroke="#ff1e38" stroke-width="4.2" stroke-linecap="round"/>`+
+    `<path class="dux-arr-dash" d="${d}" fill="none" stroke="#ffe4e8" stroke-width="2" stroke-linecap="round" stroke-dasharray="9 15"/>`+
+    `<circle cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="4.5" fill="#ff1e38" stroke="#fff" stroke-width="1.8"/>`+
+    `<polygon points="${head}" fill="#ff1e38" stroke="#fff" stroke-width="2" stroke-linejoin="round"/>`;
+}
+function clearRibbonVisuals(){
   document.getElementById('vpDuxHoverArrow')?.remove();
   document.querySelectorAll('#btToks .tk2.dux-hover-tgt').forEach(el=>el.classList.remove('dux-hover-tgt'));
+  document.querySelectorAll('#btStage .vp-ore-ribbon.dux-rib-dim,#btStage .vp-ore-ribbon.dux-rib-focused').forEach(el=>el.classList.remove('dux-rib-dim','dux-rib-focused'));
 }
-function paintRibbonArrow(){
-  if(!hoverRib||!hoverRib.isConnected){clearRibbonArrow();return;}
-  const ids=(hoverRib.dataset.targets||'').split(',').map(s=>s.trim()).filter(Boolean);
-  const actorId=hoverRib.dataset.actor||'';
-  if(!ids.length){clearRibbonArrow();return;}
-  let svg=document.getElementById('vpDuxHoverArrow');
-  if(!svg){
-    svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
-    svg.id='vpDuxHoverArrow';
-    document.body.appendChild(svg);
-  }
-  const rr=hoverRib.getBoundingClientRect();
-  const prevSet=new Set(ids);
-  document.querySelectorAll('#btToks .tk2.dux-hover-tgt').forEach(el=>{if(!prevSet.has(el.dataset.tid))el.classList.remove('dux-hover-tgt')});
+function paintFocusAndRibbonArrows(){
+  hoverArrowRaf=0;
+  const stage=document.getElementById('btStage');
+  const camActive=!!stage?.classList.contains('vpd-cam');
+  const fid=DUX.camFocusId||'';
+  if(hoverRib&&!hoverRib.isConnected)hoverRib=null;
+  if(!hoverRib&&!fid&&!camActive){clearRibbonVisuals();return;}
+  if(camActive)window.__VP_layoutTokenRibbons?.();
+  const ribs=stage?[...stage.querySelectorAll('.vp-ore-ribbon')]:[];
   const parts=[];
-  for(const tid of ids){
-    const tok=PL.tokEls?.get(tid)||document.querySelector(`#btToks [data-tid="${CSS.escape(tid)}"]`);
-    if(!tok||!tok.isConnected)continue;
-    tok.classList.add('dux-hover-tgt');
-    const tr=tok.getBoundingClientRect();
-    const tx=tr.left+tr.width/2,ty=tr.top+tr.height/2;
-    const rad=Math.min(tr.width,tr.height)*.48;
-    const isSelf=tid===actorId;
-    let sx,sy,ex,ey,cx,cy;
-    if(isSelf){
-      sx=rr.left+18;sy=rr.top+rr.height*.35;
-      ex=tx+rad*.68;ey=ty-rad*.68;
-      cx=(sx+ex)/2;cy=Math.min(sy,ey)-52;
-    }else{
-      const rcx=rr.left+rr.width/2,rcy=rr.top+rr.height/2;
-      sx=tx>=rcx?rr.right-12:rr.left+12;
-      sy=rcy;
-      const dx=tx-sx,dy=ty-sy,dist=Math.hypot(dx,dy)||1;
-      const pad=Math.min(rad+12,dist*.45);
-      ex=tx-dx/dist*pad;ey=ty-dy/dist*pad;
-      const mx=(sx+ex)/2,my=(sy+ey)/2;
-      const lift=Math.min(110,Math.max(38,dist*.24));
-      cx=mx;cy=my-lift;
+  const hoverTgts=new Set();
+  if(hoverRib){
+    const ids=(hoverRib.dataset.targets||'').split(',').map(s=>s.trim()).filter(Boolean);
+    const aid=hoverRib.dataset.actor||'';
+    for(const r of ribs){r.classList.toggle('dux-rib-focused',r===hoverRib);r.classList.toggle('dux-rib-dim',!!fid&&r!==hoverRib);}
+    for(const tid of ids){
+      hoverTgts.add(tid);
+      const tok=PL.tokEls?.get(tid)||document.querySelector(`#btToks [data-tid="${CSS.escape(tid)}"]`);
+      tok?.classList.add('dux-hover-tgt');
+      parts.push(buildArrowSvg(hoverRib,tid,aid,true));
     }
-    const ang=Math.atan2(ey-cy,ex-cx),hl=18,hw=8.5;
-    const bx=ex-Math.cos(ang)*hl,by=ey-Math.sin(ang)*hl;
-    const px=-Math.sin(ang)*hw,py=Math.cos(ang)*hw;
-    const head=`${ex.toFixed(1)},${ey.toFixed(1)} ${(bx+px).toFixed(1)},${(by+py).toFixed(1)} ${(bx-px).toFixed(1)},${(by-py).toFixed(1)}`;
-    const d=`M ${sx.toFixed(1)} ${sy.toFixed(1)} Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${ex.toFixed(1)} ${ey.toFixed(1)}`;
-    parts.push(
-      `<circle cx="${tx.toFixed(1)}" cy="${ty.toFixed(1)}" r="${(rad+6).toFixed(1)}" fill="none" stroke="rgba(255,30,56,.85)" stroke-width="3" stroke-dasharray="10 6"/>`,
-      `<path d="${d}" fill="none" stroke="rgba(255,20,52,.42)" stroke-width="11" stroke-linecap="round"/>`,
-      `<path d="${d}" fill="none" stroke="#ff1e38" stroke-width="4.2" stroke-linecap="round"/>`,
-      `<path class="dux-arr-dash" d="${d}" fill="none" stroke="#ffe4e8" stroke-width="2" stroke-linecap="round" stroke-dasharray="9 15"/>`,
-      `<circle cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="4.5" fill="#ff1e38" stroke="#fff" stroke-width="1.8"/>`,
-      `<polygon points="${head}" fill="#ff1e38" stroke="#fff" stroke-width="2" stroke-linejoin="round"/>`
-    );
+  }else if(fid){
+    let ringDrawn=false;
+    for(const r of ribs){
+      const ids=(r.dataset.targets||'').split(',').map(s=>s.trim()).filter(Boolean);
+      const hits=ids.includes(fid);
+      r.classList.toggle('dux-rib-focused',hits);
+      r.classList.toggle('dux-rib-dim',!hits);
+      if(hits){
+        parts.push(buildArrowSvg(r,fid,r.dataset.actor||'',!ringDrawn&&DUX.stage!=='picking_target'));
+        ringDrawn=true;
+      }
+    }
+  }else{
+    for(const r of ribs)r.classList.remove('dux-rib-dim','dux-rib-focused');
   }
-  svg.innerHTML=parts.join('');
-  hoverArrowRaf=requestAnimationFrame(paintRibbonArrow);
+  document.querySelectorAll('#btToks .tk2.dux-hover-tgt').forEach(el=>{if(!hoverTgts.has(el.dataset.tid))el.classList.remove('dux-hover-tgt')});
+  const html=parts.filter(Boolean).join('');
+  if(html){
+    let svg=document.getElementById('vpDuxHoverArrow');
+    if(!svg){svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.id='vpDuxHoverArrow';document.body.appendChild(svg);}
+    svg.innerHTML=html;
+  }else{
+    document.getElementById('vpDuxHoverArrow')?.remove();
+  }
+  hoverArrowRaf=requestAnimationFrame(paintFocusAndRibbonArrows);
+}
+function ensureArrowLoop(){
+  if(!hoverArrowRaf)hoverArrowRaf=requestAnimationFrame(paintFocusAndRibbonArrows);
 }
 document.addEventListener('pointerover',e=>{
   const rib=e.target?.closest?.('.vp-ore-ribbon');
   if(!rib)return;
   hoverRib=rib;
-  if(!hoverArrowRaf)paintRibbonArrow();
+  ensureArrowLoop();
 },true);
 document.addEventListener('pointerout',e=>{
   const rib=e.target?.closest?.('.vp-ore-ribbon');
   if(!rib||rib!==hoverRib)return;
-  if(!rib.contains(e.relatedTarget))clearRibbonArrow();
+  if(!rib.contains(e.relatedTarget)){hoverRib=null;ensureArrowLoop();}
 },true);
 
 /* Sync live chat drawer width (--dux-ooc-w) whenever body.ooc-open toggles or window resizes */

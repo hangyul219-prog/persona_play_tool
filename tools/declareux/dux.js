@@ -189,6 +189,7 @@ function focusCameraOn(id,zoom=1.18,force=false){
     // Keep vertical focus framed cleanly so bottom-row tokens stay unclipped
     const fy=Math.min(.68,Math.max(.35,p[1]-.04));
     window.__VPD.want(p[0],fy,zoom,{prio:1,hold:600000,k:4.2});
+    ensureArrowLoop();
   };
   run();
   requestAnimationFrame(run);
@@ -208,12 +209,14 @@ function releaseCamera(manual=false){
   if(window.__VPD?.home){window.__VPD.home(2.4);}
   relayoutRibbonsLater();
   paintDuxOverlays();
+  ensureArrowLoop();
 }
 window.__VP_duxBgUnlock=()=>{
   if(!inOreDeclare())return;
   DUX.camUnlocked=true;
   DUX.camFocusId='';
   paintDuxOverlays();
+  ensureArrowLoop();
 };
 function toggleCameraLock(){
   if(DUX.camUnlocked){
@@ -668,10 +671,26 @@ function paintDuxOverlays(){
 }
 
 /* ---------- 8. Hooks & Actions ---------- */
+let lockNoticeTimer=0;
+function showLockedDeclNotice(){
+  const ui=document.getElementById('vdUI');
+  if(ui){ui.classList.remove('dux-shake-lock');void ui.offsetWidth;ui.classList.add('dux-shake-lock');}
+  let el=document.getElementById('vpDuxLockNotice');
+  if(!el){el=document.createElement('div');el.id='vpDuxLockNotice';document.body.appendChild(el);}
+  el.innerHTML='🔒 이미 선언이 확정됐어요!<small>행동을 바꾸려면 우측 하단의 선언 취소를 눌러주세요.</small>';
+  el.style.display='';
+  clearTimeout(lockNoticeTimer);
+  lockNoticeTimer=setTimeout(()=>{el.remove();ui?.classList.remove('dux-shake-lock');},1700);
+}
+
 const origActSel=A.plActSel;
 A.plActSel=function(e){
   const wasDeclare=inOreDeclare()&&isDialOn();
   const actorBefore=activeActorId();
+  if(wasDeclare&&actorBefore&&B()?.actorData?.(actorBefore)){
+    showLockedDeclNotice();
+    return;
+  }
   const ret=origActSel.apply(this,arguments);
   if(wasDeclare){
     const actor=activeActorId()||actorBefore;
@@ -889,80 +908,108 @@ document.addEventListener('pointerout',e=>{
   if(item&&!item.contains(e.relatedTarget))applyTargetTokenHighlight('');
 },true);
 
-/* Hovering a declared action ribbon draws a vivid crimson arrow to its target token(s) */
+/* Hovering a declared action ribbon OR focusing a token draws vivid crimson arrows */
 let hoverRib=null,hoverArrowRaf=0;
-function clearRibbonArrow(){
-  hoverRib=null;
-  if(hoverArrowRaf){cancelAnimationFrame(hoverArrowRaf);hoverArrowRaf=0;}
+function buildArrowSvg(rib,tid,actorId,withRing){
+  const tok=PL.tokEls?.get(tid)||document.querySelector(`#btToks [data-tid="${CSS.escape(tid)}"]`);
+  if(!tok||!tok.isConnected)return '';
+  const rr=rib.getBoundingClientRect(),tr=tok.getBoundingClientRect();
+  const tx=tr.left+tr.width/2,ty=tr.top+tr.height/2;
+  const rad=Math.min(tr.width,tr.height)*.48;
+  const isSelf=tid===actorId;
+  let sx,sy,ex,ey,cx,cy;
+  if(isSelf){
+    sx=rr.left+18;sy=rr.top+rr.height*.35;
+    ex=tx+rad*.68;ey=ty-rad*.68;
+    cx=(sx+ex)/2;cy=Math.min(sy,ey)-52;
+  }else{
+    const rcx=rr.left+rr.width/2,rcy=rr.top+rr.height/2;
+    sx=tx>=rcx?rr.right-12:rr.left+12;
+    sy=rcy;
+    const dx=tx-sx,dy=ty-sy,dist=Math.hypot(dx,dy)||1;
+    const pad=Math.min(rad+12,dist*.45);
+    ex=tx-dx/dist*pad;ey=ty-dy/dist*pad;
+    const mx=(sx+ex)/2,my=(sy+ey)/2;
+    const lift=Math.min(110,Math.max(38,dist*.24));
+    cx=mx;cy=my-lift;
+  }
+  const ang=Math.atan2(ey-cy,ex-cx),hl=18,hw=8.5;
+  const bx=ex-Math.cos(ang)*hl,by=ey-Math.sin(ang)*hl;
+  const px=-Math.sin(ang)*hw,py=Math.cos(ang)*hw;
+  const head=`${ex.toFixed(1)},${ey.toFixed(1)} ${(bx+px).toFixed(1)},${(by+py).toFixed(1)} ${(bx-px).toFixed(1)},${(by-py).toFixed(1)}`;
+  const d=`M ${sx.toFixed(1)} ${sy.toFixed(1)} Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${ex.toFixed(1)} ${ey.toFixed(1)}`;
+  return (withRing?`<circle cx="${tx.toFixed(1)}" cy="${ty.toFixed(1)}" r="${(rad+6).toFixed(1)}" fill="none" stroke="rgba(255,30,56,.85)" stroke-width="3" stroke-dasharray="10 6"/>`:'')+
+    `<path d="${d}" fill="none" stroke="rgba(255,20,52,.42)" stroke-width="11" stroke-linecap="round"/>`+
+    `<path d="${d}" fill="none" stroke="#ff1e38" stroke-width="4.2" stroke-linecap="round"/>`+
+    `<path class="dux-arr-dash" d="${d}" fill="none" stroke="#ffe4e8" stroke-width="2" stroke-linecap="round" stroke-dasharray="9 15"/>`+
+    `<circle cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="4.5" fill="#ff1e38" stroke="#fff" stroke-width="1.8"/>`+
+    `<polygon points="${head}" fill="#ff1e38" stroke="#fff" stroke-width="2" stroke-linejoin="round"/>`;
+}
+function clearRibbonVisuals(){
   document.getElementById('vpDuxHoverArrow')?.remove();
   document.querySelectorAll('#btToks .tk2.dux-hover-tgt').forEach(el=>el.classList.remove('dux-hover-tgt'));
+  document.querySelectorAll('#btStage .vp-ore-ribbon.dux-rib-dim,#btStage .vp-ore-ribbon.dux-rib-focused').forEach(el=>el.classList.remove('dux-rib-dim','dux-rib-focused'));
 }
-function paintRibbonArrow(){
-  if(!hoverRib||!hoverRib.isConnected){clearRibbonArrow();return;}
-  const ids=(hoverRib.dataset.targets||'').split(',').map(s=>s.trim()).filter(Boolean);
-  const actorId=hoverRib.dataset.actor||'';
-  if(!ids.length){clearRibbonArrow();return;}
-  let svg=document.getElementById('vpDuxHoverArrow');
-  if(!svg){
-    svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
-    svg.id='vpDuxHoverArrow';
-    document.body.appendChild(svg);
-  }
-  const rr=hoverRib.getBoundingClientRect();
-  const prevSet=new Set(ids);
-  document.querySelectorAll('#btToks .tk2.dux-hover-tgt').forEach(el=>{if(!prevSet.has(el.dataset.tid))el.classList.remove('dux-hover-tgt')});
+function paintFocusAndRibbonArrows(){
+  hoverArrowRaf=0;
+  const stage=document.getElementById('btStage');
+  const camActive=!!stage?.classList.contains('vpd-cam');
+  const fid=DUX.camFocusId||'';
+  if(hoverRib&&!hoverRib.isConnected)hoverRib=null;
+  if(!hoverRib&&!fid&&!camActive){clearRibbonVisuals();return;}
+  if(camActive)window.__VP_layoutTokenRibbons?.();
+  const ribs=stage?[...stage.querySelectorAll('.vp-ore-ribbon')]:[];
   const parts=[];
-  for(const tid of ids){
-    const tok=PL.tokEls?.get(tid)||document.querySelector(`#btToks [data-tid="${CSS.escape(tid)}"]`);
-    if(!tok||!tok.isConnected)continue;
-    tok.classList.add('dux-hover-tgt');
-    const tr=tok.getBoundingClientRect();
-    const tx=tr.left+tr.width/2,ty=tr.top+tr.height/2;
-    const rad=Math.min(tr.width,tr.height)*.48;
-    const isSelf=tid===actorId;
-    let sx,sy,ex,ey,cx,cy;
-    if(isSelf){
-      sx=rr.left+18;sy=rr.top+rr.height*.35;
-      ex=tx+rad*.68;ey=ty-rad*.68;
-      cx=(sx+ex)/2;cy=Math.min(sy,ey)-52;
-    }else{
-      const rcx=rr.left+rr.width/2,rcy=rr.top+rr.height/2;
-      sx=tx>=rcx?rr.right-12:rr.left+12;
-      sy=rcy;
-      const dx=tx-sx,dy=ty-sy,dist=Math.hypot(dx,dy)||1;
-      const pad=Math.min(rad+12,dist*.45);
-      ex=tx-dx/dist*pad;ey=ty-dy/dist*pad;
-      const mx=(sx+ex)/2,my=(sy+ey)/2;
-      const lift=Math.min(110,Math.max(38,dist*.24));
-      cx=mx;cy=my-lift;
+  const hoverTgts=new Set();
+  if(hoverRib){
+    const ids=(hoverRib.dataset.targets||'').split(',').map(s=>s.trim()).filter(Boolean);
+    const aid=hoverRib.dataset.actor||'';
+    for(const r of ribs){r.classList.toggle('dux-rib-focused',r===hoverRib);r.classList.toggle('dux-rib-dim',!!fid&&r!==hoverRib);}
+    for(const tid of ids){
+      hoverTgts.add(tid);
+      const tok=PL.tokEls?.get(tid)||document.querySelector(`#btToks [data-tid="${CSS.escape(tid)}"]`);
+      tok?.classList.add('dux-hover-tgt');
+      parts.push(buildArrowSvg(hoverRib,tid,aid,true));
     }
-    const ang=Math.atan2(ey-cy,ex-cx),hl=18,hw=8.5;
-    const bx=ex-Math.cos(ang)*hl,by=ey-Math.sin(ang)*hl;
-    const px=-Math.sin(ang)*hw,py=Math.cos(ang)*hw;
-    const head=`${ex.toFixed(1)},${ey.toFixed(1)} ${(bx+px).toFixed(1)},${(by+py).toFixed(1)} ${(bx-px).toFixed(1)},${(by-py).toFixed(1)}`;
-    const d=`M ${sx.toFixed(1)} ${sy.toFixed(1)} Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${ex.toFixed(1)} ${ey.toFixed(1)}`;
-    parts.push(
-      `<circle cx="${tx.toFixed(1)}" cy="${ty.toFixed(1)}" r="${(rad+6).toFixed(1)}" fill="none" stroke="rgba(255,30,56,.85)" stroke-width="3" stroke-dasharray="10 6"/>`,
-      `<path d="${d}" fill="none" stroke="rgba(255,20,52,.42)" stroke-width="11" stroke-linecap="round"/>`,
-      `<path d="${d}" fill="none" stroke="#ff1e38" stroke-width="4.2" stroke-linecap="round"/>`,
-      `<path class="dux-arr-dash" d="${d}" fill="none" stroke="#ffe4e8" stroke-width="2" stroke-linecap="round" stroke-dasharray="9 15"/>`,
-      `<circle cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="4.5" fill="#ff1e38" stroke="#fff" stroke-width="1.8"/>`,
-      `<polygon points="${head}" fill="#ff1e38" stroke="#fff" stroke-width="2" stroke-linejoin="round"/>`
-    );
+  }else if(fid){
+    let ringDrawn=false;
+    for(const r of ribs){
+      const ids=(r.dataset.targets||'').split(',').map(s=>s.trim()).filter(Boolean);
+      const hits=ids.includes(fid);
+      r.classList.toggle('dux-rib-focused',hits);
+      r.classList.toggle('dux-rib-dim',!hits);
+      if(hits){
+        parts.push(buildArrowSvg(r,fid,r.dataset.actor||'',!ringDrawn&&DUX.stage!=='picking_target'));
+        ringDrawn=true;
+      }
+    }
+  }else{
+    for(const r of ribs)r.classList.remove('dux-rib-dim','dux-rib-focused');
   }
-  svg.innerHTML=parts.join('');
-  hoverArrowRaf=requestAnimationFrame(paintRibbonArrow);
+  document.querySelectorAll('#btToks .tk2.dux-hover-tgt').forEach(el=>{if(!hoverTgts.has(el.dataset.tid))el.classList.remove('dux-hover-tgt')});
+  const html=parts.filter(Boolean).join('');
+  if(html){
+    let svg=document.getElementById('vpDuxHoverArrow');
+    if(!svg){svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.id='vpDuxHoverArrow';document.body.appendChild(svg);}
+    svg.innerHTML=html;
+  }else{
+    document.getElementById('vpDuxHoverArrow')?.remove();
+  }
+  hoverArrowRaf=requestAnimationFrame(paintFocusAndRibbonArrows);
+}
+function ensureArrowLoop(){
+  if(!hoverArrowRaf)hoverArrowRaf=requestAnimationFrame(paintFocusAndRibbonArrows);
 }
 document.addEventListener('pointerover',e=>{
   const rib=e.target?.closest?.('.vp-ore-ribbon');
   if(!rib)return;
   hoverRib=rib;
-  if(!hoverArrowRaf)paintRibbonArrow();
+  ensureArrowLoop();
 },true);
 document.addEventListener('pointerout',e=>{
   const rib=e.target?.closest?.('.vp-ore-ribbon');
   if(!rib||rib!==hoverRib)return;
-  if(!rib.contains(e.relatedTarget))clearRibbonArrow();
+  if(!rib.contains(e.relatedTarget)){hoverRib=null;ensureArrowLoop();}
 },true);
 
 /* Sync live chat drawer width (--dux-ooc-w) whenever body.ooc-open toggles or window resizes */

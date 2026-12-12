@@ -485,31 +485,81 @@ html #btStage .vp-ribbon-target{
 }
 html #btStage .vp-ore-ribbon-set{
   align-self:end;
-  padding-bottom:2px;
+  padding-bottom:4px;
   padding-left:0;
-  margin-right:-14px;
-  margin-bottom:-5px;
+  margin-left:-12px;
+  margin-right:-4px;
+  margin-bottom:4px;
   overflow:visible!important;
   color:var(--rib-set-ink,#07070c)!important;
-  transform:skewX(-7deg) rotate(-3deg);
+  transform:skewX(-7deg) rotate(-3deg) translate(-6px,-6px);
   z-index:2;
 }
 html #btStage .vp-ore-ribbon-set small{
-  font:italic 900 11px/1.05 'Noto Sans KR',sans-serif!important;
+  font:italic 900 12px/1.05 'Noto Sans KR',sans-serif!important;
   color:var(--rib-set-ink,#07070c)!important;
-  opacity:.82;
+  opacity:.85;
   letter-spacing:.03em;
 }
 html #btStage .vp-ore-ribbon-set strong{
-  font:italic 900 24px/.98 'Rajdhani','Noto Sans KR',sans-serif!important;
+  font:italic 900 28px/.96 'Rajdhani','Noto Sans KR',sans-serif!important;
   color:var(--rib-set-ink,#07070c)!important;
   white-space:nowrap!important;
-  letter-spacing:-.03em!important;
-  text-shadow:1.5px 1.5px 0 rgba(255,255,255,.92),-1.5px -1.5px 0 rgba(255,255,255,.92),1.5px -1.5px 0 rgba(255,255,255,.92),-1.5px 1.5px 0 rgba(255,255,255,.92)!important;
+  letter-spacing:-.04em!important;
+  text-shadow:2px 2px 0 rgba(255,255,255,.95),-1.5px -1.5px 0 rgba(255,255,255,.95),1.5px -1.5px 0 rgba(255,255,255,.95),-1.5px 1.5px 0 rgba(255,255,255,.95)!important;
 }
 html #btStage .vp-ore-ribbon:not([data-state="assigned"]) .vp-ore-ribbon-set strong{
-  font-size:19px!important;
-  line-height:1!important;
+  font-size:23px!important;
+  line-height:.98!important;
+}
+
+/* Keep declared ribbons visible during camera focus; dim non-targeting ribbons & highlight targeting ones */
+html #btStage.vpd-cam .vp-ore-declaration{
+  opacity:1!important;
+  pointer-events:none!important;
+}
+html #btStage .vp-ore-ribbon.dux-rib-dim{
+  opacity:.24!important;
+}
+html #btStage .vp-ore-ribbon.dux-rib-dim:hover{
+  opacity:1!important;
+}
+html #btStage .vp-ore-ribbon.dux-rib-focused{
+  opacity:1!important;
+  filter:drop-shadow(0 0 10px rgba(255,30,56,.8))!important;
+  z-index:4;
+}
+
+/* Locked-declaration shake & callout when trying to add actions from '선언 완료 메뉴 열기' */
+@keyframes duxShake{
+  0%,100%{transform:translateX(0)}
+  18%{transform:translateX(-10px)}
+  36%{transform:translateX(9px)}
+  54%{transform:translateX(-7px)}
+  72%{transform:translateX(5px)}
+  88%{transform:translateX(-3px)}
+}
+#vdUI.dux-shake-lock{animation:duxShake .38s ease}
+#vpDuxLockNotice{
+  position:fixed;left:360px;top:46%;z-index:85;
+  padding:10px 18px;
+  background:#0a0b12;color:#fff;
+  border:2px solid #ff2a46;
+  border-left:6px solid #ff2a46;
+  box-shadow:5px 5px 0 rgba(0,0,0,.82);
+  font:italic 900 15px/1.25 'Noto Sans KR',sans-serif;
+  transform:skewX(-8deg);
+  pointer-events:none;
+  animation:duxLockPop .18s ease-out;
+}
+#vpDuxLockNotice small{
+  display:block;margin-top:3px;
+  font:700 11px/1.2 'Noto Sans KR',sans-serif;
+  font-style:normal;color:#fca5a5;
+}
+@keyframes duxLockPop{
+  from{opacity:0;transform:skewX(-8deg) translateX(-14px) scale(.92)}
+  to{opacity:1;transform:skewX(-8deg) translateX(0) scale(1)}
 }
 
 #vpDuxHoverArrow{

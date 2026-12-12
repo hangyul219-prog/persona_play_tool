@@ -578,11 +578,18 @@ html #btStage .vp-ore-ribbon-set small{
   letter-spacing:.03em;
 }
 html #btStage .vp-ore-ribbon-set strong{
-  font:italic 900 28px/.96 'Rajdhani','Noto Sans KR',sans-serif!important;
+  font:italic 900 24px/1 'Rajdhani','Noto Sans KR',sans-serif!important;
   color:var(--rib-set-ink,#07070c)!important;
   white-space:nowrap!important;
-  letter-spacing:-.04em!important;
+  letter-spacing:-.03em!important;
   text-shadow:2px 2px 0 rgba(255,255,255,.95),-1.5px -1.5px 0 rgba(255,255,255,.95),1.5px -1.5px 0 rgba(255,255,255,.95),-1.5px 1.5px 0 rgba(255,255,255,.95)!important;
+}
+html #btStage .vp-ore-ribbon[data-state="assigned"] .vp-ore-ribbon-set{
+  margin-left:-4px;margin-right:0;margin-bottom:0;padding-bottom:2px;
+  transform:skewX(-7deg) rotate(-3deg) translate(-2px,2px);
+}
+html #btStage .vp-ore-ribbon[data-state="assigned"] .vp-ore-ribbon-set small{
+  font-size:10.5px!important;
 }
 html #btStage .vp-ore-ribbon:not([data-state="assigned"]) .vp-ore-ribbon-set strong{
   font-size:23px!important;

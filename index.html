@@ -7393,12 +7393,12 @@ window.__VPImpactV3={bind,applyOne,hitForChar,hitForShadow,acceptResult,adjustAw
    const labels=r.damageInfo?.labels||[],type=r.blocked?'block':r.aff==='weak'?'weak':r.aff==='res'?'resist':num(r.dmg)===0?'block':'normal',critical=labels.some(s=>String(s).includes('치명타'));
    const amount=num(r.armor?num(r.dmg)-num(r.armor):r.dmg),pop=document.createElement('div');pop.className='vp-damage-pop '+type;pop.dataset.target=target;pop.dataset.kind=type;pop.dataset.event=String(e.id||'');pop.setAttribute('role','status');pop.setAttribute('aria-label',window.__VPImpactV3?.resultMessage(e,r)||String(amount)+' 피해');pop._layer=layer;
    pop.style.setProperty('--hit-font',Math.max(42,108-Math.max(0,String(amount).length-2)*12)+'px');
-   pop.innerHTML='<div class="vp-damage-art" aria-hidden="true"></div><div class="vp-damage-slice" aria-hidden="true"></div><div class="vp-damage-status"></div><div class="vp-damage-number" aria-hidden="true"></div><div class="vp-damage-target"><b></b><small></small></div>';
+   pop.innerHTML='<div class="vp-damage-art" aria-hidden="true"></div><div class="vp-damage-slice" aria-hidden="true"></div><div class="vp-damage-status"></div><div class="vp-damage-number" aria-hidden="true"></div><div class="vp-damage-part"></div><div class="vp-damage-target"><b></b><small></small></div>';
    const status={block:['BLOCK','방어'],weak:['WEAK','약점'],resist:['RESIST','내성'],normal:[critical?'CRITICAL':'DAMAGE',critical?'치명타':'피해']}[type];
    pop.querySelector('.vp-damage-status').append(document.createTextNode(status[0]));const korean=document.createElement('small');korean.textContent=status[1];pop.querySelector('.vp-damage-status').append(korean);
    for(const [i,d] of [...String(amount)].entries()){const digit=document.createElement('span');digit.style.setProperty('--digit',i);digit.textContent=d;pop.querySelector('.vp-damage-number').append(digit);}
    if(critical&&type!=='normal'){const tag=document.createElement('b');tag.className='vp-damage-crit';tag.textContent='CRITICAL';pop.append(tag);}
-   pop.querySelector('.vp-damage-target>b').textContent=(e.actorName||'전투 효과')+' → '+(e.targetName||'대상');
+   const partEl=pop.querySelector('.vp-damage-part');if(partEl){const pName=String(r.name||'').trim(),broken=!!(r.brokenParts&&r.brokenParts.length);partEl.textContent=pName?(broken?`💥 ${pName} 파괴!`:`🎯 피격 부위: ${pName}`):'';partEl.classList.toggle('broken',broken);partEl.hidden=!pName;}pop.querySelector('.vp-damage-target>b').textContent=(e.actorName||'전투 효과')+' → '+(e.targetName||'대상');
    const brief=labels.filter(s=>!/범위.*계산/.test(s)).slice(0,2);if(r.armor)brief.push('방어구 흡수 '+num(r.armor));if(r.actual!=null&&num(r.actual)!==amount)brief.push('HP −'+num(r.actual));if(r.blocked)brief.push('공격 상쇄');pop.querySelector('.vp-damage-target>small').textContent=brief.join(' · ');
    if(!layer.isConnected)host.append(layer);layer.append(pop);active.add(pop);
    // Measure the real glyphs rather than assuming every font/digit has one width.
@@ -7412,7 +7412,7 @@ window.__VPImpactV3={bind,applyOne,hitForChar,hitForShadow,acceptResult,adjustAw
    digits.style.fontSize=Math.max(10,parseFloat(getComputedStyle(digits).fontSize)-2)+'px';
    const baseWidth=pop.offsetWidth,baseHeight=pop.offsetHeight,rect=inMap?stage.getBoundingClientRect():{left:0,top:0,width:innerWidth,height:innerHeight};let hit=inMap?token.getBoundingClientRect():null;
    if(hit){const bounds=window.__VP_tokenVisualBounds?.(token,typeof plBtFind==='function'?plBtFind(target)?.img:'');if(bounds){const sx=hit.width/Math.max(1,token.offsetWidth),sy=hit.height/Math.max(1,token.offsetHeight);hit={left:hit.left+bounds.left*sx,top:hit.top+bounds.top*sy,width:(bounds.right-bounds.left)*sx,height:(bounds.bottom-bounds.top)*sy};}const name=token.querySelector('.tk2-nm')?.getBoundingClientRect();if(name?.width){const right=Math.max(hit.left+hit.width,name.right),bottom=Math.max(hit.top+hit.height,name.bottom);hit={left:Math.min(hit.left,name.left),top:Math.min(hit.top,name.top),width:right-Math.min(hit.left,name.left),height:bottom-Math.min(hit.top,name.top)};}}
-   const wanted=hit?Math.max(.60,hit.width/baseWidth*1.38,hit.height/baseHeight*1.38):1,scale=Math.min(wanted,(rect.width-8)/baseWidth,(rect.height-8)/baseHeight),width=baseWidth*scale,height=baseHeight*scale;pop.style.setProperty('--hit-scale',scale);pop.dataset.scale=scale.toFixed(4);
+   const wanted=hit?Math.min(1.06,Math.max(.72,hit.width/baseWidth*.96)):.92,scale=Math.min(wanted,(rect.width-8)/baseWidth,(rect.height-8)/baseHeight),width=baseWidth*scale,height=baseHeight*scale;pop.style.setProperty('--hit-scale',scale);pop.dataset.scale=scale.toFixed(4);
    const same=[...active].filter(p=>p!==pop&&p.dataset.target===target).length,rawX=hit?hit.left+hit.width/2-rect.left-width/2:rect.width-width-12,rawY=hit?hit.top+hit.height/2-rect.top-height/2:Math.min(110,rect.height-height-12);
    pop.style.left=Math.round(Math.max(3,Math.min(rect.width-width-3,rawX+same*16)))+'px';pop.style.top=Math.round(Math.max(4,Math.min(rect.height-height-4,rawY-same*18)))+'px';
    if(inMap&&!reduced()&&amount>0)try{token._vpDamageShake?.cancel();const shake=token.animate([{translate:'0 0'},{translate:'-6px 1px'},{translate:'6px -1px'},{translate:'-3px 0'},{translate:'0 0'}],{duration:320,easing:'ease-out'});token._vpDamageShake=shake;shake.onfinish=()=>{if(token._vpDamageShake===shake)token._vpDamageShake=null;};}catch(_){}
@@ -18166,7 +18166,7 @@ A.rApply=function(){const post=R.post,c=typeof C==='function'?C():null;if(post?.
  /* ---------- 속성별 타격 그림 ---------- */
  function burst(P,h,tn){
    const L=layers(),p=pos(h.tid);if(!L||!p)return;
-   const ts=tsize(),w=ts*tn.size,E=EL[P.el],th=V.theme(),tc=THEME_C[th],r0=rnd(-30,30),v=vec(P.aid,h.tid);
+   const ts=tsize(),w=ts*tn.size*.64,E=EL[P.el],th=V.theme(),tc=THEME_C[th],r0=rnd(-30,30),v=vec(P.aid,h.tid);
    const dirDeg=v?Math.atan2(v.uy,v.ux)*180/Math.PI:-20,thF='var(--vp-art-filter,none)';
    const k=P.phys?(P.sub==='참격'?'slash':P.sub==='관통'?'pierce':P.sub==='총격'?'gun':'strike'):(E?.k||'burst');
    const f=P.phys?thF:(E?.f||thF),c=P.phys?tc:(E?.c||tc);
@@ -18204,8 +18204,8 @@ A.rApply=function(){const post=R.post,c=typeof C==='function'?C():null;if(post?.
  }
  function deflect(P,h){ // 방어 상쇄(BLOCK): 맞지 않았다 — 튕겨 나가는 빛만
    const L=layers(),p=pos(h.tid),v=vec(P.aid,h.tid);if(!L||!p)return;const ts=tsize(),d=v?Math.atan2(v.uy,v.ux)*180/Math.PI:0,at=v?[p[0]-v.ux*ts*.6/map().offsetWidth,p[1]-v.uy*ts*.6/map().offsetHeight]:p;
-   spr(L.wf,{src:'flare4',at,w:ts*1.8,h:ts*.6,color:'#ffffff',blend:'screen',kf:[{opacity:0,scale:'.2 1',rotate:(d+90)+'deg'},{opacity:1,scale:'1 1',rotate:(d+90)+'deg',offset:.25},{opacity:0,scale:'1.4 .3',rotate:(d+90)+'deg'}],dur:340});
-   spr(L.wf,{src:'flare0',at,w:ts*.9,color:THEME_C[V.theme()],blend:'screen',kf:burstKF(0,.3,1,1.3),dur:320});
+   spr(L.wf,{src:'flare4',at,w:ts*1.25,h:ts*.42,color:'#ffffff',blend:'screen',kf:[{opacity:0,scale:'.2 1',rotate:(d+90)+'deg'},{opacity:1,scale:'1 1',rotate:(d+90)+'deg',offset:.25},{opacity:0,scale:'1.4 .3',rotate:(d+90)+'deg'}],dur:340});
+   spr(L.wf,{src:'flare0',at,w:ts*.64,color:THEME_C[V.theme()],blend:'screen',kf:burstKF(0,.3,1,1.3),dur:320});
  }
 
  /* ---------- 공격 한 번의 타임라인 ---------- */
@@ -32063,6 +32063,88 @@ body.ooc-open #vpOmHud{right:calc(var(--dux-ooc-w,0px) + 18px)}
   pointer-events:none;animation:omRetSpin 4s linear infinite;
 }
 @keyframes omRetSpin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+
+/* 9. Compact Frame-Breaking Slanted Attack Damage Banner (.vp-damage-pop) & Sleeker Cut-In */
+.vp-damage-pop{
+  width:254px!important;height:124px!important;
+  overflow:visible!important;
+}
+.vp-damage-pop::before{
+  content:'';position:absolute;left:18px;right:0;top:24px;height:66px;z-index:-1;
+  background:linear-gradient(102deg,#060812 0%,#0f172a 76%,var(--hit-accent,#ed1636) 76%);
+  border-top:2.5px solid #fff;border-bottom:2.5px solid var(--hit-accent,#ed1636);
+  clip-path:polygon(5% 0,100% 0,95% 100%,0 100%);
+  transform:rotate(-7deg);
+  box-shadow:6px 6px 0 rgba(0,0,0,.85);
+}
+.vp-damage-pop::after{
+  content:'';position:absolute;left:24px;right:-6px;top:30px;height:66px;z-index:-2;
+  background:var(--hit-accent,#ed1636);opacity:.9;
+  clip-path:polygon(5% 0,100% 0,95% 100%,0 100%);
+  transform:rotate(-7deg);
+}
+.vp-damage-pop.weak::before{border-bottom-color:#ffd400;background:linear-gradient(102deg,#060812 0%,#141022 74%,#ffd400 74%)}
+.vp-damage-pop.weak::after{background:#ffd400}
+.vp-damage-pop .vp-damage-art{display:none!important}
+.vp-damage-pop .vp-damage-slice{
+  left:4%!important;right:-4%!important;top:52%!important;height:3px!important;
+  transform:rotate(-13deg)!important;
+}
+.vp-damage-pop .vp-damage-number{
+  left:-8px!important;right:auto!important;top:-6px!important;
+  width:104px!important;height:82px!important;
+  font-size:62px!important;
+  transform:rotate(-11deg) skew(-6deg)!important;
+  -webkit-text-stroke:5px #05070e!important;
+  text-shadow:4px 4px 0 var(--hit-accent,#ed1636),7px 7px 0 #000!important;
+  z-index:5;
+}
+.vp-damage-pop.weak .vp-damage-number{
+  color:#ffe652!important;
+  text-shadow:4px 4px 0 #d97706,7px 7px 0 #000!important;
+}
+.vp-damage-pop .vp-damage-status{
+  top:-4px!important;left:auto!important;right:-6px!important;
+  min-width:0!important;max-width:none!important;
+  padding:2px 10px!important;
+  font-size:17px!important;line-height:1.1!important;
+  border-width:2px!important;
+  transform:rotate(-10deg) skew(-10deg)!important;
+  z-index:6;
+}
+.vp-damage-pop .vp-damage-status small{font-size:10px!important;margin-left:4px!important}
+.vp-damage-pop .vp-damage-part{
+  position:absolute;left:88px;right:10px;top:34px;z-index:6;
+  padding:3px 9px;
+  background:#ffd400;color:#080a10;
+  border:1.5px solid #fff;box-shadow:3px 3px 0 #000;
+  font:italic 900 13px/1.15 'Noto Sans KR',sans-serif;
+  transform:rotate(-7deg) skewX(-8deg);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.vp-damage-pop .vp-damage-part.broken{
+  background:#ff1e42;color:#fff;border-color:#ffd400;
+  box-shadow:0 0 12px rgba(255,30,66,.8),3px 3px 0 #000;
+}
+.vp-damage-pop .vp-damage-part[hidden]{display:none!important}
+.vp-damage-pop .vp-damage-target{
+  left:82px!important;right:4px!important;top:66px!important;
+  text-align:left!important;transform:rotate(-7deg);z-index:5;
+}
+.vp-damage-pop .vp-damage-target>b{
+  font-size:10.5px!important;padding:1px 6px!important;
+  border-left-width:3px!important;box-shadow:2px 2px 0 #000!important;
+}
+.vp-damage-pop .vp-damage-target>small{
+  font-size:10px!important;padding:1px 2px!important;color:#e2e8f0!important;
+}
+.vp-damage-pop .vp-damage-crit{
+  right:-4px!important;top:22px!important;font-size:12px!important;padding:2px 6px!important;
+}
+
+/* Slimmer slanted skill cut-in band */
+.vpd-cut{top:27%!important;height:28%!important}
+.vpd-cut-tx{font-size:clamp(26px,4.2vw,60px)!important;bottom:-10%!important}
 </style><script id="vp-rsx-js">
 /* VELVET Resolve Phase UX — GM-paced step-by-step control, Early Control badges,
    and Shared Visual Gobble-Dice Tower Clash visible to all players in real time. */

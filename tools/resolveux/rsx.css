@@ -486,3 +486,85 @@ body.ooc-open #vpOmHud{right:calc(var(--dux-ooc-w,0px) + 18px)}
   pointer-events:none;animation:omRetSpin 4s linear infinite;
 }
 @keyframes omRetSpin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+
+/* 9. Compact Frame-Breaking Slanted Attack Damage Banner (.vp-damage-pop) & Sleeker Cut-In */
+.vp-damage-pop{
+  width:254px!important;height:124px!important;
+  overflow:visible!important;
+}
+.vp-damage-pop::before{
+  content:'';position:absolute;left:18px;right:0;top:24px;height:66px;z-index:-1;
+  background:linear-gradient(102deg,#060812 0%,#0f172a 76%,var(--hit-accent,#ed1636) 76%);
+  border-top:2.5px solid #fff;border-bottom:2.5px solid var(--hit-accent,#ed1636);
+  clip-path:polygon(5% 0,100% 0,95% 100%,0 100%);
+  transform:rotate(-7deg);
+  box-shadow:6px 6px 0 rgba(0,0,0,.85);
+}
+.vp-damage-pop::after{
+  content:'';position:absolute;left:24px;right:-6px;top:30px;height:66px;z-index:-2;
+  background:var(--hit-accent,#ed1636);opacity:.9;
+  clip-path:polygon(5% 0,100% 0,95% 100%,0 100%);
+  transform:rotate(-7deg);
+}
+.vp-damage-pop.weak::before{border-bottom-color:#ffd400;background:linear-gradient(102deg,#060812 0%,#141022 74%,#ffd400 74%)}
+.vp-damage-pop.weak::after{background:#ffd400}
+.vp-damage-pop .vp-damage-art{display:none!important}
+.vp-damage-pop .vp-damage-slice{
+  left:4%!important;right:-4%!important;top:52%!important;height:3px!important;
+  transform:rotate(-13deg)!important;
+}
+.vp-damage-pop .vp-damage-number{
+  left:-8px!important;right:auto!important;top:-6px!important;
+  width:104px!important;height:82px!important;
+  font-size:62px!important;
+  transform:rotate(-11deg) skew(-6deg)!important;
+  -webkit-text-stroke:5px #05070e!important;
+  text-shadow:4px 4px 0 var(--hit-accent,#ed1636),7px 7px 0 #000!important;
+  z-index:5;
+}
+.vp-damage-pop.weak .vp-damage-number{
+  color:#ffe652!important;
+  text-shadow:4px 4px 0 #d97706,7px 7px 0 #000!important;
+}
+.vp-damage-pop .vp-damage-status{
+  top:-4px!important;left:auto!important;right:-6px!important;
+  min-width:0!important;max-width:none!important;
+  padding:2px 10px!important;
+  font-size:17px!important;line-height:1.1!important;
+  border-width:2px!important;
+  transform:rotate(-10deg) skew(-10deg)!important;
+  z-index:6;
+}
+.vp-damage-pop .vp-damage-status small{font-size:10px!important;margin-left:4px!important}
+.vp-damage-pop .vp-damage-part{
+  position:absolute;left:88px;right:10px;top:34px;z-index:6;
+  padding:3px 9px;
+  background:#ffd400;color:#080a10;
+  border:1.5px solid #fff;box-shadow:3px 3px 0 #000;
+  font:italic 900 13px/1.15 'Noto Sans KR',sans-serif;
+  transform:rotate(-7deg) skewX(-8deg);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.vp-damage-pop .vp-damage-part.broken{
+  background:#ff1e42;color:#fff;border-color:#ffd400;
+  box-shadow:0 0 12px rgba(255,30,66,.8),3px 3px 0 #000;
+}
+.vp-damage-pop .vp-damage-part[hidden]{display:none!important}
+.vp-damage-pop .vp-damage-target{
+  left:82px!important;right:4px!important;top:66px!important;
+  text-align:left!important;transform:rotate(-7deg);z-index:5;
+}
+.vp-damage-pop .vp-damage-target>b{
+  font-size:10.5px!important;padding:1px 6px!important;
+  border-left-width:3px!important;box-shadow:2px 2px 0 #000!important;
+}
+.vp-damage-pop .vp-damage-target>small{
+  font-size:10px!important;padding:1px 2px!important;color:#e2e8f0!important;
+}
+.vp-damage-pop .vp-damage-crit{
+  right:-4px!important;top:22px!important;font-size:12px!important;padding:2px 6px!important;
+}
+
+/* Slimmer slanted skill cut-in band */
+.vpd-cut{top:27%!important;height:28%!important}
+.vpd-cut-tx{font-size:clamp(26px,4.2vw,60px)!important;bottom:-10%!important}

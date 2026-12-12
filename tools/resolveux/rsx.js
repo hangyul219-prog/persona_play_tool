@@ -840,11 +840,96 @@ A.rsxBackupPass=async e=>{
   paintResolveBar();
 };
 
+/* ---------- Active Guard Shields on Protected Tokens & Hitstun Set-Break FX ---------- */
+const prevQState=new Map();
+let prevQEpoch='';
+
+function spawnSetBreakFx(q,oldW,newW,broken){
+  const tok=PL.tokEls?.get?.(q.actor)||document.querySelector(`#btToks .tk2[data-tid="${CSS.escape(q.actor)}"]`);
+  const rib=document.querySelector(`#btStage .vp-ore-ribbon[data-action-id="${CSS.escape(q.originAction||q.id)}"]`);
+  if(rib){rib.classList.remove('rsx-rib-shatter');void rib.offsetWidth;rib.classList.add('rsx-rib-shatter');}
+  const rect=tok?.getBoundingClientRect?.()||rib?.getBoundingClientRect?.();
+  if(!rect||!rect.width)return;
+  const cx=rect.left+rect.width/2,cy=rect.top+rect.height*.35;
+  const lost=Math.max(1,oldW-newW);
+  const diceHtml=Array.from({length:oldW},(_,i)=>
+    `<span class="rsx-sb-die${i>=newW?' shattered':''}">${q.h||'?'}</span>`
+  ).join('');
+  const pop=document.createElement('div');
+  pop.className='rsx-set-break-pop'+(broken?'':' hitstun');
+  pop.style.left=cx+'px';pop.style.top=cy+'px';
+  pop.innerHTML=`<div class="rsx-sb-stamp">${broken?'💥 경직! 세트 파괴 (BROKEN)':`⚡ 피격 경직 −${lost}d`}</div>`+
+    `<div class="rsx-sb-dice">${diceHtml}</div>`+
+    `<div class="rsx-sb-sub">${esc(q.label||'행동')} (${oldW}×${q.h} → ${broken?'무산':`${newW}×${q.h}`})</div>`;
+  document.body.appendChild(pop);
+  try{window.__VPSfx?.('block');}catch(_){}
+  setTimeout(()=>pop.remove(),1700);
+}
+
+function detectSetBreaks(d){
+  if(!d||d.phase!=='resolve'){prevQState.clear();prevQEpoch='';return;}
+  const ep=`${d.epoch}:${d.round}`;
+  if(ep!==prevQEpoch){prevQState.clear();prevQEpoch=ep;}
+  for(const q of d.queue||[]){
+    const prev=prevQState.get(q.id);
+    if(prev&&prev.w>=2&&(q.w<prev.w||(!prev.failed&&q.failed))){
+      spawnSetBreakFx(q,prev.w,Math.max(0,num(q.w)),!!q.failed||num(q.w)<2);
+    }
+    prevQState.set(q.id,{w:num(q.w),failed:!!q.failed});
+  }
+}
+
+function paintGuardShields(){
+  const d=oreData(),bridge=B();
+  const byTarget=new Map();
+  if(d&&['roll','resolve'].includes(d.phase)){
+    if(d.phase==='resolve'){
+      for(const q of d.queue||[]){
+        if(!['guard','defense'].includes(q.type)||q.failed||q.cancelled||q.w<2)continue;
+        const totalW=Math.max(0,(num(bridge?.actionEx?.(q.actor,q)?.['범위'])?q.rawW:q.w));
+        const spent=Object.values(q.spent||{}).reduce((s,v)=>s+num(v),0);
+        const rem=Math.max(0,totalW-spent);
+        if(rem<=0)continue;
+        const tgts=Array.isArray(q.targets)&&q.targets.length?q.targets:[q.target||q.actor];
+        for(const t of tgts){
+          if(!byTarget.has(t))byTarget.set(t,[]);
+          byTarget.get(t).push({rem,h:q.h,who:q.name||''});
+        }
+      }
+    }else if(d.phase==='roll'){
+      for(const [aid,rec] of Object.entries(d.actors||{})){
+        for(const a of rec?.actions||[]){
+          if(!['guard','defense'].includes(a.type)||a.setIndex==null||a.setIndex<0)continue;
+          const s=rec.roll?.sets?.[a.setIndex];
+          if(!s||s.w<2)continue;
+          const tgts=Array.isArray(a.targets)&&a.targets.length?a.targets:[a.target||aid];
+          for(const t of tgts){
+            if(!byTarget.has(t))byTarget.set(t,[]);
+            byTarget.get(t).push({rem:s.w,h:s.h,who:rec.name||''});
+          }
+        }
+      }
+    }
+  }
+  document.querySelectorAll('#btToks .tk2[data-tid]').forEach(el=>{
+    const tid=el.dataset.tid;
+    const list=byTarget.get(tid);
+    const hasGuard=!!(list&&list.length);
+    el.classList.toggle('rsx-guarded',hasGuard);
+    let b=el.querySelector(':scope > .vp-rsx-guard-badge');
+    if(!hasGuard){b?.remove();return;}
+    if(!b){b=document.createElement('div');b.className='vp-rsx-guard-badge';el.appendChild(b);}
+    const txt=list.map(g=>`${g.rem}×${g.h}`).join(' · ');
+    const tot=list.reduce((s,g)=>s+g.rem,0);
+    b.innerHTML=`🛡 ${esc(txt)}${list.length>1?` <small>(${tot}d)</small>`:''}`;
+  });
+}
+
 if(typeof plBattlePaint==='function'){
   const origPaint=plBattlePaint;
   plBattlePaint=function(){
     const r=origPaint.apply(this,arguments);
-    try{paintResolveBar();paintSharedClash();}catch(e){console.warn('vp-rsx',e)}
+    try{detectSetBreaks(oreData());paintResolveBar();paintSharedClash();paintGuardShields();}catch(e){console.warn('vp-rsx',e)}
     return r;
   };
 }

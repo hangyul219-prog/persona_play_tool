@@ -829,20 +829,21 @@ function renderCamBar(wrap){
 function paintDuxOverlays(){
   const wrap=document.getElementById('btWrap'),ui=document.getElementById('vdUI');
   if(!wrap)return;
+  const omWheelOpen=document.body.classList.contains('rsx-om-wheel-open');
   const declareActive=inOreDeclare()&&isDialOn();
-  wrap.classList.toggle('dux-active',isDialOn()&&!!ui);
-  wrap.classList.toggle('dux-declare-hud',declareActive);
+  wrap.classList.toggle('dux-active',(isDialOn()||omWheelOpen)&&!!ui);
+  wrap.classList.toggle('dux-declare-hud',declareActive||omWheelOpen);
 
   // Even outside ORE declare, hide ROLL button if no action is selected yet
   const hasSel=!!ui?.querySelector('.vc.sel');
-  wrap.classList.toggle('dux-hide-roll',!declareActive&&!hasSel);
+  wrap.classList.toggle('dux-hide-roll',!declareActive&&!omWheelOpen&&!hasSel);
 
   const curPhase=oreData()?.phase||'';
   const phaseChanged=curPhase!==DUX.lastPhase;
   DUX.lastPhase=curPhase;
 
   if(!declareActive){
-    ui?.classList.remove('dux-folded','dux-pop','dux-picking-target');
+    if(!omWheelOpen)ui?.classList.remove('dux-folded','dux-pop','dux-picking-target');
     applyTargetTokenHighlight('');
     document.getElementById('vpDuxTab')?.classList.remove('on');
     document.getElementById('vpDuxTargetHud')?.classList.remove('on');

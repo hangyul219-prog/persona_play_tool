@@ -213,8 +213,9 @@ function omPickAction(idx){
   }else{
     OM.setIdx=null;
   }
-  omFocusTarget(meta.targets[0]||'');
+  OM.target=meta.targets[0]||'';
   paintOneMoreFlow();
+  omFocusTarget(OM.target);
 }
 
 function omCycleTarget(delta){

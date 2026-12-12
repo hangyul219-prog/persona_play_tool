@@ -23528,7 +23528,7 @@ function paint(){const c=cmd(),wrap=document.getElementById('btWrap');if(!c||!wr
     ui.querySelector('.vd-tg').addEventListener('click',()=>{if(VD.om){VD.om.onClose?.();return}try{localStorage.setItem(KEY,'0')}catch(_){}paint()});
     const L=ui.querySelector('.vd-cards');
     L.addEventListener('wheel',e=>{e.preventDefault();const t=Date.now();if(t-VD.t<90)return;VD.t=t;turn(Math.sign(e.deltaY||e.deltaX))},{passive:false});
-    L.addEventListener('click',e=>{const card=e.target.closest('.vc');if(!card)return;if(VD.om&&VD.om.pickingKey&&card.classList.contains('dux-picked-card')){VD.om.onBack?.();return}const i=+card.dataset.i;if(i!==VD.f)turn(i-VD.f);else pick(i)});
+    L.addEventListener('click',e=>{const card=e.target.closest('.vc');if(!card)return;if(VD.om)e.stopPropagation();if(VD.om&&VD.om.pickingKey&&card.classList.contains('dux-picked-card')){VD.om.onBack?.();return}const i=+card.dataset.i;if(i!==VD.f)turn(i-VD.f);else pick(i)});
     ui.querySelector('.vd-roll').addEventListener('click',e=>{e.stopPropagation();ui.classList.remove('go');void ui.offsetWidth;ui.classList.add('go');setTimeout(()=>cmd()?.querySelector('.cm-dice-main')?.click())});// deferred so this click finishes before the roller opens (an outside click would close it)// the old 주사위 button, same handler (plBtDice)
     ui.querySelector('.vd-ore').addEventListener('focusout',()=>setTimeout(()=>{const b=ui.querySelector('.vd-ore-body');if(b&&!b.contains(document.activeElement)&&b._wait){b._wait=false;paint()}}))}
   VD.ui=ui;
@@ -28967,20 +28967,21 @@ function renderCamBar(wrap){
 function paintDuxOverlays(){
   const wrap=document.getElementById('btWrap'),ui=document.getElementById('vdUI');
   if(!wrap)return;
+  const omWheelOpen=document.body.classList.contains('rsx-om-wheel-open');
   const declareActive=inOreDeclare()&&isDialOn();
-  wrap.classList.toggle('dux-active',isDialOn()&&!!ui);
-  wrap.classList.toggle('dux-declare-hud',declareActive);
+  wrap.classList.toggle('dux-active',(isDialOn()||omWheelOpen)&&!!ui);
+  wrap.classList.toggle('dux-declare-hud',declareActive||omWheelOpen);
 
   // Even outside ORE declare, hide ROLL button if no action is selected yet
   const hasSel=!!ui?.querySelector('.vc.sel');
-  wrap.classList.toggle('dux-hide-roll',!declareActive&&!hasSel);
+  wrap.classList.toggle('dux-hide-roll',!declareActive&&!omWheelOpen&&!hasSel);
 
   const curPhase=oreData()?.phase||'';
   const phaseChanged=curPhase!==DUX.lastPhase;
   DUX.lastPhase=curPhase;
 
   if(!declareActive){
-    ui?.classList.remove('dux-folded','dux-pop','dux-picking-target');
+    if(!omWheelOpen)ui?.classList.remove('dux-folded','dux-pop','dux-picking-target');
     applyTargetTokenHighlight('');
     document.getElementById('vpDuxTab')?.classList.remove('on');
     document.getElementById('vpDuxTargetHud')?.classList.remove('on');
@@ -32522,8 +32523,9 @@ function omPickAction(idx){
   }else{
     OM.setIdx=null;
   }
-  omFocusTarget(meta.targets[0]||'');
+  OM.target=meta.targets[0]||'';
   paintOneMoreFlow();
+  omFocusTarget(OM.target);
 }
 
 function omCycleTarget(delta){

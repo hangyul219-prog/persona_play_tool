@@ -185,7 +185,7 @@ body.ooc-open #btWrap #btParty{
 
 /* 5. Camera Focus Control Pill (neatly below top bar, never overlaps top-right party or chat) */
 #vpDuxCamBar{
-  position:absolute;top:86px;left:50%;translate:-50% 0;z-index:35;
+  position:absolute;top:96px;left:50%;translate:-50% 0;z-index:49;
   display:none;align-items:center;gap:6px;
 }
 #vpDuxCamBar.on{display:flex}
@@ -201,7 +201,7 @@ body.ooc-open #btWrap #btParty{
 /* 6. Target Selection Cycler & Info HUD (shown during picking_target) */
 #vpDuxTargetHud{
   position:absolute;left:50%;bottom:26px;
-  translate:-50% 0;z-index:35;
+  translate:-50% 0;z-index:49;
   display:none;align-items:center;gap:12px;
   max-width:min(620px,calc(100% - 420px));
   pointer-events:auto;
@@ -272,7 +272,7 @@ body.ooc-open #vpDuxTargetHud{
 
 /* 7. Bottom-Right Unified Confirm / Roll HUD (chat-drawer aware!) */
 #vpDuxBrHud{
-  position:absolute;right:22px;bottom:26px;z-index:36;
+  position:absolute;right:22px;bottom:26px;z-index:50;
   display:none;flex-direction:column;align-items:flex-end;gap:8px;
   width:min(330px,34vw);pointer-events:none;
   transition:right .24s ease;

@@ -195,7 +195,7 @@ function focusCameraOn(id,zoom=1.28,force=false){
     const p=tokenPos(id);
     if(!p||!window.__VPD?.want)return;
     DUX.camFocusId=id;
-    window.__VPD.want(p[0],p[1]-.03,zoom,{prio:1,hold:600000,k:6});
+    window.__VPD.want(p[0],p[1]-.03,zoom,{prio:1,hold:600000,k:4.5});
   };
   run();
   requestAnimationFrame(run);
@@ -203,7 +203,7 @@ function focusCameraOn(id,zoom=1.28,force=false){
 function releaseCamera(manual=false){
   if(manual)DUX.camUnlocked=true;
   DUX.camFocusId='';
-  if(window.__VPD?.CAM){window.__VPD.CAM.prio=0;window.__VPD.home?.(5);}
+  if(window.__VPD?.home){window.__VPD.home(2.4);}
   paintDuxOverlays();
 }
 function toggleCameraLock(){

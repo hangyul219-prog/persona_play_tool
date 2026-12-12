@@ -26444,9 +26444,9 @@ const proxy=sel=>()=>{const e=$(sel);e&&e.click()};
 
 async function plate(r,i,n,W,Hh,a){// party member: top-right, straight vertical stack (no diagonal)
   const pw=Math.min(310,W*.21),ph=pw*a.plate.h/a.plate.w,c=new P.Container(),turn=curTurn()===r.id,sel=PL.sel===r.id;
-  const oocOff=document.body.classList.contains('ooc-open')?Math.min(360,innerWidth*.88)/UK()+8:0;
-  const topY=((document.getElementById('btWrap')?.getBoundingClientRect().top??94)+(parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--vp-top-extra'))||0)+6)/UK();
-  const x=W-pw-14-oocOff-(turn?16:0),y=topY+i*(ph*.92);c.x=x;c.y=y;c.alpha=r.dep?1:.55;c.vbh={turn,bx:x,i};
+  const oocOff=document.body.classList.contains('ooc-open')?(Math.min(360,innerWidth*.88)+18)/UK():0;
+  const topY=18/UK();
+  const x=W-pw-14-oocOff-(turn?14:0),y=topY+i*(ph*.92);c.x=x;c.y=y;c.alpha=r.dep?1:.55;c.vbh={turn,bx:x,i};
   portrait(c,await tex(r.img),win(a.plate,pw,0),r.name);
   const g=[win(a.plate,pw,1),win(a.plate,pw,2)].filter(Boolean).sort((p,q)=>p.y-q.y),[h,t]=r.hp||[0,0],pal=PAL[th()];
   const fill=(b,p,col)=>{if(!b)return;c.addChild(new P.Graphics().rect(b.x,b.y,b.w*cl(p,0,1),b.h).fill(col))};
@@ -26461,15 +26461,15 @@ async function plate(r,i,n,W,Hh,a){// party member: top-right, straight vertical
   hit(x,y,pw,ph,proxy(`#btParty .hc[data-v="${CSS.escape(r.id)}"]`),'party:'+r.id);
   return c}
 async function queue(M,W,a){// declaration order, top; current turn is the big red frame
-  const top=((document.getElementById('btWrap')?.getBoundingClientRect().top??94)+(parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--vp-top-extra'))||0)+2)/UK();// just under the top bar
+  const qx=216,top=18/UK();// neatly beside the top-left date widget with clean breathing room (no tangent)
   const c=new P.Container(),fw=Math.min(66,W*.042),bw=fw*1.5;let x=0;
   const rp=a.pill,rw=fw*2.2,rh=rw*rp.h/rp.w,R=new P.Container();R.addChild(spr(rp,rw));
   const t1=txt('ROUND',rh*.22,'#fff',0);t1.anchor.set(0,.5);t1.x=rw*.15;t1.y=rh*.5;R.addChild(t1);const t2=txt(String(M.round).padStart(2,'0'),rh*.56,PAL[th()].acc2,0);t2.anchor.set(1,.5);t2.x=rw*.86;t2.y=rh*.5;R.addChild(t2);
   c.addChild(R);x=rw+14;
   const ordList=window.__VP_duxOrderList?window.__VP_duxOrderList(M):M.order;const valCnt=new Map();for(const o of ordList)valCnt.set(o.v,(valCnt.get(o.v)||0)+1);for(const o of ordList){const big=curTurn()===o.id,pt=big?a.fbig:a.f1,w=big?bw:fw,h=w*pt.h/pt.w,f=new P.Container();f.x=x;f.y=big?-6:(bw*a.fbig.h/a.fbig.w-h)/2;
     portrait(f,await tex(o.img),win(pt,w,0),o.n);f.addChild(spr(pt,w));if(!o.pc){f.children.at(-1).tint=0xffd0d0}
-    const sp=txt(String(o.v??''),Math.max(12,Math.round(w*.26)),'#fff',4);sp.anchor.set(.5,1);sp.x=w*.5;sp.y=h-2;f.addChild(sp);if((valCnt.get(o.v)||0)>1){const tb=txt('TIE',Math.max(9,Math.round(w*.17)),'#ffd400',3);tb.anchor.set(.5,0);tb.x=w*.5;tb.y=1;f.addChild(tb)}c.addChild(f);hit(16+f.x,top+f.y,w,h,proxy(`#btFilm .fm[data-v="${CSS.escape(o.id)}"]`),'order:'+o.id);x+=w-4}
-  c.x=16;c.y=top;return c}
+    const sp=txt(String(o.v??''),Math.max(12,Math.round(w*.26)),'#fff',4);sp.anchor.set(.5,1);sp.x=w*.5;sp.y=h-2;f.addChild(sp);if((valCnt.get(o.v)||0)>1){const tb=txt('TIE',Math.max(9,Math.round(w*.17)),'#ffd400',3);tb.anchor.set(.5,0);tb.x=w*.5;tb.y=1;f.addChild(tb)}c.addChild(f);hit(qx+f.x,top+f.y,w,h,proxy(`#btFilm .fm[data-v="${CSS.escape(o.id)}"]`),'order:'+o.id);x+=w-4}
+  c.x=qx;c.y=top;return c}
 function foeTag(r,a){const el=PL.tokEls&&PL.tokEls.get(r.id);if(!el||!el.isConnected)return null;const b=el.getBoundingClientRect(),k=UK();if(!b.width)return null;
   const w=210,h=w*a.ribbon.h/a.ribbon.w,c=new P.Container();c.x=(b.left+b.width/2)/k-w/2;c.y=b.top/k-h-4;c.addChild(spr(a.ribbon,w));
   const n=txt(r.name,h*.34,'#fff',4);n.x=w*.12;n.y=h*.16;c.addChild(n);
@@ -26497,10 +26497,10 @@ async function build(){const a=A(),M=PL.btM,k=UK(),W=innerWidth/k,Hh=innerHeight
   root.addChild(await queue(M,W,a));
   const al=M.allies.filter(r=>r.dep);for(let i=0;i<al.length;i++)root.addChild(await plate(al[i],i,al.length,W,Hh,a));/* only party members on the field */
   // foeTag suppressed during battle HUD (target info is shown cleanly in #vpDuxTargetHud)
-  root.addChild(logLines(W,Hh));root.addChild(menu(W,Hh,a));
+  root.addChild(menu(W,Hh,a));
   if(my!==building){root.destroy({children:true});return}
   const st=H.hud.stage;st.removeChildren().forEach(c=>c.destroy({children:true}));st.addChild(root);if(!H.born)H.born=performance.now()}
-function sig(){const M=PL.btM;return JSON.stringify([th(),innerWidth,innerHeight,UK(),curTurn(),cutOn(),PL.sel,M.round,M.allies.map(r=>[r.id,r.name,r.img&&r.img.length,r.hp,r.aw,r.down,r.dep]),M.order.map(o=>o.id),M.foes.map(f=>[f.id,f.dep,f.dead,f.hp,f.hpVis]),H.menu,[...document.querySelectorAll('#btLog .lg')].map(e=>e.textContent).join('|'),combat()])}
+function sig(){const M=PL.btM,ord=window.__VP_duxOrderList?window.__VP_duxOrderList(M):M.order;return JSON.stringify([th(),innerWidth,innerHeight,UK(),document.body.classList.contains('ooc-open'),curTurn(),cutOn(),PL.sel,M.round,M.allies.map(r=>[r.id,r.name,r.img&&r.img.length,r.hp,r.aw,r.down,r.dep]),ord.map(o=>o.id),M.foes.map(f=>[f.id,f.dep,f.dead,f.hp,f.hpVis]),H.menu,combat()])}
 function tick(){if(document.hidden){H.hud?.ticker?.stop();return}const want=active()&&!H.bad,t=performance.now();if(want)H.offT=0;else if(H.on&&!H.offT)H.offT=t;
   // a one-frame gap (battle view re-rendered, model rebuilt) must not switch the HUD off: the old DOM HUD would flash through
   const on=want||(H.on&&t-H.offT<500);if(on!==H.on){H.on=on;document.body.classList.toggle('vbh',on);H.hud.canvas.style.display=on?'':'none';if(!on)document.body.classList.remove('vbh-hand');if(!on){H.menu=false;H.born=0}H.sig='';H.sigT=0}
@@ -27375,13 +27375,24 @@ html:root #vgxCon .vgx-b.on{border-color:var(--vp-ui-accent,#e5001a)!important}
   transform:translate(-72px,-50%) rotate(-3deg) scale(.97)!important;
 }
 
-/* Always hide legacy #vpOreDeclareArea, #vdUI .vd-roll, bottom-left .vd-ore box, and redundant #btTgt during Declare phase */
+/* Always hide legacy #vpOreDeclareArea, #vdUI .vd-roll, bottom-left .vd-ore box,
+   "한 번 더 누르면 굴림" (.vc-go), top-right #vpPhaseBar, and redundant #btTgt */
 #btWrap.dux-declare-hud #vpOreDeclareArea,
 #btWrap.dux-declare-hud #vdUI .vd-roll,
 #btWrap.dux-declare-hud #vdUI .vd-ore,
+#btWrap.dux-declare-hud #vdUI .vc-go,
 #btWrap.dux-declare-hud #btTgt,
+#btWrap #vpPhaseBar,
 #btWrap.dux-hide-roll #vdUI .vd-roll{
   display:none!important;
+}
+
+/* Prevent token clipping when camera zooms/pans on tokens near #btMap edges */
+#btWrap #btMap{
+  overflow:visible!important;
+}
+#btWrap #btStage{
+  overflow:hidden!important;
 }
 #vdUI .vd-head .dux-close-wheel{
   margin-left:8px;padding:3px 10px;border:1.5px solid #fff;cursor:pointer;
@@ -27486,9 +27497,9 @@ body.ooc-open #btWrap #btParty{
 #vpDuxOrderTip .dt-rule{font-size:11px;color:#cbd5e1}
 #vpDuxOrderTip .dt-tie{margin-top:5px;padding:4px 6px;background:rgba(255,212,0,.14);border-left:3px solid #ffd400;font-size:11px;color:#fef08a}
 
-/* 5. Camera Focus Control Pill (top-center-right, never overlaps top-right party or chat) */
+/* 5. Camera Focus Control Pill (neatly below top bar, never overlaps top-right party or chat) */
 #vpDuxCamBar{
-  position:absolute;top:52px;left:50%;translate:-50% 0;z-index:35;
+  position:absolute;top:86px;left:50%;translate:-50% 0;z-index:35;
   display:none;align-items:center;gap:6px;
 }
 #vpDuxCamBar.on{display:flex}

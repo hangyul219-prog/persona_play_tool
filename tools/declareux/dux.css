@@ -61,13 +61,24 @@
   transform:translate(-72px,-50%) rotate(-3deg) scale(.97)!important;
 }
 
-/* Always hide legacy #vpOreDeclareArea, #vdUI .vd-roll, bottom-left .vd-ore box, and redundant #btTgt during Declare phase */
+/* Always hide legacy #vpOreDeclareArea, #vdUI .vd-roll, bottom-left .vd-ore box,
+   "한 번 더 누르면 굴림" (.vc-go), top-right #vpPhaseBar, and redundant #btTgt */
 #btWrap.dux-declare-hud #vpOreDeclareArea,
 #btWrap.dux-declare-hud #vdUI .vd-roll,
 #btWrap.dux-declare-hud #vdUI .vd-ore,
+#btWrap.dux-declare-hud #vdUI .vc-go,
 #btWrap.dux-declare-hud #btTgt,
+#btWrap #vpPhaseBar,
 #btWrap.dux-hide-roll #vdUI .vd-roll{
   display:none!important;
+}
+
+/* Prevent token clipping when camera zooms/pans on tokens near #btMap edges */
+#btWrap #btMap{
+  overflow:visible!important;
+}
+#btWrap #btStage{
+  overflow:hidden!important;
 }
 #vdUI .vd-head .dux-close-wheel{
   margin-left:8px;padding:3px 10px;border:1.5px solid #fff;cursor:pointer;
@@ -172,9 +183,9 @@ body.ooc-open #btWrap #btParty{
 #vpDuxOrderTip .dt-rule{font-size:11px;color:#cbd5e1}
 #vpDuxOrderTip .dt-tie{margin-top:5px;padding:4px 6px;background:rgba(255,212,0,.14);border-left:3px solid #ffd400;font-size:11px;color:#fef08a}
 
-/* 5. Camera Focus Control Pill (top-center-right, never overlaps top-right party or chat) */
+/* 5. Camera Focus Control Pill (neatly below top bar, never overlaps top-right party or chat) */
 #vpDuxCamBar{
-  position:absolute;top:52px;left:50%;translate:-50% 0;z-index:35;
+  position:absolute;top:86px;left:50%;translate:-50% 0;z-index:35;
   display:none;align-items:center;gap:6px;
 }
 #vpDuxCamBar.on{display:flex}

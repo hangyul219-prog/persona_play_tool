@@ -27804,22 +27804,31 @@ html #btStage .vp-ribbon-target{
 }
 html #btStage .vp-ore-ribbon-set{
   align-self:end;
-  padding-bottom:8px;
-  padding-left:2px;
+  padding-bottom:2px;
+  padding-left:0;
+  margin-right:-14px;
+  margin-bottom:-5px;
+  overflow:visible!important;
   color:var(--rib-set-ink,#07070c)!important;
-  transform:skewX(-6deg);
+  transform:skewX(-7deg) rotate(-3deg);
+  z-index:2;
 }
 html #btStage .vp-ore-ribbon-set small{
-  font:italic 900 9.5px/1.05 'Noto Sans KR',sans-serif!important;
+  font:italic 900 11px/1.05 'Noto Sans KR',sans-serif!important;
   color:var(--rib-set-ink,#07070c)!important;
-  opacity:.72;
+  opacity:.82;
+  letter-spacing:.03em;
 }
 html #btStage .vp-ore-ribbon-set strong{
-  font:italic 900 15.5px/1.05 'Rajdhani','Noto Sans KR',sans-serif!important;
+  font:italic 900 24px/.98 'Rajdhani','Noto Sans KR',sans-serif!important;
   color:var(--rib-set-ink,#07070c)!important;
+  white-space:nowrap!important;
+  letter-spacing:-.03em!important;
+  text-shadow:1.5px 1.5px 0 rgba(255,255,255,.92),-1.5px -1.5px 0 rgba(255,255,255,.92),1.5px -1.5px 0 rgba(255,255,255,.92),-1.5px 1.5px 0 rgba(255,255,255,.92)!important;
 }
 html #btStage .vp-ore-ribbon:not([data-state="assigned"]) .vp-ore-ribbon-set strong{
-  font-size:12px!important;
+  font-size:19px!important;
+  line-height:1!important;
 }
 
 #vpDuxHoverArrow{

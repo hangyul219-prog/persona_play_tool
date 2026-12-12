@@ -8512,7 +8512,7 @@ window.__VPImpactV3={bind,applyOne,hitForChar,hitForShadow,acceptResult,adjustAw
  const oldJoin=FB.join.bind(FB);FB.join=async function(...args){const result=await oldJoin(...args);bind();return result};const oldLeave=FB.leave.bind(FB);FB.leave=function(...args){unbind();return oldLeave(...args)};if(joined())bind();
  window.__VP_ORE_flowActive=()=>ready();window.__VP_oreMulti=id=>getActions(id).length;
  window.__VP_oreBridge={
-   getData:()=>ore.data,getPending:()=>ore.pending,getFocus:()=>ore.focus,setFocus:id=>{ore.focus=id;refresh()},
+   bind,getData:()=>ore.data,getPending:()=>ore.pending,getFocus:()=>ore.focus,setFocus:id=>{ore.focus=id;refresh()},
    getAppend:()=>!!ore.append,setAppend:v=>{ore.append=!!v;refresh()},
    currentDeclaration,declarationActor,canDeclare,declarationError,ownActor,isValidTarget,selectTarget,
    traitData,actionEx,actorData,
@@ -28235,4 +28235,370 @@ document.addEventListener('dblclick',e=>{
 
 window.__VP_dux=DUX;
 })();
-</script><!--/vp-dux--></body> </html> 
+</script><!--/vp-dux--><script id="vp-ot-js">/* VELVET Offline Combat Test Harness
+   Provides an in-memory Firebase Realtime Database shim (FB.ref) populated with real
+   PCs (S.chars), Shadows (gm.shadows), tokens (play/tok), scan states (play/scan),
+   and starts a genuine ORE combat round so players/GMs can test Declare UX locally
+   without needing any external server or Firebase project.
+   Trigger: URL ?offlineTest=1 or clicking the floating "🧪 오프라인 전투 테스트" button. */
+(()=>{
+const clone=v=>v===undefined?null:JSON.parse(JSON.stringify(v));
+
+/* ---------- 1. In-Memory Firebase RTDB Ref Shim ---------- */
+function createMemDB(){
+  const root={};
+  const listeners=[]; // {path, ev, fn}
+
+  function normPath(p){return String(p||'').replace(/^\/+|\/+$/g,'')}
+  function parts(p){const n=normPath(p);return n?n.split('/'):[]}
+  function getAt(p){
+    let cur=root;
+    for(const k of parts(p)){
+      if(cur==null||typeof cur!=='object')return null;
+      cur=cur[k];
+    }
+    return cur===undefined?null:clone(cur);
+  }
+  function setAt(p,val){
+    const ps=parts(p);
+    if(!ps.length){
+      for(const k of Object.keys(root))delete root[k];
+      if(val&&typeof val==='object')Object.assign(root,clone(val));
+      return;
+    }
+    let cur=root;
+    for(let i=0;i<ps.length-1;i++){
+      const k=ps[i];
+      if(!cur[k]||typeof cur[k]!=='object')cur[k]={};
+      cur=cur[k];
+    }
+    const last=ps[ps.length-1];
+    if(val===null||val===undefined)delete cur[last];
+    else cur[last]=clone(val);
+  }
+  function snap(p){
+    const val=getAt(p),ps=parts(p);
+    return {
+      key:ps[ps.length-1]||null,
+      val:()=>val,
+      exists:()=>val!==null&&val!==undefined
+    };
+  }
+  function notify(changedPath){
+    const cp=normPath(changedPath);
+    for(const L of [...listeners]){
+      if(L.ev!=='value')continue;
+      const lp=L.path;
+      if(!lp||!cp||lp===cp||cp.startsWith(lp+'/')||lp.startsWith(cp+'/')){
+        try{L.fn(snap(lp))}catch(e){console.warn('memDB listener',lp,e)}
+      }
+    }
+  }
+  let pushSeq=1;
+  function makeRef(path){
+    const p=normPath(path);
+    const ref={
+      key:parts(p).slice(-1)[0]||null,
+      child:sub=>makeRef(p?p+'/'+normPath(sub):normPath(sub)),
+      once:(ev,cb)=>{
+        const s=snap(p);
+        if(typeof cb==='function')queueMicrotask(()=>cb(s));
+        return Promise.resolve(s);
+      },
+      on:(ev,fn)=>{
+        listeners.push({path:p,ev,fn});
+        if(ev==='value')queueMicrotask(()=>{try{fn(snap(p))}catch(e){console.warn('memDB init',p,e)}});
+        return fn;
+      },
+      off:(ev,fn)=>{
+        for(let i=listeners.length-1;i>=0;i--){
+          const L=listeners[i];
+          if(L.path===p&&(!ev||L.ev===ev)&&(!fn||L.fn===fn))listeners.splice(i,1);
+        }
+      },
+      set:val=>{setAt(p,val);notify(p);return Promise.resolve()},
+      update:obj=>{
+        if(obj&&typeof obj==='object'){
+          for(const [k,v] of Object.entries(obj))setAt(p?p+'/'+normPath(k):normPath(k),v);
+          notify(p);
+        }
+        return Promise.resolve();
+      },
+      remove:()=>{setAt(p,null);notify(p);return Promise.resolve()},
+      push:val=>{
+        const id='mem_'+(Date.now().toString(36))+'_'+(pushSeq++);
+        const childRef=makeRef(p?p+'/'+id:id);
+        if(val!==undefined){childRef.set(val)}
+        return childRef;
+      },
+      transaction:(fn,onComplete)=>{
+        const cur=getAt(p);
+        const next=fn(cur);
+        if(next===undefined){
+          const res={committed:false,snapshot:snap(p)};
+          if(typeof onComplete==='function')queueMicrotask(()=>onComplete(null,false,res.snapshot));
+          return Promise.resolve(res);
+        }
+        setAt(p,next);
+        notify(p);
+        const s=snap(p);
+        const res={committed:true,snapshot:s};
+        if(typeof onComplete==='function')queueMicrotask(()=>onComplete(null,true,s));
+        return Promise.resolve(res);
+      },
+      orderByChild:()=>ref,
+      limitToLast:()=>ref,
+      limitToFirst:()=>ref,
+      equalTo:()=>ref,
+      onDisconnect:()=>({remove:()=>Promise.resolve(),set:()=>Promise.resolve(),cancel:()=>Promise.resolve()})
+    };
+    ref.ref=ref;
+    return ref;
+  }
+  return {root,ref:makeRef('velvet/rooms/offline-test'),makeRef};
+}
+
+/* ---------- 2. Real-Schema Sample PCs & Shadows ---------- */
+function buildSamplePCs(room){
+  // PC 1: 마코토 (오르페우스) — 지식 3(쇼크 1 → 유효 2) + 지략 2 = 선언 순서 4
+  const c1=blankChar();
+  c1.id='ot_makoto';c1.room=room;c1.owner='test_player';c1.ownerName='Ryang_D';
+  c1.info={...c1.info,name:'마코토',arcana:'광대',player:'Ryang_D',concept:'SEES 리더',creation:false};
+  c1.stats={끈기:2,배짱:3,재주:3,지식:3,전달력:2};
+  c1.statDmg={끈기:{s:0,x:0},배짱:{s:0,x:0},재주:{s:0,x:0},지식:{s:1,x:0},전달력:{s:0,x:0}};
+  c1.skills={...c1.skills,지략:2,격투:2,조준:1,관찰:2,체육:1,막기:1,반사신경:2};
+  const p1=blankPersona(3);
+  p1.id='ot_p_orpheus';p1.name='오르페우스';p1.arcana='광대';p1.fav='음악 감상';
+  p1.aff={화염:'res',전격:'weak',주원:'weak'};p1.awesome=1;
+  p1.parts=[
+    {...mkPart('하프의 팔',3),id:'ot_m_p1',traits:[
+      {id:'ot_m_t1',type:'공격',name:'아기',elem:'화염',ex:{위력:1}},
+      {id:'ot_m_t2',type:'유용',name:'타루카쟈',elem:'',ex:{}}
+    ]},
+    {...mkPart('강철 몸통',3),id:'ot_m_p2',traits:[
+      {id:'ot_m_t3',type:'방어',name:'가드',elem:'',ex:{}},
+      {id:'ot_m_t4',type:'공격',name:'돌격',elem:'물리',ex:{}}
+    ]},
+    {...mkPart('불꽃 망토',2),id:'ot_m_p3',traits:[
+      {id:'ot_m_t5',type:'공격',name:'마하라기',elem:'화염',ex:{범위:2}}
+    ]},
+    {...mkPart('가면',2),id:'ot_m_p4',traits:[
+      {id:'ot_m_t6',type:'치유',name:'디아',elem:'',ex:{치유:2,'효과 강화':1}}
+    ]}
+  ];
+  c1.personas=[p1];c1.ap=0;
+
+  // PC 2: 유카리 (이오) — 지식 2 + 지략 2 = 선언 순서 4 (마코토와 구사자 간 동점!)
+  const c2=blankChar();
+  c2.id='ot_yukari';c2.room=room;c2.owner='test_ally';c2.ownerName='유카리(아군)';
+  c2.info={...c2.info,name:'유카리',arcana:'연인',player:'아군 PC',concept:'궁도부 힐러',creation:false};
+  c2.stats={끈기:2,배짱:2,재주:3,지식:2,전달력:3};
+  c2.statDmg={끈기:{s:0,x:0},배짱:{s:0,x:0},재주:{s:0,x:0},지식:{s:0,x:0},전달력:{s:0,x:0}};
+  c2.skills={...c2.skills,지략:2,조준:3,매혹:2,관찰:1,반사신경:2};
+  const p2=blankPersona(3);
+  p2.id='ot_p_io';p2.name='이오';p2.arcana='연인';p2.fav='궁도';
+  p2.aff={질풍:'res',전격:'weak'};p2.awesome=1;
+  p2.parts=[
+    {...mkPart('바람의 활',3),id:'ot_y_p1',traits:[
+      {id:'ot_y_t1',type:'공격',name:'갈',elem:'질풍',ex:{고속:1}}
+    ]},
+    {...mkPart('날개',3),id:'ot_y_p2',traits:[
+      {id:'ot_y_t2',type:'방어',name:'바람 장막',elem:'',ex:{}}
+    ]},
+    {...mkPart('빛의 고리',2),id:'ot_y_p3',traits:[
+      {id:'ot_y_t3',type:'치유',name:'메디아',elem:'',ex:{치유:3,범위:1}}
+    ]},
+    {...mkPart('이오의 왕관',2),id:'ot_y_p4',traits:[
+      {id:'ot_y_t4',type:'유용',name:'스쿠카쟈',elem:'',ex:{}}
+    ]}
+  ];
+  c2.personas=[p2];c2.ap=0;
+
+  return [c1,c2];
+}
+
+function buildSampleShadows(){
+  return [
+    {
+      id:'ot_sh_frost',name:'잭 프로스트',arcana:'마법사',ap:9,greater:false,awesome:0,
+      weak:'화염',res:'빙결',fav:'농담',down:false,ailment:'',buffs:{라쿠카쟈:2},
+      parts:[
+        {lo:1,hi:5,name:'얼음 몸통',dice:6,hp:5,dmg:1,over:0,q:'공격(빙결, 위력 x2, 고속 x1), 공격(화염, 고속 x1), 방어',brains:null},
+        {lo:6,hi:10,name:'개구쟁이 얼굴',dice:5,hp:5,dmg:0,over:0,q:'유용: 라쿠카쟈',brains:5}
+      ]
+    },
+    {
+      id:'ot_sh_pixie',name:'픽시',arcana:'연인',ap:6,greater:false,awesome:0,
+      weak:'주원',res:'전격',fav:'장난',down:false,ailment:'',buffs:{},
+      parts:[
+        {lo:1,hi:5,name:'요정의 날개',dice:5,hp:4,dmg:0,over:0,q:'공격(전격), 치유 x2',brains:5},
+        {lo:6,hi:10,name:'작은 몸',dice:4,hp:4,dmg:0,over:0,q:'방어, 유용: 스쿠카쟈',brains:null}
+      ]
+    },
+    {
+      id:'ot_sh_slime',name:'슬라임',arcana:'전차',ap:4,greater:false,awesome:0,
+      weak:'화염, 빙결',res:'물리',fav:'습기',down:true,ailment:'화상',buffs:{타룬다:1},
+      parts:[
+        {lo:1,hi:6,name:'점액 몸체',dice:5,hp:6,dmg:2,over:0,q:'공격(물리, 위력 x1), 방어',brains:null},
+        {lo:7,hi:10,name:'핵',dice:6,hp:3,dmg:0,over:0,q:'상태이상: 독 x2',brains:6}
+      ]
+    }
+  ];
+}
+
+/* ---------- 3. Launch Offline Test Session ---------- */
+const OT={active:false,db:null,role:'player',room:'offline-test'};
+
+function ensureToolbar(){
+  let bar=document.getElementById('vpOtBar');
+  if(!bar){
+    bar=document.createElement('div');
+    bar.id='vpOtBar';
+    bar.style.cssText='position:fixed;top:6px;left:50%;translate:-50% 0;z-index:9998;display:flex;align-items:center;gap:6px;padding:4px 10px;background:rgba(12,13,18,.92);border:1.5px solid #ffd400;box-shadow:3px 3px 0 rgba(0,0,0,.7);color:#fff;font:700 11.5px/1.2 sans-serif;';
+    document.body.appendChild(bar);
+  }
+  const roleLbl=OT.role==='gm'?'👑 GM 시점 (섀도 조작)':'🎮 플레이어 시점 (마코토)';
+  bar.innerHTML=`<span style="color:#ffd400">🧪 오프라인 테스트</span>`+
+    `<button type="button" id="otRoleBtn" style="border:1px solid #fff;background:#1e293b;color:#fff;padding:3px 8px;cursor:pointer;font:700 11px sans-serif">${roleLbl} ⇄</button>`+
+    `<button type="button" id="otResetBtn" style="border:1px solid #ff4d5e;background:#7f1d1d;color:#fff;padding:3px 8px;cursor:pointer;font:700 11px sans-serif">↻ 라운드 다시 시작</button>`;
+  bar.querySelector('#otRoleBtn').onclick=toggleRole;
+  bar.querySelector('#otResetBtn').onclick=()=>void restartRound();
+}
+
+async function startOfflineTest(){
+  const room=OT.room;
+  OT.active=true;
+  OT.role='player';
+
+  // Hide any title/gate overlay if present
+  document.querySelectorAll('#vtGate,#titleGate,.vt-gate,.modal-bg.on').forEach(el=>{
+    el.classList.remove('on');if(el.id==='vtGate'||el.classList.contains('vt-gate'))el.style.display='none';
+  });
+  document.body.classList.remove('vt-title-on');
+
+  S.settings.userId='test_player';
+  S.settings.room=room;
+  try{localStorage.setItem('vp.dial','1')}catch(_){}
+
+  const mem=createMemDB();
+  OT.db=mem;
+  const pcs=buildSamplePCs(room);
+  const shadows=buildSampleShadows();
+
+  // Populate real S.chars & S.cur
+  for(const c of pcs)S.chars[c.id]=c;
+  S.cur=pcs[0].id;
+  S.gm={...(S.gm||{}),by:'offline_gm',round:1,shadows};
+
+  // Seed in-memory Firebase RTDB with the exact same paths used in live rooms
+  const ref=mem.ref;
+  await ref.child('gm').set({by:'offline_gm',round:1,shadows});
+  await ref.child('play/gmId').set('offline_gm');
+  for(const c of pcs)await ref.child('chars/'+c.id).set(c);
+  await ref.child('play/tok').set({
+    c_ot_makoto:{on:true,x:.32,y:.84,sz:1,view:'circle'},
+    c_ot_yukari:{on:true,x:.62,y:.86,sz:1,view:'circle'},
+    s_ot_sh_frost:{on:true,x:.25,y:.56,sz:1.05,view:'circle'},
+    s_ot_sh_pixie:{on:true,x:.52,y:.52,sz:1,view:'circle'},
+    s_ot_sh_slime:{on:true,x:.76,y:.58,sz:1,view:'circle'}
+  });
+  // Reveal 잭 프로스트 fully (HP + affinities), 슬라임 partially (화염 only), 픽시 hidden
+  await ref.child('play/scan').set({
+    ot_sh_frost:{all:true,el:{화염:true,빙결:true,물리:true,전격:true,질풍:true}},
+    ot_sh_slime:{all:false,el:{화염:true}}
+  });
+  await ref.child('play/combat').set({active:true,epoch:String(Date.now()),round:1});
+  await ref.child('play/map').set({combat:true,name:'타르타로스 테스트 층'});
+
+  // Attach mock FB.ref and run real bindings!
+  FB.ref=ref;
+  FB.status='on';
+  FB.msg='오프라인 테스트 DB';
+  PL.gmId='offline_gm';
+  PL.gmBoard={by:'offline_gm',round:1,shadows};
+  PL.map={...(PL.map||{}),combat:true,name:'타르타로스 테스트 층'};
+
+  if(typeof plBind==='function')plBind();
+  window.__VP_oreBridge?.bind?.();
+
+  // Switch to battle tab and render
+  PL.tab='battle';
+  if(typeof PL.dirty?.add==='function')PL.dirty.add('all');
+  if(typeof plPaint==='function')plPaint();
+
+  // Wait a tick for memDB initial 'value' callbacks, then start a real ORE round as GM and switch back to Player!
+  setTimeout(async()=>{
+    PL.gmId='test_player'; // temporarily GM to call real A.oreBegin()
+    if(typeof A?.oreBegin==='function'){
+      await A.oreBegin();
+    }
+    // Wait a tick for oreFlow transaction to settle, then switch to Player view so 마코토's turn pops!
+    setTimeout(()=>{
+      PL.gmId='offline_gm';
+      OT.role='player';
+      S.cur='ot_makoto';
+      if(typeof plDirty==='function')plDirty('battle');
+      if(typeof plPaint==='function')plPaint();
+      ensureToolbar();
+      toast?.('🧪 오프라인 전투 테스트 시작! 마코토(선언 4)의 차례예요.');
+    },260);
+  },180);
+}
+
+function toggleRole(){
+  if(!OT.active)return;
+  if(OT.role==='player'){
+    OT.role='gm';
+    PL.gmId='test_player';
+    toast?.('👑 GM 시점으로 전환 (섀도 조작 · 동점 순서 조정 가능)');
+  }else{
+    OT.role='player';
+    PL.gmId='offline_gm';
+    S.cur='ot_makoto';
+    toast?.('🎮 플레이어 시점(마코토)으로 전환');
+  }
+  if(typeof plDirty==='function')plDirty('battle');
+  if(typeof plPaint==='function')plPaint();
+  ensureToolbar();
+}
+
+async function restartRound(){
+  if(!OT.active)return;
+  const prevRole=OT.role;
+  PL.gmId='test_player';
+  await A?.oreBegin?.();
+  setTimeout(()=>{
+    OT.role=prevRole;
+    PL.gmId=prevRole==='gm'?'test_player':'offline_gm';
+    if(typeof plDirty==='function')plDirty('battle');
+    if(typeof plPaint==='function')plPaint();
+    ensureToolbar();
+    toast?.('↻ 라운드 1 선언 단계로 초기화했어요');
+  },220);
+}
+
+/* ---------- 4. Floating Launch Button & URL Trigger ---------- */
+function injectLauncher(){
+  if(OT.active||document.getElementById('vpOtLaunch'))return;
+  const b=document.createElement('button');
+  b.id='vpOtLaunch';b.type='button';
+  b.textContent='🧪 오프라인 전투 테스트';
+  b.title='Firebase 없이 샘플 PC·섀도 토큰으로 ORE 전투를 바로 테스트합니다';
+  b.style.cssText='position:fixed;right:14px;bottom:14px;z-index:99999;padding:8px 14px;border:2px solid #ffd400;background:rgba(12,13,18,.94);color:#ffd400;font:900 12.5px/1.2 sans-serif;cursor:pointer;box-shadow:4px 4px 0 rgba(0,0,0,.75);';
+  b.onclick=()=>{b.remove();void startOfflineTest()};
+  document.body.appendChild(b);
+}
+
+window.__VP_startOfflineTest=startOfflineTest;
+
+function boot(){
+  if(/[?&]offlineTest=1\b/.test(location.search)){
+    setTimeout(()=>void startOfflineTest(),450);
+  }else{
+    injectLauncher();
+  }
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);
+else boot();
+})();
+</script><!--/vp-ot--></body> </html> 

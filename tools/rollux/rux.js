@@ -694,18 +694,20 @@ async function commitRoll(actor){
   }
 }
 
-/* Render remaining / unassigned dice cleanly underneath every rolled token */
+/* Render remaining / unassigned dice directly inside each rolled token right below its .tk2-nm nameplate */
 function paintLooseDiceUnderTokens(){
-  const stage=document.getElementById('btStage');
-  if(!stage)return;
+  const toks=document.getElementById('btToks');
+  // Clean up any legacy stage-level loose dice
+  document.querySelectorAll('#btStage > .vp-rux-loose').forEach(el=>el.remove());
+  if(!toks)return;
   if(!inPostDeclare()){
-    stage.querySelectorAll('.vp-rux-loose').forEach(el=>el.remove());
+    toks.querySelectorAll('.vp-rux-loose').forEach(el=>el.remove());
     return;
   }
-  const d=oreData(),actors=d?.actors||{},sr=stage.getBoundingClientRect(),alive=new Set();
+  const d=oreData(),actors=d?.actors||{},alive=new Set();
   for(const [id,rec] of Object.entries(actors)){
     if(!rec?.rolled||!Array.isArray(rec.roll?.dice)||!rec.roll.dice.length)continue;
-    const tok=PL.tokEls?.get(id)||document.querySelector(`#btToks [data-tid="${CSS.escape(id)}"]`);
+    const tok=PL.tokEls?.get(id)||toks.querySelector(`[data-tid="${CSS.escape(id)}"]`);
     if(!tok||!tok.isConnected)continue;
     const rem=[...rec.roll.dice],sets=rec.roll.sets||[],usedIdx=new Set();
     for(const a of rec.actions||[]){
@@ -720,19 +722,12 @@ function paintLooseDiceUnderTokens(){
     rem.sort((a,b)=>a-b);
     if(!rem.length)continue;
     alive.add(id);
-    let box=stage.querySelector(`.vp-rux-loose[data-actor="${CSS.escape(id)}"]`);
-    if(!box){box=document.createElement('div');box.className='vp-rux-loose';box.dataset.actor=id;stage.appendChild(box);}
+    let box=tok.querySelector(':scope > .vp-rux-loose');
+    if(!box){box=document.createElement('div');box.className='vp-rux-loose';box.dataset.actor=id;tok.appendChild(box);}
     const html=rem.map(v=>`<span class="vp-rux-loose-die" title="남은 주사위 ${v}">${v}</span>`).join('');
     if(box._h!==html){box.innerHTML=html;box._h=html;}
-    const tr=tok.getBoundingClientRect();
-    if(tr.width<10||tr.height<10){setTimeout(paintLooseDiceUnderTokens,120);continue;}
-    const nmEl=tok.querySelector('.tk2-nm');
-    const nmR=nmEl?.getBoundingClientRect();
-    const bottomY=nmR&&nmR.height>0?Math.max(tr.bottom,nmR.bottom):tr.bottom;
-    box.style.left=Math.round(tr.left+tr.width/2-sr.left)+'px';
-    box.style.top=Math.round(bottomY-sr.top+10)+'px';
   }
-  stage.querySelectorAll('.vp-rux-loose').forEach(el=>{if(!alive.has(el.dataset.actor))el.remove();});
+  toks.querySelectorAll('.vp-rux-loose').forEach(el=>{if(!alive.has(el.dataset.actor))el.remove();});
 }
 
 function paintGmBar(){

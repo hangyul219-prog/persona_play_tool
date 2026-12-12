@@ -333,15 +333,16 @@ html #btStage .vp-ore-ribbon:has(.vp-rux-rib-dice){
   font:900 11.5px/1 'Rajdhani',sans-serif;
 }
 
-/* 5. High-visibility Loose / Unassigned Dice underneath each rolled token */
+/* 5. High-visibility Loose / Unassigned Dice anchored directly inside .tk2 below .tk2-nm */
 .vp-rux-loose{
-  position:absolute;z-index:13;pointer-events:none;
+  position:absolute;left:50%;top:calc(100% + 28px);z-index:13;pointer-events:none;
   display:flex;align-items:center;justify-content:center;gap:4px;
   padding:3px 8px;
   background:rgba(6,10,18,.88);
   border:1.5px solid rgba(255,255,255,.65);
   box-shadow:2px 3px 0 rgba(0,0,0,.85);
   transform:translateX(-50%) skewX(-10deg);
+  white-space:nowrap;
 }
 .vp-rux-loose-die{
   width:24px;height:24px;

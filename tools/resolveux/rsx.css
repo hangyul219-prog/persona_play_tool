@@ -231,38 +231,56 @@ html #btStage .vp-ore-ribbon.rsx-rib-active{
 
 /* 5. Speedy Diagonal 1 MORE! Kinetic Cut-In (#vpRsxOneMoreFx) */
 #vpRsxOneMoreFx{
-  position:fixed;inset:0;z-index:53;pointer-events:none;
+  position:fixed;inset:0;z-index:57;pointer-events:none;
   display:flex;align-items:center;justify-content:center;
   overflow:hidden;
 }
+#vpRsxOneMoreFx::before{
+  content:'';position:absolute;left:-20vw;right:-20vw;height:140px;
+  background:repeating-linear-gradient(90deg,rgba(255,212,0,.18) 0 18px,transparent 18px 44px);
+  border-top:2px solid rgba(255,255,255,.45);
+  border-bottom:2px solid rgba(255,212,0,.55);
+  transform:rotate(-11deg) scaleY(0);
+  animation:rsxOmTrack 1.38s ease-out forwards;
+}
+@keyframes rsxOmTrack{
+  0%{transform:rotate(-11deg) scaleY(0);opacity:0}
+  12%{transform:rotate(-11deg) scaleY(1);opacity:1}
+  84%{transform:rotate(-11deg) scaleY(1);opacity:1}
+  100%{transform:rotate(-11deg) scaleY(0);opacity:0}
+}
 .rsx-om-band{
-  position:relative;width:130vw;padding:18px 0;
-  background:linear-gradient(95deg,#070912 0%,var(--dux-acc,#e60012) 22%,var(--dux-acc,#e60012) 78%,#070912 100%);
-  border-top:4px solid #fff;border-bottom:4px solid #05070e;
-  box-shadow:0 12px 30px rgba(0,0,0,.85);
-  transform:rotate(-7deg) translateX(-115vw);
-  animation:rsxOneMoreFly 1.55s forwards;
+  position:relative;
+  width:min(760px,82vw);
+  padding:16px 42px;box-sizing:border-box;
+  background:linear-gradient(100deg,#080b14 0%,var(--dux-acc,#e60012) 16%,var(--dux-acc,#e60012) 84%,#080b14 100%);
+  border-top:4px solid #fff;border-bottom:4px solid #ffd400;
+  clip-path:polygon(4% 0,100% 0,96% 100%,0 100%);
+  box-shadow:0 14px 34px rgba(0,0,0,.88);
+  transform:rotate(-11deg) translateX(-125vw);
+  animation:rsxOneMoreFly 1.38s forwards;
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
+  will-change:transform;
 }
 @keyframes rsxOneMoreFly{
   0%{
-    transform:rotate(-7deg) translateX(-115vw) scaleY(.82);
-    opacity:0;
-    animation-timing-function:cubic-bezier(.06,.92,.18,1);
+    transform:rotate(-11deg) translateX(-125vw);
+    opacity:1;
+    animation-timing-function:cubic-bezier(.08,.92,.22,1);
   }
-  20%{
-    transform:rotate(-7deg) translateX(-3.5vw) scaleY(1);
+  24%{
+    transform:rotate(-11deg) translateX(-5vw);
     opacity:1;
     animation-timing-function:linear;
   }
-  74%{
-    transform:rotate(-7deg) translateX(3.5vw) scaleY(1);
+  72%{
+    transform:rotate(-11deg) translateX(5vw);
     opacity:1;
-    animation-timing-function:cubic-bezier(.78,0,.96,.22);
+    animation-timing-function:cubic-bezier(.78,0,.95,.18);
   }
   100%{
-    transform:rotate(-7deg) translateX(120vw) scaleY(.85);
-    opacity:0;
+    transform:rotate(-11deg) translateX(125vw);
+    opacity:1;
   }
 }
 .rsx-om-row{

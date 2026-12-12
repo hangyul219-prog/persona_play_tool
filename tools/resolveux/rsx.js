@@ -10,7 +10,7 @@ const inResolve=()=>!!(window.__VP_ORE_flowActive?.()&&oreData()?.phase==='resol
 const inDone=()=>!!(window.__VP_ORE_flowActive?.()&&oreData()?.phase==='done');
 
 const seenOneMore=new Set();
-let omFxTimer=0;
+let omFxTimer=0,omWaitTimer=0;
 function triggerOneMoreCutIn(actorName,reason){
   clearTimeout(omFxTimer);
   document.getElementById('vpRsxOneMoreFx')?.remove();
@@ -22,7 +22,23 @@ function triggerOneMoreCutIn(actorName,reason){
   `</div>`;
   document.body.appendChild(el);
   try{window.__VPSfx?.('stamp')}catch(_){}
-  omFxTimer=setTimeout(()=>el.remove(),1620);
+  omFxTimer=setTimeout(()=>el.remove(),1440);
+}
+
+function scheduleOneMoreCutIn(actorName,reason){
+  clearTimeout(omWaitTimer);
+  const started=Date.now();
+  const poll=()=>{
+    const elapsed=Date.now()-started;
+    const hasHitFx=!!document.querySelector('#btStage .vp-damage-pop');
+    // Wait until the attack damage popup finishes (minimum 900ms, max 2900ms cap)
+    if(elapsed<900||(hasHitFx&&elapsed<2900)){
+      omWaitTimer=setTimeout(poll,120);
+      return;
+    }
+    triggerOneMoreCutIn(actorName,reason);
+  };
+  omWaitTimer=setTimeout(poll,450);
 }
 
 function checkOneMoreTriggers(d,M){
@@ -35,7 +51,7 @@ function checkOneMoreTriggers(d,M){
       if(num(rec.credits)>0){
         const nm=actorLabel(actor,M);
         const tgt=info?.target?` (${actorLabel(info.target,M)})`:'';
-        triggerOneMoreCutIn(nm,(info?.reason||'1MORE 발동')+tgt);
+        scheduleOneMoreCutIn(nm,(info?.reason||'1MORE 발동')+tgt);
       }
     }
   }

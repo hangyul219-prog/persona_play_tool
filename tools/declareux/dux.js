@@ -1347,8 +1347,26 @@ function paintFocusAndRibbonArrows(){
   const parts=[];
   const hoverTgts=new Set();
   if(picking){
-    for(const r of ribs)r.classList.remove('dux-rib-dim','dux-rib-focused');
     const actor=activeActorId(),act=activePickingAction(actor),ai=actionAreaInfo(actor,act);
+    // Keep incoming crimson arrows from existing battlefield ribbons targeting the focused token!
+    if(fid){
+      for(const r of ribs){
+        const ids=(r.dataset.targets||'').split(',').map(s=>s.trim()).filter(Boolean);
+        const hits=ids.includes(fid);
+        r.classList.toggle('dux-rib-focused',hits);
+        r.classList.toggle('dux-rib-dim',!hits);
+        if(hits)parts.push(buildArrowSvg(r,fid,r.dataset.actor||'',false));
+      }
+    }else{
+      for(const r of ribs)r.classList.remove('dux-rib-dim','dux-rib-focused');
+    }
+    // Also show crimson arrows for already-confirmed draft actions of the current actor
+    const confirmed=getConfirmedDrafts(actor);
+    for(const ca of confirmed){
+      if(DUX.editIdx>=0&&ca===act)continue;
+      for(const tid of getActionTargetIds(actor,ca))parts.push(buildTokenToTokenArrowSvg(actor,tid,'red'));
+    }
+    // And draw vivid blue preview arrow(s) for the action currently being targeted
     const tgts=ai.isAreaAttack
       ?DUX.targetList
       :ai.maxTargets>1

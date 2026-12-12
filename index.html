@@ -31175,7 +31175,7 @@ function paintRollTray(force=false){
             `<div class="rux-aw-vals">${vals.map(v=>`<button type="button" class="rux-aw-val${curVals.has(v)?' match-hint':''}" data-a="ruxApplyAw" data-v="${v}">${v}</button>`).join('')}</div></div>`;
         }
       }else if(aw>0){
-        awHtml=`<div class="rux-aw-bar"><div class="rux-aw-bar-hd"><span>✨ 어썸 ${aw} 보유 — 3D 주사위를 클릭해 낮출 수 있어요 (아래로만)</span></div></div>`;
+        awHtml=`<div class="rux-aw-bar"><div class="rux-aw-bar-hd"><span>✨ 어썸 ${aw} 보유 — 값을 클릭해 낮출 수 있어요</span></div></div>`;
       }
       const {sets}=calcSets(st.dice.map(x=>x.val));
       const setSummary=sets.length?sets.map(s=>`${s.w}×${s.h}`).join(', '):'일치 없음';

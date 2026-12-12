@@ -29418,21 +29418,8 @@ function paintFocusAndRibbonArrows(){
   const hoverTgts=new Set();
   if(picking){
     const actor=activeActorId(),act=activePickingAction(actor),ai=actionAreaInfo(actor,act);
-    // Keep incoming crimson arrows from existing battlefield ribbons targeting EITHER the focused token OR yourself (actor)!
-    const watchIds=new Set([fid,actor].filter(Boolean));
-    if(watchIds.size){
-      for(const r of ribs){
-        const ids=(r.dataset.targets||'').split(',').map(s=>s.trim()).filter(Boolean);
-        const matched=ids.filter(id=>watchIds.has(id));
-        const hits=matched.length>0;
-        r.classList.toggle('dux-rib-focused',hits);
-        r.classList.toggle('dux-rib-dim',!hits);
-        for(const mid of matched)parts.push(buildArrowSvg(r,mid,r.dataset.actor||'',false));
-      }
-    }else{
-      for(const r of ribs)r.classList.remove('dux-rib-dim','dux-rib-focused');
-    }
-    // Also show blue arrows for already-stacked draft actions (not yet final-declared)
+    for(const r of ribs)r.classList.remove('dux-rib-dim','dux-rib-focused');
+    // Show blue arrows for already-stacked draft actions (not yet final-declared)
     const confirmed=getConfirmedDrafts(actor);
     for(const ca of confirmed){
       if(DUX.editIdx>=0&&ca===act)continue;

@@ -502,6 +502,18 @@ html[data-theme="p4"] #vpOmWheel{
   background:var(--om-on)!important;color:var(--om-ont)!important;
   min-height:92px;padding-top:12px;z-index:20;
 }
+#vpOmWheel .om-vc.special::before{
+  content:'';position:absolute;top:0;right:0;bottom:0;width:90px;z-index:0;pointer-events:none;
+  background:linear-gradient(108deg,transparent 14%,#ffd400 15%,#f59e0b 100%);
+}
+#vpOmWheel .om-vc.special.on::before{
+  background:linear-gradient(108deg,transparent 14%,#ffd400 15%,#ffea61 100%);
+}
+html[data-theme="p4"] #vpOmWheel .om-vc.special.on::before{
+  background:linear-gradient(108deg,transparent 14%,#e60012 15%,#b91c1c 100%);
+}
+#vpOmWheel .om-vc.special .om-vc-pool{color:#0a0b10;z-index:2;text-shadow:none}
+html[data-theme="p4"] #vpOmWheel .om-vc.special.on .om-vc-pool{color:#fff}
 #vpOmWheel .om-vc.disabled{filter:grayscale(1) brightness(.65);cursor:not-allowed}
 #vpOmWheel .om-vc-no{
   position:absolute;left:12px;top:50%;translate:0 -50%;

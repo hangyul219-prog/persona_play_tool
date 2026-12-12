@@ -30211,6 +30211,7 @@ html.gx #pl-dice-fx .dx-die.rux-m,
 .rux-fold-btn:hover{background:var(--dux-acc,#33b6ff);color:var(--dux-acc-fg,#031329);border-color:#fff}
 
 .rux-gm-tabs{display:flex;flex-wrap:wrap;gap:3px}
+.rux-gm-tabs:empty{display:none}
 .rux-gm-tab{
   padding:2px 7px;border:1px solid rgba(255,255,255,.3);
   background:rgba(255,255,255,.07);color:#cbd5e1;
@@ -31224,8 +31225,8 @@ function paintRollTray(force=false){
   const rolled=!!rec.rolled;
 
   const ord=d.order||[];
-  const gmTabs=plIsGM()
-    ?`<div class="rux-gm-tabs">${ord.map(o=>`<button type="button" class="rux-gm-tab${o.id===actor?' on':''}${d.actors?.[o.id]?.rolled?' done':''}" data-a="ruxPickActor" data-id="${esc(o.id)}">${esc(plBtFind(o.id,M)?.name||o.id)}</button>`).join('')}</div>`
+  const gmTabsInner=plIsGM()
+    ?ord.map(o=>`<button type="button" class="rux-gm-tab${o.id===actor?' on':''}${d.actors?.[o.id]?.rolled?' done':''}" data-a="ruxPickActor" data-id="${esc(o.id)}">${esc(plBtFind(o.id,M)?.name||o.id)}</button>`).join('')
     :'';
 
   const poolDesc=pb.noPool
@@ -31296,14 +31297,14 @@ function paintRollTray(force=false){
   const prevActor=tray.dataset.actor;
   if(!arena){
     tray.innerHTML=`<div class="rux-hd"><div><div class="rux-hd-who">${esc(nm)} · 굴림</div><div class="rux-hd-sub">${esc(poolDesc)}</div></div><div class="rux-hd-r"><span class="rux-aw-pill">✨ 어썸 ${aw}</span><button type="button" class="rux-fold-btn" data-a="ruxToggleTray" title="트레이 접기">◀ 접기</button></div></div>`+
-      gmTabs+`<div class="rux-arena"></div><div class="rux-dyn"></div>`;
+      `<div class="rux-gm-tabs">${gmTabsInner}</div><div class="rux-arena"></div><div class="rux-dyn"></div>`;
     arena=tray.querySelector('.rux-arena');
   }else{
     tray.querySelector('.rux-hd-who').textContent=`${nm} · 굴림`;
     tray.querySelector('.rux-hd-sub').textContent=poolDesc;
     tray.querySelector('.rux-aw-pill').textContent=`✨ 어썸 ${aw}`;
     const tabsEl=tray.querySelector('.rux-gm-tabs');
-    if(tabsEl&&gmTabs)tabsEl.outerHTML=gmTabs;
+    if(tabsEl)tabsEl.innerHTML=gmTabsInner;
   }
   tray.dataset.actor=actor;
   tray.dataset.rolled=String(rolled);

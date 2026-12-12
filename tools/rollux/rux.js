@@ -864,7 +864,7 @@ function paintRollTray(force=false){
       const badgeTxt=hasSet?((ew||eh)?`${effW}×${effH}`:`${s.w}×${s.h}`):'미배정';
       const tagsHtml=(recoil?` <span style="color:#fda4af">⚡반격×${recoil}</span>`:'')+(eff&&!canEff?` <span style="color:#fde047">✦효과강화×${eff}</span>`:'');
       const effRow=canEff
-        ?`<div class="rux-eff-bar" onclick="event.stopPropagation()">`+
+        ?`<div class="rux-eff-bar">`+
           `<span class="rux-eff-lbl">✦ 효과 강화 <b>(${remEff}/${eff} 남음)</b></span>`+
           `<div class="rux-eff-ctrls">`+
             (!areaG?`<span>폭+${ew} <button type="button" data-a="ruxEff" data-actor="${esc(actor)}" data-action="${esc(a.id)}" data-f="enhanceW" data-d="-1" ${ew<=0?'disabled':''}>−</button><button type="button" data-a="ruxEff" data-actor="${esc(actor)}" data-action="${esc(a.id)}" data-f="enhanceW" data-d="1" ${remEff<=0?'disabled':''}>+</button></span>`:'')+

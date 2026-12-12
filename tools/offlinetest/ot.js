@@ -264,9 +264,11 @@ function ensureToolbar(){
     `<button type="button" data-ot-who="ot_makoto" style="${btnStyle(cur==='ot_makoto')}">🎮 마코토</button>`+
     `<button type="button" data-ot-who="ot_yukari" style="${btnStyle(cur==='ot_yukari')}">🎮 유카리</button>`+
     `<button type="button" data-ot-who="gm" style="${btnStyle(cur==='gm')}">👑 GM</button>`+
-    `<button type="button" id="otResetBtn" style="border:1px solid #ff4d5e;background:#7f1d1d;color:#fff;padding:3px 8px;cursor:pointer;font:700 11px sans-serif">↻ 리셋</button>`;
+    `<button type="button" id="otRollResetBtn" style="border:1px solid #38bdf8;background:#0c4a6e;color:#fff;padding:3px 8px;cursor:pointer;font:700 11px sans-serif">🎲 굴림부터</button>`+
+    `<button type="button" id="otResetBtn" style="border:1px solid #ff4d5e;background:#7f1d1d;color:#fff;padding:3px 8px;cursor:pointer;font:700 11px sans-serif">↻ 선언부터</button>`;
   bar.querySelectorAll('[data-ot-who]').forEach(b=>{b.onclick=()=>void switchView(b.dataset.otWho)});
-  bar.querySelector('#otResetBtn').onclick=()=>void restartRound();
+  bar.querySelector('#otRollResetBtn').onclick=()=>void restartRound(true);
+  bar.querySelector('#otResetBtn').onclick=()=>void restartRound(false);
 }
 
 async function startOfflineTest(){
@@ -363,7 +365,7 @@ async function startOfflineTest(){
   if(typeof PL.dirty?.add==='function')PL.dirty.add('all');
   if(typeof plPaint==='function')plPaint();
 
-  // Wait a tick for memDB initial 'value'/'child_added' callbacks, then start a real ORE round as GM and switch back to Player!
+  // Wait a tick for memDB initial 'value'/'child_added' callbacks, start ORE round & seed straight into Roll phase!
   setTimeout(async()=>{
     await ref.child('play/gm').set('test_player');
     PL.gmId='test_player';
@@ -371,6 +373,7 @@ async function startOfflineTest(){
       await A.oreBegin();
     }
     setTimeout(async()=>{
+      await seedRollPhasePreset(ref);
       await ref.child('play/gm').set('offline_gm');
       PL.gmId='offline_gm';
       OT.role='player';
@@ -378,8 +381,8 @@ async function startOfflineTest(){
       if(typeof plDirty==='function')plDirty('battle');
       if(typeof plPaint==='function')plPaint();
       ensureToolbar();
-      toast?.('🧪 오프라인 전투 테스트 시작! 마코토(선언 4)의 차례예요.');
-    },280);
+      toast?.('🎲 굴림 단계 프리셋 준비 완료! 마코토·유카리(방어+공격) vs 섀도 3체 바로 굴려보세요.');
+    },260);
   },220);
 }
 
@@ -418,7 +421,52 @@ async function switchView(who){
   ensureToolbar();
 }
 
-async function restartRound(){
+async function seedRollPhasePreset(ref){
+  const nowTs=Date.now();
+  const actors={
+    c_ot_makoto:{
+      id:'c_ot_makoto',name:'마코토',declaredAt:nowTs,rolled:false,
+      actions:[
+        {id:'ot_a_m1',actor:'c_ot_makoto',key:'guard:1:0',type:'guard',label:'가드',target:'c_ot_makoto',partIndex:1,traitIndex:0,personaId:'ot_p_orpheus',partId:'ot_m_p2',traitId:'ot_m_t3'},
+        {id:'ot_a_m2',actor:'c_ot_makoto',key:'attack:0:0',type:'attack',label:'아기',target:'s_ot_sh_frost',partIndex:0,traitIndex:0,personaId:'ot_p_orpheus',partId:'ot_m_p1',traitId:'ot_m_t1'}
+      ]
+    },
+    c_ot_yukari:{
+      id:'c_ot_yukari',name:'유카리',declaredAt:nowTs+1,rolled:false,
+      actions:[
+        {id:'ot_a_y1',actor:'c_ot_yukari',key:'guard:1:0',type:'guard',label:'바람 장막',target:'c_ot_makoto',partIndex:1,traitIndex:0,personaId:'ot_p_io',partId:'ot_y_p2',traitId:'ot_y_t2'},
+        {id:'ot_a_y2',actor:'c_ot_yukari',key:'attack:0:0',type:'attack',label:'갈',target:'s_ot_sh_pixie',partIndex:0,traitIndex:0,personaId:'ot_p_io',partId:'ot_y_p1',traitId:'ot_y_t1'}
+      ]
+    },
+    s_ot_sh_frost:{
+      id:'s_ot_sh_frost',name:'잭 프로스트',declaredAt:nowTs+2,rolled:false,
+      actions:[
+        {id:'ot_a_f1',actor:'s_ot_sh_frost',key:'sh:attack:0:0',type:'attack',label:'빙결 공격',target:'c_ot_makoto',partIndex:0,traitIndex:0}
+      ]
+    },
+    s_ot_sh_pixie:{
+      id:'s_ot_sh_pixie',name:'픽시',declaredAt:nowTs+3,rolled:false,
+      actions:[
+        {id:'ot_a_p1',actor:'s_ot_sh_pixie',key:'sh:attack:0:0',type:'attack',label:'전격 공격',target:'c_ot_yukari',partIndex:0,traitIndex:0}
+      ]
+    },
+    s_ot_sh_slime:{
+      id:'s_ot_sh_slime',name:'슬라임',declaredAt:nowTs+4,rolled:false,
+      actions:[
+        {id:'ot_a_s1',actor:'s_ot_sh_slime',key:'sh:attack:0:0',type:'attack',label:'물리 공격',target:'c_ot_makoto',partIndex:0,traitIndex:0}
+      ]
+    }
+  };
+  await ref.child('play/ore').transaction(cur=>{
+    if(!cur)return cur;
+    cur.actors=actors;
+    cur.phase='roll';
+    cur.revision=(Number(cur.revision)||0)+1;
+    return cur;
+  });
+}
+
+async function restartRound(toRoll=true){
   if(!OT.active)return;
   const prevWho=OT.role==='gm'?'gm':(OT.pcId||'ot_makoto');
   S.settings.userId='test_player';
@@ -426,9 +474,10 @@ async function restartRound(){
   PL.gmId='test_player';
   await A?.oreBegin?.();
   setTimeout(async()=>{
+    if(toRoll)await seedRollPhasePreset(OT.db.ref);
     await switchView(prevWho);
-    toast?.('↻ 라운드 1 선언 단계로 초기화했어요');
-  },220);
+    toast?.(toRoll?'🎲 굴림 단계 프리셋으로 초기화했어요':'↻ 라운드 1 선언 단계로 초기화했어요');
+  },240);
 }
 
 /* ---------- 4. Floating Launch Button & URL Trigger ---------- */

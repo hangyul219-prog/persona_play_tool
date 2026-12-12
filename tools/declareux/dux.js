@@ -16,6 +16,7 @@ const DUX={
   camUnlocked:false,
   camFocusId:'',
   pickedKey:'',
+  editIdx:-1,            // >= 0 when re-targeting an existing confirmed action
   targetList:[],
   targetIdx:0,
   tipMeta:new Map(),
@@ -246,11 +247,17 @@ function getDraftActions(actor){
   return bridge.getPending?.()?.[actor]?.actions||[];
 }
 
-/* Confirmed actions = all draft actions except the last one while currently picking its target */
+/* Confirmed actions = all draft actions except the last one while picking a NEW action's target */
 function getConfirmedDrafts(actor){
   const all=getDraftActions(actor);
-  if(DUX.stage==='picking_target'&&all.length)return all.slice(0,-1);
+  if(DUX.stage==='picking_target'&&DUX.editIdx<0&&all.length)return all.slice(0,-1);
   return all;
+}
+function activePickingAction(actor){
+  const all=getDraftActions(actor);
+  if(!all.length)return null;
+  if(DUX.editIdx>=0&&DUX.editIdx<all.length)return all[DUX.editIdx];
+  return all[all.length-1];
 }
 
 /* ---------- 4. Target List, Token Highlight & Cycling ---------- */
@@ -278,16 +285,16 @@ function buildTargetList(actor,type){
   return valid;
 }
 
-function enterTargetPicking(actor){
+function enterTargetPicking(actor,editIdx=-1){
   const actions=getDraftActions(actor);
-  const act=actions[actions.length-1];
-  if(!act){DUX.stage='picking_action';DUX.pickedKey='';paintDuxOverlays();return;}
+  DUX.editIdx=editIdx;
+  const act=editIdx>=0&&editIdx<actions.length?actions[editIdx]:actions[actions.length-1];
+  if(!act){DUX.stage='picking_action';DUX.pickedKey='';DUX.editIdx=-1;paintDuxOverlays();return;}
   DUX.pickedKey=act.key||'';
   if(!NEEDS_TARGET.has(act.type)){
-    // No target needed -> immediately confirm into stack & re-open wheel for multi-action!
     B()?.setAppend?.(true);
     DUX.stage='picking_action';
-    DUX.pickedKey='';
+    DUX.pickedKey='';DUX.editIdx=-1;
     paintDuxOverlays();
     return;
   }
@@ -296,7 +303,7 @@ function enterTargetPicking(actor){
     toast?.('지정할 수 있는 유효한 대상이 없어',1);
     B()?.setAppend?.(true);
     DUX.stage='picking_action';
-    DUX.pickedKey='';
+    DUX.pickedKey='';DUX.editIdx=-1;
     paintDuxOverlays();
     return;
   }
@@ -312,7 +319,12 @@ function enterTargetPicking(actor){
 function applySelectedTarget(actor,moveCam=true){
   const tid=DUX.targetList[DUX.targetIdx];
   if(!tid)return;
-  B()?.selectTarget?.(tid);
+  const act=activePickingAction(actor);
+  if(act&&DUX.editIdx>=0){
+    if(B()?.isValidTarget?.(actor,tid,act.type))act.target=tid;
+  }else{
+    B()?.selectTarget?.(tid);
+  }
   PL.sel=tid;
   applyTargetTokenHighlight(tid);
   if(moveCam)focusCameraOn(tid,1.22);
@@ -416,7 +428,7 @@ function renderTargetHud(wrap,M,actor){
   applyTargetTokenHighlight(tid);
   const r=plBtFind(tid,M);
   if(!r){hud.classList.remove('on');nav.classList.remove('on');return;}
-  const actions=getDraftActions(actor),act=actions[actions.length-1];
+  const act=activePickingAction(actor);
   const actElem=actionElementOf(actor,act);
   let matchHtml='';
   if(actElem&&r.kind!=='x'){
@@ -501,18 +513,19 @@ function renderBottomRightHud(wrap,M,actor){
   }
 
   const stackHtml=confirmed.length
-    ?`<div class="dux-qbox"><div class="dux-qhd"><span>확정된 행동 (${confirmed.length})</span><small>${confirmed.length>1?`복수 행동 −${Math.max(0,confirmed.filter(a=>a.type!=='wait').length-1)}d`:'추가 선택 가능'}</small></div>`+
+    ?`<div class="dux-qbox"><div class="dux-qhd"><span>확정된 행동 (${confirmed.length})</span><small>${confirmed.length>1?`복수 행동 −${Math.max(0,confirmed.filter(a=>a.type!=='wait').length-1)}d`:'클릭 시 대상 수정'}</small></div>`+
       `<div class="dux-qlist">${confirmed.map((a,i)=>{
         const tName=a.target?(plBtFind(a.target,M)?.name||a.target):'대상 없음';
-        return `<div class="dux-qitem"><div><b>${i+1}. ${esc(a.label)}</b> <span>→ ${esc(tName)}</span></div><button type="button" class="dux-qdel" data-a="duxDelAct" data-i="${i}" title="행동 삭제">✕</button></div>`;
+        const isEd=DUX.stage==='picking_target'&&DUX.editIdx===i;
+        return `<div class="dux-qitem${isEd?' editing':''}" data-a="duxEditAct" data-i="${i}" data-target="${esc(a.target||'')}" title="클릭하여 대상 수정"><div><b>${i+1}. ${esc(a.label)}</b> <span>→ ${esc(tName)}</span></div><button type="button" class="dux-qdel" data-a="duxDelAct" data-i="${i}" title="행동 삭제">✕</button></div>`;
       }).join('')}</div></div>`
     :'';
 
   let btns='',sub='';
   if(DUX.stage==='picking_target'){
-    const last=allDrafts[allDrafts.length-1];
+    const last=activePickingAction(actor);
     btns=`<button type="button" class="dux-btn sec" data-a="duxBackAct">← 취소</button>`+
-      `<button type="button" class="dux-btn pri" data-a="duxConfirmTgt" ${last?.target?'':'disabled'}><small>CONFIRM TARGET</small>대상 확정</button>`;
+      `<button type="button" class="dux-btn pri" data-a="duxConfirmTgt" ${last?.target?'':'disabled'}><small>CONFIRM TARGET</small>${DUX.editIdx>=0?'대상 변경 확정':'대상 확정'}</button>`;
     const tName=last?.target?(plBtFind(last.target,M)?.name||last.target):'대상 선택 중';
     sub=`<div class="dux-subinfo"><b>${esc(last?.label||'행동')}</b> → ${esc(tName)}</div>`;
   }else{
@@ -717,29 +730,37 @@ A.duxTgtNext=()=>cycleTarget(1);
 
 /* Confirm Target -> stack action, enable multi-action append, re-pop left radial wheel! */
 A.duxConfirmTgt=()=>{
-  const actor=activeActorId(),actions=getDraftActions(actor),last=actions[actions.length-1];
+  const actor=activeActorId(),last=activePickingAction(actor);
   if(!last?.target)return toast?.('대상을 먼저 선택해 줘',1);
   applyTargetTokenHighlight('');
   DUX.pickedKey='';
+  DUX.editIdx=-1;
   DUX.stage='picking_action';
   B()?.setAppend?.(true);
   const ui=document.getElementById('vdUI');
   if(ui){ui.classList.remove('dux-pop');void ui.offsetWidth;ui.classList.add('dux-pop');}
-  focusCameraOn(actor,1.26);
+  focusCameraOn(actor,1.18);
   paintDuxOverlays();
 };
 
-/* Cancel current target selection -> remove unconfirmed last action, re-open wheel */
+/* Cancel current target selection -> if adding new action, remove it; if editing existing, just exit edit */
 A.duxBackAct=()=>{
   const actor=activeActorId(),actions=getDraftActions(actor);
-  if(actions.length)B()?.removeDraftAction?.(actor,actions.length-1);
+  if(DUX.editIdx<0&&actions.length)B()?.removeDraftAction?.(actor,actions.length-1);
   const left=getDraftActions(actor);
   B()?.setAppend?.(left.length>0);
   applyTargetTokenHighlight('');
   DUX.pickedKey='';
+  DUX.editIdx=-1;
   DUX.stage='picking_action';
-  focusCameraOn(actor,1.26);
+  focusCameraOn(actor,1.18);
   paintDuxOverlays();
+};
+
+A.duxEditAct=e=>{
+  const actor=activeActorId(),idx=Number(e?.dataset?.i);
+  if(!Number.isInteger(idx)||idx<0)return;
+  enterTargetPicking(actor,idx);
 };
 
 A.duxDelAct=e=>{
@@ -747,11 +768,13 @@ A.duxDelAct=e=>{
   B()?.removeDraftAction?.(actor,idx);
   const left=getDraftActions(actor);
   B()?.setAppend?.(left.length>0);
+  if(DUX.editIdx===idx)DUX.editIdx=-1;
+  else if(DUX.editIdx>idx)DUX.editIdx--;
   if(!left.length){
     applyTargetTokenHighlight('');
-    DUX.pickedKey='';
+    DUX.pickedKey='';DUX.editIdx=-1;
     DUX.stage='picking_action';
-    focusCameraOn(actor,1.26);
+    focusCameraOn(actor,1.18);
   }
   paintDuxOverlays();
 };
@@ -806,6 +829,26 @@ document.addEventListener('dblclick',e=>{
     if(!DUX.camUnlocked&&DUX.camFocusId)releaseCamera(true);
   }
 });
+
+/* Clicking empty battlefield background during target selection cancels the current action selection */
+document.addEventListener('click',e=>{
+  if(!inOreDeclare()||DUX.stage!=='picking_target')return;
+  if(!e.target?.closest?.('#btMap'))return;
+  if(e.target.closest('.tk2,#vpDuxTargetHud,#vpDuxNavBar,#vpDuxBrHud,#vdUI,#vpDuxCamBar,#vpOtBar,#plOoc'))return;
+  A.duxBackAct();
+});
+
+/* Hovering a confirmed action in the bottom-right stack shows the lock-on reticle on its target */
+document.addEventListener('pointerover',e=>{
+  if(!inOreDeclare()||DUX.stage==='picking_target')return;
+  const item=e.target?.closest?.('#vpDuxBrHud .dux-qitem');
+  if(item&&item.dataset.target)applyTargetTokenHighlight(item.dataset.target);
+},true);
+document.addEventListener('pointerout',e=>{
+  if(!inOreDeclare()||DUX.stage==='picking_target')return;
+  const item=e.target?.closest?.('#vpDuxBrHud .dux-qitem');
+  if(item&&!item.contains(e.relatedTarget))applyTargetTokenHighlight('');
+},true);
 
 /* Redraw PixiJS HUD & overlays whenever chat drawer (body.ooc-open) toggles */
 new MutationObserver(()=>{

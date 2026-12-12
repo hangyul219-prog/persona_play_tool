@@ -23467,7 +23467,7 @@ function meta(btn){
   return {kind:KIND[a.type]||'ACTION',pool:off?'불가':pool!=null?Math.max(0,pool-pen)+'d':(['item','wait','stand'].includes(a.type)?'굴림 없음':''),bits:off?['이 부위는 지금 쓸 수 없어 (파손·희생)']:bits,off};
 }
 /* card at offset d from the front: diagonal rail like the reference (cards step down-left, tilt, shrink) */
-function place(d){const a=Math.abs(d);return {x:d*-16+(a?22:0),y:d*50+(d>0?36:d<0?-36:0),s:a?Math.max(.7,.88-.05*a):1.08,o:a>3?0:1-(a>2?.35:0)}}
+function place(d){const a=Math.abs(d);return {x:d*-14+(a?18:0),y:d*38+(d>0?18:d<0?-18:0),s:a?Math.max(.72,.9-.05*a):1.06,o:a>3?0:1-(a>2?.35:0)}}
 function lay(){const ui=VD.ui,cards=[...ui.querySelectorAll('.vc')],n=cards.length,f=VD.f;
   cards.forEach((c,i)=>{let d=((i-f)%n+n)%n;if(d>n/2)d-=n;const p=place(d),jump=VD.d[i]!=null&&Math.abs(d-VD.d[i])>1;VD.d[i]=d;
     c.classList.toggle('on',!d);c.dataset.dist=Math.min(4,Math.abs(d));c.style.transition=jump?'none':'';
@@ -26478,13 +26478,8 @@ async function queue(M,W,a){// declaration order, top; current turn is the big r
   c.addChild(R);x=rw+14;
   const ordList=window.__VP_duxOrderList?window.__VP_duxOrderList(M):M.order;const valCnt=new Map();for(const o of ordList)valCnt.set(o.v,(valCnt.get(o.v)||0)+1);for(const o of ordList){const big=curTurn()===o.id,pt=big?a.fbig:a.f1,w=big?bw:fw,h=w*pt.h/pt.w,f=new P.Container();f.x=x;f.y=big?-6:(bw*a.fbig.h/a.fbig.w-h)/2;
     portrait(f,await tex(o.img),win(pt,w,0),o.n);f.addChild(spr(pt,w));if(!o.pc){f.children.at(-1).tint=0xffd0d0}
-    const sp=txt(String(o.v??''),Math.max(12,Math.round(w*.26)),'#fff',4);sp.anchor.set(.5,1);sp.x=w*.5;sp.y=h-2;f.addChild(sp);if((valCnt.get(o.v)||0)>1){const tb=txt('TIE',Math.max(11,Math.round(w*.21)),'#ffd400',4,{fontStyle:'italic'});tb.anchor.set(1,0);tb.x=w+6;tb.y=-7;tb.rotation=-.1;f.addChild(tb)}c.addChild(f);hit(qx+f.x,top+f.y,w,h,proxy(`#btFilm .fm[data-v="${CSS.escape(o.id)}"]`),'order:'+o.id);x+=w-4}
+    const sp=txt(String(o.v??''),Math.max(12,Math.round(w*.26)),'#fff',4);sp.anchor.set(.5,1);sp.x=w*.5;sp.y=h-2;f.addChild(sp);if((valCnt.get(o.v)||0)>1){const tb=txt('TIE',Math.max(11,Math.round(w*.21)),'#ffd400',4,{fontStyle:'italic'});tb.anchor.set(1,0);tb.x=w+6;tb.y=-7;tb.rotation=-.1;f.addChild(tb);hit(qx+f.x+w-26,top+f.y-10,34,20,()=>window.__VP_duxTieClick?.(o.id),'tie:'+o.id)}c.addChild(f);hit(qx+f.x,top+f.y,w,h,proxy(`#btFilm .fm[data-v="${CSS.escape(o.id)}"]`),'order:'+o.id);x+=w-4}
   c.x=qx;c.y=top;return c}
-function foeTag(r,a){const el=PL.tokEls&&PL.tokEls.get(r.id);if(!el||!el.isConnected)return null;const b=el.getBoundingClientRect(),k=UK();if(!b.width)return null;
-  const w=210,h=w*a.ribbon.h/a.ribbon.w,c=new P.Container();c.x=(b.left+b.width/2)/k-w/2;c.y=b.top/k-h-4;c.addChild(spr(a.ribbon,w));
-  const n=txt(r.name,h*.34,'#fff',4);n.x=w*.12;n.y=h*.16;c.addChild(n);
-  if(r.hpVis&&r.hp&&r.hp[1]){const l=txt(`HP ${r.hp[0]}/${r.hp[1]}`,h*.22,'#fff',3);l.x=w*.13;l.y=h*.55;c.addChild(l)}
-  return c}
 function menuItems(){const L=[],seen=new Set,add=(e,lab)=>{lab=(lab||e.textContent||'').replace(/\s+/g,' ').trim();if(!/[\w가-힣]/.test(lab))lab=(e.title||e.getAttribute('aria-label')||'').trim();if(!lab||seen.has(lab))return;seen.add(lab);L.push({e,lab})};
   document.querySelectorAll('#btTools button').forEach(e=>add(e));document.querySelectorAll('#plMini button').forEach(e=>add(e));
   L.push({lab:cutOn()?'차례 컷인 끄기':'차례 컷인 켜기',fn:()=>{try{localStorage.setItem(CUTK,cutOn()?'0':'1')}catch(e){}}});const oc=$('#plOoc .oc-tab');oc&&add(oc,'잡담');if(combat())document.querySelectorAll('#plRight button').forEach(e=>add(e,e.title||e.textContent));return L}
@@ -26494,8 +26489,6 @@ function menu(W,Hh,a){const c=new P.Container(),d=86,b=new P.Container();b.addCh
     L.forEach((it,k)=>{const r=new P.Container(),col=Math.floor(k/per);r.x=24+col*(w-10);r.y=Hh-d-30-(k%per+1)*step;r.addChild(spr(a.ribbon,w));const t=txt(it.lab,h*.3,'#fff',4);t.x=w*.14;t.y=h*.3;r.addChild(t);c.addChild(r);
       r.vbh={k};hit(r.x,r.y+h*.15,w,step,()=>{H.menu=false;H.sig='';it.fn?it.fn():it.e.click()},'menu:'+it.lab)})}
   return c}
-function logLines(W,Hh){const L=[...document.querySelectorAll('#btLog .lg:not(.dim)')].map(e=>e.textContent.replace(/^▶\s*/,'').trim()).filter(Boolean).slice(-3),c=new P.Container();
-  L.forEach((s,k)=>{const t=txt(s,15,'#fff',4);t.alpha=.45+.55*(k+1)/L.length;t.x=116;t.y=Hh-30-(L.length-k)*21;c.addChild(t)});return c}
 
 /* ---------- HUD build / per-frame ---------- */
 let building=0;
@@ -27328,33 +27321,40 @@ html:root #vgxCon .vgx-b.on{border-color:var(--vp-ui-accent,#e5001a)!important}
    (대상 확정 ↔ 굴리기/선언 확정 + action stack + dice/-nd summary),
    and declare-order hover breakdown + Combat Zine p.5 tie-breaking. */
 
-/* 1. Radial Menu (#vdUI) — tucked further left so battlefield tokens stay uncovered */
+/* Prevent flash of legacy DOM HUD before PixiJS vbh canvas boots on desktop */
+@media (min-width:761px){
+  #btRound,#btFilm,#btParty,#btTools,#btLog,#vpPhaseBar{visibility:hidden!important}
+  #btCmd{opacity:0;pointer-events:none}
+  #btCmd:not(.vd-hide){opacity:1;pointer-events:auto}
+}
+
+/* 1. Radial Menu (#vdUI) — compact left footprint, bold larger typography, tight overlapping fan */
 #btWrap.dux-active #vdUI{
-  left:-24px;
-  width:min(380px,33%);
+  left:-22px;
+  width:min(400px,35%);
   transition:translate .34s cubic-bezier(.18,.88,.24,1),opacity .24s ease;
 }
 #btWrap.dux-active #vdUI .vd-head{left:44px}
 #btWrap.dux-active #vdUI .vc{
   left:44px;
-  width:300px;
-  min-height:54px;
-  padding:7px 78px 7px 60px;
+  width:326px;
+  min-height:60px;
+  padding:8px 82px 8px 64px;
 }
 #btWrap.dux-active #vdUI .vc.on{
-  min-height:74px;
-  padding:9px 78px 9px 60px;
+  min-height:86px;
+  padding:11px 84px 11px 66px;
 }
-#btWrap.dux-active #vdUI .vc-no{left:12px;font-size:25px}
-#btWrap.dux-active #vdUI .vc-kind{left:60px;top:4px}
-#btWrap.dux-active #vdUI .vc-t{font-size:17px;margin-top:6px}
+#btWrap.dux-active #vdUI .vc-no{left:12px;font-size:31px}
+#btWrap.dux-active #vdUI .vc-kind{left:64px;top:5px;font-size:10px}
+#btWrap.dux-active #vdUI .vc-t{font-size:20px;margin-top:6px}
 #btWrap.dux-active #vdUI .vc-sub{
-  display:inline-block;max-width:88px;margin-left:5px;
+  display:inline-block;max-width:96px;margin-left:6px;font-size:12px;
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:baseline;
 }
-#btWrap.dux-active #vdUI .vc-pool{right:16px;font-size:19px}
-#btWrap.dux-active #vdUI .vc.on .vc-t{font-size:22px}
-#btWrap.dux-active #vdUI .vc-meta{margin-top:2px;font-size:10.5px}
+#btWrap.dux-active #vdUI .vc-pool{right:16px;font-size:24px}
+#btWrap.dux-active #vdUI .vc.on .vc-t{font-size:27px}
+#btWrap.dux-active #vdUI .vc-meta{margin-top:4px;font-size:12px;font-weight:700}
 #btWrap.dux-active #vdUI.dux-folded{
   translate:-120% 0!important;
   opacity:0!important;
@@ -27497,21 +27497,7 @@ body.ooc-open #btWrap #btParty{
 #vpDuxTab.waiting .dux-tab-dot{background:#888;box-shadow:none}
 #vpDuxTab small{display:block;font-size:10px;opacity:.72;font-weight:600}
 
-/* 4. Filmstrip Tie badge & custom hover tooltip */
-#btFilm .fm.dux-tie{outline:2px dashed var(--dux-acc,#ffd400);outline-offset:2px}
-#btFilm .fm .dux-tie-tag{
-  position:absolute;top:-7px;left:50%;translate:-50% 0;
-  padding:1px 4px;font:900 8px/1 sans-serif;letter-spacing:.06em;
-  background:var(--dux-acc,#e60012);color:var(--dux-acc-fg,#fff);
-  box-shadow:1px 1px 0 #000;pointer-events:none;white-space:nowrap;
-}
-#btFilm .fm .dux-tie-swap{
-  position:absolute;right:-6px;bottom:-6px;z-index:4;
-  width:18px;height:18px;padding:0;border:1px solid #fff;border-radius:50%;
-  background:#111;color:#fff;font:900 10px/16px sans-serif;cursor:pointer;
-  box-shadow:0 1px 4px rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;
-}
-#btFilm .fm .dux-tie-swap:hover{background:var(--dux-acc,#e60012);color:var(--dux-acc-fg,#fff);scale:1.12}
+/* 4. Custom order hover tooltip */
 
 #vpDuxOrderTip{
   position:fixed;z-index:9999;pointer-events:none;
@@ -27838,39 +27824,27 @@ window.__VP_duxHoverOrder=(id,x,y)=>{if(id)showTipAt(id,x,y);else hideTip()};
 if(typeof plBtFilmHTML==='function'){
   const origFilm=plBtFilmHTML;
   plBtFilmHTML=function(M){
-    const {ordered,tieGroups}=rebuildTipMeta(M);
+    const {ordered}=rebuildTipMeta(M);
     const M2=inOreDeclare()?{...M,order:ordered}:M;
-    const html=origFilm.call(this,M2);
-    const gm=!!M.gm;
-    const tmp=document.createElement('div');
-    tmp.innerHTML=html;
-    tmp.querySelectorAll('.fm').forEach(el=>{
-      const id=el.dataset.v;
-      const o=ordered.find(x=>x.id===id);
-      if(!o)return;
-      const tg=tieGroups.get(String(o.v));
-      el.removeAttribute('title');
-      if(tg&&tg.ids.length>1){
-        el.classList.add('dux-tie');
-        const tag=document.createElement('span');
-        tag.className='dux-tie-tag';tag.textContent='TIE';
-        el.appendChild(tag);
-        const idxInTie=tg.ids.indexOf(id);
-        const canSwap=inOreDeclare()&&(tg.allPc||gm)&&idxInTie<tg.ids.length-1;
-        if(canSwap){
-          const nextId=tg.ids[idxInTie+1];
-          const btn=document.createElement('button');
-          btn.type='button';btn.className='dux-tie-swap';
-          btn.dataset.a='duxTieSwap';btn.dataset.a1=id;btn.dataset.a2=nextId;
-          btn.title='동점 순서 바꾸기 (Combat Zine p.5)';
-          btn.textContent='⇄';
-          el.appendChild(btn);
-        }
-      }
-    });
-    return tmp.innerHTML;
+    return origFilm.call(this,M2);
   };
 }
+
+/* Clicking PixiJS TIE badge swaps this combatant with the next tied combatant (Combat Zine p.5) */
+window.__VP_duxTieClick=async id=>{
+  if(DUX.swapBusy||!inOreDeclare())return;
+  const ordered=getOrderedList(plBtModel());
+  const idx=ordered.findIndex(o=>o.id===id);
+  if(idx<0)return;
+  const v=ordered[idx].v;
+  const tied=ordered.filter(o=>o.v===v);
+  if(tied.length<2)return;
+  const pos=tied.findIndex(o=>o.id===id);
+  const partner=tied[(pos+1)%tied.length];
+  if(!partner||partner.id===id)return;
+  DUX.swapBusy=true;
+  try{await B()?.swapTieOrder?.(id,partner.id)}finally{DUX.swapBusy=false}
+};
 
 document.addEventListener('pointerover',e=>{
   const fm=e.target?.closest?.('#btFilm .fm');
@@ -28543,32 +28517,7 @@ function createMemDB(){
       exists:()=>val!==null&&val!==undefined
     };
   }
-  function notify(changedPath,prevMap){
-    const cp=normPath(changedPath);
-    for(const L of [...listeners]){
-      const lp=L.path;
-      if(L.ev==='value'){
-        if(!lp||!cp||lp===cp||cp.startsWith(lp+'/')||lp.startsWith(cp+'/')){
-          try{L.fn(snap(lp))}catch(e){console.warn('memDB listener',lp,e)}
-        }
-      }else if(L.ev==='child_added'||L.ev==='child_changed'||L.ev==='child_removed'){
-        if(!cp||cp===lp||cp.startsWith(lp+'/')){
-          const curObj=getAt(lp);
-          const curKeys=curObj&&typeof curObj==='object'?Object.keys(curObj):[];
-          const prevKeys=prevMap&&typeof prevMap==='object'?Object.keys(prevMap):[];
-          if(L.ev==='child_added'){
-            for(const k of curKeys)if(!prevKeys.includes(k))try{L.fn(snap(lp?lp+'/'+k:k))}catch(e){console.warn('memDB child_added',e)}
-          }else if(L.ev==='child_changed'){
-            for(const k of curKeys)if(prevKeys.includes(k))try{L.fn(snap(lp?lp+'/'+k:k))}catch(e){console.warn('memDB child_changed',e)}
-          }else if(L.ev==='child_removed'){
-            for(const k of prevKeys)if(!curKeys.includes(k))try{L.fn({key:k,val:()=>prevMap[k],exists:()=>false})}catch(e){console.warn('memDB child_removed',e)}
-          }
-        }
-      }
-    }
-  }
-  function parentPath(p){const ps=parts(p);ps.pop();return ps.join('/')}
-  function capturePrev(p){
+  function capturePrev(){
     const map=new Map();
     for(const L of listeners)if(L.ev!=='value'&&!map.has(L.path))map.set(L.path,getAt(L.path));
     return map;

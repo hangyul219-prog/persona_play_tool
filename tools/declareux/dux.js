@@ -140,39 +140,27 @@ window.__VP_duxHoverOrder=(id,x,y)=>{if(id)showTipAt(id,x,y);else hideTip()};
 if(typeof plBtFilmHTML==='function'){
   const origFilm=plBtFilmHTML;
   plBtFilmHTML=function(M){
-    const {ordered,tieGroups}=rebuildTipMeta(M);
+    const {ordered}=rebuildTipMeta(M);
     const M2=inOreDeclare()?{...M,order:ordered}:M;
-    const html=origFilm.call(this,M2);
-    const gm=!!M.gm;
-    const tmp=document.createElement('div');
-    tmp.innerHTML=html;
-    tmp.querySelectorAll('.fm').forEach(el=>{
-      const id=el.dataset.v;
-      const o=ordered.find(x=>x.id===id);
-      if(!o)return;
-      const tg=tieGroups.get(String(o.v));
-      el.removeAttribute('title');
-      if(tg&&tg.ids.length>1){
-        el.classList.add('dux-tie');
-        const tag=document.createElement('span');
-        tag.className='dux-tie-tag';tag.textContent='TIE';
-        el.appendChild(tag);
-        const idxInTie=tg.ids.indexOf(id);
-        const canSwap=inOreDeclare()&&(tg.allPc||gm)&&idxInTie<tg.ids.length-1;
-        if(canSwap){
-          const nextId=tg.ids[idxInTie+1];
-          const btn=document.createElement('button');
-          btn.type='button';btn.className='dux-tie-swap';
-          btn.dataset.a='duxTieSwap';btn.dataset.a1=id;btn.dataset.a2=nextId;
-          btn.title='동점 순서 바꾸기 (Combat Zine p.5)';
-          btn.textContent='⇄';
-          el.appendChild(btn);
-        }
-      }
-    });
-    return tmp.innerHTML;
+    return origFilm.call(this,M2);
   };
 }
+
+/* Clicking PixiJS TIE badge swaps this combatant with the next tied combatant (Combat Zine p.5) */
+window.__VP_duxTieClick=async id=>{
+  if(DUX.swapBusy||!inOreDeclare())return;
+  const ordered=getOrderedList(plBtModel());
+  const idx=ordered.findIndex(o=>o.id===id);
+  if(idx<0)return;
+  const v=ordered[idx].v;
+  const tied=ordered.filter(o=>o.v===v);
+  if(tied.length<2)return;
+  const pos=tied.findIndex(o=>o.id===id);
+  const partner=tied[(pos+1)%tied.length];
+  if(!partner||partner.id===id)return;
+  DUX.swapBusy=true;
+  try{await B()?.swapTieOrder?.(id,partner.id)}finally{DUX.swapBusy=false}
+};
 
 document.addEventListener('pointerover',e=>{
   const fm=e.target?.closest?.('#btFilm .fm');

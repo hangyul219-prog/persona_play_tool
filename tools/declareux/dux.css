@@ -4,33 +4,40 @@
    (대상 확정 ↔ 굴리기/선언 확정 + action stack + dice/-nd summary),
    and declare-order hover breakdown + Combat Zine p.5 tie-breaking. */
 
-/* 1. Radial Menu (#vdUI) — tucked further left so battlefield tokens stay uncovered */
+/* Prevent flash of legacy DOM HUD before PixiJS vbh canvas boots on desktop */
+@media (min-width:761px){
+  #btRound,#btFilm,#btParty,#btTools,#btLog,#vpPhaseBar{visibility:hidden!important}
+  #btCmd{opacity:0;pointer-events:none}
+  #btCmd:not(.vd-hide){opacity:1;pointer-events:auto}
+}
+
+/* 1. Radial Menu (#vdUI) — compact left footprint, bold larger typography, tight overlapping fan */
 #btWrap.dux-active #vdUI{
-  left:-24px;
-  width:min(380px,33%);
+  left:-22px;
+  width:min(400px,35%);
   transition:translate .34s cubic-bezier(.18,.88,.24,1),opacity .24s ease;
 }
 #btWrap.dux-active #vdUI .vd-head{left:44px}
 #btWrap.dux-active #vdUI .vc{
   left:44px;
-  width:300px;
-  min-height:54px;
-  padding:7px 78px 7px 60px;
+  width:326px;
+  min-height:60px;
+  padding:8px 82px 8px 64px;
 }
 #btWrap.dux-active #vdUI .vc.on{
-  min-height:74px;
-  padding:9px 78px 9px 60px;
+  min-height:86px;
+  padding:11px 84px 11px 66px;
 }
-#btWrap.dux-active #vdUI .vc-no{left:12px;font-size:25px}
-#btWrap.dux-active #vdUI .vc-kind{left:60px;top:4px}
-#btWrap.dux-active #vdUI .vc-t{font-size:17px;margin-top:6px}
+#btWrap.dux-active #vdUI .vc-no{left:12px;font-size:31px}
+#btWrap.dux-active #vdUI .vc-kind{left:64px;top:5px;font-size:10px}
+#btWrap.dux-active #vdUI .vc-t{font-size:20px;margin-top:6px}
 #btWrap.dux-active #vdUI .vc-sub{
-  display:inline-block;max-width:88px;margin-left:5px;
+  display:inline-block;max-width:96px;margin-left:6px;font-size:12px;
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:baseline;
 }
-#btWrap.dux-active #vdUI .vc-pool{right:16px;font-size:19px}
-#btWrap.dux-active #vdUI .vc.on .vc-t{font-size:22px}
-#btWrap.dux-active #vdUI .vc-meta{margin-top:2px;font-size:10.5px}
+#btWrap.dux-active #vdUI .vc-pool{right:16px;font-size:24px}
+#btWrap.dux-active #vdUI .vc.on .vc-t{font-size:27px}
+#btWrap.dux-active #vdUI .vc-meta{margin-top:4px;font-size:12px;font-weight:700}
 #btWrap.dux-active #vdUI.dux-folded{
   translate:-120% 0!important;
   opacity:0!important;
@@ -173,21 +180,7 @@ body.ooc-open #btWrap #btParty{
 #vpDuxTab.waiting .dux-tab-dot{background:#888;box-shadow:none}
 #vpDuxTab small{display:block;font-size:10px;opacity:.72;font-weight:600}
 
-/* 4. Filmstrip Tie badge & custom hover tooltip */
-#btFilm .fm.dux-tie{outline:2px dashed var(--dux-acc,#ffd400);outline-offset:2px}
-#btFilm .fm .dux-tie-tag{
-  position:absolute;top:-7px;left:50%;translate:-50% 0;
-  padding:1px 4px;font:900 8px/1 sans-serif;letter-spacing:.06em;
-  background:var(--dux-acc,#e60012);color:var(--dux-acc-fg,#fff);
-  box-shadow:1px 1px 0 #000;pointer-events:none;white-space:nowrap;
-}
-#btFilm .fm .dux-tie-swap{
-  position:absolute;right:-6px;bottom:-6px;z-index:4;
-  width:18px;height:18px;padding:0;border:1px solid #fff;border-radius:50%;
-  background:#111;color:#fff;font:900 10px/16px sans-serif;cursor:pointer;
-  box-shadow:0 1px 4px rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;
-}
-#btFilm .fm .dux-tie-swap:hover{background:var(--dux-acc,#e60012);color:var(--dux-acc-fg,#fff);scale:1.12}
+/* 4. Custom order hover tooltip */
 
 #vpDuxOrderTip{
   position:fixed;z-index:9999;pointer-events:none;

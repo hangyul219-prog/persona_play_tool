@@ -47,32 +47,7 @@ function createMemDB(){
       exists:()=>val!==null&&val!==undefined
     };
   }
-  function notify(changedPath,prevMap){
-    const cp=normPath(changedPath);
-    for(const L of [...listeners]){
-      const lp=L.path;
-      if(L.ev==='value'){
-        if(!lp||!cp||lp===cp||cp.startsWith(lp+'/')||lp.startsWith(cp+'/')){
-          try{L.fn(snap(lp))}catch(e){console.warn('memDB listener',lp,e)}
-        }
-      }else if(L.ev==='child_added'||L.ev==='child_changed'||L.ev==='child_removed'){
-        if(!cp||cp===lp||cp.startsWith(lp+'/')){
-          const curObj=getAt(lp);
-          const curKeys=curObj&&typeof curObj==='object'?Object.keys(curObj):[];
-          const prevKeys=prevMap&&typeof prevMap==='object'?Object.keys(prevMap):[];
-          if(L.ev==='child_added'){
-            for(const k of curKeys)if(!prevKeys.includes(k))try{L.fn(snap(lp?lp+'/'+k:k))}catch(e){console.warn('memDB child_added',e)}
-          }else if(L.ev==='child_changed'){
-            for(const k of curKeys)if(prevKeys.includes(k))try{L.fn(snap(lp?lp+'/'+k:k))}catch(e){console.warn('memDB child_changed',e)}
-          }else if(L.ev==='child_removed'){
-            for(const k of prevKeys)if(!curKeys.includes(k))try{L.fn({key:k,val:()=>prevMap[k],exists:()=>false})}catch(e){console.warn('memDB child_removed',e)}
-          }
-        }
-      }
-    }
-  }
-  function parentPath(p){const ps=parts(p);ps.pop();return ps.join('/')}
-  function capturePrev(p){
+  function capturePrev(){
     const map=new Map();
     for(const L of listeners)if(L.ev!=='value'&&!map.has(L.path))map.set(L.path,getAt(L.path));
     return map;

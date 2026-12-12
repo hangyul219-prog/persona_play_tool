@@ -725,10 +725,12 @@ function paintLooseDiceUnderTokens(){
     const html=rem.map(v=>`<span class="vp-rux-loose-die" title="남은 주사위 ${v}">${v}</span>`).join('');
     if(box._h!==html){box.innerHTML=html;box._h=html;}
     const tr=tok.getBoundingClientRect();
+    if(tr.width<10||tr.height<10){setTimeout(paintLooseDiceUnderTokens,120);continue;}
     const nmEl=tok.querySelector('.tk2-nm');
-    const bottomY=nmEl?Math.max(tr.bottom,nmEl.getBoundingClientRect().bottom):tr.bottom;
+    const nmR=nmEl?.getBoundingClientRect();
+    const bottomY=nmR&&nmR.height>0?Math.max(tr.bottom,nmR.bottom):tr.bottom;
     box.style.left=Math.round(tr.left+tr.width/2-sr.left)+'px';
-    box.style.top=Math.round(bottomY-sr.top+8)+'px';
+    box.style.top=Math.round(bottomY-sr.top+10)+'px';
   }
   stage.querySelectorAll('.vp-rux-loose').forEach(el=>{if(!alive.has(el.dataset.actor))el.remove();});
 }
@@ -967,6 +969,7 @@ A.ruxAssignAct=async e=>{
   await B()?.assign?.({dataset:{id:a,action:actId,slot:'0'},value:String(RUX.selSet)});
   paintRollTray(true);
   paintLooseDiceUnderTokens();
+  for(const ms of [80,260,560])setTimeout(paintLooseDiceUnderTokens,ms);
   const d=oreData(),fk=`${d?.epoch}:${d?.round}:${a}`;
   if(!plIsGM()&&isActorAssignDone(a)&&RUX.autoFoldKey!==fk){
     RUX.autoFoldKey=fk;
@@ -979,6 +982,7 @@ A.ruxUnassignAct=async e=>{
   await B()?.assign?.({dataset:{id:a,action:actId,slot:'0'},value:''});
   paintRollTray(true);
   paintLooseDiceUnderTokens();
+  for(const ms of [80,260,560])setTimeout(paintLooseDiceUnderTokens,ms);
 };
 
 if(typeof plBattlePaint==='function'){

@@ -8519,7 +8519,7 @@ window.__VPImpactV3={bind,applyOne,hitForChar,hitForShadow,acceptResult,adjustAw
    bind,getData:()=>ore.data,getPending:()=>ore.pending,getFocus:()=>ore.focus,setFocus:id=>{ore.focus=id;refresh()},
    getAppend:()=>!!ore.append,setAppend:v=>{ore.append=!!v;refresh()},
    currentDeclaration,declarationActor,canDeclare,declarationError,ownActor,isValidTarget,selectTarget,
-   traitData,actionEx,actorData,recordRoll,assign,noRoll,minimumPool,multiPenalty,entityCombat,refresh,
+   traitData,actionEx,actorData,recordRoll,assign,noRoll,minimumPool,multiPenalty,entityCombat,refresh,isEarlyControl,defenseChoiceCapacity,
    spendAwesome:async(id)=>{
      const r=actorRef(id);if(!r)return false;
      if(r.kind==='s'){
@@ -26501,7 +26501,29 @@ async function queue(M,W,a){// declaration order, top; current turn is the big r
   const rw=fw*1.28,rh=rw,R=new P.Container(),pal=PAL[th()],cx=rw*.5,cy=rh*.5,accHex=typeof pal.acc==='number'?pal.acc:0x33b6ff,g=new P.Graphics();g.moveTo(cx,2).lineTo(rw-2,cy).lineTo(cx,rh-2).lineTo(2,cy).closePath().fill({color:0x060b18,alpha:.92}).stroke({color:0xffffff,width:2.5});R.addChild(g);const rings=[];for(let ri=0;ri<3;ri++){const rg=new P.Graphics(),rad=cx-6;rg.moveTo(0,-rad).lineTo(rad,0).lineTo(0,rad).lineTo(-rad,0).closePath().stroke({color:accHex,width:2.2});rg.x=cx;rg.y=cy;R.addChild(rg);rings.push({g:rg,off:ri/3});}c.vbh={rings};R.y=(bw*a.fbig.h/a.fbig.w-rh)/2;
   const t1=txt('ROUND',Math.max(9,Math.round(rh*.14)),'#fff',3);t1.anchor.set(.5);t1.x=cx;t1.y=cy-rh*.18;R.addChild(t1);const t2=txt(String(M.round).padStart(2,'0'),Math.max(18,Math.round(rh*.34)),pal.acc2||'#fff',4);t2.anchor.set(.5);t2.x=cx;t2.y=cy+rh*.11;R.addChild(t2);
   c.addChild(R);x=rw+14;
-  const qState=id=>{const od=window.__VP_oreBridge?.getData?.(),ph=od?.phase,rc=od?.actors?.[id];if(ph==='declare')return rc?'ok':'';if(ph==='roll'){if(!rc?.rolled)return '';const ss=rc.roll?.sets||[],aa=(rc.actions||[]).filter(x=>!['wait','item','stand'].includes(x.type)),asg=aa.filter(x=>x.setIndex!=null&&x.setIndex>=0).length;return ss.length&&aa.length&&asg<Math.min(ss.length,aa.length)?'assigning':'ok';}return '';};
+  const od=window.__VP_oreBridge?.getData?.(),inRes=od?.phase==='resolve'&&Array.isArray(od.queue)&&od.queue.length>0;
+  if(inRes){
+    const nextReady=od.queue.find(q=>q.status==='ready'||q.status==='processing'||q.status==='blocked');
+    for(const q of od.queue){
+      const ref=typeof plBtFind==='function'?plBtFind(q.actor,M):null;
+      const big=!!(nextReady&&q.id===nextReady.id),pt=big?a.fbig:a.f1,w=big?bw:fw,h=w*pt.h/pt.w,f=new P.Container();
+      f.x=x;f.y=big?-6:(bw*a.fbig.h/a.fbig.w-h)/2;
+      portrait(f,await tex(ref?.img||''),win(pt,w,0),q.name||ref?.name||'?');
+      const done=q.status==='done',fail=!!q.failed||!!q.cancelled;
+      if(done||fail){const wb=win(pt,w,0);if(wb){const dm=new P.Graphics().rect(wb.x,wb.y,wb.w,wb.h).fill({color:fail?0x2a080c:0x041a10,alpha:.6});f.addChild(dm);}}
+      f.addChild(spr(pt,w));if(ref?.kind==='s'){f.children.at(-1).tint=0xffd0d0}
+      if(done||fail){const stTxt=txt(fail?'✕':'✓',Math.max(14,Math.round(w*.28)),fail?'#f87171':'#4ade80',4,{fontStyle:'italic'});stTxt.anchor.set(.5);stTxt.x=w*.5;stTxt.y=h*.44;f.addChild(stTxt);}
+      const isCtrl=!!window.__VP_oreBridge?.isEarlyControl?.(q);
+      const badgeStr=isCtrl?'⚡제어':`${q.w}×${q.h}`;
+      const sp=txt(badgeStr,Math.max(11,Math.round(w*.21)),isCtrl?'#ffd400':'#fff',4,{fontStyle:'italic'});sp.anchor.set(.5,1);sp.x=w*.5;sp.y=h-2;f.addChild(sp);
+      const spdTag=txt(isCtrl?'선제':`S${q.speed??q.w}`,Math.max(10,Math.round(w*.17)),isCtrl?'#ffd400':'#7fe0ff',3,{fontStyle:'italic'});spdTag.anchor.set(1,0);spdTag.x=w+4;spdTag.y=-6;f.addChild(spdTag);
+      const actShort=String(q.label||'행동').slice(0,7);
+      const al=txt(actShort,Math.max(10,Math.round(fw*.17)),big?'#ffd400':'#e2e8f0',3);al.anchor.set(.5,0);al.x=w*.5;al.y=h+2;f.addChild(al);
+      c.addChild(f);hit(qx+f.x,top+f.y,w,h+14,proxy(`#btFilm .fm[data-v="${CSS.escape(q.actor)}"]`),'resolve:'+q.id);x+=w+4;
+    }
+    c.x=qx;c.y=top;return c;
+  }
+  const qState=id=>{const od2=window.__VP_oreBridge?.getData?.(),ph=od2?.phase,rc=od2?.actors?.[id];if(ph==='declare')return rc?'ok':'';if(ph==='roll'){if(!rc?.rolled)return '';const ss=rc.roll?.sets||[],aa=(rc.actions||[]).filter(x=>!['wait','item','stand'].includes(x.type)),asg=aa.filter(x=>x.setIndex!=null&&x.setIndex>=0).length;return ss.length&&aa.length&&asg<Math.min(ss.length,aa.length)?'assigning':'ok';}return '';};
   const ordList=window.__VP_duxOrderList?window.__VP_duxOrderList(M):M.order;const valCnt=new Map();for(const o of ordList)valCnt.set(o.v,(valCnt.get(o.v)||0)+1);for(const o of ordList){const big=curTurn()===o.id,pt=big?a.fbig:a.f1,w=big?bw:fw,h=w*pt.h/pt.w,f=new P.Container();f.x=x;f.y=big?-6:(bw*a.fbig.h/a.fbig.w-h)/2;
     portrait(f,await tex(o.img),win(pt,w,0),o.n);const qs=qState(o.id);if(qs){const wb=win(pt,w,0);if(wb){const dm=new P.Graphics().rect(wb.x,wb.y,wb.w,wb.h).fill({color:qs==='ok'?0x041a10:0x291804,alpha:.58});f.addChild(dm);}}f.addChild(spr(pt,w));if(!o.pc){f.children.at(-1).tint=0xffd0d0}else if(qs==='ok'){f.children.at(-1).tint=0x9ef0c8}else if(qs==='assigning'){f.children.at(-1).tint=0xfde68a}if(qs){const lbl=qs==='ok'?'✓ OK':'확정중',col=qs==='ok'?'#4ade80':'#fbbf24';const ok=txt(lbl,Math.max(11,Math.round(w*(qs==='ok'?.22:.2))),col,4,{fontStyle:'italic'});ok.anchor.set(.5);ok.x=w*.5;ok.y=h*.46;ok.rotation=-.16;f.addChild(ok);}
     const sp=txt(String(o.v??''),Math.max(12,Math.round(w*.26)),'#fff',4);sp.anchor.set(.5,1);sp.x=w*.5;sp.y=h-2;f.addChild(sp);if((valCnt.get(o.v)||0)>1){const tb=txt('TIE',Math.max(11,Math.round(w*.21)),'#ffd400',4,{fontStyle:'italic'});tb.anchor.set(1,0);tb.x=w+6;tb.y=-7;tb.rotation=-.1;f.addChild(tb);hit(qx+f.x+w-26,top+f.y-10,34,20,()=>window.__VP_duxTieClick?.(o.id),'tie:'+o.id)}c.addChild(f);hit(qx+f.x,top+f.y,w,h,proxy(`#btFilm .fm[data-v="${CSS.escape(o.id)}"]`),'order:'+o.id);x+=w-4}
@@ -26529,7 +26551,7 @@ async function build(){const a=A(),M=PL.btM,k=UK(),W=innerWidth/k,Hh=innerHeight
   root.addChild(menu(W,Hh,a));
   if(my!==building){root.destroy({children:true});return}
   const st=H.hud.stage;st.removeChildren().forEach(c=>c.destroy({children:true}));st.addChild(root);if(!H.born)H.born=performance.now()}
-function sig(){const M=PL.btM,ord=window.__VP_duxOrderList?window.__VP_duxOrderList(M):M.order,od=window.__VP_oreBridge?.getData?.(),ph=od?.phase||'',st=ord.map(o=>{const rc=od?.actors?.[o.id];if(ph==='declare')return rc?1:0;if(ph==='roll'){if(!rc?.rolled)return 0;const ss=rc.roll?.sets||[],aa=(rc.actions||[]).filter(x=>!['wait','item','stand'].includes(x.type)),asg=aa.filter(x=>x.setIndex!=null&&x.setIndex>=0).length;return ss.length&&aa.length&&asg<Math.min(ss.length,aa.length)?2:1;}return 0;});return JSON.stringify([th(),innerWidth,innerHeight,UK(),curTurn(),cutOn(),PL.sel,M.round,ph,M.allies.map(r=>[r.id,r.name,r.img&&r.img.length,r.hp,r.aw,r.down,r.dep]),ord.map(o=>o.id),st,M.foes.map(f=>[f.id,f.dep,f.dead,f.hp,f.hpVis]),H.menu,combat()])}
+function sig(){const M=PL.btM,ord=window.__VP_duxOrderList?window.__VP_duxOrderList(M):M.order,od=window.__VP_oreBridge?.getData?.(),ph=od?.phase||'',qSig=ph==='resolve'?(od?.queue||[]).map(q=>[q.id,q.status,q.w,q.h,q.speed,q.failed?1:0]):[],st=ord.map(o=>{const rc=od?.actors?.[o.id];if(ph==='declare')return rc?1:0;if(ph==='roll'){if(!rc?.rolled)return 0;const ss=rc.roll?.sets||[],aa=(rc.actions||[]).filter(x=>!['wait','item','stand'].includes(x.type)),asg=aa.filter(x=>x.setIndex!=null&&x.setIndex>=0).length;return ss.length&&aa.length&&asg<Math.min(ss.length,aa.length)?2:1;}return 0;});return JSON.stringify([th(),innerWidth,innerHeight,UK(),curTurn(),cutOn(),PL.sel,M.round,ph,qSig,M.allies.map(r=>[r.id,r.name,r.img&&r.img.length,r.hp,r.aw,r.down,r.dep]),ord.map(o=>o.id),st,M.foes.map(f=>[f.id,f.dep,f.dead,f.hp,f.hpVis]),H.menu,combat()])}
 function tick(){if(document.hidden){H.hud?.ticker?.stop();return}const want=active()&&!H.bad,t=performance.now();if(want)H.offT=0;else if(H.on&&!H.offT)H.offT=t;
   // a one-frame gap (battle view re-rendered, model rebuilt) must not switch the HUD off: the old DOM HUD would flash through
   const on=want||(H.on&&t-H.offT<500);if(on!==H.on){H.on=on;document.body.classList.toggle('vbh',on);H.hud.canvas.style.display=on?'':'none';if(!on)document.body.classList.remove('vbh-hand');if(!on){H.menu=false;H.born=0}H.sig='';H.sigT=0}
@@ -31075,10 +31097,12 @@ function paintLooseDiceUnderTokens(){
     const html=rem.map(v=>`<span class="vp-rux-loose-die" title="남은 주사위 ${v}">${v}</span>`).join('');
     if(box._h!==html){box.innerHTML=html;box._h=html;}
     const tr=tok.getBoundingClientRect();
+    if(tr.width<10||tr.height<10){setTimeout(paintLooseDiceUnderTokens,120);continue;}
     const nmEl=tok.querySelector('.tk2-nm');
-    const bottomY=nmEl?Math.max(tr.bottom,nmEl.getBoundingClientRect().bottom):tr.bottom;
+    const nmR=nmEl?.getBoundingClientRect();
+    const bottomY=nmR&&nmR.height>0?Math.max(tr.bottom,nmR.bottom):tr.bottom;
     box.style.left=Math.round(tr.left+tr.width/2-sr.left)+'px';
-    box.style.top=Math.round(bottomY-sr.top+8)+'px';
+    box.style.top=Math.round(bottomY-sr.top+10)+'px';
   }
   stage.querySelectorAll('.vp-rux-loose').forEach(el=>{if(!alive.has(el.dataset.actor))el.remove();});
 }
@@ -31317,6 +31341,7 @@ A.ruxAssignAct=async e=>{
   await B()?.assign?.({dataset:{id:a,action:actId,slot:'0'},value:String(RUX.selSet)});
   paintRollTray(true);
   paintLooseDiceUnderTokens();
+  for(const ms of [80,260,560])setTimeout(paintLooseDiceUnderTokens,ms);
   const d=oreData(),fk=`${d?.epoch}:${d?.round}:${a}`;
   if(!plIsGM()&&isActorAssignDone(a)&&RUX.autoFoldKey!==fk){
     RUX.autoFoldKey=fk;
@@ -31329,6 +31354,7 @@ A.ruxUnassignAct=async e=>{
   await B()?.assign?.({dataset:{id:a,action:actId,slot:'0'},value:''});
   paintRollTray(true);
   paintLooseDiceUnderTokens();
+  for(const ms of [80,260,560])setTimeout(paintLooseDiceUnderTokens,ms);
 };
 
 if(typeof plBattlePaint==='function'){
@@ -31367,4 +31393,388 @@ if(typeof window.plPlayDice==='function'){
 window.__VP_rux=RUX;
 })();
 </script><!--/vp-rux-->
+
+<style id="vp-rsx-css">
+/* VELVET Resolve Phase UX — GM-paced step-by-step bar, Early Control badges,
+   and Shared Visual Gobble-Dice Tower Clash overlay visible to all players. */
+
+/* 1. Bottom-Right Resolve Step Bar (#vpRsxBar) */
+#vpRsxBar{
+  position:fixed;right:20px;bottom:20px;z-index:51;
+  width:min(360px,90vw);
+  display:none;flex-direction:column;gap:7px;
+  padding:11px 14px;box-sizing:border-box;
+  background:rgba(7,10,18,.92);color:#f1f5f9;
+  border:2px solid var(--dux-acc,#33b6ff);
+  border-right:6px solid var(--dux-acc,#33b6ff);
+  box-shadow:6px 6px 0 rgba(0,0,0,.8);
+  backdrop-filter:blur(8px);
+  font-family:'Noto Sans KR',sans-serif;
+  transition:right .22s ease-out;
+}
+body.ooc-open #vpRsxBar{right:calc(var(--dux-ooc-w,0px) + 18px)}
+#vpRsxBar.on{display:flex}
+
+.rsx-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-bottom:6px;border-bottom:1px solid rgba(255,255,255,.15)}
+.rsx-pill{
+  padding:2px 8px;background:var(--dux-acc,#33b6ff);color:var(--dux-acc-fg,#031329);
+  font:italic 900 11px/1.2 sans-serif;transform:skewX(-8deg);white-space:nowrap;
+}
+.rsx-pill.ctrl{background:#ffd400;color:#111}
+.rsx-pill.done{background:#22c55e;color:#052e16}
+.rsx-prog{font:800 11px/1.2 sans-serif;color:#94a3b8}
+
+.rsx-now{display:flex;flex-direction:column;gap:3px}
+.rsx-now-who{font:italic 900 17px/1.15 sans-serif;color:#fff}
+.rsx-now-tgt{font:700 12px/1.3 sans-serif;color:#bae6fd}
+.rsx-now-tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:2px}
+.rsx-tag{
+  padding:1px 6px;font:800 10.5px/1.3 sans-serif;
+  background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.25);color:#e2e8f0;
+}
+.rsx-tag.gold{background:rgba(255,212,0,.18);border-color:#ffd400;color:#fef08a}
+
+.rsx-btns{display:flex;gap:8px;justify-content:flex-end;margin-top:2px}
+.rsx-btn{
+  border:2px solid #fff;padding:9px 16px;cursor:pointer;
+  background:var(--dux-acc,#33b6ff);color:var(--dux-acc-fg,#031329);
+  font:italic 900 14px/1.15 sans-serif;transform:skewX(-7deg);
+  box-shadow:4px 4px 0 rgba(0,0,0,.78);
+  transition:transform .12s,opacity .14s;
+}
+.rsx-btn:hover:not(:disabled){transform:skewX(-7deg) translateY(-2px)}
+.rsx-btn:disabled{opacity:.42;cursor:not-allowed}
+.rsx-btn.sec{background:rgba(22,28,42,.95);color:#fff;border-color:rgba(255,255,255,.55);font-size:12px;padding:7px 12px}
+.rsx-wait{font:700 11.5px/1.3 sans-serif;color:#94a3b8;text-align:right}
+
+/* 2. Shared Visual Gobble-Dice Tower Clash Overlay (#vpRsxClash) — everyone sees the same screen! */
+#vpRsxClash{
+  position:fixed;top:52%;left:50%;transform:translate(-50%,-50%);z-index:54;
+  width:min(760px,92vw);max-height:76vh;overflow-y:auto;
+  display:none;flex-direction:column;gap:12px;
+  padding:16px 18px;box-sizing:border-box;
+  background:rgba(6,10,20,.93);color:#f8fafc;
+  border:2px solid #38bdf8;border-left:7px solid #38bdf8;
+  box-shadow:0 0 28px rgba(0,0,0,.85),7px 7px 0 rgba(0,0,0,.88);
+  backdrop-filter:blur(10px);
+  font-family:'Noto Sans KR',sans-serif;
+  animation:rsxClashIn .22s cubic-bezier(.16,1,.3,1);
+  transition:left .22s ease-out;
+}
+body.ooc-open #vpRsxClash{left:calc((100vw - var(--dux-ooc-w,0px)) / 2)}
+#vpRsxClash.on{display:flex}
+@keyframes rsxClashIn{
+  from{opacity:0;transform:translate(-50%,-46%) scale(.95)}
+  to{opacity:1;transform:translate(-50%,-50%) scale(1)}
+}
+
+.rsx-cl-hd{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:8px;border-bottom:1.5px solid rgba(255,255,255,.16)}
+.rsx-cl-title{font:italic 900 19px/1.15 sans-serif;color:#fff}
+.rsx-cl-sub{font:700 11.5px/1.3 sans-serif;color:#94a3b8;margin-top:2px}
+.rsx-cl-badge{padding:3px 10px;background:#0284c7;color:#fff;font:italic 900 11.5px/1.2 sans-serif;transform:skewX(-8deg);white-space:nowrap}
+
+.rsx-cl-group{
+  display:grid;grid-template-columns:minmax(180px,220px) minmax(0,1fr);gap:14px;
+  padding:12px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.14);
+}
+@media(max-width:680px){.rsx-cl-group{grid-template-columns:1fr}}
+
+/* Left: Defender Gobble Dice Pool */
+.rsx-def-box{display:flex;flex-direction:column;gap:8px;padding-right:10px;border-right:1px dashed rgba(255,255,255,.2)}
+.rsx-def-who{font:italic 900 15px/1.2 sans-serif;color:#7dd3fc}
+.rsx-def-set{font:700 11.5px/1.3 sans-serif;color:#cbd5e1}
+.rsx-gobbles{display:flex;flex-wrap:wrap;gap:6px}
+.rsx-gdie{
+  width:36px;height:36px;
+  display:inline-flex;align-items:center;justify-content:center;
+  background:linear-gradient(145deg,#38bdf8,#0369a1);color:#fff;
+  clip-path:polygon(50% 2%,96% 32%,82% 96%,18% 96%,4% 32%);
+  font:italic 900 17px/1 'Rajdhani',sans-serif;
+  text-shadow:1.5px 1.5px 0 #000;
+  filter:drop-shadow(0 0 6px rgba(56,189,248,.65));
+  transition:opacity .18s,transform .18s,filter .18s;
+}
+.rsx-gdie.spent{
+  background:linear-gradient(145deg,#334155,#0f172a);color:#64748b;
+  opacity:.38;filter:none;transform:scale(.88);
+}
+.rsx-rally-hint{font:700 10.5px/1.35 sans-serif;color:#86efac}
+
+/* Right: Incoming Attack Dice Towers */
+.rsx-towers{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
+.rsx-tower-card{
+  position:relative;flex:1 1 200px;min-width:190px;
+  display:flex;flex-direction:column;gap:7px;
+  padding:10px;background:rgba(12,15,26,.92);
+  border:1.5px solid rgba(255,59,92,.55);
+  box-shadow:4px 4px 0 rgba(0,0,0,.7);
+  transition:border-color .18s,background-color .18s;
+}
+.rsx-tower-card.broken{
+  border-color:#22c55e;background:rgba(6,28,18,.88);
+}
+.rsx-tw-hd{display:flex;justify-content:space-between;align-items:baseline;gap:6px}
+.rsx-tw-hd b{font:italic 900 14px/1.15 sans-serif;color:#fff}
+.rsx-tw-hd small{font:700 11px/1.2 sans-serif;color:#fca5a5}
+.rsx-tw-meta{font:700 11px/1.25 sans-serif;color:#cbd5e1}
+
+/* Vertical dice tower blocks */
+.rsx-tw-stack{
+  position:relative;display:flex;flex-direction:column-reverse;align-items:center;gap:4px;
+  min-height:92px;justify-content:flex-start;padding:8px 0;
+  background:rgba(0,0,0,.32);border:1px dashed rgba(255,255,255,.15);
+}
+.rsx-tw-blk{
+  width:52px;height:26px;
+  display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(90deg,#e11d48,#ff3b5c);color:#fff;
+  border:1.5px solid #fff;box-shadow:2px 2px 0 #000;
+  font:italic 900 15px/1 'Rajdhani',sans-serif;
+  transform:skewX(-10deg);
+  transition:opacity .2s,transform .2s,background-color .2s;
+}
+.rsx-tw-blk.gobbled{
+  background:#1e293b;color:#64748b;border-color:#475569;
+  opacity:.35;text-decoration:line-through;
+  transform:skewX(-10deg) translateX(14px) rotate(8deg);
+}
+.rsx-broken-stamp{
+  position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-10deg);
+  padding:4px 12px;background:#16a34a;color:#fff;
+  border:2px solid #fff;box-shadow:3px 3px 0 #000;
+  font:italic 900 13px/1.1 sans-serif;white-space:nowrap;z-index:4;
+}
+.rsx-perf-tag{
+  display:inline-block;padding:2px 6px;background:rgba(255,212,0,.18);
+  border:1px solid #ffd400;color:#fef08a;font:800 10.5px/1.2 sans-serif;
+}
+
+.rsx-tw-ctrls{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+.rsx-mini{
+  border:1.5px solid rgba(255,255,255,.55);background:#1e293b;color:#fff;
+  padding:4px 9px;cursor:pointer;font:800 11.5px/1.1 sans-serif;
+}
+.rsx-mini:hover:not(:disabled){background:#38bdf8;color:#061224;border-color:#fff}
+.rsx-mini:disabled{opacity:.38;cursor:not-allowed}
+.rsx-mini.brk{background:#0284c7;border-color:#7dd3fc}
+.rsx-mini.pass{background:rgba(255,255,255,.08);color:#cbd5e1}
+.rsx-mini.on{background:#ffd400;color:#111;border-color:#fff}
+.rsx-spec-note{font:700 11px/1.25 sans-serif;color:#94a3b8}
+
+.rsx-cl-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:8px;border-top:1px solid rgba(255,255,255,.15)}
+</style><script id="vp-rsx-js">
+/* VELVET Resolve Phase UX — GM-paced step-by-step control, Early Control badges,
+   and Shared Visual Gobble-Dice Tower Clash visible to all players in real time. */
+(()=>{
+const esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const num=(v,d=0)=>{const n=Number(v);return Number.isFinite(n)?n:d};
+
+const B=()=>window.__VP_oreBridge||null;
+const oreData=()=>B()?.getData?.()||null;
+const inResolve=()=>!!(window.__VP_ORE_flowActive?.()&&oreData()?.phase==='resolve');
+const inDone=()=>!!(window.__VP_ORE_flowActive?.()&&oreData()?.phase==='done');
+
+function actorLabel(id,M){
+  return plBtFind(id,M)?.name||id||'대상 없음';
+}
+
+function paintResolveBar(){
+  let bar=document.getElementById('vpRsxBar');
+  if(!inResolve()&&!inDone()){
+    bar?.classList.remove('on');
+    return;
+  }
+  if(!bar){bar=document.createElement('div');bar.id='vpRsxBar';document.body.appendChild(bar);}
+  const d=oreData(),bridge=B(),M=plBtModel(),gm=plIsGM();
+  const q=d?.queue||[];
+
+  if(inDone()){
+    bar.innerHTML=`<div class="rsx-hd"><span class="rsx-pill done">✓ 라운드 ${d.round} 처리 완료</span><span class="rsx-prog">${q.length}/${q.length}</span></div>`+
+      `<div class="rsx-now"><div class="rsx-now-who">라운드 정산 단계</div><div class="rsx-now-tgt">남은 방어 주사위는 다음 라운드 재정비 주사위(Rally)로 이월돼요.</div></div>`+
+      (gm
+        ?`<div class="rsx-btns"><button type="button" class="rsx-btn" data-a="oreAdvance">▶ 다음 라운드 시작</button></div>`
+        :`<div class="rsx-wait">⏳ GM이 다음 라운드를 시작할 때까지 대기 중</div>`);
+    bar.classList.add('on');
+    return;
+  }
+
+  const doneCnt=q.filter(a=>a.status==='done').length;
+  const cur=q.find(a=>a.status==='processing'||a.status==='blocked'||a.status==='error')||q.find(a=>a.status==='ready');
+  const pendingDef=(d.pendingDefense||[]).length>0;
+  const pendingCtrl=(d.pendingControl||[]).length>0;
+
+  if(!cur){
+    bar.innerHTML=`<div class="rsx-hd"><span class="rsx-pill done">처리 마무리</span><span class="rsx-prog">${doneCnt}/${q.length}</span></div>`+
+      `<div class="rsx-now"><div class="rsx-now-who">모든 행동 처리 완료!</div><div class="rsx-now-tgt">라운드 정산으로 넘어갈 수 있어요.</div></div>`+
+      (gm
+        ?`<div class="rsx-btns"><button type="button" class="rsx-btn" data-a="oreAdvance">▶ 라운드 정산으로</button></div>`
+        :`<div class="rsx-wait">⏳ GM의 정산을 기다리는 중</div>`);
+    bar.classList.add('on');
+    return;
+  }
+
+  const isCtrl=!!bridge?.isEarlyControl?.(cur);
+  const ex=bridge?.actionEx?.(cur.actor,cur)||{};
+  const exTags=Object.entries(ex).filter(([,v])=>v&&Number(v)!==0).map(([k,v])=>`<span class="rsx-tag">${esc(k)}${v===true?'':` ${v}`}</span>`);
+  if(cur.type==='useful'&&(cur.naturalH??cur.h)>=8)exTags.push('<span class="rsx-tag gold">✨ 유용 탁월함 1MORE!</span>');
+  if(cur.oneMore)exTags.push('<span class="rsx-tag gold">⚡ 1MORE 즉발</span>');
+  if(cur.status==='error')exTags.push(`<span class="rsx-tag" style="border-color:#f87171;color:#fecaca">⚠ ${esc(cur.error||'오류')}</span>`);
+
+  const pillCls=isCtrl?'rsx-pill ctrl':'rsx-pill';
+  const pillTxt=isCtrl?'⚡ 최우선 제어 (속도 무관)':`속도 ${cur.speed??cur.w} · ${cur.w}×${cur.h}`;
+  const tName=cur.type==='attack'&&num(ex['범위'])>0?'적 전원':actorLabel(cur.target,M);
+
+  const btnHtml=gm
+    ?`<div class="rsx-btns">`+
+      (cur.status==='error'?`<button type="button" class="rsx-btn sec" data-a="oreRetry">↻ 재시도</button>`:'')+
+      `<button type="button" class="rsx-btn" data-a="oreAdvance" ${pendingDef||pendingCtrl?'disabled':''}>${pendingDef?'🛡 상쇄 선택 대기 중…':pendingCtrl?'⚡ 제어 어썸 대기 중…':'▶ 이 행동 처리 (다음)'}</button>`+
+    `</div>`
+    :`<div class="rsx-wait">${pendingDef?'🛡 방어 상쇄 주사위 선택 중…':pendingCtrl?'⚡ 제어 어썸 선택 중…':'⏳ GM이 다음 행동을 처리할 때까지 대기 중'}</div>`;
+
+  bar.innerHTML=`<div class="rsx-hd"><span class="${pillCls}">${pillTxt}</span><span class="rsx-prog">${doneCnt+1} / ${q.length}번째 행동</span></div>`+
+    `<div class="rsx-now"><div class="rsx-now-who">${esc(cur.name||actorLabel(cur.actor,M))} · ${esc(cur.label)}</div>`+
+    `<div class="rsx-now-tgt">→ ${esc(tName)}</div>`+
+    (exTags.length?`<div class="rsx-now-tags">${exTags.join('')}</div>`:'')+
+    `</div>`+btnHtml;
+  bar.classList.add('on');
+}
+
+function paintSharedClash(){
+  let box=document.getElementById('vpRsxClash');
+  const d=oreData(),bridge=B(),M=plBtModel();
+  const defs=(inResolve()&&Array.isArray(d?.pendingDefense)?d.pendingDefense:[]).filter(p=>{
+    const a=d.queue?.find(x=>x.id===p.attack),g=d.queue?.find(x=>x.id===p.defense);
+    return a&&g&&a.status==='ready';
+  });
+  const ctrls=(inResolve()&&Array.isArray(d?.pendingControl)?d.pendingControl:[]).filter(c=>{
+    const p=d.controlPools?.[c.pool],a=d.queue?.find(x=>x.id===c.action);
+    return p&&a&&!p.used&&!p.preparedFor;
+  });
+
+  if(!defs.length&&!ctrls.length){
+    box?.classList.remove('on');
+    return;
+  }
+  if(!box){box=document.createElement('div');box.id='vpRsxClash';document.body.appendChild(box);}
+  const me=bridge?.ownActor?.()||'',gm=plIsGM();
+
+  let html='';
+
+  /* 1. Shared Gobble-Dice Tower Clash UI (visible to ALL players!) */
+  if(defs.length){
+    // Group by defender set so defender sees their Gobble Dice pool on left & all attack towers on right
+    const byDef=new Map();
+    for(const req of defs){
+      if(!byDef.has(req.defense))byDef.set(req.defense,[]);
+      byDef.get(req.defense).push(req);
+    }
+    const allChosen=defs.every(p=>{
+      const g=d.queue.find(x=>x.id===p.defense);
+      return g?.defenseChoices?.[p.key]!=null;
+    });
+
+    const groupsHtml=[...byDef.entries()].map(([defId,reqs])=>{
+      const g=d.queue.find(x=>x.id===defId);if(!g)return '';
+      const canEdit=gm||g.actor===me;
+      const totalW=Math.max(0,(num(bridge.actionEx?.(g.actor,g)?.['범위'])?g.rawW:g.w));
+      const alreadySpent=Object.values(g.spent||{}).reduce((s,v)=>s+num(v),0);
+      const chosenSum=reqs.reduce((s,r)=>s+Math.max(0,num(g.defenseChoices?.[r.key],0)),0);
+      const availTotal=Math.max(0,totalW-alreadySpent);
+      const remain=Math.max(0,availTotal-chosenSum);
+      const natH=g.naturalH??g.h;
+
+      const gobbleChips=Array.from({length:availTotal},(_,i)=>
+        `<span class="rsx-gdie${i>=remain?' spent':''}" title="높이 ${g.h} 상쇄 주사위">${g.h}</span>`
+      ).join('');
+
+      const towersHtml=reqs.map(req=>{
+        const a=d.queue.find(x=>x.id===req.attack);if(!a)return '';
+        const val=g.defenseChoices?.[req.key];
+        const chosen=val==null?0:num(val,0);
+        const cap=bridge.defenseChoiceCapacity?bridge.defenseChoiceCapacity(d,g,a,req.target):availTotal;
+        const maxCan=Math.min(cap,a.w);
+        const needBreak=Math.max(1,a.w-1);
+        const remW=Math.max(0,a.w-chosen);
+        const isBroken=remW<=1&&chosen>0;
+        const perfCond=natH===10||(natH>=(a.naturalH??a.h)+3);
+
+        const blocks=Array.from({length:a.w},(_,bi)=>{
+          const isGob=bi>=remW;
+          return `<div class="rsx-tw-blk${isGob?' gobbled':''}">${a.h}</div>`;
+        }).join('');
+
+        const ctrlRow=canEdit
+          ?`<div class="rsx-tw-ctrls">`+
+            `<button type="button" class="rsx-mini" data-a="rsxGobStep" data-defense="${esc(g.id)}" data-attack="${esc(a.id)}" data-target="${esc(req.target)}" data-val="${Math.max(0,chosen-1)}" ${chosen<=0?'disabled':''}>−1</button>`+
+            `<button type="button" class="rsx-mini" data-a="rsxGobStep" data-defense="${esc(g.id)}" data-attack="${esc(a.id)}" data-target="${esc(req.target)}" data-val="${Math.min(maxCan,chosen+1)}" ${chosen>=maxCan?'disabled':''}>＋1</button>`+
+            (needBreak<=maxCan?`<button type="button" class="rsx-mini brk${chosen===needBreak?' on':''}" data-a="rsxGobStep" data-defense="${esc(g.id)}" data-attack="${esc(a.id)}" data-target="${esc(req.target)}" data-val="${needBreak}">💥 깨뜨리기 (${needBreak}개)</button>`:'')+
+            `<button type="button" class="rsx-mini pass${val===0?' on':''}" data-a="rsxGobStep" data-defense="${esc(g.id)}" data-attack="${esc(a.id)}" data-target="${esc(req.target)}" data-val="0">넘기기</button>`+
+          `</div>`
+          :`<div class="rsx-spec-note">${val==null?'⏳ 방어자 선택 중…':val===0?'상쇄 없이 넘김':`상쇄 주사위 ${val}개 투입`}</div>`;
+
+        return `<div class="rsx-tower-card${isBroken?' broken':''}">`+
+          `<div class="rsx-tw-hd"><b>${esc(a.name)} · ${esc(a.label)}</b><small>${a.w}×${a.h} (S${a.speed??a.w})</small></div>`+
+          `<div class="rsx-tw-meta">대상: ${esc(actorLabel(req.target,M))} · 남은 폭 <b>${remW}×${a.h}</b></div>`+
+          (perfCond?`<span class="rsx-perf-tag">✨ 완전 방어 조건 충족 (전부 깨면 1MORE!)</span>`:'')+
+          `<div class="rsx-tw-stack">${blocks}${isBroken?'<div class="rsx-broken-stamp">🛡 깨짐! (무효화)</div>':''}</div>`+
+          ctrlRow+
+        `</div>`;
+      }).join('');
+
+      return `<div class="rsx-cl-group">`+
+        `<div class="rsx-def-box">`+
+          `<div class="rsx-def-who">🛡 ${esc(g.name)} · ${esc(g.label)}</div>`+
+          `<div class="rsx-def-set">방어 세트 ${g.w}×${g.h} (속도 ${g.speed??g.w})<br>남은 상쇄 주사위: <b>${remain} / ${availTotal}개</b></div>`+
+          `<div class="rsx-gobbles">${gobbleChips}</div>`+
+          `<div class="rsx-rally-hint">✦ 미사용 상쇄 주사위는 다음 라운드 재정비(+1d)로 이월</div>`+
+        `</div>`+
+        `<div class="rsx-towers">${towersHtml}</div>`+
+      `</div>`;
+    }).join('');
+
+    html+=`<div class="rsx-cl-hd"><div><div class="rsx-cl-title">🛡 방어 상쇄 (Gobble Dice)</div><div class="rsx-cl-sub">방어 세트의 상쇄 주사위를 공격 탑에 투입해 폭을 1× 이하로 무너뜨리세요. (전원 공유 화면)</div></div><span class="rsx-cl-badge">${allChosen?'선택 완료':'선택 진행 중'}</span></div>`+
+      groupsHtml+
+      `<div class="rsx-cl-foot"><span class="rsx-spec-note">${allChosen?'모든 상쇄 선택이 완료됐어요!':'각 공격 탑에 상쇄 주사위 개수 또는 넘기기를 선택해 주세요.'}</span>`+
+      (gm?`<button type="button" class="rsx-btn" data-a="oreAdvance" ${allChosen?'':'disabled'}>▶ 상쇄 확정 · 처리 진행</button>`:'')+
+      `</div>`;
+  }
+
+  /* 2. Shared Early Control Awesome Choice */
+  if(ctrls.length){
+    html+=ctrls.map(c=>{
+      const p=d.controlPools?.[c.pool],a=d.queue?.find(x=>x.id===c.action);
+      if(!p||!a)return '';
+      const canEdit=gm||c.actor===me;
+      return `<div class="rsx-cl-hd"><div><div class="rsx-cl-title">⚡ 제어 [${esc(p.elem)}] 어썸 ${p.amount}</div><div class="rsx-cl-sub">${esc(a.name)} · ${esc(a.label)} 판정에 1회 적용</div></div>`+
+        (canEdit
+          ?`<div class="rsx-btns"><button type="button" class="rsx-btn" data-a="oreControlOpen" data-pool="${esc(p.id)}" data-action="${esc(a.id)}">어썸 조정</button><button type="button" class="rsx-btn sec" data-a="oreControlPass" data-pool="${esc(p.id)}" data-action="${esc(a.id)}">조정 없이 진행</button></div>`
+          :`<span class="rsx-spec-note">⏳ 대상 플레이어 선택 중…</span>`)+
+      `</div>`;
+    }).join('');
+  }
+
+  box.innerHTML=html;
+  box.classList.add('on');
+}
+
+A.rsxGobStep=async e=>{
+  if(!e?.dataset)return;
+  await A.oreDefenseChoice?.({
+    dataset:{defense:e.dataset.defense,attack:e.dataset.attack,target:e.dataset.target},
+    value:String(e.dataset.val)
+  });
+  paintSharedClash();
+  paintResolveBar();
+};
+
+if(typeof plBattlePaint==='function'){
+  const origPaint=plBattlePaint;
+  plBattlePaint=function(){
+    const r=origPaint.apply(this,arguments);
+    try{paintResolveBar();paintSharedClash();}catch(e){console.warn('vp-rsx',e)}
+    return r;
+  };
+}
+})();
+</script><!--/vp-rsx-->
 </body> </html> 

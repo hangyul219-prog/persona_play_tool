@@ -8986,7 +8986,7 @@ window.__VPImpactV3={bind,applyOne,hitForChar,hitForShadow,acceptResult,adjustAw
  };
  // 1MORE: show the themed banner on every screen when a 1MORE is gained
  let credits=null;setInterval(()=>{const d=window.__VP_ORE_TEST?.state;const n=d?.active?Object.values(d.oneMore||{}).reduce((s,c)=>s+(+c?.credits||0),0):0;
-   if(credits!=null&&n>credits&&typeof PL!=='undefined'&&PL.tab==='battle')window.__VPPhaseBanner('onemore');credits=n;},350);
+   /* legacy 1MORE banner superseded by #vpRsxOneMoreFx in resolveux */credits=n;},350);
  const css=document.createElement('style');css.textContent=`
  #pl-ov.bsi-phase .bsi-wrap{width:min(92vw,1100px)}
  #pl-ov.bsi-phase[data-kind="onemore"] .bsi-wrap{width:min(78vw,760px)}

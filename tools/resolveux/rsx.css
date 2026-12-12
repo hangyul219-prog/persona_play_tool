@@ -679,6 +679,40 @@ body.ooc-open #vpOmHud{right:calc(var(--dux-ooc-w,0px) + 18px)}
   100%{transform:translate(0,0)}
 }
 
+/* 13. Sequential Counter-Attack FX (#vpRsxCounterFx) */
+#vpRsxCounterFx{
+  position:fixed;inset:0;z-index:78;pointer-events:none;overflow:hidden;
+}
+#vpRsxCounterFx svg{position:absolute;inset:0;width:100%;height:100%}
+#vpRsxCounterFx .rsx-cnt-beam{
+  stroke:#ffd400;stroke-width:7;stroke-linecap:round;fill:none;
+  filter:drop-shadow(0 0 12px #ff1e42) drop-shadow(0 0 4px #fff);
+  stroke-dasharray:1200;stroke-dashoffset:1200;
+  animation:rsxCntBeam .42s cubic-bezier(.16,.92,.26,1) forwards;
+}
+@keyframes rsxCntBeam{
+  0%{stroke-dashoffset:1200;opacity:1}
+  70%{stroke-dashoffset:0;opacity:1}
+  100%{stroke-dashoffset:0;opacity:0}
+}
+#vpRsxCounterFx .rsx-cnt-tag{
+  position:fixed;transform:translate(-50%,-50%) rotate(-8deg);
+  padding:6px 18px;
+  background:linear-gradient(100deg,#080a12 0%,#b91c1c 18%,#ff1e42 82%,#080a12 100%);
+  color:#fff;border-top:3px solid #fff;border-bottom:3px solid #ffd400;
+  box-shadow:5px 5px 0 #000,0 0 20px rgba(255,30,66,.85);
+  clip-path:polygon(6% 0,100% 0,94% 100%,0 100%);
+  font:italic 900 20px/1.15 'Noto Sans KR',sans-serif;white-space:nowrap;
+  animation:rsxCntTag .66s cubic-bezier(.16,1.2,.3,1) forwards;
+}
+#vpRsxCounterFx .rsx-cnt-tag small{color:#fde047;font-size:13px;margin-left:8px}
+@keyframes rsxCntTag{
+  0%{opacity:0;transform:translate(-50%,-30%) rotate(-14deg) scale(1.6)}
+  22%{opacity:1;transform:translate(-50%,-50%) rotate(-8deg) scale(1)}
+  78%{opacity:1;transform:translate(-50%,-54%) rotate(-8deg) scale(1)}
+  100%{opacity:0;transform:translate(-50%,-66%) rotate(-6deg) scale(.92)}
+}
+
 /* 12. Responsive UI Scaling (--vp-ui-k) for Resolve Bar, Top Banner, Gobble Clash & 1MORE HUD */
 #vpRsxBar,#vpRsxTopBanner,#vpOmNav,#vpOmHud,#vpRsxClash .rsx-cl-hd,#vpRsxClash .rsx-cl-group,#vpRsxClash .rsx-cl-foot,#vpRsxOneMoreFx .rsx-om-band{
   zoom:var(--vp-ui-k,1);

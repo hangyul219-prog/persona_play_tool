@@ -816,6 +816,34 @@ A.rsxBackupPass=async e=>{
   paintResolveBar();
 };
 
+/* ---------- Sequential Counter-Attack FX (plays AFTER BLOCK finishes, BEFORE counter damage!) ---------- */
+window.__VP_rsxPlayCounterFx=async function(defense,attack,level){
+  // 1. Wait for prior BLOCK / hit popup to finish so animations never overlap!
+  const t0=Date.now();
+  while(Date.now()-t0<1450){
+    const elapsed=Date.now()-t0;
+    const hasPop=!!document.querySelector('#btStage .vp-damage-pop');
+    if(elapsed>=720&&!hasPop)break;
+    await new Promise(r=>setTimeout(r,100));
+  }
+  // 2. Fire directional counter slash beam from defender -> attacker + COUNTER stamp!
+  document.getElementById('vpRsxCounterFx')?.remove();
+  const fTok=PL.tokEls?.get?.(defense.actor)||document.querySelector(`#btToks .tk2[data-tid="${CSS.escape(defense.actor)}"]`);
+  const tTok=PL.tokEls?.get?.(attack.actor)||document.querySelector(`#btToks .tk2[data-tid="${CSS.escape(attack.actor)}"]`);
+  const fr=fTok?.getBoundingClientRect?.(),tr=tTok?.getBoundingClientRect?.();
+  const sx=fr?fr.left+fr.width/2:innerWidth*.35,sy=fr?fr.top+fr.height/2:innerHeight*.65;
+  const tx=tr?tr.left+tr.width/2:innerWidth*.65,ty=tr?tr.top+tr.height/2:innerHeight*.45;
+  const mx=(sx+tx)/2,my=(sy+ty)/2-24;
+  const fx=document.createElement('div');
+  fx.id='vpRsxCounterFx';
+  fx.innerHTML=`<svg viewBox="0 0 ${innerWidth} ${innerHeight}"><path class="rsx-cnt-beam" d="M${sx} ${sy} Q${mx} ${my-36} ${tx} ${ty}"/></svg>`+
+    `<div class="rsx-cnt-tag" style="left:${mx}px;top:${my}px">⚡ COUNTER!<small>${esc(defense.name||'방어자')} 반격 ×${level}</small></div>`;
+  document.body.appendChild(fx);
+  try{window.__VPSfx?.('hit');}catch(_){}
+  await new Promise(r=>setTimeout(r,640));
+  fx.remove();
+};
+
 /* ---------- Active Guard Shields on Protected Tokens & Hitstun Set-Break FX ---------- */
 const prevQState=new Map();
 let prevQEpoch='';

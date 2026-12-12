@@ -255,21 +255,27 @@ async function startOfflineTest(){
   const pcs=buildSamplePCs(room);
   const shadows=buildSampleShadows();
 
-  // Populate real S.chars (own PC only) & clear stale test entries to avoid S.chars + S.remote duplication
+  // Populate real S.chars (own PC only) & clear stale test entries
   for(const k of Object.keys(S.chars||{}))if(S.chars[k]?.room===room)delete S.chars[k];
   for(const k of Object.keys(S.remote||{}))if(S.remote[k]?.room===room)delete S.remote[k];
   S.chars[pcs[0].id]=pcs[0];
   S.cur=pcs[0].id;
+  S.picker=false;
   S.gm={...(S.gm||{}),by:'offline_gm',round:1,shadows};
 
-  // Deduplicate plParty by character id so S.chars + S.remote never double-counts a PC
-  if(typeof plParty==='function'&&!plParty._otDedup){
-    const origParty=plParty;
-    plParty=function(){
-      const seen=new Set();
-      return origParty.apply(this,arguments).filter(c=>{if(!c||seen.has(c.id))return false;seen.add(c.id);return true;});
+  // Deduplicate plBtModel allies/order by id (plParty is const so we wrap mutable plBtModel)
+  if(typeof plBtModel==='function'&&!plBtModel._otDedup){
+    const origModel=plBtModel;
+    plBtModel=function(){
+      const m=origModel.apply(this,arguments);
+      if(!m)return m;
+      const dedup=arr=>{const seen=new Set();return (arr||[]).filter(x=>{if(!x||seen.has(x.id))return false;seen.add(x.id);return true;})};
+      m.allies=dedup(m.allies);
+      m.foes=dedup(m.foes);
+      m.order=dedup(m.order);
+      return m;
     };
-    plParty._otDedup=true;
+    plBtModel._otDedup=true;
   }
 
   // Seed in-memory Firebase RTDB with the exact same paths used in live rooms

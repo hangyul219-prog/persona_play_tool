@@ -23449,7 +23449,7 @@ const VD={key:'',d:{},t:0,open:'',f:0,items:[]};const KEY='vp.dial';
 const dialOn=()=>{try{return localStorage.getItem(KEY)!=='0'}catch(e){return true}};
 const esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 const RULE={analyze:'지식＋지략',negotiate:'전달력＋매혹',escape:'끈기＋체육'};
-const TGT={attack:'적 하나',ailment:'적 하나',heal:'아군 하나',useful:'대상 하나'};
+const TGT={attack:'적 하나',ailment:'적 하나',heal:'아군 하나',useful:'임의 하나'};
 const KIND={attack:'ATTACK',guard:'GUARD',useful:'SUPPORT',heal:'HEAL',ailment:'AILMENT',analyze:'ANALYZE',negotiate:'TALK',item:'ITEM',escape:'ESCAPE',wait:'WAIT',stand:'STAND'};
 const cmd=()=>document.getElementById('btCmd');
 /* what the player needs to decide this action, from the rulebook (pool, multi-action penalty, element, target) */
@@ -26478,7 +26478,7 @@ async function queue(M,W,a){// declaration order, top; current turn is the big r
   const t1=txt('ROUND',Math.max(9,Math.round(rh*.14)),'#fff',3);t1.anchor.set(.5);t1.x=cx;t1.y=cy-rh*.18;R.addChild(t1);const t2=txt(String(M.round).padStart(2,'0'),Math.max(18,Math.round(rh*.34)),pal.acc2||'#fff',4);t2.anchor.set(.5);t2.x=cx;t2.y=cy+rh*.11;R.addChild(t2);
   c.addChild(R);x=rw+14;
   const ordList=window.__VP_duxOrderList?window.__VP_duxOrderList(M):M.order;const valCnt=new Map();for(const o of ordList)valCnt.set(o.v,(valCnt.get(o.v)||0)+1);for(const o of ordList){const big=curTurn()===o.id,pt=big?a.fbig:a.f1,w=big?bw:fw,h=w*pt.h/pt.w,f=new P.Container();f.x=x;f.y=big?-6:(bw*a.fbig.h/a.fbig.w-h)/2;
-    portrait(f,await tex(o.img),win(pt,w,0),o.n);f.addChild(spr(pt,w));if(!o.pc){f.children.at(-1).tint=0xffd0d0}
+    portrait(f,await tex(o.img),win(pt,w,0),o.n);const doneDecl=!!(window.__VP_oreBridge?.getData?.()?.phase==='declare'&&window.__VP_oreBridge?.actorData?.(o.id));if(doneDecl){const wb=win(pt,w,0);if(wb){const dm=new P.Graphics().rect(wb.x,wb.y,wb.w,wb.h).fill({color:0x041a10,alpha:.56});f.addChild(dm);}}f.addChild(spr(pt,w));if(!o.pc){f.children.at(-1).tint=0xffd0d0}else if(doneDecl){f.children.at(-1).tint=0x9ef0c8}if(doneDecl){const ok=txt('✓ OK',Math.max(11,Math.round(w*.22)),'#4ade80',4,{fontStyle:'italic'});ok.anchor.set(.5);ok.x=w*.5;ok.y=h*.46;ok.rotation=-.16;f.addChild(ok);}
     const sp=txt(String(o.v??''),Math.max(12,Math.round(w*.26)),'#fff',4);sp.anchor.set(.5,1);sp.x=w*.5;sp.y=h-2;f.addChild(sp);if((valCnt.get(o.v)||0)>1){const tb=txt('TIE',Math.max(11,Math.round(w*.21)),'#ffd400',4,{fontStyle:'italic'});tb.anchor.set(1,0);tb.x=w+6;tb.y=-7;tb.rotation=-.1;f.addChild(tb);hit(qx+f.x+w-26,top+f.y-10,34,20,()=>window.__VP_duxTieClick?.(o.id),'tie:'+o.id)}c.addChild(f);hit(qx+f.x,top+f.y,w,h,proxy(`#btFilm .fm[data-v="${CSS.escape(o.id)}"]`),'order:'+o.id);x+=w-4}
   c.x=qx;c.y=top;return c}
 function menuItems(){const L=[],seen=new Set,add=(e,lab)=>{lab=(lab||e.textContent||'').replace(/\s+/g,' ').trim();if(!/[\w가-힣]/.test(lab))lab=(e.title||e.getAttribute('aria-label')||'').trim();if(!lab||seen.has(lab))return;seen.add(lab);L.push({e,lab})};
@@ -26504,7 +26504,7 @@ async function build(){const a=A(),M=PL.btM,k=UK(),W=innerWidth/k,Hh=innerHeight
   root.addChild(menu(W,Hh,a));
   if(my!==building){root.destroy({children:true});return}
   const st=H.hud.stage;st.removeChildren().forEach(c=>c.destroy({children:true}));st.addChild(root);if(!H.born)H.born=performance.now()}
-function sig(){const M=PL.btM,ord=window.__VP_duxOrderList?window.__VP_duxOrderList(M):M.order;return JSON.stringify([th(),innerWidth,innerHeight,UK(),curTurn(),cutOn(),PL.sel,M.round,M.allies.map(r=>[r.id,r.name,r.img&&r.img.length,r.hp,r.aw,r.down,r.dep]),ord.map(o=>o.id),M.foes.map(f=>[f.id,f.dep,f.dead,f.hp,f.hpVis]),H.menu,combat()])}
+function sig(){const M=PL.btM,ord=window.__VP_duxOrderList?window.__VP_duxOrderList(M):M.order,decl=Object.keys(window.__VP_oreBridge?.getData?.()?.actors||{}).sort();return JSON.stringify([th(),innerWidth,innerHeight,UK(),curTurn(),cutOn(),PL.sel,M.round,M.allies.map(r=>[r.id,r.name,r.img&&r.img.length,r.hp,r.aw,r.down,r.dep]),ord.map(o=>o.id),decl,M.foes.map(f=>[f.id,f.dep,f.dead,f.hp,f.hpVis]),H.menu,combat()])}
 function tick(){if(document.hidden){H.hud?.ticker?.stop();return}const want=active()&&!H.bad,t=performance.now();if(want)H.offT=0;else if(H.on&&!H.offT)H.offT=t;
   // a one-frame gap (battle view re-rendered, model rebuilt) must not switch the HUD off: the old DOM HUD would flash through
   const on=want||(H.on&&t-H.offT<500);if(on!==H.on){H.on=on;document.body.classList.toggle('vbh',on);H.hud.canvas.style.display=on?'':'none';if(!on)document.body.classList.remove('vbh-hand');if(!on){H.menu=false;H.born=0}H.sig='';H.sigT=0}
@@ -28510,6 +28510,17 @@ function renderBottomRightHud(wrap,M,actor){
   const confirmed=getConfirmedDrafts(actor);
   const allDrafts=getDraftActions(actor);
 
+  // Check if all participants have confirmed their declarations
+  const d=oreData(),ord=d?.order||[];
+  const declCount=ord.filter(o=>d?.actors?.[o.id]).length;
+  const allDeclared=inOreDeclare()&&ord.length>0&&declCount>=ord.length;
+  const gmAdvanceBtn=allDeclared&&plIsGM()
+    ?`<button type="button" class="dux-btn pri" data-a="oreAdvance"><small>NEXT PHASE</small>▶ 굴림 단계로 진행</button>`
+    :'';
+  const allDoneNote=allDeclared
+    ?`<div class="dux-subinfo"><b>✓ 전원 선언 완료 (${declCount}/${ord.length})</b>${plIsGM()?' · 굴림 단계로 넘어갈 수 있어요':' · GM이 굴림 단계로 넘어가길 대기 중'}</div>`
+    :'';
+
   // Already declared -> show recall button (hover links to battlefield ribbon; click opens skill detail)
   const rec=actor&&bridge?.actorData?.(actor);
   if(inOreDeclare()&&isDialOn()&&rec&&(plIsGM()||actor===bridge.ownActor())&&DUX.stage==='idle'){
@@ -28518,7 +28529,13 @@ function renderBottomRightHud(wrap,M,actor){
         const isAct=DUX.detailActionId&&DUX.detailActionId===a.id;
         return `<div class="dux-qitem dux-done-item${isAct?' active':''}" data-a="duxShowDetail" data-actor="${esc(actor)}" data-action-id="${esc(a.id||'')}" data-idx="${i}" title="호버: 대상 화살표 · 클릭: 스킬 상세"><div><b>${i+1}. ${esc(a.label)}</b> <span>${a.target?'→ '+esc(plBtFind(a.target,M)?.name||a.target):''}</span></div></div>`;
       }).join('')}</div></div>`+
-      `<div class="dux-btns"><button type="button" class="dux-btn warn" data-a="duxRevoke">선언 취소 · 다시 선택</button></div>`;
+      `<div class="dux-btns"><button type="button" class="dux-btn warn" data-a="duxRevoke">선언 취소 · 다시 선택</button>${gmAdvanceBtn}</div>${allDoneNote}`;
+    br.classList.add('on');return;
+  }
+
+  // All declared & GM viewing (even if no own actor selected) -> show prominent Next Phase button!
+  if(allDeclared&&plIsGM()&&DUX.stage==='idle'){
+    br.innerHTML=`<div class="dux-btns">${gmAdvanceBtn}</div>${allDoneNote}`;
     br.classList.add('on');return;
   }
 

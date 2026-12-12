@@ -512,6 +512,17 @@ function renderBottomRightHud(wrap,M,actor){
   const confirmed=getConfirmedDrafts(actor);
   const allDrafts=getDraftActions(actor);
 
+  // Check if all participants have confirmed their declarations
+  const d=oreData(),ord=d?.order||[];
+  const declCount=ord.filter(o=>d?.actors?.[o.id]).length;
+  const allDeclared=inOreDeclare()&&ord.length>0&&declCount>=ord.length;
+  const gmAdvanceBtn=allDeclared&&plIsGM()
+    ?`<button type="button" class="dux-btn pri" data-a="oreAdvance"><small>NEXT PHASE</small>▶ 굴림 단계로 진행</button>`
+    :'';
+  const allDoneNote=allDeclared
+    ?`<div class="dux-subinfo"><b>✓ 전원 선언 완료 (${declCount}/${ord.length})</b>${plIsGM()?' · 굴림 단계로 넘어갈 수 있어요':' · GM이 굴림 단계로 넘어가길 대기 중'}</div>`
+    :'';
+
   // Already declared -> show recall button (hover links to battlefield ribbon; click opens skill detail)
   const rec=actor&&bridge?.actorData?.(actor);
   if(inOreDeclare()&&isDialOn()&&rec&&(plIsGM()||actor===bridge.ownActor())&&DUX.stage==='idle'){
@@ -520,7 +531,13 @@ function renderBottomRightHud(wrap,M,actor){
         const isAct=DUX.detailActionId&&DUX.detailActionId===a.id;
         return `<div class="dux-qitem dux-done-item${isAct?' active':''}" data-a="duxShowDetail" data-actor="${esc(actor)}" data-action-id="${esc(a.id||'')}" data-idx="${i}" title="호버: 대상 화살표 · 클릭: 스킬 상세"><div><b>${i+1}. ${esc(a.label)}</b> <span>${a.target?'→ '+esc(plBtFind(a.target,M)?.name||a.target):''}</span></div></div>`;
       }).join('')}</div></div>`+
-      `<div class="dux-btns"><button type="button" class="dux-btn warn" data-a="duxRevoke">선언 취소 · 다시 선택</button></div>`;
+      `<div class="dux-btns"><button type="button" class="dux-btn warn" data-a="duxRevoke">선언 취소 · 다시 선택</button>${gmAdvanceBtn}</div>${allDoneNote}`;
+    br.classList.add('on');return;
+  }
+
+  // All declared & GM viewing (even if no own actor selected) -> show prominent Next Phase button!
+  if(allDeclared&&plIsGM()&&DUX.stage==='idle'){
+    br.innerHTML=`<div class="dux-btns">${gmAdvanceBtn}</div>${allDoneNote}`;
     br.classList.add('on');return;
   }
 

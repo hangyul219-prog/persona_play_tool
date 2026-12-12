@@ -7399,9 +7399,21 @@ window.__VPImpactV3={bind,applyOne,hitForChar,hitForShadow,acceptResult,adjustAw
    for(const [i,d] of [...String(amount)].entries()){const digit=document.createElement('span');digit.style.setProperty('--digit',i);digit.textContent=d;pop.querySelector('.vp-damage-number').append(digit);}
    if(critical&&type!=='normal'){const tag=document.createElement('b');tag.className='vp-damage-crit';tag.textContent='CRITICAL';pop.append(tag);}
    const partEl=pop.querySelector('.vp-damage-part');if(partEl){const pName=String(r.name||'').trim(),broken=!!(r.brokenParts&&r.brokenParts.length);partEl.textContent=pName?(broken?`💥 ${pName} 파괴!`:`🎯 ${pName}`):'';partEl.classList.toggle('broken',broken);partEl.hidden=!pName;}
-   const chips=[];if(r.aff==='weak')chips.push('⚡약점');else if(r.aff==='res')chips.push('🛡내성');if(critical)chips.push('💥치명타');if(r.blocked)chips.push('🛡상쇄');if(r.ailApplied&&r.ail)chips.push('☠'+r.ail);if(r.armor)chips.push('방어구 -'+num(r.armor));if(!chips.length&&r.actual!=null&&amount>0)chips.push('HP -'+num(r.actual));
-   pop.querySelector('.vp-damage-target>b').textContent=chips.slice(0,3).join(' · ');pop.querySelector('.vp-damage-target>small').textContent='';
-   const brief=[];if(r.actual!=null&&num(r.actual)!==amount)brief.push('HP −'+num(r.actual));if(r.splash)brief.push('확산 '+num(r.splash));pop.querySelector('.vp-damage-target>small').textContent=brief.join(' · ');
+   const refT=typeof plBtFind==='function'?plBtFind(target):null;
+   const partsList=refT?(refT.kind==='s'?(refT.s?.parts||[]):(typeof PER==='function'?PER(refT.c)?.parts||[]:[])):[];
+   const hitPart=partsList.find(p=>p&&String(p.name||'')===String(r.name||''))||partsList[0];
+   let hpBarHtml='';
+   if(hitPart&&!r.blocked){
+     const maxHp=refT.kind==='s'?Math.max(1,num(hitPart.hp)+num(hitPart.over)):Math.max(1,typeof partHPMax==='function'?partHPMax(PER(refT.c),hitPart):num(hitPart.hp,3));
+     const curHp=Math.max(0,refT.kind==='s'?num(hitPart.hp)+num(hitPart.over)-num(hitPart.dmg):(typeof partHP==='function'?partHP(PER(refT.c),hitPart):maxHp-num(hitPart.dmg)));
+     const lost=Math.max(0,num(r.actual!=null?r.actual:amount));
+     const prevHp=Math.min(maxHp,curHp+lost);
+     const curPct=Math.round(curHp/maxHp*100),prevPct=Math.round(prevHp/maxHp*100);
+     hpBarHtml=`<div class="vp-dp-hp"><div class="vp-dp-hp-track"><i class="vp-dp-hp-prev" style="width:${prevPct}%"></i><i class="vp-dp-hp-cur${curHp<=0?' dead':''}" style="width:${curPct}%"></i></div><span>${prevHp}→<b>${curHp}</b>/${maxHp}</span></div>`;
+   }
+   const chips=[];if(r.aff==='weak')chips.push('⚡약점');else if(r.aff==='res')chips.push('🛡내성');if(critical)chips.push('💥치명타');if(r.blocked)chips.push('🛡완전 상쇄');if(r.ailApplied&&r.ail)chips.push('☠'+r.ail);
+   pop.querySelector('.vp-damage-target').innerHTML=hpBarHtml+(chips.length?`<b>${chips.slice(0,3).join(' · ')}</b>`:'');
+   /* brief merged into Part-HP bar & chips above */
    if(!layer.isConnected)host.append(layer);layer.append(pop);active.add(pop);
    // Measure the real glyphs rather than assuming every font/digit has one width.
    // Stroke and shadow space is reserved inside the number slot, including 0 and long totals.
@@ -8386,7 +8398,7 @@ window.__VPImpactV3={bind,applyOne,hitForChar,hitForShadow,acceptResult,adjustAw
    for(const q of queue)if(q.oneMore&&!actions.some(a=>a.id===(q.originAction||q.id)))actions.push({...q,id:q.originAction||q.id});
    return actions.map(a=>{
      const tasks=queue.filter(q=>(q.originAction||q.id)===a.id),indices=tasks.length?tasks.map(q=>q.originSetIndex??q.setIndex).filter(i=>i!=null):assignedIndices(a);
-     const sets=(tasks.length?tasks.map(q=>q.h>0&&q.w>0?{w:q.w,h:q.h}:null):indices.map(i=>i===-2?{w:2,h:1}:readRollSet(rec,i))).filter(Boolean),label=a.label||a.key||'행동';
+     const sets=(tasks.length?tasks.map(q=>q.h>0&&(q.w>0||q.rawW>0)?{w:q.w,origW:Math.max(q.w,nint(q.rawW),q.w+nint(q.lostDice)+nint(q.defenseLost)),h:q.h,failed:!!q.failed}:null):indices.map(i=>{const s=i===-2?{w:2,h:1}:readRollSet(rec,i);return s?{...s,origW:s.w}:null;})).filter(Boolean),label=a.label||a.key||'행동';
      let value=sets.map(s=>s.w+'×'+s.h).join(' / '),state='assigned';
      if(!rec.rolled){value='굴림 전';state='pending'}
      else if(rec.roll?.noRoll||!indices.length&&['wait','item','stand'].includes(a.type)){value='굴림 없음';state='no-roll'}
@@ -8430,7 +8442,7 @@ window.__VPImpactV3={bind,applyOne,hitForChar,hitForShadow,acceptResult,adjustAw
      const token=PL.tokEls?.get(id)||el.querySelector('[data-tid="'+id.replace(/"/g,'\\"')+'"]');if(!token)continue;
      let badge=[...document.querySelectorAll('.vp-ore-declaration')].find(b=>b._token===token);if(!badge){token.querySelector(':scope > .vp-ore-shadow-declaration')?.remove();badge=document.createElement('div');badge.className='vp-ore-declaration';badge.setAttribute('aria-label','선언한 행동과 배정 세트');badge._token=token;document.getElementById('btStage').appendChild(badge)}
      const html=rows.map(r=>{
-       const diceChips=r.state==='assigned'&&r.sets?.length?`<div class="vp-rux-rib-dice">${r.sets.map(s=>`<span class="vp-rux-chip-grp">${Array.from({length:Math.max(1,s.w)},()=>`<i>${s.h}</i>`).join('')}</span>`).join('')}</div>`:'';
+       const diceChips=r.state==='assigned'&&r.sets?.length?`<div class="vp-rux-rib-dice">${r.sets.map(s=>{const ow=Math.max(1,s.origW||s.w);return `<span class="vp-rux-chip-grp${s.failed?' is-broken':''}">${Array.from({length:ow},(_,ci)=>`<i class="${ci>=s.w?'is-lost':''}">${s.h}</i>`).join('')}</span>`;}).join('')}</div>`:'';
        return `<div class="vp-ore-ribbon ${r.done?'is-done':''} ${r.failed?'is-failed':''}" data-action-id="${escOre(r.id)}" data-actor="${escOre(id)}" data-targets="${escOre((r.targetIds||[]).join(','))}" data-state="${r.state}" title="${escOre(r.label+' · '+r.value+(r.done?' · 처리 완료':'')+(r.failed?' · 실패/무효':''))}">${ribbonArt}<span class="vp-ore-ribbon-copy"><b class="vp-ore-ribbon-label">${escOre(r.label)}<small class="vp-ribbon-target">→ ${escOre(r.target||'대상 없음')}</small></b><span class="vp-ore-ribbon-set"><small>${r.done?'완료':r.state==='assigned'?'배정 세트':'세트'}</small><strong>${escOre(r.value)}</strong></span></span>${diceChips}</div>`;
      }).join('');
      if(badge._ribbonHtml!==html){badge.innerHTML=html;badge._ribbonHtml=html}
@@ -32235,47 +32247,56 @@ body.ooc-open #vpOmHud{right:calc(var(--dux-ooc-w,0px) + 18px)}
 }
 .vp-rsx-guard-badge small{font-size:10px;color:#bae6fd;font-weight:800}
 
-/* 11. Hitstun / Set-Shatter FX Popup (.rsx-set-break-pop) & Ribbon Shatter */
-.rsx-set-break-pop{
-  position:fixed;z-index:76;pointer-events:none;
-  transform:translate(-50%,-50%) rotate(-7deg);
-  display:flex;flex-direction:column;align-items:center;gap:4px;
-  animation:rsxBreakPop 1.65s cubic-bezier(.16,1,.3,1) forwards;
+/* Live Part-HP Drain Bar inside .vp-damage-pop */
+.vp-dp-hp{
+  display:flex;align-items:center;gap:6px;margin-bottom:3px;
 }
-@keyframes rsxBreakPop{
-  0%{opacity:0;transform:translate(-50%,-36%) rotate(-12deg) scale(1.45)}
-  14%{opacity:1;transform:translate(-50%,-50%) rotate(-7deg) scale(1)}
-  78%{opacity:1;transform:translate(-50%,-54%) rotate(-7deg) scale(1)}
-  100%{opacity:0;transform:translate(-50%,-72%) rotate(-5deg) scale(.92)}
+.vp-dp-hp-track{
+  position:relative;flex:1;height:11px;background:rgba(0,0,0,.78);
+  border:1.5px solid rgba(255,255,255,.75);overflow:hidden;
 }
-.rsx-sb-stamp{
-  padding:5px 16px;background:#e11d48;color:#fff;
-  border:2.5px solid #fff;box-shadow:5px 5px 0 #000,0 0 18px rgba(225,29,72,.75);
-  transform:skewX(-10deg);
-  font:italic 900 18px/1.1 'Noto Sans KR',sans-serif;white-space:nowrap;
+.vp-dp-hp-prev{
+  position:absolute;left:0;top:0;bottom:0;background:#ff2a55;
+  animation:vpHpDrain .75s .22s cubic-bezier(.22,.85,.32,1) forwards;
 }
-.rsx-set-break-pop.hitstun .rsx-sb-stamp{
-  background:#d97706;box-shadow:5px 5px 0 #000,0 0 16px rgba(245,158,11,.7);
+@keyframes vpHpDrain{0%{opacity:1}100%{opacity:0}}
+.vp-dp-hp-cur{
+  position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#22c55e,#4ade80);
+  box-shadow:0 0 8px rgba(74,222,128,.65);
 }
-.rsx-sb-dice{display:flex;align-items:center;gap:5px}
-.rsx-sb-die{
-  width:30px;height:30px;display:inline-flex;align-items:center;justify-content:center;
-  background:#0f172a;color:#fff;border:2px solid #fff;
+.vp-dp-hp-cur.dead{background:#ef4444}
+.vp-dp-hp span{
+  font:italic 900 12px/1 'Rajdhani','Noto Sans KR',sans-serif;color:#fff;
+  text-shadow:1.5px 1.5px 0 #000;white-space:nowrap;
+}
+.vp-dp-hp span b{color:#ffd400;font-size:14px}
+
+/* 11. Direct Ribbon Dice Chip Shattering (uses existing .vp-rux-rib-dice chips, zero extra popups!) */
+.vp-rux-chip-grp i.is-lost{
+  background:rgba(127,29,29,.55)!important;color:#fca5a5!important;
+  border-color:#ef4444!important;opacity:.38!important;
+  text-decoration:line-through;transform:rotate(16deg) scale(.82);
+}
+.vp-rux-chip-grp.is-broken{position:relative}
+.vp-rux-chip-grp.is-broken::after{
+  content:'BROKEN';position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-10deg);
+  padding:1px 6px;background:#e11d48;color:#fff;border:1.5px solid #fff;
+  font:italic 900 10px/1 sans-serif;box-shadow:2px 2px 0 #000;pointer-events:none;
+}
+.rsx-chip-fly{
+  position:fixed;z-index:82;pointer-events:none;
+  width:28px;height:28px;margin-left:-14px;margin-top:-14px;
+  display:flex;align-items:center;justify-content:center;
+  background:#ff2a55;color:#fff;border:2px solid #fff;
   clip-path:polygon(50% 2%,96% 32%,82% 96%,18% 96%,4% 32%);
   font:italic 900 15px/1 'Rajdhani',sans-serif;
+  box-shadow:0 0 14px #ff2a55;
+  animation:rsxChipBlast .52s cubic-bezier(.16,.88,.32,1) forwards;
 }
-.rsx-sb-die.shattered{
-  background:#e11d48;color:#fecaca;opacity:.45;
-  animation:rsxDieFlyOff .55s ease-out forwards;
-}
-@keyframes rsxDieFlyOff{
-  0%{transform:translate(0,0) rotate(0deg) scale(1.2);opacity:1}
-  100%{transform:translate(26px,-22px) rotate(38deg) scale(.65);opacity:0}
-}
-.rsx-sb-sub{
-  padding:2px 10px;background:rgba(6,8,16,.92);color:#fde68a;
-  border-left:3px solid #fff;transform:skewX(-8deg);
-  font:800 12px/1.2 sans-serif;white-space:nowrap;box-shadow:3px 3px 0 #000;
+@keyframes rsxChipBlast{
+  0%{transform:translate(0,0) scale(1.35) rotate(0deg);opacity:1;background:#fff;color:#111}
+  25%{transform:translate(10px,-14px) scale(1.15) rotate(22deg);opacity:1;background:#ff2a55;color:#fff}
+  100%{transform:translate(42px,-34px) scale(.55) rotate(72deg);opacity:0}
 }
 .vp-ore-ribbon.rsx-rib-shatter{animation:rsxRibShake .42s ease-out}
 @keyframes rsxRibShake{
@@ -33102,26 +33123,31 @@ A.rsxBackupPass=async e=>{
 const prevQState=new Map();
 let prevQEpoch='';
 
-function spawnSetBreakFx(q,oldW,newW,broken){
-  const tok=PL.tokEls?.get?.(q.actor)||document.querySelector(`#btToks .tk2[data-tid="${CSS.escape(q.actor)}"]`);
+function spawnSetBreakFx(q,oldW,newW){
   const rib=document.querySelector(`#btStage .vp-ore-ribbon[data-action-id="${CSS.escape(q.originAction||q.id)}"]`);
-  if(rib){rib.classList.remove('rsx-rib-shatter');void rib.offsetWidth;rib.classList.add('rsx-rib-shatter');}
-  const rect=tok?.getBoundingClientRect?.()||rib?.getBoundingClientRect?.();
-  if(!rect||!rect.width)return;
-  const cx=rect.left+rect.width/2,cy=rect.top+rect.height*.35;
-  const lost=Math.max(1,oldW-newW);
-  const diceHtml=Array.from({length:oldW},(_,i)=>
-    `<span class="rsx-sb-die${i>=newW?' shattered':''}">${q.h||'?'}</span>`
-  ).join('');
-  const pop=document.createElement('div');
-  pop.className='rsx-set-break-pop'+(broken?'':' hitstun');
-  pop.style.left=cx+'px';pop.style.top=cy+'px';
-  pop.innerHTML=`<div class="rsx-sb-stamp">${broken?'💥 경직! 세트 파괴 (BROKEN)':`⚡ 피격 경직 −${lost}d`}</div>`+
-    `<div class="rsx-sb-dice">${diceHtml}</div>`+
-    `<div class="rsx-sb-sub">${esc(q.label||'행동')} (${oldW}×${q.h} → ${broken?'무산':`${newW}×${q.h}`})</div>`;
-  document.body.appendChild(pop);
+  if(!rib)return;
+  rib.classList.remove('rsx-rib-shatter');void rib.offsetWidth;rib.classList.add('rsx-rib-shatter');
+  const chips=[...rib.querySelectorAll('.vp-rux-chip-grp i')];
+  const lostCount=Math.max(1,oldW-newW);
+  // Blast off the EXACT visual die chips already sitting under this action ribbon!
+  for(let k=0;k<lostCount;k++){
+    const idx=Math.max(0,Math.min(chips.length-1,newW+k));
+    const chip=chips[idx]||rib;
+    const r=chip.getBoundingClientRect();
+    if(!r.width)continue;
+    const cx=r.left+r.width/2,cy=r.top+r.height/2;
+    const fly=document.createElement('div');
+    fly.className='rsx-chip-fly';
+    fly.textContent=String(q.h||'?');
+    fly.style.left=cx+'px';fly.style.top=cy+'px';
+    const ring=document.createElement('div');
+    ring.className='rsx-clash-ring';
+    ring.style.left=cx+'px';ring.style.top=cy+'px';
+    ring.style.borderColor='#ff2a55';
+    document.body.append(fly,ring);
+    setTimeout(()=>{fly.remove();ring.remove();},560);
+  }
   try{window.__VPSfx?.('block');}catch(_){}
-  setTimeout(()=>pop.remove(),1700);
 }
 
 function detectSetBreaks(d){

@@ -814,26 +814,31 @@ A.rsxBackupPass=async e=>{
 const prevQState=new Map();
 let prevQEpoch='';
 
-function spawnSetBreakFx(q,oldW,newW,broken){
-  const tok=PL.tokEls?.get?.(q.actor)||document.querySelector(`#btToks .tk2[data-tid="${CSS.escape(q.actor)}"]`);
+function spawnSetBreakFx(q,oldW,newW){
   const rib=document.querySelector(`#btStage .vp-ore-ribbon[data-action-id="${CSS.escape(q.originAction||q.id)}"]`);
-  if(rib){rib.classList.remove('rsx-rib-shatter');void rib.offsetWidth;rib.classList.add('rsx-rib-shatter');}
-  const rect=tok?.getBoundingClientRect?.()||rib?.getBoundingClientRect?.();
-  if(!rect||!rect.width)return;
-  const cx=rect.left+rect.width/2,cy=rect.top+rect.height*.35;
-  const lost=Math.max(1,oldW-newW);
-  const diceHtml=Array.from({length:oldW},(_,i)=>
-    `<span class="rsx-sb-die${i>=newW?' shattered':''}">${q.h||'?'}</span>`
-  ).join('');
-  const pop=document.createElement('div');
-  pop.className='rsx-set-break-pop'+(broken?'':' hitstun');
-  pop.style.left=cx+'px';pop.style.top=cy+'px';
-  pop.innerHTML=`<div class="rsx-sb-stamp">${broken?'💥 경직! 세트 파괴 (BROKEN)':`⚡ 피격 경직 −${lost}d`}</div>`+
-    `<div class="rsx-sb-dice">${diceHtml}</div>`+
-    `<div class="rsx-sb-sub">${esc(q.label||'행동')} (${oldW}×${q.h} → ${broken?'무산':`${newW}×${q.h}`})</div>`;
-  document.body.appendChild(pop);
+  if(!rib)return;
+  rib.classList.remove('rsx-rib-shatter');void rib.offsetWidth;rib.classList.add('rsx-rib-shatter');
+  const chips=[...rib.querySelectorAll('.vp-rux-chip-grp i')];
+  const lostCount=Math.max(1,oldW-newW);
+  // Blast off the EXACT visual die chips already sitting under this action ribbon!
+  for(let k=0;k<lostCount;k++){
+    const idx=Math.max(0,Math.min(chips.length-1,newW+k));
+    const chip=chips[idx]||rib;
+    const r=chip.getBoundingClientRect();
+    if(!r.width)continue;
+    const cx=r.left+r.width/2,cy=r.top+r.height/2;
+    const fly=document.createElement('div');
+    fly.className='rsx-chip-fly';
+    fly.textContent=String(q.h||'?');
+    fly.style.left=cx+'px';fly.style.top=cy+'px';
+    const ring=document.createElement('div');
+    ring.className='rsx-clash-ring';
+    ring.style.left=cx+'px';ring.style.top=cy+'px';
+    ring.style.borderColor='#ff2a55';
+    document.body.append(fly,ring);
+    setTimeout(()=>{fly.remove();ring.remove();},560);
+  }
   try{window.__VPSfx?.('block');}catch(_){}
-  setTimeout(()=>pop.remove(),1700);
 }
 
 function detectSetBreaks(d){

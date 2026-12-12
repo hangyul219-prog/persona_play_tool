@@ -215,7 +215,8 @@ function releaseCamera(manual=false){
   ensureArrowLoop();
 }
 window.__VP_duxBgUnlock=()=>{
-  if(!inOreDeclare())return;
+  const ph=oreData()?.phase||'';
+  if(!['declare','roll','resolve'].includes(ph))return;
   DUX.camUnlocked=true;
   DUX.camFocusId='';
   paintDuxOverlays();
@@ -812,6 +813,10 @@ function paintDuxOverlays(){
   const hasSel=!!ui?.querySelector('.vc.sel');
   wrap.classList.toggle('dux-hide-roll',!declareActive&&!hasSel);
 
+  const curPhase=oreData()?.phase||'';
+  const phaseChanged=curPhase!==DUX.lastPhase;
+  DUX.lastPhase=curPhase;
+
   if(!declareActive){
     ui?.classList.remove('dux-folded','dux-pop','dux-picking-target');
     applyTargetTokenHighlight('');
@@ -820,9 +825,11 @@ function paintDuxOverlays(){
     document.getElementById('vpDuxNavBar')?.classList.remove('on');
     document.getElementById('vpDuxBrHud')?.classList.remove('on');
     document.getElementById('vpDuxCamBar')?.classList.remove('on');
-    if(DUX.camFocusId){DUX.camFocusId='';if(window.__VPD?.home)window.__VPD.home(2.4);}
+    if(phaseChanged){
+      if(DUX.camFocusId){DUX.camFocusId='';if(window.__VPD?.home)window.__VPD.home(2.4);}
+      clearRibbonVisuals();
+    }
     DUX.stage='idle';DUX.manualOpen=false;DUX.lastTurnKey='';DUX.pickedKey='';DUX.previewTarget='';DUX.pickedTargets=[];
-    clearRibbonVisuals();
     return;
   }
 
@@ -935,6 +942,15 @@ window.__VPBattleTargetClick=function(id){
       setTimeout(()=>focusCameraOn(tid,1.2,true),20);
       paintDuxOverlays();
     }
+    return ret;
+  }
+  const ph=oreData()?.phase||'';
+  if(['roll','resolve'].includes(ph)&&tid){
+    const ret=origTokClick?.apply(this,arguments);
+    DUX.camUnlocked=false;
+    DUX.camFocusId=tid;
+    setTimeout(()=>focusCameraOn(tid,1.2,true),20);
+    ensureArrowLoop();
     return ret;
   }
   return origTokClick?.apply(this,arguments);

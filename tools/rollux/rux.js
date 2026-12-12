@@ -631,11 +631,13 @@ async function applyAwesomeToDie(actor,newVal){
   paintRollTray(true);
 }
 
-function colorizeCutinSets(){
+function colorizeCutinSets(knownVals){
   const fx=document.getElementById('pl-dice-fx');
   if(!fx)return;
   const dies=[...fx.querySelectorAll('.dx-die')];
-  const vals=dies.map(el=>Number(el.querySelector('.dx-value')?.textContent?.trim()));
+  const vals=Array.isArray(knownVals)&&knownVals.length===dies.length
+    ?knownVals.map(Number)
+    :dies.map(el=>Number(el.querySelector('.dx-value')?.textContent?.trim()));
   const {sets}=calcSets(vals.filter(Number.isFinite));
   const cMap=setColorMap(sets);
   dies.forEach((el,i)=>{
@@ -643,6 +645,7 @@ function colorizeCutinSets(){
     if(col){
       el.classList.add('rux-m');
       el.style.setProperty('--rux-mcol',col);
+      el.style.setProperty('--dx-match',col);
     }else{
       el.classList.remove('rux-m');
     }
@@ -660,8 +663,7 @@ function triggerCleanCutin(nm,label,rawVals,sets){
         matches:sets.map(s=>({...s,value:s.h})),
         verdict:sets.length?sets.map(s=>`${s.w}×${s.h}`).join(' · '):'일치 없음'
       });
-      requestAnimationFrame(colorizeCutinSets);
-      setTimeout(colorizeCutinSets,160);
+      for(const ms of [0,120,420,820])setTimeout(()=>colorizeCutinSets(rawVals),ms);
       clearTimeout(fxTrimTimer);
       fxTrimTimer=setTimeout(()=>{
         const fx=document.getElementById('pl-dice-fx');
@@ -984,8 +986,8 @@ if(typeof window.plPlayDice==='function'){
   window.plPlayDice=function(pkt){
     const out=origPlayDice.apply(this,arguments);
     if(inPostDeclare()){
-      requestAnimationFrame(colorizeCutinSets);
-      setTimeout(colorizeCutinSets,180);
+      const vals=Array.isArray(pkt?.dice)?pkt.dice:null;
+      for(const ms of [0,120,420,820])setTimeout(()=>colorizeCutinSets(vals),ms);
       clearTimeout(fxTrimTimer);
       fxTrimTimer=setTimeout(()=>{document.getElementById('pl-dice-fx')?.remove();},2400);
     }

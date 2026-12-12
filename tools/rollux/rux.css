@@ -68,11 +68,14 @@ html.gx #pl-dice-fx .dx-cutin::after{
   font-size:26px!important;inset:0!important;
   text-shadow:2px 2px 0 #000,-1.5px -1.5px 0 #000,1.5px -1.5px 0 #000,-1.5px 1.5px 0 #000!important;
 }
+html.gx #pl-dice-fx .dx-die.rux-m .dx-value,
 #pl-dice-fx .dx-die.rux-m .dx-value{
   color:var(--rux-mcol,#ffd400)!important;
+  -webkit-text-fill-color:var(--rux-mcol,#ffd400)!important;
 }
+html.gx #pl-dice-fx .dx-die.rux-m,
 #pl-dice-fx .dx-die.rux-m{
-  filter:drop-shadow(0 0 8px var(--rux-mcol,#ffd400))!important;
+  filter:drop-shadow(0 0 9px var(--rux-mcol,#ffd400))!important;
 }
 #pl-dice-fx .dx-result{
   position:relative;z-index:9;

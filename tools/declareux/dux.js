@@ -125,9 +125,33 @@ function ensureTip(){
 
 function showTipAt(id,anchorX,anchorY){
   if(!id){hideTip();return}
+  const tip=ensureTip();
+  if(id.startsWith('resolve:')){
+    const qid=id.slice(8),d=oreData(),q=(d?.queue||[]).find(x=>x.id===qid);
+    if(!q){hideTip();return}
+    const bridge=B(),isCtrl=!!bridge?.isEarlyControl?.(q);
+    const ex=bridge?.actionEx?.(q.actor,q)||{},fast=num(ex['고속'],0);
+    const spd=q.speed??q.w,diff=spd-q.w;
+    const parts=[`세트 폭 ${q.w}`];
+    if(fast>0)parts.push(`⚡ 고속 +${fast}`);
+    const rest=diff-fast;
+    if(rest>0)parts.push(`속도 보정 +${rest}`);
+    else if(rest<0)parts.push(`속도 감소 ${rest}`);
+    const calc=isCtrl?'제어(Control) 유용 특성 · 속도 무관 최우선 처리':`${parts.join(' ')} = 속도 ${spd} · 높이 ${q.h}`;
+    tip.innerHTML=`<div class="dt-hd"><b>${esc(q.name||'')} · ${esc(q.label||'행동')}</b><span>${isCtrl?'⚡ 최우선 제어':`속도 ${spd}`}</span></div>`+
+      `<div class="dt-calc">${esc(calc)}</div>`+
+      `<div class="dt-rule">처리 순서: 속도(폭+고속) 높은 순 → 동속 시 높이(H) 높은 순</div>`;
+    tip.classList.add('on');
+    const tw=tip.offsetWidth||260,th=tip.offsetHeight||88;
+    let left=Math.max(8,Math.min(innerWidth-tw-8,anchorX-tw/2));
+    let top=anchorY+18;
+    if(top+th>innerHeight-8)top=Math.max(8,anchorY-th-14);
+    tip.style.left=Math.round(left)+'px';
+    tip.style.top=Math.round(top)+'px';
+    return;
+  }
   if(!DUX.tipMeta.has(id)&&typeof plBtModel==='function')rebuildTipMeta(plBtModel());
   const info=DUX.tipMeta.get(id);if(!info){hideTip();return}
-  const tip=ensureTip();
   tip.innerHTML=`<div class="dt-hd"><b>${esc(info.name)}</b><span>선언 ${esc(info.v)}</span></div>`+
     `<div class="dt-calc">${esc(info.calc)}</div>`+
     `<div class="dt-rule">${esc(info.rule)}</div>`+

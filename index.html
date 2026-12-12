@@ -26516,7 +26516,10 @@ async function queue(M,W,a){// declaration order, top; current turn is the big r
       const isCtrl=!!window.__VP_oreBridge?.isEarlyControl?.(q);
       const badgeStr=isCtrl?'⚡제어':`${q.w}×${q.h}`;
       const sp=txt(badgeStr,Math.max(11,Math.round(w*.21)),isCtrl?'#ffd400':'#fff',4,{fontStyle:'italic'});sp.anchor.set(.5,1);sp.x=w*.5;sp.y=h-2;f.addChild(sp);
-      const spdTag=txt(isCtrl?'선제':`S${q.speed??q.w}`,Math.max(10,Math.round(w*.17)),isCtrl?'#ffd400':'#7fe0ff',3,{fontStyle:'italic'});spdTag.anchor.set(1,0);spdTag.x=w+4;spdTag.y=-6;f.addChild(spdTag);
+      const spdDiff=(q.w>=2&&!isCtrl)?((q.speed??q.w)-q.w):0;
+      const spdLabel=isCtrl?'선제':spdDiff>0?`⚡S${q.speed??q.w}(+${spdDiff})`:spdDiff<0?`S${q.speed??q.w}(${spdDiff})`:`S${q.speed??q.w}`;
+      const spdCol=isCtrl?'#ffd400':spdDiff>0?'#ffd400':spdDiff<0?'#fca5a5':'#7fe0ff';
+      const spdTag=txt(spdLabel,Math.max(10,Math.round(w*.165)),spdCol,3,{fontStyle:'italic'});spdTag.anchor.set(1,0);spdTag.x=w+6;spdTag.y=-6;f.addChild(spdTag);
       const actShort=String(q.label||'행동').slice(0,7);
       const al=txt(actShort,Math.max(10,Math.round(fw*.17)),big?'#ffd400':'#e2e8f0',3);al.anchor.set(.5,0);al.x=w*.5;al.y=h+2;f.addChild(al);
       c.addChild(f);hit(qx+f.x,top+f.y,w,h+14,proxy(`#btFilm .fm[data-v="${CSS.escape(q.actor)}"]`),'resolve:'+q.id);x+=w+4;
@@ -26571,7 +26574,7 @@ const mine=(x,y)=>{if(!H.on)return null;const k=UK(),vx=x/k,vy=y/k;if(H.menu){co
 addEventListener('click',e=>{const h=mine(e.clientX,e.clientY);if(h){e.stopPropagation();e.preventDefault();h.fn()}else if(H.menu&&H.on){H.menu=false;H.sig=''}},true);
 addEventListener('pointerdown',e=>{if(mine(e.clientX,e.clientY))e.stopPropagation()},true);
 let pmRaf=0,pmX=0,pmY=0;
-addEventListener('pointermove',e=>{if(!H.on)return;pmX=e.clientX;pmY=e.clientY;if(!pmRaf)pmRaf=requestAnimationFrame(()=>{pmRaf=0;if(!H.on)return;const h=mine(pmX,pmY);document.body.classList.toggle('vbh-hand',!!h);window.__VP_duxHoverOrder?.(h&&h.tag?.startsWith('order:')?h.tag.slice(6):'',pmX,pmY)})},{passive:true});
+addEventListener('pointermove',e=>{if(!H.on)return;pmX=e.clientX;pmY=e.clientY;if(!pmRaf)pmRaf=requestAnimationFrame(()=>{pmRaf=0;if(!H.on)return;const h=mine(pmX,pmY);document.body.classList.toggle('vbh-hand',!!h);window.__VP_duxHoverOrder?.(h&&(h.tag?.startsWith('order:')?h.tag.slice(6):h.tag?.startsWith('resolve:')?h.tag:''),pmX,pmY)})},{passive:true});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&H.menu){H.menu=false;H.sig=''}});
 
 /* ---------- FX: turn cut-in, RESULT ---------- */
@@ -28224,9 +28227,33 @@ function ensureTip(){
 
 function showTipAt(id,anchorX,anchorY){
   if(!id){hideTip();return}
+  const tip=ensureTip();
+  if(id.startsWith('resolve:')){
+    const qid=id.slice(8),d=oreData(),q=(d?.queue||[]).find(x=>x.id===qid);
+    if(!q){hideTip();return}
+    const bridge=B(),isCtrl=!!bridge?.isEarlyControl?.(q);
+    const ex=bridge?.actionEx?.(q.actor,q)||{},fast=num(ex['고속'],0);
+    const spd=q.speed??q.w,diff=spd-q.w;
+    const parts=[`세트 폭 ${q.w}`];
+    if(fast>0)parts.push(`⚡ 고속 +${fast}`);
+    const rest=diff-fast;
+    if(rest>0)parts.push(`속도 보정 +${rest}`);
+    else if(rest<0)parts.push(`속도 감소 ${rest}`);
+    const calc=isCtrl?'제어(Control) 유용 특성 · 속도 무관 최우선 처리':`${parts.join(' ')} = 속도 ${spd} · 높이 ${q.h}`;
+    tip.innerHTML=`<div class="dt-hd"><b>${esc(q.name||'')} · ${esc(q.label||'행동')}</b><span>${isCtrl?'⚡ 최우선 제어':`속도 ${spd}`}</span></div>`+
+      `<div class="dt-calc">${esc(calc)}</div>`+
+      `<div class="dt-rule">처리 순서: 속도(폭+고속) 높은 순 → 동속 시 높이(H) 높은 순</div>`;
+    tip.classList.add('on');
+    const tw=tip.offsetWidth||260,th=tip.offsetHeight||88;
+    let left=Math.max(8,Math.min(innerWidth-tw-8,anchorX-tw/2));
+    let top=anchorY+18;
+    if(top+th>innerHeight-8)top=Math.max(8,anchorY-th-14);
+    tip.style.left=Math.round(left)+'px';
+    tip.style.top=Math.round(top)+'px';
+    return;
+  }
   if(!DUX.tipMeta.has(id)&&typeof plBtModel==='function')rebuildTipMeta(plBtModel());
   const info=DUX.tipMeta.get(id);if(!info){hideTip();return}
-  const tip=ensureTip();
   tip.innerHTML=`<div class="dt-hd"><b>${esc(info.name)}</b><span>선언 ${esc(info.v)}</span></div>`+
     `<div class="dt-calc">${esc(info.calc)}</div>`+
     `<div class="dt-rule">${esc(info.rule)}</div>`+

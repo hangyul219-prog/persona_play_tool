@@ -9,6 +9,57 @@ const oreData=()=>B()?.getData?.()||null;
 const inResolve=()=>!!(window.__VP_ORE_flowActive?.()&&oreData()?.phase==='resolve');
 const inDone=()=>!!(window.__VP_ORE_flowActive?.()&&oreData()?.phase==='done');
 
+const seenOneMore=new Set();
+let omFxTimer=0;
+function triggerOneMoreCutIn(actorName,reason){
+  clearTimeout(omFxTimer);
+  document.getElementById('vpRsxOneMoreFx')?.remove();
+  const el=document.createElement('div');
+  el.id='vpRsxOneMoreFx';
+  el.innerHTML=`<div class="rsx-om-band">`+
+    `<div class="rsx-om-row"><span class="rsx-om-who">${esc(actorName)}</span><span class="rsx-om-title">1 MORE!</span></div>`+
+    `<div class="rsx-om-reason"><small>⚡ TRIGGER</small>${esc(reason||'추가 행동 획득')}</div>`+
+  `</div>`;
+  document.body.appendChild(el);
+  try{window.__VPSfx?.('stamp')}catch(_){}
+  omFxTimer=setTimeout(()=>el.remove(),1620);
+}
+
+function checkOneMoreTriggers(d,M){
+  if(!d?.oneMore)return;
+  for(const [actor,rec] of Object.entries(d.oneMore)){
+    for(const [srcKey,info] of Object.entries(rec?.sources||{})){
+      const uid=`${d.epoch}:${d.round}:${actor}:${srcKey}`;
+      if(seenOneMore.has(uid))continue;
+      seenOneMore.add(uid);
+      if(num(rec.credits)>0){
+        const nm=actorLabel(actor,M);
+        const tgt=info?.target?` (${actorLabel(info.target,M)})`:'';
+        triggerOneMoreCutIn(nm,(info?.reason||'1MORE 발동')+tgt);
+      }
+    }
+  }
+}
+
+function oneMorePanelHtml(d,M){
+  if(!d?.oneMore)return '';
+  const me=B()?.ownActor?.()||'',gm=plIsGM();
+  const active=Object.entries(d.oneMore).filter(([,rec])=>num(rec?.credits)>0);
+  if(!active.length)return '';
+  return active.map(([actor,rec])=>{
+    const nm=actorLabel(actor,M);
+    const reasons=[...new Set(Object.values(rec.sources||{}).map(s=>s?.reason).filter(Boolean))].join(' · ');
+    const canAct=gm||actor===me;
+    return `<div class="rsx-om-card">`+
+      `<div class="rsx-om-card-hd"><span>⚡ ${esc(nm)} · 1 MORE! ×${num(rec.credits)}</span></div>`+
+      (reasons?`<div class="rsx-om-card-why">원인: ${esc(reasons)}</div>`:'')+
+      (canAct
+        ?`<div class="rsx-btns"><button type="button" class="rsx-btn gold" data-a="oreBonusOpen" data-actor="${esc(actor)}">⚡ 1MORE 행동 선택</button><button type="button" class="rsx-btn sec" data-a="oreBonusPass" data-actor="${esc(actor)}">넘기기</button></div>`
+        :`<div class="rsx-wait">⏳ ${esc(nm)}이(가) 1MORE 행동을 선택 중…</div>`)+
+    `</div>`;
+  }).join('');
+}
+
 function actorLabel(id,M){
   return plBtFind(id,M)?.name||id||'대상 없음';
 }
@@ -80,11 +131,13 @@ function paintResolveBar(){
   }
   if(!bar){bar=document.createElement('div');bar.id='vpRsxBar';document.body.appendChild(bar);}
   const d=oreData(),bridge=B(),M=plBtModel(),gm=plIsGM();
+  checkOneMoreTriggers(d,M);
+  const omHtml=oneMorePanelHtml(d,M);
   const q=d?.queue||[];
 
   if(inDone()){
     clearResolveSpotlight();
-    bar.innerHTML=`<div class="rsx-hd"><span class="rsx-pill done">✓ 라운드 ${d.round} 처리 완료</span><span class="rsx-prog">${q.length}/${q.length}</span></div>`+
+    bar.innerHTML=omHtml+`<div class="rsx-hd"><span class="rsx-pill done">✓ 라운드 ${d.round} 처리 완료</span><span class="rsx-prog">${q.length}/${q.length}</span></div>`+
       `<div class="rsx-now"><div class="rsx-now-who">라운드 정산 단계</div><div class="rsx-now-tgt">남은 방어 주사위는 다음 라운드 재정비 주사위(Rally)로 이월돼요.</div></div>`+
       (gm
         ?`<div class="rsx-btns"><button type="button" class="rsx-btn" data-a="oreAdvance">▶ 다음 라운드 시작</button></div>`
@@ -100,7 +153,7 @@ function paintResolveBar(){
 
   if(!cur){
     clearResolveSpotlight();
-    bar.innerHTML=`<div class="rsx-hd"><span class="rsx-pill done">처리 마무리</span><span class="rsx-prog">${doneCnt}/${q.length}</span></div>`+
+    bar.innerHTML=omHtml+`<div class="rsx-hd"><span class="rsx-pill done">처리 마무리</span><span class="rsx-prog">${doneCnt}/${q.length}</span></div>`+
       `<div class="rsx-now"><div class="rsx-now-who">모든 행동 처리 완료!</div><div class="rsx-now-tgt">라운드 정산으로 넘어갈 수 있어요.</div></div>`+
       (gm
         ?`<div class="rsx-btns"><button type="button" class="rsx-btn" data-a="oreAdvance">▶ 라운드 정산으로</button></div>`
@@ -129,7 +182,7 @@ function paintResolveBar(){
     `</div>`
     :`<div class="rsx-wait">${pendingDef?'🛡 방어 상쇄 주사위 선택 중…':pendingCtrl?'⚡ 제어 어썸 선택 중…':'⏳ GM이 다음 행동을 처리할 때까지 대기 중'}</div>`;
 
-  bar.innerHTML=`<div class="rsx-hd"><span class="${pillCls}">${pillTxt}</span><span class="rsx-prog">${doneCnt+1} / ${q.length}번째 행동</span></div>`+
+  bar.innerHTML=omHtml+`<div class="rsx-hd"><span class="${pillCls}">${pillTxt}</span><span class="rsx-prog">${doneCnt+1} / ${q.length}번째 행동</span></div>`+
     `<div class="rsx-now"><div class="rsx-now-who">${esc(cur.name||actorLabel(cur.actor,M))} · ${esc(cur.label)}</div>`+
     `<div class="rsx-now-tgt">→ ${esc(tName)}</div>`+
     (exTags.length?`<div class="rsx-now-tags">${exTags.join('')}</div>`:'')+

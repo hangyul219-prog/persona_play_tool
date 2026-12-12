@@ -228,3 +228,75 @@ html #btStage .vp-ore-ribbon.rsx-rib-active{
   filter:drop-shadow(0 0 12px rgba(255,30,56,.88)) drop-shadow(3px 4px 0 #000)!important;
   z-index:24!important;
 }
+
+/* 5. Speedy Diagonal 1 MORE! Kinetic Cut-In (#vpRsxOneMoreFx) */
+#vpRsxOneMoreFx{
+  position:fixed;inset:0;z-index:53;pointer-events:none;
+  display:flex;align-items:center;justify-content:center;
+  overflow:hidden;
+}
+.rsx-om-band{
+  position:relative;width:130vw;padding:18px 0;
+  background:linear-gradient(95deg,#070912 0%,var(--dux-acc,#e60012) 22%,var(--dux-acc,#e60012) 78%,#070912 100%);
+  border-top:4px solid #fff;border-bottom:4px solid #05070e;
+  box-shadow:0 12px 30px rgba(0,0,0,.85);
+  transform:rotate(-7deg) translateX(-115vw);
+  animation:rsxOneMoreFly 1.55s forwards;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
+}
+@keyframes rsxOneMoreFly{
+  0%{
+    transform:rotate(-7deg) translateX(-115vw) scaleY(.82);
+    opacity:0;
+    animation-timing-function:cubic-bezier(.06,.92,.18,1);
+  }
+  20%{
+    transform:rotate(-7deg) translateX(-3.5vw) scaleY(1);
+    opacity:1;
+    animation-timing-function:linear;
+  }
+  74%{
+    transform:rotate(-7deg) translateX(3.5vw) scaleY(1);
+    opacity:1;
+    animation-timing-function:cubic-bezier(.78,0,.96,.22);
+  }
+  100%{
+    transform:rotate(-7deg) translateX(120vw) scaleY(.85);
+    opacity:0;
+  }
+}
+.rsx-om-row{
+  display:flex;align-items:baseline;gap:16px;
+}
+.rsx-om-who{
+  padding:4px 14px;background:#070a12;color:#ffd400;
+  border:2px solid #fff;transform:skewX(-10deg);
+  font:italic 900 20px/1.1 'Noto Sans KR',sans-serif;
+  box-shadow:4px 4px 0 #000;
+}
+.rsx-om-title{
+  font:italic 900 clamp(44px,6.5vw,76px)/.95 'Anton','Black Han Sans','Noto Sans KR',sans-serif;
+  color:#fff;letter-spacing:.04em;
+  text-shadow:5px 5px 0 #05070e,-2px -2px 0 #05070e,2px -2px 0 #05070e,-2px 2px 0 #05070e,0 0 22px rgba(255,212,0,.65);
+}
+.rsx-om-reason{
+  padding:5px 18px;background:#060810;color:#fff;
+  border-left:5px solid #ffd400;border-right:2px solid rgba(255,255,255,.5);
+  transform:skewX(-10deg);box-shadow:4px 4px 0 rgba(0,0,0,.85);
+  font:italic 900 16px/1.2 'Noto Sans KR',sans-serif;
+}
+.rsx-om-reason small{color:#fde047;margin-right:6px}
+
+/* 6. 1 MORE! Action Card inside Resolve Bar */
+.rsx-om-card{
+  display:flex;flex-direction:column;gap:6px;
+  padding:8px 10px;margin-bottom:4px;
+  background:rgba(255,212,0,.13);
+  border:1.5px solid #ffd400;border-left:5px solid #ffd400;
+}
+.rsx-om-card-hd{
+  display:flex;justify-content:space-between;align-items:center;gap:6px;
+  font:italic 900 13.5px/1.2 sans-serif;color:#fef08a;
+}
+.rsx-om-card-why{font:700 11px/1.25 sans-serif;color:#e2e8f0}
+.rsx-btn.gold{background:#ffd400;color:#0a0b10;border-color:#fff}

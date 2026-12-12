@@ -678,3 +678,12 @@ body.ooc-open #vpOmHud{right:calc(var(--dux-ooc-w,0px) + 18px)}
   70%{transform:translate(-5px,1px)}
   100%{transform:translate(0,0)}
 }
+
+/* 12. Responsive UI Scaling (--vp-ui-k) for Resolve Bar, Top Banner, Gobble Clash & 1MORE HUD */
+#vpRsxBar,#vpRsxTopBanner,#vpOmNav,#vpOmHud,#vpRsxClash .rsx-cl-hd,#vpRsxClash .rsx-cl-group,#vpRsxClash .rsx-cl-foot,#vpRsxOneMoreFx .rsx-om-band{
+  zoom:var(--vp-ui-k,1);
+}
+body.ooc-open #vpRsxBar,
+body.ooc-open #vpOmHud{right:calc(var(--dux-ooc-w,0px) / var(--vp-ui-k,1) + 18px)}
+body.ooc-open #vpRsxTopBanner,
+body.ooc-open #vpOmNav{left:calc((100vw - var(--dux-ooc-w,0px)) / 2 / var(--vp-ui-k,1))}

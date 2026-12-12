@@ -724,6 +724,13 @@ body.ooc-open #vpDuxActDetail{right:calc(var(--dux-ooc-w,0px) + 18px)}
   pointer-events:none;white-space:nowrap;z-index:28;
 }
 
+/* Responsive UI Scaling (--vp-ui-k based on 1600×900 proportional fit) */
+#vpDuxBrHud,#vpDuxNavBar,#vpDuxTargetHud,#vpDuxTab,#vpDuxCamBar,#vpDuxOrderTip,#vpDuxActDetail,#vpDuxLockNotice,#btStage .vp-ore-declaration,#vpOtBar{
+  zoom:var(--vp-ui-k,1);
+}
+body.ooc-open #vpDuxBrHud{right:calc(var(--dux-ooc-w,0px) / var(--vp-ui-k,1) + 18px)}
+body.ooc-open #vpDuxNavBar{left:calc((100vw - var(--dux-ooc-w,0px)) / 2 / var(--vp-ui-k,1))}
+
 @media (max-width:900px){
   #vpDuxTargetHud{left:12px!important;right:12px;top:116px;bottom:auto;translate:0 0;max-width:none!important}
   #vpDuxBrHud{right:12px!important;width:calc(100% - 24px)}

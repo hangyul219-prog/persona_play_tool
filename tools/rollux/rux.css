@@ -379,3 +379,9 @@ body.ooc-open #vpRuxGmBar{right:calc(var(--dux-ooc-w,0px) + 18px)}
   border-right:3px solid var(--dux-acc,#33b6ff);
   font:700 11.5px/1.35 sans-serif;box-shadow:3px 3px 0 rgba(0,0,0,.6);
 }
+
+/* 7. Responsive UI Scaling (--vp-ui-k) for Roll Tray, GM Bar & Dice Banner */
+#vpRuxTray,#vpRuxTab,#vpRuxGmBar,#pl-dice-fx .dx-cutin{
+  zoom:var(--vp-ui-k,1);
+}
+body.ooc-open #vpRuxGmBar{right:calc(var(--dux-ooc-w,0px) / var(--vp-ui-k,1) + 18px)}

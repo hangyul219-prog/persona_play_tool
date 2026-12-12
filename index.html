@@ -28129,6 +28129,13 @@ body.ooc-open #vpDuxActDetail{right:calc(var(--dux-ooc-w,0px) + 18px)}
   pointer-events:none;white-space:nowrap;z-index:28;
 }
 
+/* Responsive UI Scaling (--vp-ui-k based on 1600×900 proportional fit) */
+#vpDuxBrHud,#vpDuxNavBar,#vpDuxTargetHud,#vpDuxTab,#vpDuxCamBar,#vpDuxOrderTip,#vpDuxActDetail,#vpDuxLockNotice,#btStage .vp-ore-declaration,#vpOtBar{
+  zoom:var(--vp-ui-k,1);
+}
+body.ooc-open #vpDuxBrHud{right:calc(var(--dux-ooc-w,0px) / var(--vp-ui-k,1) + 18px)}
+body.ooc-open #vpDuxNavBar{left:calc((100vw - var(--dux-ooc-w,0px)) / 2 / var(--vp-ui-k,1))}
+
 @media (max-width:900px){
   #vpDuxTargetHud{left:12px!important;right:12px;top:116px;bottom:auto;translate:0 0;max-width:none!important}
   #vpDuxBrHud{right:12px!important;width:calc(100% - 24px)}
@@ -30606,6 +30613,12 @@ body.ooc-open #vpRuxGmBar{right:calc(var(--dux-ooc-w,0px) + 18px)}
   border-right:3px solid var(--dux-acc,#33b6ff);
   font:700 11.5px/1.35 sans-serif;box-shadow:3px 3px 0 rgba(0,0,0,.6);
 }
+
+/* 7. Responsive UI Scaling (--vp-ui-k) for Roll Tray, GM Bar & Dice Banner */
+#vpRuxTray,#vpRuxTab,#vpRuxGmBar,#pl-dice-fx .dx-cutin{
+  zoom:var(--vp-ui-k,1);
+}
+body.ooc-open #vpRuxGmBar{right:calc(var(--dux-ooc-w,0px) / var(--vp-ui-k,1) + 18px)}
 </style><script id="vp-rux-js">
 /* VELVET Roll Phase UX — Three.js 3D physical D10 dice rolling inside a compact
    translucent Persona tray, ascending sort glide, Awesome 3D click-to-adjust,
@@ -32307,6 +32320,15 @@ body.ooc-open #vpOmHud{right:calc(var(--dux-ooc-w,0px) + 18px)}
   70%{transform:translate(-5px,1px)}
   100%{transform:translate(0,0)}
 }
+
+/* 12. Responsive UI Scaling (--vp-ui-k) for Resolve Bar, Top Banner, Gobble Clash & 1MORE HUD */
+#vpRsxBar,#vpRsxTopBanner,#vpOmNav,#vpOmHud,#vpRsxClash .rsx-cl-hd,#vpRsxClash .rsx-cl-group,#vpRsxClash .rsx-cl-foot,#vpRsxOneMoreFx .rsx-om-band{
+  zoom:var(--vp-ui-k,1);
+}
+body.ooc-open #vpRsxBar,
+body.ooc-open #vpOmHud{right:calc(var(--dux-ooc-w,0px) / var(--vp-ui-k,1) + 18px)}
+body.ooc-open #vpRsxTopBanner,
+body.ooc-open #vpOmNav{left:calc((100vw - var(--dux-ooc-w,0px)) / 2 / var(--vp-ui-k,1))}
 </style><script id="vp-rsx-js">
 /* VELVET Resolve Phase UX — GM-paced step-by-step control, Early Control badges,
    and Shared Visual Gobble-Dice Tower Clash visible to all players in real time. */

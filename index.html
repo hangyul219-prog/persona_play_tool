@@ -23460,7 +23460,7 @@ function meta(btn){
   const a=ctx.list.find(x=>x.key===k);if(!a)return base;
   const id='c_'+ctx.c.id,bits=[];let pool=null;try{pool=window.__VP_orePool?.(id,a)}catch(e){}
   const multi=+(window.__VP_oreMulti?.(id)||0),pen=btn.classList.contains('sel')?0:multi;
-  if(a.partIndex!=null){const tr=ctx.p?.parts?.[a.partIndex]?.traits?.[a.traitIndex];if(tr?.elem||a.type==='attack')bits.push(tr?.elem||'물리')}
+  if(a.partIndex!=null){const pt=ctx.p?.parts?.[a.partIndex],tr=pt?.traits?.[a.traitIndex];if(tr?.elem||a.type==='attack')bits.push(tr?.elem||'물리');if(tr?.ex)for(const [ek,ev] of Object.entries(tr.ex))if(ev&&Number(ev)!==0)bits.push(ev===true?ek:`${ek} ${ev}`);if(pt?.pex)for(const [ek,ev] of Object.entries(pt.pex))if(ev&&Number(ev)!==0)bits.push(ev===true?ek:`${ek} ${ev}`);if(tr?.fl)for(const [fk,fv] of Object.entries(tr.fl))if(fv&&Number(fv)!==0)bits.push(fv===true?`⚠${fk}`:`⚠${fk} ${fv}`);if(tr?.ail)bits.push(`상태:${tr.ail}`);}
   if(RULE[a.type])bits.push(RULE[a.type]);
   if(TGT[a.type])bits.push('대상 '+TGT[a.type]);
   if(pen)bits.push(`다중 행동 −${pen}d`);
@@ -28881,7 +28881,7 @@ function openActionDetail(actor,actionId,idx){
   const kindStr=tr.type||typeNames[act.type]||act.type||'행동';
   const elemStr=tr.elem||(act.type==='attack'?'물리':'');
   const tName=act.target?(plBtFind(act.target,M)?.name||act.target):'대상 없음';
-  const pool=estimateActionPool(actor,act);
+  let pool=null;try{pool=window.__VP_orePool?.(actor,act)}catch(_){}
   const pills=[];
   pills.push(`<span class="dux-ad-pill">${esc(kindStr)}${elemStr?` · ${esc(elemStr)}`:''}</span>`);
   if(part?.name)pills.push(`<span class="dux-ad-pill">부위: ${esc(part.name)}</span>`);

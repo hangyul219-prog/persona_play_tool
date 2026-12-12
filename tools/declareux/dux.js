@@ -904,7 +904,7 @@ function openActionDetail(actor,actionId,idx){
   const kindStr=tr.type||typeNames[act.type]||act.type||'행동';
   const elemStr=tr.elem||(act.type==='attack'?'물리':'');
   const tName=act.target?(plBtFind(act.target,M)?.name||act.target):'대상 없음';
-  const pool=estimateActionPool(actor,act);
+  let pool=null;try{pool=window.__VP_orePool?.(actor,act)}catch(_){}
   const pills=[];
   pills.push(`<span class="dux-ad-pill">${esc(kindStr)}${elemStr?` · ${esc(elemStr)}`:''}</span>`);
   if(part?.name)pills.push(`<span class="dux-ad-pill">부위: ${esc(part.name)}</span>`);

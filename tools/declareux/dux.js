@@ -1363,11 +1363,11 @@ function paintFocusAndRibbonArrows(){
     }else{
       for(const r of ribs)r.classList.remove('dux-rib-dim','dux-rib-focused');
     }
-    // Also show crimson arrows for already-confirmed draft actions of the current actor
+    // Also show blue arrows for already-stacked draft actions (not yet final-declared)
     const confirmed=getConfirmedDrafts(actor);
     for(const ca of confirmed){
       if(DUX.editIdx>=0&&ca===act)continue;
-      for(const tid of getActionTargetIds(actor,ca))parts.push(buildTokenToTokenArrowSvg(actor,tid,'red'));
+      for(const tid of getActionTargetIds(actor,ca))parts.push(buildTokenToTokenArrowSvg(actor,tid,'blue'));
     }
     // And draw vivid blue preview arrow(s) for the action currently being targeted
     const tgts=ai.isAreaAttack
@@ -1398,11 +1398,11 @@ function paintFocusAndRibbonArrows(){
         ringDrawn=true;
       }
     }
-    // Also show crimson arrows for the current actor's confirmed draft actions (including self-targets!)
+    // Also show blue arrows for the current actor's stacked draft actions before final declaration!
     if(inOreDeclare()&&DUX.stage==='picking_action'){
       const actor=activeActorId();
       for(const ca of getConfirmedDrafts(actor)){
-        for(const tid of getActionTargetIds(actor,ca))parts.push(buildTokenToTokenArrowSvg(actor,tid,'red'));
+        for(const tid of getActionTargetIds(actor,ca))parts.push(buildTokenToTokenArrowSvg(actor,tid,'blue'));
       }
     }
   }else{

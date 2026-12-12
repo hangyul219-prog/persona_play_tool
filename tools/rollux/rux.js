@@ -109,53 +109,40 @@ function makeD10Data(THREE){
 
 const matCache=new Map();
 function getD10Materials(THREE,hexColor,isSet,isSel,isAwMod){
-  const key=`${hexColor}|${isSet?1:0}|${isSel?1:0}|${isAwMod?1:0}`;
+  const key=`v2|${hexColor}|${isSet?1:0}|${isSel?1:0}|${isAwMod?1:0}`;
   if(matCache.has(key))return matCache.get(key);
   const mats=[];
+  const lightBg=isSel||!isSet||hexColor==='#fbbf24'||hexColor==='#ffd400'||hexColor==='#34d399';
+  const bg=isSel?'#ffd400':(isSet?hexColor:'#f1f5f9');
+  const fg=lightBg?'#090d16':'#ffffff';
   for(let v=1;v<=10;v++){
     const cv=document.createElement('canvas');
-    cv.width=128;cv.height=128;
+    cv.width=256;cv.height=256;
     const ctx=cv.getContext('2d');
-    const bg=isSel?'#ffd400':(isSet?hexColor:'#182235');
-    const fg=isSel?'#090d16':'#ffffff';
+    // Clean solid Persona flat color
     ctx.fillStyle=bg;
-    ctx.fillRect(0,0,128,128);
-    // Facet bevel gradient
-    const g=ctx.createLinearGradient(0,0,128,128);
-    g.addColorStop(0,'rgba(255,255,255,0.28)');
-    g.addColorStop(0.5,'rgba(255,255,255,0)');
-    g.addColorStop(1,'rgba(0,0,0,0.38)');
-    ctx.fillStyle=g;
-    ctx.fillRect(0,0,128,128);
-    // Crisp diamond edge border
-    ctx.strokeStyle=isSel?'#ffffff':(isSet?'rgba(255,255,255,0.85)':'rgba(148,163,184,0.45)');
-    ctx.lineWidth=6;
-    ctx.beginPath();
-    ctx.moveTo(64,8);ctx.lineTo(118,58);ctx.lineTo(64,120);ctx.lineTo(10,58);ctx.closePath();
-    ctx.stroke();
-    // Numeral
+    ctx.fillRect(0,0,256,256);
+    // Huge, ultra-readable centered numeral
     ctx.fillStyle=fg;
-    ctx.font='italic 900 54px Rajdhani, "Noto Sans KR", sans-serif';
+    ctx.font='900 116px Rajdhani, "Noto Sans KR", sans-serif';
     ctx.textAlign='center';ctx.textBaseline='middle';
-    if(!isSel){ctx.shadowColor='rgba(0,0,0,0.85)';ctx.shadowBlur=4;ctx.shadowOffsetX=2;ctx.shadowOffsetY=2;}
-    ctx.fillText(String(v),64,66);
+    if(!lightBg){
+      ctx.lineWidth=10;ctx.strokeStyle='#05070e';
+      ctx.strokeText(String(v),128,136);
+    }
+    ctx.fillText(String(v),128,136);
     if(v===6||v===9){
-      ctx.fillRect(50,92,28,4);
+      ctx.fillRect(92,190,72,10);
     }
     if(isAwMod){
-      ctx.fillStyle='#ffd400';ctx.font='900 20px sans-serif';
-      ctx.fillText('★',64,26);
+      ctx.fillStyle=lightBg?'#e60012':'#ffd400';
+      ctx.font='900 42px sans-serif';
+      ctx.fillText('★',128,46);
     }
     const tex=new THREE.CanvasTexture(cv);
     tex.colorSpace=THREE.SRGBColorSpace;
     tex.anisotropy=4;
-    mats.push(new THREE.MeshStandardMaterial({
-      map:tex,
-      roughness:isSet?0.24:0.42,
-      metalness:isSet?0.22:0.12,
-      emissive:new THREE.Color(isSel?'#b45309':(isSet?hexColor:'#000000')),
-      emissiveIntensity:isSel?0.35:(isSet?0.18:0)
-    }));
+    mats.push(new THREE.MeshBasicMaterial({map:tex}));
   }
   matCache.set(key,mats);
   return mats;
@@ -166,14 +153,17 @@ class ThreeDiceTray{
     this.THREE=THREE;
     this.arena=arena;
     this.d10=makeD10Data(THREE);
+    this.edgeGeo=new THREE.EdgesGeometry(this.d10.geo,15);
+    this.edgeMatDark=new THREE.LineBasicMaterial({color:0x090d16});
+    this.edgeMatLight=new THREE.LineBasicMaterial({color:0xffffff});
     this.scene=new THREE.Scene();
     this.W=arena.clientWidth||310;
     this.H=arena.clientHeight||148;
     const aspect=this.W/Math.max(1,this.H);
-    this.viewH=4.4;
+    this.viewH=3.9;
     this.viewW=this.viewH*aspect;
     this.cam=new THREE.PerspectiveCamera(34,aspect,0.1,60);
-    this.cam.position.set(0,0,10.2);
+    this.cam.position.set(0,0,8.2);
     this.cam.lookAt(0,0,0);
 
     this.renderer=new THREE.WebGLRenderer({alpha:true,antialias:true,powerPreference:'high-performance'});
@@ -238,12 +228,22 @@ class ThreeDiceTray{
     const rows=Math.ceil(n/cols);
     const r=Math.floor(rank/cols),c=rank%cols;
     const inRow=r===rows-1?(n-r*cols):cols;
-    const halfW=this.viewW*0.56,halfH=this.viewH*0.36;
-    const stepX=Math.min(1.42,(halfW*2-0.9)/Math.max(1,inRow-1||1));
+    const halfW=this.viewW*0.52,halfH=this.viewH*0.33;
+    const stepX=Math.min(1.48,(halfW*2-0.75)/Math.max(1,inRow-1||1));
     const startX=-(inRow-1)*stepX/2;
-    const stepY=rows>1?Math.min(1.46,(halfH*2-0.4)/Math.max(1,rows-1)):0;
+    const stepY=rows>1?Math.min(1.52,(halfH*2-0.25)/Math.max(1,rows-1)):0;
     const startY=rows>1?(rows-1)*stepY/2:0;
-    return {x:startX+c*stepX,y:startY-r*stepY,z:0.55};
+    return {x:startX+c*stepX,y:startY-r*stepY,z:0.65};
+  }
+
+  makeDieMesh(scale,mats,lightEdge=false){
+    const mesh=new this.THREE.Mesh(this.d10.geo,mats);
+    mesh.scale.setScalar(scale);
+    const edges=new this.THREE.LineSegments(this.edgeGeo,lightEdge?this.edgeMatLight:this.edgeMatDark);
+    edges.scale.setScalar(1.006);
+    mesh.add(edges);
+    mesh.userData.edges=edges;
+    return mesh;
   }
 
   launchRoll(diceArr,onSortedDone){
@@ -251,13 +251,12 @@ class ThreeDiceTray{
     this.resize();
     const THREE=this.THREE;
     const n=diceArr.length;
-    const scale=n>7?0.50:n>5?0.55:0.62;
-    const halfW=this.viewW*0.60,halfH=this.viewH*0.39;
+    const scale=n>7?0.58:n>5?0.64:0.74;
+    const halfW=this.viewW*0.54,halfH=this.viewH*0.35;
 
     this.bodies=diceArr.map((d,i)=>{
       const mats=getD10Materials(THREE,'#38bdf8',false,false,false);
-      const mesh=new THREE.Mesh(this.d10.geo,mats);
-      mesh.scale.setScalar(scale);
+      const mesh=this.makeDieMesh(scale,mats,false);
       // Launch from left wall with strong randomized 3D throw + spin!
       const sx=-halfW-0.5-(i%3)*0.35;
       const sy=(Math.random()-0.5)*halfH*1.3;
@@ -299,13 +298,12 @@ class ThreeDiceTray{
     const sortedOrder=[...diceArr].sort((a,b)=>a.val-b.val||a.id-b.id);
     const rankMap=new Map(sortedOrder.map((d,idx)=>[d.id,idx]));
     const n=diceArr.length;
-    const scale=n>7?0.50:n>5?0.55:0.62;
+    const scale=n>7?0.58:n>5?0.64:0.74;
 
     if(this.bodies.length!==n){
       this.clearBodies();
       this.bodies=diceArr.map(d=>{
-        const mesh=new THREE.Mesh(this.d10.geo,getD10Materials(THREE,'#38bdf8',false,false,false));
-        mesh.scale.setScalar(scale);
+        const mesh=this.makeDieMesh(scale,getD10Materials(THREE,'#38bdf8',false,false,false),false);
         const pos=this.slot3D(rankMap.get(d.id)||0,n);
         mesh.position.set(pos.x,pos.y,pos.z);
         mesh.quaternion.copy(this.d10.faceQuats[d.val]);
@@ -327,6 +325,7 @@ class ThreeDiceTray{
       b.val=d.val;
       b.awMod=!!d.awMod;
       b.mesh.material=getD10Materials(THREE,col,isSet,isSel,!!d.awMod);
+      if(b.mesh.userData.edges)b.mesh.userData.edges.material=isSet&&!isSel?this.edgeMatLight:this.edgeMatDark;
       const pos=this.slot3D(rankMap.get(d.id)||0,n);
       b.targetPos.set(pos.x,pos.y,isSel?pos.z+0.55:pos.z);
       b.targetQuat=this.d10.faceQuats[d.val].clone();
@@ -348,7 +347,7 @@ class ThreeDiceTray{
       const dt=Math.min(0.033,Math.max(0.004,(now-(this.lastT||now))/1000));
       this.lastT=now;
       const elapsed=(now-this.t0)/1000;
-      const halfW=this.viewW*0.60,halfH=this.viewH*0.39;
+      const halfW=this.viewW*0.54,halfH=this.viewH*0.35;
 
       if(this.mode==='rolling'){
         const grav=-26;
@@ -742,7 +741,7 @@ function paintRollTray(force=false){
   if(!rolled){
     if(!st){
       ctrlHtml=`<div class="rux-ctrls">`+
-        (pb.total>0?`<button type="button" class="rux-btn pri" data-a="ruxRollNow">🎲 ${pb.total}d 3D 트레이에 굴리기</button>`:'')+
+        (pb.total>0?`<button type="button" class="rux-btn pri" data-a="ruxRollNow">🎲 ${pb.total}d 굴리기</button>`:'')+
         (pb.canNoRoll?`<button type="button" class="rux-btn" data-a="oreNoRoll">굴림 없는 행동 확정</button>`:'')+
         `</div>`;
     }else if(st.phase==='sorted'){
@@ -761,7 +760,7 @@ function paintRollTray(force=false){
       const setSummary=sets.length?sets.map(s=>`${s.w}×${s.h}`).join(', '):'일치 없음';
       ctrlHtml=`<div class="rux-ctrls"><button type="button" class="rux-btn gold" data-a="ruxCommitRoll">✔ 최종 굴림 확정 (${esc(setSummary)})</button></div>`;
     }else{
-      ctrlHtml=`<div class="rux-ctrls"><button type="button" class="rux-btn pri" disabled>🎲 3D 주사위 굴리는 중…</button></div>`;
+      ctrlHtml=`<div class="rux-ctrls"><button type="button" class="rux-btn pri" disabled>🎲 주사위 굴리는 중…</button></div>`;
     }
   }else{
     const sets=rec.roll?.sets||[];
@@ -822,7 +821,7 @@ function paintRollTray(force=false){
     arena.querySelectorAll('.rux-die').forEach(el=>el.remove());
     if(!arena.querySelector('.rux-arena-empty')){
       const em=document.createElement('div');em.className='rux-arena-empty';
-      em.innerHTML=`<div>🎲 <b>${pb.total}d</b> 3D 주사위 준비 완료</div><div style="opacity:.75;font-size:11px">굴리면 3D D10 주사위가 굴러간 뒤 오름차순으로 정렬돼요.</div>`;
+      em.innerHTML=`<div>🎲 <b>${pb.total}d</b> 주사위 준비 완료</div><div style="opacity:.75;font-size:11px">굴리면 주사위가 굴러간 뒤 오름차순으로 정렬돼요.</div>`;
       arena.appendChild(em);
     }else{
       arena.querySelector('.rux-arena-empty b').textContent=`${pb.total}d`;

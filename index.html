@@ -21616,6 +21616,20 @@ window.VT_THEATER={"meta":{"cam":{"pos":[0.0,1.6,-0.0],"pitch":2.17,"vfov":63.5}
   let D = window.VT_THEATER, MT = D.meta, KEY = 'theater';
   const stageKey = () => { const k = PL.map?.stage3d; return STAGES[k] && !STAGES[k].bad ? k : 'theater' };
   // per-stage look: haze colour + fog density + exposure; the theatre keeps its own numbers
+  // Scene lighting in linear space. Each rig locates a shaft by its footprint on
+  // the floor, slope (XZ per metre of height), spread and colour.
+  const RIGS = {
+    theater: { grade:[1.13,.93,1.05] },
+    street:  { sky:[.68,1.22,.68], grade:[.9,1.04,1.27], mist:[.06,.19,.24], key:[-1.1,-14, 0,0], width:[3,3], light:[1,.59,.29] },
+    ward:    { grade:[.79,.96,1.62], mist:[.04,.14,.17], key:[1,-7, 1.55,-3.7], width:[2.1,3.4], light:[.26,.86,1] },
+    lobby:   { grade:[1.12,.88,1.08], mist:[.21,.046,.024], key:[0,-14, 0,-.62], width:[3.8,5], light:[1,.48,.17] },
+    station: { sky:[1.60,1.06,.62], grade:[1.23,.97,1.31], mist:[.24,.135,.09], key:[1.5,-26, 0,0], width:[4.5,4.5], light:[.32,.77,1] },
+    shrine:  { sky:[.77,1.25,.55], grade:[1.04,.98,1.38], mist:[.024,.19,.16], key:[-.6,-7, -.58,-1.6], width:[2,3.2], light:[.18,1,.77] },
+    river:   { sky:[1.85,.65,1.15], grade:[1.05,.82,1.73], mist:[.15,.08,.21], key:[4,-23, .55,-2.5], width:[5,8], light:[.21,.68,1] },
+    gym:     { grade:[.92,.90,1.43], mist:[.05,.12,.19], key:[4,-8, 1.17,-.4], width:[3.2,8], light:[.52,.84,1] },
+    mall:    { grade:[.83,.98,1.46], mist:[.04,.17,.19], key:[0,-13, .12,-1.6], width:[4,5.8], light:[.26,.93,1] },
+    roof:    { grade:[.81,.92,1.64], mist:[.063,.16,.29], key:[1,-9, .04,-2], width:[4,6], light:[.28,.71,1] }
+  };
   const LOOK = () => ({ haze: MT.haze || [.016, .008, .009], fog: MT.fog ?? .012, exp: MT.exp ?? 1, bloomK: MT.bloomK ?? .2, bloomTh: MT.bloomTh ?? 1.1 });
   const reduce = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
   const wanted = () => PL.tab === 'battle' && document.body.classList.contains('vt-full') && innerWidth > 760 && PL.ui?.bview !== 'table' && !document.hidden;
@@ -21731,15 +21745,59 @@ void main(){vec3 p=uBox0+aP*uBoxS;p=(uModel*vec4(p,1.)).xyz;
   p.x+=k*.16*sin(uT*.45+p.y*.33);p.z+=k*.1*cos(uT*.37+p.y*.27);}
  else if(uSway==3){float k=clamp((14.6-p.y)/6.,0.,1.);p.z+=k*k*.07*sin(uT*.5+p.x*.6);p.x+=k*k*.03*sin(uT*.41);}
  vW=p;vU=aU;vU2=aU2;if(uMirror>.5)p.y=-p.y;gl_Position=uVP*vec4(p,1.);}`;
+  // The same world-space light pattern lands on the ground and scatters in the air.
+  const SHAFT = `uniform vec4 uKey;uniform vec2 uWidth;uniform vec3 uLightRGB;
+float shaft(vec3 p){
+ vec2 q=(p.xz-uKey.xy-p.y*uKey.zw)/uWidth;
+ float band=dot(q,vec2(1.,.32));
+ float slats=.75+.17*sin(band*13.)+.08*sin(band*37.);
+ return max(0.,1.-dot(q,q))*slats;
+}`;
   const FS_MESH = `${DEC}
+uniform vec3 uMoon,uMist,uSkyTint;uniform float uGain;
+uniform float uT;
+// Two wind speeds across a layer of broken cloud in front of the celestial sphere.
+float cloudCover(vec3 ray){
+ vec2 p=ray.xz/(max(.04,ray.y)+.33);
+ vec3 a=vec3(p*vec2(2.1,5.8)-vec2(uT*.063,0.),uT*.014);
+ float cloud=.55*n3(a)+.27*n3(a*2.16+3.)+.13*n3(a*4.5-2.)+.05*n3(a*9.);
+ return smoothstep(.46,.77,cloud)*smoothstep(.01,.16,ray.y);
+}
 uniform sampler2D uTex;uniform int uFilm;uniform float uMirror,uFog,uDim,uSpillK,uMH;uniform vec3 uCam,uHaze,uSpill;
 in vec2 vU,vU2;in vec3 vW;out vec4 o;
 void main(){if(uMirror>.5&&vW.y<uMH-.03)discard;
+ // Project the panorama from world directions, including in the mirror pass.
+ if(uFilm==3){
+   // Small arc within the framing of the original stage. The stars rotate
+   // with the moon. Clouds use the unrotated world ray and their own wind.
+   float angle=.105*sin(.018*uT);
+   vec3 ray=normalize(vW),axis=normalize(vec3(-.34,1.,.25));
+   vec3 d=ray*cos(angle)+cross(axis,ray)*sin(angle)+axis*dot(axis,ray)*(1.-cos(angle));
+   vec2 q=d.xy/max(.12,-d.z)-uMoon.xy/max(1.,-uMoon.z);
+   vec2 uv=vec2(.498,.492)+vec2(atan(q.x*.98)*.45,-atan(q.y*1.04)*1.31);
+   vec3 sky=texture(uTex,uv).rgb*1.68;
+   sky=mix(vec3(.003,.011,.035),sky,smoothstep(-.08,.06,uv.y));
+   float horizon=smoothstep(.32,.50,uv.y-.49);
+   float density=cloudCover(ray);
+   float silver=exp(-length(q)*4.);
+   vec3 litCloud=vec3(.045,.136,.19)*(.26+silver*2.3)*(.38+1.-density);
+   sky=mix(sky,litCloud,density*.87)*uSkyTint;
+   sky=mix(sky,uMist*.45,horizon);
+   o=vec4(sky*uDim,1);return;
+ }
  if(uFilm==1){float fu=fract(vU2.x*3.6),e=abs(vU2.y-.5);if(abs(fu-.5)<.26&&e>.34&&e<.44)discard;}
  float al=1.;
  if(uFilm==2){vec2 q=vec2(vW.x+vW.z,vW.y)/.075;vec2 pp=vec2(q.x+q.y,q.x-q.y);vec2 dd=abs(fract(pp+.5)-.5),fw=fwidth(pp);
   vec2 cv=1.-smoothstep(.07-fw*.5,.07+fw*.5,dd);cv=mix(cv,vec2(.14),clamp(fw*2.-.25,0.,1.));al=1.-(1.-cv.x)*(1.-cv.y);if(al<.004)discard;}
- vec3 c=dec(texture(uTex,vU).rgb)*uDim;c*=mix(vec3(1),uSpill,exp(-length(vW-vec3(0.,7.,-18.2))/7.5)*uSpillK);float d=length(vW-uCam);c=mix(c,uHaze,(1.-exp(-d*uFog))*.6);o=vec4(c*al,al);}`;
+ vec3 paint=texture(uTex,vU).rgb;
+ if(uFilm==4 && max(paint.r,max(paint.g,paint.b))<.025)discard;
+ vec3 c=(uGain>0.?pow(paint,vec3(2.2))*uGain:dec(paint))*uDim;
+ c*=mix(vec3(1),uSpill,exp(-length(vW-vec3(0.,7.,-18.2))/7.5)*uSpillK);
+ float d=length(vW-uCam);
+ float veil=(1.-exp(-max(d-4.,0.)*.025))*exp(-max(0.,vW.y)*.17);
+ c=mix(c,uHaze,(1.-exp(-d*uFog))*.6);
+ c=mix(c,uMist*.54,veil*.37);
+ o=vec4(c*al,al);}`;
   const FS_FLOOR = `${DEC}
 uniform sampler2D uAlb,uLight,uWet,uRefl;uniform vec2 uRes;uniform vec3 uCam,uHaze,uSpill;uniform float uFog,uT,uRefK,uDim,uSpillK;
 in vec2 vU,vU2;in vec3 vW;out vec4 o;
@@ -21760,7 +21818,15 @@ void main(){vec2 bp=vec2(vW.x,-vW.z);
  vec3 c=alb*L*(1.-spec*.5)+R*spec;
  float d=length(vW-uCam);c=mix(c,uHaze,(1.-exp(-d*uFog))*.6);o=vec4(c,1);}`;
   // baked stage floor (street / ward / lobby): baked light+albedo, planar mirror reflection on flat parts, procedural wet patches
-  const FS_FLOOR2 = `${DEC}
+  const FS_FLOOR2 = `${DEC}${SHAFT}
+uniform int uSurface;
+// Expanding rings in wet patches; independent phases, feathered inside each cell.
+vec2 ripple(vec2 p,float time){
+ vec2 id=floor(p),v=fract(p)-.5;
+ float age=fract(time*.78+h21(id));
+ float r=length(v);
+ return v/(r+.01)*sin(94.*r-age*37.)*exp(-abs(r-age*.39)*39.)*(1.-age);
+}
 uniform sampler2D uLight,uRefl;uniform vec2 uRes;uniform vec3 uCam,uHaze;uniform float uFog,uT,uRefK,uDim,uRough,uWetK;uniform vec4 uWet;
 in vec2 vU,vU2;in vec3 vW;out vec4 o;
 void main(){vec2 bp=vec2(vW.x,-vW.z);
@@ -21768,23 +21834,34 @@ void main(){vec2 bp=vec2(vW.x,-vW.z);
  vec3 N=cross(dFdx(vW),dFdy(vW));float nl=length(N);float flat_=nl>1e-10?smoothstep(.9,.98,abs(N.y)/nl):1.;
  vec2 wp=(bp-uWet.xy)/uWet.zw;float inb=step(0.,wp.x)*step(wp.x,1.)*step(0.,wp.y)*step(wp.y,1.);
  float wn=n3(vec3(bp*.3,1.))*.6+n3(vec3(bp*1.3,4.))*.28+n3(vec3(bp*4.,7.))*.12;float wet=smoothstep(.5,.58,wn)*uWetK*inb*flat_;
- float rough=mix(uRough,.025,wet);
+ float grain=n3(vec3(bp*38.,3.))-.5;
+ float nearFade=1.-smoothstep(5.,17.,length(bp));
+ float rough=clamp(mix(uRough,.048,wet)+grain*.095*nearFade,.035,.62);
  vec3 V=normalize(uCam-vW);float ct=clamp(V.y,0.,1.);
- float f0=mix(.04,.09,wet),F=f0+(1.-f0)*pow(1.-ct,5.);
+ float f0=mix(.045,.09,wet),F=f0+(1.-f0)*pow(1.-ct,5.);
  vec2 wob=vec2(n3(vec3(bp*1.7,0.)),n3(vec3(bp*1.7+9.,3.)))-.5;
- vec2 suv=gl_FragCoord.xy/uRes+wob*(.003+.012*(1.-wet));
- vec3 Rf=textureLod(uRefl,suv,rough*10.+1.).rgb;
- float spec=F*clamp(1.-rough*1.3,0.,1.)*uRefK*flat_;
- vec3 c=L*(1.-wet*.3)*(1.-spec*.5)+Rf*spec;
+ vec2 offset=wob*(.002+.008*(1.-wet));
+ if(uSurface==1)offset+=wet*nearFade*.032*ripple(bp*1.65,uT);
+ if(uSurface==2){
+   vec2 flow=bp*vec2(2.,8.);
+   offset+=vec2(.014,.042)*(vec2(n3(vec3(flow+vec2(uT,-uT),1.)),n3(vec3(flow*1.86+uT*1.2,2.)))-.5);
+   F=.15+.85*pow(1.-ct,4.);
+ }
+ vec2 suv=gl_FragCoord.xy/uRes+offset;
+ vec3 Rf=textureLod(uRefl,suv,rough*9.+.6).rgb;
+ float spec=min(.92,F*clamp(1.-rough*1.3,0.,1.)*uRefK*flat_);
+ float detail=1.+grain*.25*nearFade;
+ L+=uLightRGB*shaft(vW)*(.045+L*.72)*flat_*uDim;
+ vec3 c=L*detail*(1.-wet*.24)*(1.-spec*.55)+Rf*spec;
  float d=length(vW-uCam);c=mix(c,uHaze,(1.-exp(-d*uFog))*.6);o=vec4(c,1);}`;
   const VS_SCR = `layout(location=0) in vec2 aQ;uniform mat4 uVP;uniform vec4 uRect;uniform float uZ,uMirror;out vec2 vQ;out vec3 vW;
 void main(){vQ=aQ;vec3 p=vec3(mix(uRect.x,uRect.z,aQ.x),mix(uRect.y,uRect.w,aQ.y),uZ);vW=p;if(uMirror>.5)p.y=-p.y;gl_Position=uVP*vec4(p,1);}`;
   const FS_SCR = `${DEC}
-uniform sampler2D uImg;uniform float uHas,uT,uFlick,uCombat;uniform vec4 uCrop;in vec2 vQ;in vec3 vW;out vec4 o;
+uniform sampler2D uImg,uCard;uniform float uHas,uT,uFlick,uCombat;uniform vec4 uCrop;in vec2 vQ;in vec3 vW;out vec4 o;
 void main(){vec2 q=vQ;float fr=floor(uT*24.);
  float g=h21(q*vec2(640.,360.)+fr)*.08+n3(vec3(q*vec2(26.,14.),fr*.37))*.07;
  float vig=1.-.32*pow(length((q-.5)*vec2(1.,1.1))*1.25,2.2);
- vec3 blank=vec3(.80,.79,.76)*(.9+g)*vig;
+ vec3 blank=(texture(uCard,vec2(q.x,1.-q.y)).rgb*1.58+vec3(.018,.006,.003))*(.94+g)*vig;
  vec3 im=texture(uImg,vec2(uCrop.x+q.x*uCrop.z,uCrop.y+(1.-q.y)*uCrop.w)).rgb*(.97+g*.3)*mix(1.,vig,.5);
  vec3 c=mix(blank,im,uHas)*1.55*uFlick;
  c=mix(c,c*vec3(1.,.42,.46)+vec3(.12,0.,.02),uCombat*.35);o=vec4(c,1);}`;
@@ -21803,15 +21880,54 @@ void main(){float z=texture(uDepth,vQ).r;vec4 w=uInvVP*vec4(vQ*2.-1.,z*2.-1.,1.)
   float dn=.35+.9*n3(p*1.3+vec3(uT*.12,uT*.05,0.))+.6*n3(p*4.1-vec3(0.,uT*.2,0.))*.5;
   acc+=col*edge*dn/(1.+s.z*s.z*.012);}
  o=vec4(acc*st*uPow,1.);}`;
+  // Quarter-resolution single scattering. Terminate each ray at the opaque depth.
+  const FS_AIR = `${DEC}${SHAFT}
+uniform sampler2D uDepth;uniform mat4 uInvVP;uniform vec3 uCam,uMist;uniform float uT;
+in vec2 vQ;out vec4 o;
+void main(){
+ float z=texture(uDepth,vQ).r;
+ vec4 world=uInvVP*vec4(vQ*2.-1.,z*2.-1.,1.);
+ vec3 ray=world.xyz/world.w-uCam;
+ float reach=min(38.,length(ray));
+ vec3 stepV=normalize(ray)*reach/16.;
+ vec3 p=uCam+stepV*h21(gl_FragCoord.xy);
+ vec3 sum=vec3(0.);
+ for(int i=0;i<16;i++,p+=stepV){
+   float cloud=n3(p*vec3(.36,.72,.31)+vec3(-uT*.087,0.,uT*.033));
+   float ground=exp(-abs(p.y-.42)*1.9)*cloud*cloud;
+   float beam=shaft(p)*(.52+cloud)*smoothstep(0.,.4,p.y);
+   sum+=uMist*ground*.025+uLightRGB*beam*.012;
+ }
+ o=vec4(sum*reach/16.,1);
+}`;
   const VS_DUST = `layout(location=0) in vec4 aS;uniform mat4 uVP;uniform float uT,uH,uHas,uMirror;uniform vec3 uLens;uniform vec4 uScr;uniform float uZs;
-out float vB;
+uniform int uWeather;out float vStretch;out vec3 vColor;out float vB;
 vec3 throwAt(vec3 p){float t=(uZs-uLens.z)/(p.z-uLens.z);if(t<1.)return vec3(9.);vec3 h=uLens+(p-uLens)*t;
  return vec3((h.x-(uScr.x+uScr.z)*.5)/((uScr.z-uScr.x)*.5),(h.y-(uScr.y+uScr.w)*.5)/((uScr.w-uScr.y)*.5),length(p-uLens));}
-void main(){vec3 p=aS.xyz;float s=aS.w;p+=vec3(sin(uT*.13+s*7.)*.6,sin(uT*.09+s*3.)*.4-mod(uT*.05+s,1.)*.3,cos(uT*.11+s*5.)*.6);
- vec3 th=throwAt(p);float inb=(max(abs(th.x),abs(th.y))<1.)?1.:0.;
- vB=(.05+inb*(1.4+uHas*1.4))*(.6+.4*sin(uT*1.7+s*30.));if(uMirror>.5)p.y=-p.y;
- vec4 c=uVP*vec4(p,1);gl_Position=c;gl_PointSize=clamp(3.2*uH/c.w*14.,1.,5.);}`;
-  const FS_DUST = `in float vB;out vec4 o;void main(){vec2 d=gl_PointCoord-.5;float a=smoothstep(.5,0.,length(d));o=vec4(vec3(1.,.95,.85)*vB*a,1);}`;
+void main(){
+ vec3 p=aS.xyz;float s=aS.w;vStretch=0.;vColor=vec3(1.,.92,.75);
+ p+=vec3(sin(uT*.13+s*7.)*.6,sin(uT*.09+s*3.)*.4-mod(uT*.05+s,1.)*.3,cos(uT*.11+s*5.)*.6);
+ if(uWeather==1){
+   p.y=mod(aS.y-uT*(4.6+2.4*s),7.);
+   p.x=aS.x+.15*p.y;
+   vStretch=1.;vColor=vec3(.58,.83,1.);vB=.08+.13*s;
+ }else if(uWeather==2){
+   vColor=mix(vec3(.12,1.,.67),vec3(1.,.79,.23),step(.56,s));
+   vB=pow(.5+.5*sin(uT*1.66+s*89.),4.)*3.;
+ }else{
+   vec3 th=throwAt(p);float inb=(max(abs(th.x),abs(th.y))<1.)?1.:0.;
+   vB=(.09+inb*(1.4+uHas*1.4))*(.6+.4*sin(uT*1.7+s*30.));
+ }
+ vec4 c=uVP*vec4(p,1);gl_Position=c;
+ gl_PointSize=clamp((vStretch>.5?104.:34.)*uH/max(c.w,.1),1.,vStretch>.5?19.:5.);
+}`;
+  const FS_DUST = `in float vB,vStretch;in vec3 vColor;out vec4 o;
+void main(){
+ vec2 d=gl_PointCoord-.5;
+ if(vStretch>.5)d.x=(d.x+.15*d.y)*7.;
+ float a=1.-smoothstep(0.,.5,length(d));
+ o=vec4(vColor*vB*a,1);
+}`;
   // flames + lamp halos: camera-facing quads, instanced (pos.xyz, kind: 0 flame, 1 lamp)
   // instance: aI = position + size (0: candle flame), aC = halo colour + flicker amount
   const VS_GLOW = `layout(location=0) in vec2 aQ;layout(location=1) in vec4 aI;layout(location=2) in vec4 aC;uniform mat4 uV,uP;uniform float uT,uMirror;out vec2 vQ;out float vK,vF;out vec3 vC;
@@ -21833,7 +21949,7 @@ void main(){vec3 c=texture(uSrc,vQ).rgb*.5+(texture(uSrc,vQ+uTx*vec2(-1,-1)).rgb
 void main(){vec3 c=texture(uSrc,vQ).rgb*4.+(texture(uSrc,vQ+uTx*vec2(-1,0)).rgb+texture(uSrc,vQ+uTx*vec2(1,0)).rgb+texture(uSrc,vQ+uTx*vec2(0,-1)).rgb+texture(uSrc,vQ+uTx*vec2(0,1)).rgb)*2.
  +texture(uSrc,vQ+uTx*vec2(-1,-1)).rgb+texture(uSrc,vQ+uTx*vec2(1,-1)).rgb+texture(uSrc,vQ+uTx*vec2(-1,1)).rgb+texture(uSrc,vQ+uTx*vec2(1,1)).rgb;o=vec4(c/16.,1);}`;
   const FS_COMP = `${DEC}
-uniform sampler2D uHdr,uBloom,uBeam;uniform vec2 uBx;uniform float uExp,uBloomK,uCombat,uFlash,uT;in vec2 vQ;out vec4 o;
+uniform vec3 uGrade;uniform sampler2D uHdr,uBloom,uBeam;uniform vec2 uBx;uniform float uExp,uBloomK,uCombat,uFlash,uT;in vec2 vQ;out vec4 o;
 vec3 agxC(vec3 x){vec3 x2=x*x,x4=x2*x2;return 15.5*x4*x2-40.14*x4*x+31.96*x4-6.868*x2*x+.4298*x2+.1191*x-.00232;}
 vec3 agx(vec3 v){const mat3 m=mat3(.842479062253094,.0423282422610123,.0423756549057051,.0784335999999992,.878468636469772,.0784336,.0792237451477643,.0791661274605434,.879142973793104);
  const mat3 mi=mat3(1.19687900512017,-.0528968517574562,-.0529716355144438,-.0980208811401368,1.15190312990417,-.0980434501171241,-.0990297440797205,-.0989611768448433,1.15107367264116);
@@ -21841,10 +21957,15 @@ vec3 agx(vec3 v){const mat3 m=mat3(.842479062253094,.0423282422610123,.042375654
 void main(){vec3 c=texture(uHdr,vQ).rgb;
  vec3 bm=texture(uBeam,vQ).rgb*.4+(texture(uBeam,vQ+uBx*vec2(1.5,.5)).rgb+texture(uBeam,vQ-uBx*vec2(1.5,.5)).rgb+texture(uBeam,vQ+uBx*vec2(-.5,1.5)).rgb+texture(uBeam,vQ-uBx*vec2(-.5,1.5)).rgb)*.15;
  c+=bm+texture(uBloom,vQ).rgb*uBloomK;
- c=mix(c,c*vec3(1.08,.6,.6)+vec3(.02,0.,.002),uCombat);
+ // Keep the warm practical lights distinct from the cold ambient fill.
+ float brightness=max(c.r,max(c.g,c.b));
+ c*=mix(uGrade,vec3(1.),smoothstep(.16,1.4,brightness));
+ c=mix(c,c*vec3(1.13,.72,.76)+vec3(.014,0.,.003),uCombat);
  c*=uExp*(1.+uFlash*2.5);c=agx(c);
- vec2 d=vQ-.5;c*=1.-.35*pow(length(d*vec2(1.,.8))*1.4,2.6);
- c=pow(c,vec3(1./2.2));c+=(h21(vQ*1717.+fract(uT*7.)*100.)-.5)*.022;o=vec4(c,1);}`;
+ float luma=dot(c,vec3(.2126,.7152,.0722));
+ c=mix(vec3(luma),c,1.18);
+ vec2 d=vQ-.5;c*=1.-.29*pow(length(d*vec2(1.,.8))*1.4,2.6);
+ c=pow(max(c,vec3(0.)),vec3(1./2.2));c+=(h21(vQ*1717.+fract(uT*7.)*100.)-.5)*.011;o=vec4(c,1);}`;
 
   /* ---------------- GPU state ---------------- */
   const S = { groups: [], quad: null, glowVao: null, nGlow: 0, dustVao: null, nDust: 0, scrImg: null, white: null };
@@ -21856,7 +21977,7 @@ void main(){vec3 c=texture(uHdr,vQ).rgb;
     gl.getExtension('OES_texture_float_linear');
     cv.addEventListener('webglcontextlost', e => { e.preventDefault(); R.failed = true; off() });
     try {
-      S.mesh = prog(VS_MESH, FS_MESH); S.floor = prog(VS_MESH, FS_FLOOR); S.floor2 = prog(VS_MESH, FS_FLOOR2); S.scr = prog(VS_SCR, FS_SCR); S.beam = prog(VS_FULL, FS_BEAM);
+      S.air = prog(VS_FULL, FS_AIR); S.mesh = prog(VS_MESH, FS_MESH); S.floor = prog(VS_MESH, FS_FLOOR); S.floor2 = prog(VS_MESH, FS_FLOOR2); S.scr = prog(VS_SCR, FS_SCR); S.beam = prog(VS_FULL, FS_BEAM);
       S.dust = prog(VS_DUST, FS_DUST); S.glow = prog(VS_GLOW, FS_GLOW); S.pre = prog(VS_FULL, FS_PRE); S.down = prog(VS_FULL, FS_DOWN); S.up = prog(VS_FULL, FS_UP); S.comp = prog(VS_FULL, FS_COMP);
     } catch (e) { console.warn('[VT] theatre 3D shaders', e); R.failed = true; return false }
     // unit quad (0..1)
@@ -21871,14 +21992,15 @@ void main(){vec3 c=texture(uHdr,vQ).rgb;
   // per-stage instances: candle flames + lamp halos (theatre: meta.flames/lamps; baked stages: glows [x,y,z,size,r,g,b,flicker]),
   // and the dust cloud (in the projector throw where there is one)
   function buildInst() {
-    const inst = D.glows ? D.glows.map(g => [g[0], g[1], g[2], g[3], g[4], g[5], g[6], g[7]]) : [...MT.flames.map(p => [...p, 0, 1, 1, 1, 1]), ...MT.lamps.map(p => [...p, 1, 1, .62, .3, 1])];
+    S.moon = D.glows?.find(g => g[3] > 10)?.slice(0, 3);
+    const inst = D.glows ? D.glows.filter(g => !S.sky || g[3] <= 10).map(g => [g[0], g[1], g[2], g[3], g[4], g[5], g[6], g[7]]) : [...MT.flames.map(p => [...p, 0, 1, 1, 1, 1]), ...MT.lamps.map(p => [...p, 1, 1, .62, .3, 1])];
     S.nGlow = inst.length; gl.bindVertexArray(S.glowVao);
     gl.bindBuffer(gl.ARRAY_BUFFER, S.qb); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
     gl.bindBuffer(gl.ARRAY_BUFFER, S.ib); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(inst.flat()), gl.STATIC_DRAW);
     gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 32, 0); gl.vertexAttribDivisor(1, 1);
     gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 4, gl.FLOAT, false, 32, 16); gl.vertexAttribDivisor(2, 1);
     const throwOn = !!(MT.lens && MT.screen), DB = MT.dust || [-12, 12, .3, 9.3, -17, -1];
-    const N = MT.dustN ?? 1100, ds = new Float32Array(N * 4); let sd = 7;
+    const N = KEY === 'street' || KEY === 'roof' ? 1850 : MT.dustN ?? 1100, ds = new Float32Array(N * 4); let sd = 7;
     const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
     for (let i = 0; i < N; i++) { const inThrow = throwOn && i < 650, t = rnd(); let p;
       if (inThrow) { const sx = rnd() * 2 - 1, sy = rnd() * 2 - 1, L = MT.lens, sc = MT.screen, hx = sx * sc.x, hy = lerp(sc.z0, sc.z1, sy * .5 + .5); p = [lerp(L[0], hx, t), lerp(L[1], hy, t), lerp(L[2], -sc.y, t)] }
@@ -21891,6 +22013,8 @@ void main(){vec3 c=texture(uHdr,vQ).rgb;
   // drop the current stage's GPU data (switching stages)
   function unload() {
     for (const g of S.groups) { gl.deleteVertexArray(g.vao); g.bufs.forEach(b => gl.deleteBuffer(b)); gl.deleteTexture(g.tex) }
+    if (S.card) gl.deleteTexture(S.card);
+    S.card = null; S.sky = false;
     S.groups = []; if (S.alb) gl.deleteTexture(S.alb); if (S.wet) gl.deleteTexture(S.wet); S.alb = S.wet = null; R.ready = false; R.img = ''; R.has = R.hasT = 0;
   }
   async function load() {
@@ -21898,9 +22022,24 @@ void main(){vec3 c=texture(uHdr,vQ).rgb;
     const key = stageKey(), st = STAGES[key];
     try {
       if (!st.data) st.data = await fetch(st.url).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json() });
-      D = st.data; MT = D.meta; KEY = key; R.stage = key; buildInst();
+      D = st.data; MT = D.meta; KEY = key; R.stage = key;
+      if (MT.screen) {
+        try { S.card = (await imgTex('assets/midnight-mask.webp', { srgb:true })).t } catch { /* fall back to plain film */ }
+      }
       if (D.floor?.albedo) { const fl = await Promise.all([imgTex(D.floor.albedo, { srgb: true, repeat: true }), imgTex(D.floor.wet)]); S.alb = fl[0].t; S.wet = fl[1].t }
-      for (const [name, g] of Object.entries(D.g)) {  // one group at a time: spreads the texture uploads over frames
+      // Supplemental Blender batches share the stage transform and reflection pass.
+      // Keep the original stage available when the optional detail pack is missing.
+      if (!st.detail) {
+        try {
+          const res = await fetch('assets/detail-' + key + '.json');
+          st.detail = res.ok ? await res.json() : {};
+        } catch { st.detail = {} }
+      }
+      for (const [name, g] of Object.entries({ ...D.g, ...st.detail })) {  // one group at a time: spreads the texture uploads over frames
+        let t;
+        if (g.gain) {
+          try { t = (await imgTex(g.tex)).t } catch { continue }
+        }
         const [pos, uv, idx, uv2] = await Promise.all([bin(g.pos), bin(g.uv), bin(g.idx), g.uv2 ? bin(g.uv2) : null]);
         const vao = gl.createVertexArray(), bufs = []; gl.bindVertexArray(vao);
         const vb = (data, loc, n, type, norm) => { const b = gl.createBuffer(); bufs.push(b); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, n, type, norm, 0, 0) };
@@ -21908,14 +22047,18 @@ void main(){vec3 c=texture(uHdr,vQ).rgb;
         if (uv2) vb(new Float32Array(uv2), 2, 2, gl.FLOAT, false); else gl.vertexAttrib2f(2, 0, 0);
         const eb = gl.createBuffer(); bufs.push(eb); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, eb); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, g.i32 ? new Uint32Array(idx) : new Uint16Array(idx), gl.STATIC_DRAW);
         gl.bindVertexArray(null);
-        const t = (await imgTex(g.tex, { half: LOWMEM })).t;
+        if (name === 'sky' && D.glows?.some(g => g[3] > 10)) {
+          try { t = (await imgTex('assets/midnight-sky.webp', { srgb:true })).t; S.sky = true }
+          catch { /* keep the baked sky if the panorama is unavailable */ }
+        }
+        t ??= (await imgTex(g.tex, { half: LOWMEM })).t;
         const spin = /^reel(\d)$/.exec(name), sp = spin && MT.spin?.[+spin[1]];
-        S.groups.push({ name, vao, bufs, n: g.n, type: g.i32 ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, tex: t, box0: g.box.slice(0, 3), boxS: g.box.slice(3), sway: SWAY[name] || 0, film: name === 'film', cut: /^fence/.test(name), spin: sp, floor: name === (MT.floor || 'floor') });
+        S.groups.push({ name, gain:g.gain || 0, vao, bufs, n: g.n, type: g.i32 ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, tex: t, box0: g.box.slice(0, 3), boxS: g.box.slice(3), sway: SWAY[name] || 0, film: name === 'film', cut: /^fence/.test(name), spin: sp, floor: name === (MT.floor || 'floor') });
         await new Promise(r => setTimeout(r, 0));
         if (stageKey() !== key) { R.loading = false; unload(); kick(); return }  // the GM switched again while this one loaded
       }
       S.groups.sort((a, b) => (a.cut ? 1 : 0) - (b.cut ? 1 : 0));  // see-through chain-link blends over everything else
-      R.ready = true; kick();
+      buildInst(); R.ready = true; kick();
     } catch (e) {
       console.warn('[VT] theatre 3D load', key, e);
       if (key !== 'theater') { st.bad = true; unload(); R.loading = false; kick(); return }  // a stage that cannot load falls back to the theatre
@@ -21928,7 +22071,8 @@ void main(){vec3 c=texture(uHdr,vQ).rgb;
   function targets(w, h) {
     if (T.w === w && T.h === h) return; T.w = w; T.h = h;
     for (const k of ['hdr', 'dep', 'rfl', 'rdep', 'beam']) if (T[k]) gl.deleteTexture(T[k]);
-    (T.bl || []).forEach(b => gl.deleteTexture(b.t));
+    for (const k of ['fHdr','fRfl','fBeam']) if (T[k]) gl.deleteFramebuffer(T[k]);
+    (T.bl || []).forEach(b => { gl.deleteTexture(b.t); gl.deleteFramebuffer(b.f) });
     T.hdr = tex(w, h, 'rgba16f'); T.dep = tex(w, h, 'depth', gl.NEAREST); T.fHdr = fbo(T.hdr, T.dep);
     const rw = Math.max(64, w >> 1), rh = Math.max(36, h >> 1);
     T.rfl = tex(rw, rh, 'rgba16f', gl.LINEAR, gl.CLAMP_TO_EDGE, true); T.rdep = tex(rw, rh, 'depth', gl.NEAREST); T.fRfl = fbo(T.rfl, T.rdep); T.rw = rw; T.rh = rh;
@@ -21994,10 +22138,15 @@ void main(){vec3 c=texture(uHdr,vQ).rgb;
   }
 
   /* ---------------- frame ---------------- */
+  function lightUniforms(pr, rig) {
+    gl.uniform4fv(pr.u.uKey, rig.key);
+    gl.uniform2fv(pr.u.uWidth, rig.width);
+    gl.uniform3fv(pr.u.uLightRGB, rig.light);
+  }
   function draw(now) {
-    const t = (now - R.t0) / 1000, map = document.getElementById('btMap'); if (!map) return;
+    const still = reduce(), t = still ? 0 : (now - R.t0) / 1000, map = document.getElementById('btMap'); if (!map) return;
     const r = map.getBoundingClientRect(), W = map.offsetWidth, H = map.offsetHeight; if (!r.width || !W) return;
-    const still = reduce();
+    const rig = RIGS[KEY], rain = KEY === 'street' || KEY === 'roof';
     // size + adaptive resolution
     const dpr = Math.min(devicePixelRatio || 1, 1.5) * R.q, cw = innerWidth, ch = innerHeight, pw = Math.max(320, Math.round(cw * dpr)), ph = Math.max(180, Math.round(ch * dpr));
     if (cv.width !== pw || cv.height !== ph) { cv.width = pw; cv.height = ph }
@@ -22029,12 +22178,17 @@ void main(){vec3 c=texture(uHdr,vQ).rgb;
     const mh = MT.refl?.h || 0, TM = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 2 * mh, 0, 1], VPm = mul(VP, TM), viewM = mul(view, TM);  // mirror about y = mh
     const drawMeshes = (mirror) => {
       const VPx = mirror ? VPm : VP, viewX = mirror ? viewM : view;
+      gl.useProgram(S.mesh.p);
+      gl.uniform3fv(S.mesh.u.uSkyTint, rig.sky || [1,1,1]);
+      gl.uniform3fv(S.mesh.u.uMoon, S.moon || [0,0,-1]);
+      gl.uniform3fv(S.mesh.u.uMist, rig.mist || haze);
       for (const g of S.groups) {
         if (g.floor) continue;
         const pr = S.mesh; gl.useProgram(pr.p);
         gl.uniformMatrix4fv(pr.u.uVP, false, VPx); gl.uniform1f(pr.u.uMH, mh); gl.uniform3fv(pr.u.uBox0, g.box0); gl.uniform3fv(pr.u.uBoxS, g.boxS);
         gl.uniformMatrix4fv(pr.u.uModel, false, g.spin && !still ? spinMat(g.spin, t * (g.name === 'reel0' ? 1.6 : -1.6)) : ID);
-        gl.uniform1f(pr.u.uT, still ? 0 : t); gl.uniform1f(pr.u.uMirror, mirror); gl.uniform1i(pr.u.uSway, still ? 0 : g.sway); gl.uniform1i(pr.u.uFilm, g.film ? 1 : g.cut ? 2 : 0);
+        gl.uniform1f(pr.u.uT, still ? 0 : t); gl.uniform1f(pr.u.uMirror, mirror); gl.uniform1i(pr.u.uSway, still ? 0 : g.sway); gl.uniform1f(pr.u.uGain, g.gain);
+        gl.uniform1i(pr.u.uFilm, KEY === 'roof' && g.name === 'Detail_rail' ? 4 : g.film ? 1 : g.cut ? 2 : S.sky && g.name === 'sky' ? 3 : 0);
         if (g.cut) { gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false) }
         gl.uniform3fv(pr.u.uCam, eye); gl.uniform3fv(pr.u.uHaze, haze); gl.uniform1f(pr.u.uFog, fog); gl.uniform1f(pr.u.uDim, dim); gl.uniform3fv(pr.u.uSpill, spill); gl.uniform1f(pr.u.uSpillK, R.has * .55);
         gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, g.tex); gl.uniform1i(pr.u.uTex, 0);
@@ -22053,6 +22207,8 @@ void main(){vec3 c=texture(uHdr,vQ).rgb;
     const fg = S.groups.find(g => g.floor);
     if (fg && !D.floor?.albedo) {  // baked stage floor
       const pr = S.floor2, rf = MT.refl || {}; gl.useProgram(pr.p);
+      lightUniforms(pr, rig);
+      gl.uniform1i(pr.u.uSurface, KEY === 'river' ? 2 : rain && !still ? 1 : 0);
       gl.uniformMatrix4fv(pr.u.uVP, false, VP); gl.uniform3fv(pr.u.uBox0, fg.box0); gl.uniform3fv(pr.u.uBoxS, fg.boxS); gl.uniformMatrix4fv(pr.u.uModel, false, ID);
       gl.uniform1f(pr.u.uMirror, 0); gl.uniform1i(pr.u.uSway, 0); gl.uniform1f(pr.u.uT, t);
       gl.uniform3fv(pr.u.uCam, eye); gl.uniform3fv(pr.u.uHaze, haze); gl.uniform1f(pr.u.uFog, fog); gl.uniform2f(pr.u.uRes, pw, ph);
@@ -22071,13 +22227,22 @@ void main(){vec3 c=texture(uHdr,vQ).rgb;
     if (!still) {
       gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.depthMask(false);
       const pr = S.dust; gl.useProgram(pr.p); gl.uniformMatrix4fv(pr.u.uVP, false, VP); gl.uniform1f(pr.u.uT, t); gl.uniform1f(pr.u.uH, ph / 1000); gl.uniform1f(pr.u.uMirror, 0);
+      gl.uniform1i(pr.u.uWeather, rain ? 1 : KEY === 'shrine' ? 2 : 0);
       beamUniforms(pr); gl.bindVertexArray(S.dustVao); gl.drawArrays(gl.POINTS, 0, S.nDust);
       gl.disable(gl.BLEND); gl.depthMask(true);
     }
     gl.disable(gl.DEPTH_TEST);
     // 3) projector throw, quarter res, marched against the scene depth
     gl.bindFramebuffer(gl.FRAMEBUFFER, T.fBeam); gl.viewport(0, 0, T.bw, T.bh);
-    if (!MT.lens) { gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); gl.bindVertexArray(S.quad) }  // the bloom/composite passes below draw with the quad bound here
+    if (!MT.lens) {
+      const pr = S.air; gl.useProgram(pr.p);
+      lightUniforms(pr, rig);
+      gl.uniformMatrix4fv(pr.u.uInvVP, false, inv(VP));
+      gl.uniform3fv(pr.u.uCam, eye); gl.uniform3fv(pr.u.uMist, rig.mist);
+      gl.uniform1f(pr.u.uT, t);
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, T.dep); gl.uniform1i(pr.u.uDepth, 0);
+      gl.bindVertexArray(S.quad); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    }
     else { const pr = S.beam; gl.useProgram(pr.p); gl.uniformMatrix4fv(pr.u.uInvVP, false, inv(VP)); gl.uniform3fv(pr.u.uCam, eye); gl.uniform1f(pr.u.uT, still ? 0 : t);
       beamUniforms(pr); const fl = still ? 1 : .93 + .07 * Math.sin(t * 151) * Math.sin(t * 37);
       gl.uniform1f(pr.u.uPow, (.05 + .07 * R.has) * fl * (1 - R.combat * .3));
@@ -22098,6 +22263,7 @@ void main(){vec3 c=texture(uHdr,vQ).rgb;
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, pw, ph);
     { const pr = S.comp; gl.useProgram(pr.p);
       [[T.hdr, 'uHdr'], [B[0].t, 'uBloom'], [T.beam, 'uBeam']].forEach(([tx, nm], i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, tx); gl.uniform1i(pr.u[nm], i) });
+      gl.uniform3fv(pr.u.uGrade, rig.grade);
       gl.uniform2f(pr.u.uBx, 1 / T.bw, 1 / T.bh); gl.uniform1f(pr.u.uExp, LK.exp); gl.uniform1f(pr.u.uBloomK, LK.bloomK); gl.uniform1f(pr.u.uCombat, R.combat); gl.uniform1f(pr.u.uFlash, R.flash); gl.uniform1f(pr.u.uT, t);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
     gl.bindVertexArray(null);
@@ -22118,6 +22284,7 @@ void main(){vec3 c=texture(uHdr,vQ).rgb;
     const pr = S.scr, sc = MT.screen; gl.useProgram(pr.p); gl.uniformMatrix4fv(pr.u.uVP, false, VP);
     gl.uniform4f(pr.u.uRect, -sc.x, sc.z0, sc.x, sc.z1); gl.uniform1f(pr.u.uZ, -sc.y + .02); gl.uniform1f(pr.u.uMirror, mirror);
     gl.uniform1f(pr.u.uHas, R.has); gl.uniform1f(pr.u.uT, t); gl.uniform1f(pr.u.uFlick, reduce() ? 1 : .96 + .04 * Math.sin(t * 151) * Math.sin(t * 37)); gl.uniform1f(pr.u.uCombat, R.combat);
+    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, S.card || S.white); gl.uniform1i(pr.u.uCard, 1);
     gl.uniform4fv(pr.u.uCrop, crop()); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, S.scrImg || S.white); gl.uniform1i(pr.u.uImg, 0);
     gl.bindVertexArray(S.quad); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }

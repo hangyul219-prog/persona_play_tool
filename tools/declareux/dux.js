@@ -1349,7 +1349,18 @@ function paintFocusAndRibbonArrows(){
   const hoverTgts=new Set();
   if(picking){
     const actor=activeActorId(),act=activePickingAction(actor),ai=actionAreaInfo(actor,act);
-    for(const r of ribs)r.classList.remove('dux-rib-dim','dux-rib-focused');
+    // Keep incoming crimson arrows targeting YOURSELF (actor), without cluttering the target being chosen
+    if(actor){
+      for(const r of ribs){
+        const ids=(r.dataset.targets||'').split(',').map(s=>s.trim()).filter(Boolean);
+        const hits=ids.includes(actor);
+        r.classList.toggle('dux-rib-focused',hits);
+        r.classList.toggle('dux-rib-dim',!hits);
+        if(hits)parts.push(buildArrowSvg(r,actor,r.dataset.actor||'',false));
+      }
+    }else{
+      for(const r of ribs)r.classList.remove('dux-rib-dim','dux-rib-focused');
+    }
     // Show blue arrows for already-stacked draft actions (not yet final-declared)
     const confirmed=getConfirmedDrafts(actor);
     for(const ca of confirmed){

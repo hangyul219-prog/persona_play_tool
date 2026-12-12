@@ -26445,7 +26445,7 @@ const proxy=sel=>()=>{const e=$(sel);e&&e.click()};
 async function plate(r,i,n,W,Hh,a){// modern sleek Persona-style vector party stat card (top-right, straight vertical)
   const pw=Math.min(272,W*.195),ph=64,sk=10,c=new P.Container(),turn=curTurn()===r.id,pal=PAL[th()];
   const accHex=typeof pal.acc==='number'?pal.acc:0x33b6ff;
-  const oocOff=document.body.classList.contains('ooc-open')?(Math.min(360,innerWidth*.88)+18)/UK():0;
+  const oocOff=document.body.classList.contains('ooc-open')?(Math.min(360,innerWidth*.88)+34)/UK():0;
   const topY=18/UK(),x=W-pw-14-oocOff-(turn?12:0),y=topY+i*(ph+8);
   c.x=x;c.y=y;c.alpha=r.dep?1:.55;c.vbh={turn,bx:x,i};
   const bg=new P.Graphics();
@@ -27330,25 +27330,31 @@ html:root #vgxCon .vgx-b.on{border-color:var(--vp-ui-accent,#e5001a)!important}
 
 /* 1. Radial Menu (#vdUI) — tucked further left so battlefield tokens stay uncovered */
 #btWrap.dux-active #vdUI{
-  left:-26px;
-  width:min(440px,36%);
+  left:-24px;
+  width:min(380px,33%);
   transition:translate .34s cubic-bezier(.18,.88,.24,1),opacity .24s ease;
 }
-#btWrap.dux-active #vdUI .vd-head{left:48px}
+#btWrap.dux-active #vdUI .vd-head{left:44px}
 #btWrap.dux-active #vdUI .vc{
-  left:48px;
-  width:342px;
-  padding:10px 92px 10px 66px;
+  left:44px;
+  width:300px;
+  min-height:54px;
+  padding:7px 78px 7px 60px;
 }
-#btWrap.dux-active #vdUI .vc-no{left:14px;font-size:27px}
-#btWrap.dux-active #vdUI .vc-kind{left:66px}
-#btWrap.dux-active #vdUI .vc-t{font-size:18px}
+#btWrap.dux-active #vdUI .vc.on{
+  min-height:74px;
+  padding:9px 78px 9px 60px;
+}
+#btWrap.dux-active #vdUI .vc-no{left:12px;font-size:25px}
+#btWrap.dux-active #vdUI .vc-kind{left:60px;top:4px}
+#btWrap.dux-active #vdUI .vc-t{font-size:17px;margin-top:6px}
 #btWrap.dux-active #vdUI .vc-sub{
-  display:inline-block;max-width:96px;margin-left:6px;
+  display:inline-block;max-width:88px;margin-left:5px;
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:baseline;
 }
-#btWrap.dux-active #vdUI .vc-pool{right:18px;font-size:20px}
-#btWrap.dux-active #vdUI .vc.on .vc-t{font-size:23px}
+#btWrap.dux-active #vdUI .vc-pool{right:16px;font-size:19px}
+#btWrap.dux-active #vdUI .vc.on .vc-t{font-size:22px}
+#btWrap.dux-active #vdUI .vc-meta{margin-top:2px;font-size:10.5px}
 #btWrap.dux-active #vdUI.dux-folded{
   translate:-120% 0!important;
   opacity:0!important;
@@ -27544,13 +27550,11 @@ body.ooc-open #btWrap #btParty{
   position:absolute;left:50%;bottom:26px;
   translate:-50% 0;z-index:49;
   display:none;align-items:center;gap:12px;
-  max-width:min(620px,calc(100% - 420px));
   pointer-events:auto;
   transition:left .24s ease;
 }
 body.ooc-open #vpDuxTargetHud{
-  left:calc(50% - min(180px,44vw));
-  max-width:min(540px,calc(100% - 420px - min(360px,88vw)));
+  left:calc((100% - min(360px,88vw)) / 2);
 }
 #vpDuxTargetHud.on{display:flex;animation:duxSlideUp .22s ease-out}
 @keyframes duxSlideUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
@@ -27566,7 +27570,9 @@ body.ooc-open #vpDuxTargetHud{
 #vpDuxTargetHud .dux-nav:disabled{opacity:.35;cursor:default}
 
 #vpDuxTargetHud .dux-tcard{
-  flex:1;min-width:270px;padding:11px 15px;
+  flex:none;width:390px;min-width:390px;max-width:390px;min-height:138px;box-sizing:border-box;
+  display:flex;flex-direction:column;justify-content:space-between;
+  padding:11px 15px;
   background:rgba(10,11,16,.93);color:#fff;
   border:2px solid var(--dux-acc,#e60012);
   box-shadow:6px 6px 0 rgba(0,0,0,.75);
@@ -28009,6 +28015,7 @@ function enterTargetPicking(actor){
   if(idx<0&&['guard','defense','heal'].includes(act.type))idx=list.indexOf(actor);
   DUX.targetIdx=Math.max(0,idx);
   DUX.stage='picking_target';
+  DUX.camUnlocked=false;
   applySelectedTarget(actor,true);
 }
 

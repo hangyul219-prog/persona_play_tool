@@ -317,6 +317,7 @@ function enterTargetPicking(actor){
   if(idx<0&&['guard','defense','heal'].includes(act.type))idx=list.indexOf(actor);
   DUX.targetIdx=Math.max(0,idx);
   DUX.stage='picking_target';
+  DUX.camUnlocked=false;
   applySelectedTarget(actor,true);
 }
 

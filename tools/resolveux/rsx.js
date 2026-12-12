@@ -13,10 +13,69 @@ function actorLabel(id,M){
   return plBtFind(id,M)?.name||id||'대상 없음';
 }
 
+function clearResolveSpotlight(){
+  window.__VP_rsxActive=null;
+  document.getElementById('vpRsxTopBanner')?.classList.remove('on');
+  document.querySelectorAll('#btToks .tk2.rsx-tok-dim,#btToks .tk2.rsx-tok-in,#btToks .tk2.rsx-tok-tgt').forEach(el=>el.classList.remove('rsx-tok-dim','rsx-tok-in','rsx-tok-tgt'));
+  document.querySelectorAll('#btStage .vp-ore-ribbon.rsx-rib-dim,#btStage .vp-ore-ribbon.rsx-rib-active').forEach(el=>el.classList.remove('rsx-rib-dim','rsx-rib-active'));
+}
+
+function getResolveTargets(cur,M){
+  if(!cur)return [];
+  const bridge=B(),ex=bridge?.actionEx?.(cur.actor,cur)||{};
+  if(cur.type==='attack'&&num(ex['범위'])>0){
+    const mySide=cur.actor.startsWith('s_')?'s':'c';
+    return (M?.order||[]).map(o=>o.id).filter(id=>plBtFind(id,M)?.dep&&(id.startsWith('s_')?'s':'c')!==mySide&&!cur.excludedTargets?.includes(id));
+  }
+  if(Array.isArray(cur.targets)&&cur.targets.length)return cur.targets;
+  return cur.target?[cur.target]:[];
+}
+
+function paintResolveSpotlight(cur,M){
+  let top=document.getElementById('vpRsxTopBanner');
+  if(!inResolve()||!cur){
+    clearResolveSpotlight();
+    return;
+  }
+  if(!top){top=document.createElement('div');top.id='vpRsxTopBanner';document.body.appendChild(top);}
+  const bridge=B(),isCtrl=!!bridge?.isEarlyControl?.(cur);
+  const tgts=getResolveTargets(cur,M);
+  const tNames=tgts.length?tgts.map(id=>actorLabel(id,M)).join(', '):'대상 없음';
+  const spdTxt=isCtrl?'⚡ 최우선 제어':`SPD ${cur.speed??cur.w} · ${cur.w}×${cur.h}`;
+  top.innerHTML=`<span class="rsx-tb-spd${isCtrl?' ctrl':''}">${esc(spdTxt)}</span>`+
+    `<span class="rsx-tb-main">${esc(cur.name||actorLabel(cur.actor,M))}의 <em>[${esc(cur.label)}]</em> 처리 단계</span>`+
+    `<span class="rsx-tb-tgt">→ ${esc(tNames)}</span>`;
+  top.classList.add('on');
+
+  // Dim all unrelated tokens; highlight acting token + affected target tokens!
+  const tgtSet=new Set(tgts);
+  const involved=new Set([cur.actor,...tgts]);
+  document.querySelectorAll('#btToks .tk2[data-tid]').forEach(el=>{
+    const id=el.dataset.tid;
+    const isIn=involved.has(id);
+    el.classList.toggle('rsx-tok-in',isIn);
+    el.classList.toggle('rsx-tok-tgt',tgtSet.has(id)&&id!==cur.actor);
+    el.classList.toggle('rsx-tok-dim',!isIn);
+  });
+
+  // Highlight active action ribbon; dim other ribbons!
+  const actId=cur.originAction||cur.id;
+  document.querySelectorAll('#btStage .vp-ore-ribbon').forEach(r=>{
+    const hit=r.dataset.actionId===actId;
+    r.classList.toggle('rsx-rib-active',hit);
+    r.classList.toggle('rsx-rib-dim',!hit);
+  });
+
+  // Expose active resolve action so dux.js arrow loop draws the crimson arrow continuously!
+  window.__VP_rsxActive={actor:cur.actor,actionId:actId,targets:tgts};
+  window.__VP_duxEnsureArrow?.();
+}
+
 function paintResolveBar(){
   let bar=document.getElementById('vpRsxBar');
   if(!inResolve()&&!inDone()){
     bar?.classList.remove('on');
+    clearResolveSpotlight();
     return;
   }
   if(!bar){bar=document.createElement('div');bar.id='vpRsxBar';document.body.appendChild(bar);}
@@ -24,6 +83,7 @@ function paintResolveBar(){
   const q=d?.queue||[];
 
   if(inDone()){
+    clearResolveSpotlight();
     bar.innerHTML=`<div class="rsx-hd"><span class="rsx-pill done">✓ 라운드 ${d.round} 처리 완료</span><span class="rsx-prog">${q.length}/${q.length}</span></div>`+
       `<div class="rsx-now"><div class="rsx-now-who">라운드 정산 단계</div><div class="rsx-now-tgt">남은 방어 주사위는 다음 라운드 재정비 주사위(Rally)로 이월돼요.</div></div>`+
       (gm
@@ -39,6 +99,7 @@ function paintResolveBar(){
   const pendingCtrl=(d.pendingControl||[]).length>0;
 
   if(!cur){
+    clearResolveSpotlight();
     bar.innerHTML=`<div class="rsx-hd"><span class="rsx-pill done">처리 마무리</span><span class="rsx-prog">${doneCnt}/${q.length}</span></div>`+
       `<div class="rsx-now"><div class="rsx-now-who">모든 행동 처리 완료!</div><div class="rsx-now-tgt">라운드 정산으로 넘어갈 수 있어요.</div></div>`+
       (gm
@@ -47,6 +108,8 @@ function paintResolveBar(){
     bar.classList.add('on');
     return;
   }
+
+  paintResolveSpotlight(cur,M);
 
   const isCtrl=!!bridge?.isEarlyControl?.(cur);
   const ex=bridge?.actionEx?.(cur.actor,cur)||{};

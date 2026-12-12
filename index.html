@@ -29458,8 +29458,9 @@ function paintFocusAndRibbonArrows(){
   const camActive=!!stage?.classList.contains('vpd-cam');
   const fid=DUX.camFocusId||'';
   const picking=inOreDeclare()&&DUX.stage==='picking_target';
+  const rsxAct=oreData()?.phase==='resolve'?window.__VP_rsxActive:null;
   if(hoverRib&&!hoverRib.isConnected)hoverRib=null;
-  if(!hoverRib&&!fid&&!camActive&&!picking){clearRibbonVisuals();return;}
+  if(!hoverRib&&!fid&&!camActive&&!picking&&!rsxAct){clearRibbonVisuals();return;}
   if(camActive)window.__VP_layoutTokenRibbons?.();
   const ribs=stage?[...stage.querySelectorAll('.vp-ore-ribbon')]:[];
   const parts=[];
@@ -29520,6 +29521,12 @@ function paintFocusAndRibbonArrows(){
         for(const tid of getActionTargetIds(actor,ca))parts.push(buildTokenToTokenArrowSvg(actor,tid,'blue'));
       }
     }
+  }else if(rsxAct&&rsxAct.targets?.length){
+    const actRib=ribs.find(r=>r.dataset.actionId===rsxAct.actionId);
+    for(const tid of rsxAct.targets){
+      if(actRib)parts.push(buildArrowSvg(actRib,tid,rsxAct.actor,false));
+      else parts.push(buildTokenToTokenArrowSvg(rsxAct.actor,tid,'red'));
+    }
   }else{
     for(const r of ribs)r.classList.remove('dux-rib-dim','dux-rib-focused');
   }
@@ -29537,6 +29544,7 @@ function paintFocusAndRibbonArrows(){
 function ensureArrowLoop(){
   if(!hoverArrowRaf)hoverArrowRaf=requestAnimationFrame(paintFocusAndRibbonArrows);
 }
+window.__VP_duxEnsureArrow=ensureArrowLoop;
 document.addEventListener('pointerover',e=>{
   const rib=e.target?.closest?.('.vp-ore-ribbon');
   if(!rib)return;
@@ -31630,6 +31638,69 @@ body.ooc-open #vpRsxClash{left:calc((100vw - var(--dux-ooc-w,0px)) / 2)}
 .rsx-spec-note{font:700 11px/1.25 sans-serif;color:#94a3b8}
 
 .rsx-cl-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:8px;border-top:1px solid rgba(255,255,255,.15)}
+
+/* 3. Top-Center Active Resolve Action Spotlight Banner (#vpRsxTopBanner) */
+#vpRsxTopBanner{
+  position:fixed;top:106px;left:50%;transform:translateX(-50%);z-index:49;
+  display:none;align-items:center;gap:12px;
+  padding:7px 22px 7px 16px;
+  background:rgba(6,10,20,.92);color:#fff;
+  border-top:2px solid var(--dux-acc,#33b6ff);
+  border-bottom:2px solid #fff;
+  border-left:6px solid var(--dux-acc,#33b6ff);
+  box-shadow:5px 5px 0 rgba(0,0,0,.82);
+  clip-path:polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%);
+  font-family:'Noto Sans KR',sans-serif;
+  pointer-events:none;
+  transition:left .22s ease-out;
+  animation:rsxTopIn .22s cubic-bezier(.16,1,.3,1);
+}
+body.ooc-open #vpRsxTopBanner{left:calc((100vw - var(--dux-ooc-w,0px)) / 2)}
+#vpRsxTopBanner.on{display:flex}
+@keyframes rsxTopIn{
+  from{opacity:0;transform:translate(-50%,-10px)}
+  to{opacity:1;transform:translate(-50%,0)}
+}
+.rsx-tb-spd{
+  padding:3px 9px;background:var(--dux-acc,#33b6ff);color:var(--dux-acc-fg,#031329);
+  font:italic 900 12.5px/1.1 'Rajdhani','Noto Sans KR',sans-serif;
+  transform:skewX(-10deg);white-space:nowrap;
+}
+.rsx-tb-spd.ctrl{background:#ffd400;color:#111}
+.rsx-tb-main{font:italic 900 16px/1.15 sans-serif;white-space:nowrap}
+.rsx-tb-main em{font-style:italic;color:#7fe0ff}
+.rsx-tb-tgt{
+  padding:3px 9px;background:rgba(255,255,255,.1);
+  border-left:2.5px solid #ff3b5c;color:#fecaca;
+  font:800 12px/1.15 sans-serif;white-space:nowrap;
+}
+
+/* 4. Battlefield Spotlight: dim unrelated tokens & ribbons, highlight active actor/targets & ribbon */
+#btToks .tk2.rsx-tok-dim{
+  opacity:.24!important;
+  filter:saturate(.4) brightness(.72)!important;
+  transition:opacity .22s ease,filter .22s ease;
+}
+#btToks .tk2.rsx-tok-in{
+  opacity:1!important;
+  z-index:22!important;
+  filter:brightness(1.12) drop-shadow(0 0 12px rgba(56,189,248,.65))!important;
+  transition:opacity .22s ease,filter .22s ease;
+}
+#btToks .tk2.rsx-tok-tgt{
+  filter:brightness(1.14) drop-shadow(0 0 14px rgba(255,42,75,.8))!important;
+}
+html #btStage .vp-ore-ribbon.rsx-rib-dim{
+  opacity:.2!important;
+}
+html #btStage .vp-ore-ribbon.rsx-rib-dim:hover{
+  opacity:1!important;
+}
+html #btStage .vp-ore-ribbon.rsx-rib-active{
+  opacity:1!important;
+  filter:drop-shadow(0 0 12px rgba(255,30,56,.88)) drop-shadow(3px 4px 0 #000)!important;
+  z-index:24!important;
+}
 </style><script id="vp-rsx-js">
 /* VELVET Resolve Phase UX — GM-paced step-by-step control, Early Control badges,
    and Shared Visual Gobble-Dice Tower Clash visible to all players in real time. */
@@ -31646,10 +31717,69 @@ function actorLabel(id,M){
   return plBtFind(id,M)?.name||id||'대상 없음';
 }
 
+function clearResolveSpotlight(){
+  window.__VP_rsxActive=null;
+  document.getElementById('vpRsxTopBanner')?.classList.remove('on');
+  document.querySelectorAll('#btToks .tk2.rsx-tok-dim,#btToks .tk2.rsx-tok-in,#btToks .tk2.rsx-tok-tgt').forEach(el=>el.classList.remove('rsx-tok-dim','rsx-tok-in','rsx-tok-tgt'));
+  document.querySelectorAll('#btStage .vp-ore-ribbon.rsx-rib-dim,#btStage .vp-ore-ribbon.rsx-rib-active').forEach(el=>el.classList.remove('rsx-rib-dim','rsx-rib-active'));
+}
+
+function getResolveTargets(cur,M){
+  if(!cur)return [];
+  const bridge=B(),ex=bridge?.actionEx?.(cur.actor,cur)||{};
+  if(cur.type==='attack'&&num(ex['범위'])>0){
+    const mySide=cur.actor.startsWith('s_')?'s':'c';
+    return (M?.order||[]).map(o=>o.id).filter(id=>plBtFind(id,M)?.dep&&(id.startsWith('s_')?'s':'c')!==mySide&&!cur.excludedTargets?.includes(id));
+  }
+  if(Array.isArray(cur.targets)&&cur.targets.length)return cur.targets;
+  return cur.target?[cur.target]:[];
+}
+
+function paintResolveSpotlight(cur,M){
+  let top=document.getElementById('vpRsxTopBanner');
+  if(!inResolve()||!cur){
+    clearResolveSpotlight();
+    return;
+  }
+  if(!top){top=document.createElement('div');top.id='vpRsxTopBanner';document.body.appendChild(top);}
+  const bridge=B(),isCtrl=!!bridge?.isEarlyControl?.(cur);
+  const tgts=getResolveTargets(cur,M);
+  const tNames=tgts.length?tgts.map(id=>actorLabel(id,M)).join(', '):'대상 없음';
+  const spdTxt=isCtrl?'⚡ 최우선 제어':`SPD ${cur.speed??cur.w} · ${cur.w}×${cur.h}`;
+  top.innerHTML=`<span class="rsx-tb-spd${isCtrl?' ctrl':''}">${esc(spdTxt)}</span>`+
+    `<span class="rsx-tb-main">${esc(cur.name||actorLabel(cur.actor,M))}의 <em>[${esc(cur.label)}]</em> 처리 단계</span>`+
+    `<span class="rsx-tb-tgt">→ ${esc(tNames)}</span>`;
+  top.classList.add('on');
+
+  // Dim all unrelated tokens; highlight acting token + affected target tokens!
+  const tgtSet=new Set(tgts);
+  const involved=new Set([cur.actor,...tgts]);
+  document.querySelectorAll('#btToks .tk2[data-tid]').forEach(el=>{
+    const id=el.dataset.tid;
+    const isIn=involved.has(id);
+    el.classList.toggle('rsx-tok-in',isIn);
+    el.classList.toggle('rsx-tok-tgt',tgtSet.has(id)&&id!==cur.actor);
+    el.classList.toggle('rsx-tok-dim',!isIn);
+  });
+
+  // Highlight active action ribbon; dim other ribbons!
+  const actId=cur.originAction||cur.id;
+  document.querySelectorAll('#btStage .vp-ore-ribbon').forEach(r=>{
+    const hit=r.dataset.actionId===actId;
+    r.classList.toggle('rsx-rib-active',hit);
+    r.classList.toggle('rsx-rib-dim',!hit);
+  });
+
+  // Expose active resolve action so dux.js arrow loop draws the crimson arrow continuously!
+  window.__VP_rsxActive={actor:cur.actor,actionId:actId,targets:tgts};
+  window.__VP_duxEnsureArrow?.();
+}
+
 function paintResolveBar(){
   let bar=document.getElementById('vpRsxBar');
   if(!inResolve()&&!inDone()){
     bar?.classList.remove('on');
+    clearResolveSpotlight();
     return;
   }
   if(!bar){bar=document.createElement('div');bar.id='vpRsxBar';document.body.appendChild(bar);}
@@ -31657,6 +31787,7 @@ function paintResolveBar(){
   const q=d?.queue||[];
 
   if(inDone()){
+    clearResolveSpotlight();
     bar.innerHTML=`<div class="rsx-hd"><span class="rsx-pill done">✓ 라운드 ${d.round} 처리 완료</span><span class="rsx-prog">${q.length}/${q.length}</span></div>`+
       `<div class="rsx-now"><div class="rsx-now-who">라운드 정산 단계</div><div class="rsx-now-tgt">남은 방어 주사위는 다음 라운드 재정비 주사위(Rally)로 이월돼요.</div></div>`+
       (gm
@@ -31672,6 +31803,7 @@ function paintResolveBar(){
   const pendingCtrl=(d.pendingControl||[]).length>0;
 
   if(!cur){
+    clearResolveSpotlight();
     bar.innerHTML=`<div class="rsx-hd"><span class="rsx-pill done">처리 마무리</span><span class="rsx-prog">${doneCnt}/${q.length}</span></div>`+
       `<div class="rsx-now"><div class="rsx-now-who">모든 행동 처리 완료!</div><div class="rsx-now-tgt">라운드 정산으로 넘어갈 수 있어요.</div></div>`+
       (gm
@@ -31680,6 +31812,8 @@ function paintResolveBar(){
     bar.classList.add('on');
     return;
   }
+
+  paintResolveSpotlight(cur,M);
 
   const isCtrl=!!bridge?.isEarlyControl?.(cur);
   const ex=bridge?.actionEx?.(cur.actor,cur)||{};

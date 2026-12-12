@@ -1359,8 +1359,9 @@ function paintFocusAndRibbonArrows(){
   const camActive=!!stage?.classList.contains('vpd-cam');
   const fid=DUX.camFocusId||'';
   const picking=inOreDeclare()&&DUX.stage==='picking_target';
+  const rsxAct=oreData()?.phase==='resolve'?window.__VP_rsxActive:null;
   if(hoverRib&&!hoverRib.isConnected)hoverRib=null;
-  if(!hoverRib&&!fid&&!camActive&&!picking){clearRibbonVisuals();return;}
+  if(!hoverRib&&!fid&&!camActive&&!picking&&!rsxAct){clearRibbonVisuals();return;}
   if(camActive)window.__VP_layoutTokenRibbons?.();
   const ribs=stage?[...stage.querySelectorAll('.vp-ore-ribbon')]:[];
   const parts=[];
@@ -1421,6 +1422,12 @@ function paintFocusAndRibbonArrows(){
         for(const tid of getActionTargetIds(actor,ca))parts.push(buildTokenToTokenArrowSvg(actor,tid,'blue'));
       }
     }
+  }else if(rsxAct&&rsxAct.targets?.length){
+    const actRib=ribs.find(r=>r.dataset.actionId===rsxAct.actionId);
+    for(const tid of rsxAct.targets){
+      if(actRib)parts.push(buildArrowSvg(actRib,tid,rsxAct.actor,false));
+      else parts.push(buildTokenToTokenArrowSvg(rsxAct.actor,tid,'red'));
+    }
   }else{
     for(const r of ribs)r.classList.remove('dux-rib-dim','dux-rib-focused');
   }
@@ -1438,6 +1445,7 @@ function paintFocusAndRibbonArrows(){
 function ensureArrowLoop(){
   if(!hoverArrowRaf)hoverArrowRaf=requestAnimationFrame(paintFocusAndRibbonArrows);
 }
+window.__VP_duxEnsureArrow=ensureArrowLoop;
 document.addEventListener('pointerover',e=>{
   const rib=e.target?.closest?.('.vp-ore-ribbon');
   if(!rib)return;

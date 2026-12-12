@@ -211,6 +211,27 @@ body.ooc-open #btWrap #btParty{
   from{transform:scale(1);opacity:1}
   to{transform:scale(1.05);opacity:.78}
 }
+#btToks .tk2.dux-tgt-picked{
+  z-index:21!important;
+  filter:brightness(1.16) drop-shadow(0 0 12px rgba(56,189,248,.9))!important;
+}
+#btToks .tk2.dux-tgt-picked:not(.dux-tgt-focus)::after{
+  content:'✓ 선택됨';
+  position:absolute;left:50%;top:-24px;transform:translateX(-50%) skewX(-10deg);
+  padding:2px 8px;
+  background:#0284c7;color:#fff;
+  font:italic 900 10px/1.15 sans-serif;letter-spacing:.08em;
+  border:1.5px solid #fff;box-shadow:2px 2px 0 #000;
+  pointer-events:none;white-space:nowrap;z-index:24;
+}
+#vpDuxNavBar .dux-nav-tog{
+  flex:none;height:48px;padding:0 14px;border:2px solid #fff;cursor:pointer;
+  background:rgba(14,18,28,.95);color:#fff;font:900 12.5px/1.1 sans-serif;
+  box-shadow:4px 4px 0 rgba(0,0,0,.72);transform:skewX(-8deg);
+  transition:background-color .14s,color .14s;
+}
+#vpDuxNavBar .dux-nav-tog.on{background:#0284c7;border-color:#7dd3fc}
+#vpDuxNavBar .dux-nav-tog:hover{background:var(--dux-acc,#e60012);color:var(--dux-acc-fg,#fff)}
 
 /* 3. Collapsed left-edge tab when radial menu is hidden (not your turn) */
 #vpDuxTab{

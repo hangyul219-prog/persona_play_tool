@@ -30001,7 +30001,7 @@ async function seedRollPhasePreset(ref){
       ]
     }
   };
-  await ref.child('play/ore').transaction(cur=>{
+  await ref.child('play/oreFlow').transaction(cur=>{
     if(!cur)return cur;
     cur.actors=actors;
     cur.phase='roll';

@@ -9,6 +9,10 @@ const oreData=()=>B()?.getData?.()||null;
 const inResolve=()=>!!(window.__VP_ORE_flowActive?.()&&oreData()?.phase==='resolve');
 const inDone=()=>!!(window.__VP_ORE_flowActive?.()&&oreData()?.phase==='done');
 
+function setHtmlIfChanged(el,html){
+  if(el&&el._rsxH!==html){el.innerHTML=html;el._rsxH=html;}
+}
+
 const seenOneMore=new Set();
 let omFxTimer=0,omWaitTimer=0;
 function triggerOneMoreCutIn(actorName,reason){
@@ -144,7 +148,7 @@ function omCameraFocus(tid,zoom=1.28){
 
 function closeOneMoreFlow(restoreCam=true){
   if(!OM.open)return;
-  OM.open=false;OM.actor='';OM.step='action';OM.choice=null;OM.target='';OM.targets=[];OM.setIdx=null;
+  OM.open=false;OM.actor='';OM.step='action';OM.choice=null;OM.target='';OM.targets=[];OM.setIdx=null;OM.lastVdSig='';
   document.body.classList.remove('rsx-om-wheel-open');
   document.getElementById('btWrap')?.classList.remove('dux-active','dux-declare-hud');
   window.__VP_dial?.setOneMore?.(null);
@@ -245,7 +249,7 @@ function paintOneMoreFlow(){
   const actorNm=actorLabel(OM.actor,M);
   const setBadge=sets.length?`${sets[0].w}×${sets[0].h}`:(free?'2×1':'');
 
-  // Drive the NATIVE #vdUI wheel directly (zero duplicated wheel UI!)
+  // Drive the NATIVE #vdUI wheel directly (only push when signature changes so 1s clock ticks never flicker it!)
   document.body.classList.add('rsx-om-wheel-open');
   document.getElementById('btWrap')?.classList.add('dux-active','dux-declare-hud');
   const vdItems=actions.map(a=>{
@@ -263,24 +267,22 @@ function paintOneMoreFlow(){
       m:{kind:meta.kind,pool:meta.disabled?'불가':setBadge,bits,off:meta.disabled}
     };
   });
-  window.__VP_dial?.setOneMore?.({
-    actorName:actorNm,
-    items:vdItems,
-    startIdx:OM.idx,
-    pickingKey:OM.step==='target'&&OM.choice?OM.choice.key:'',
-    onPick:(_,idx)=>omPickAction(idx),
-    onBack:()=>{
-      OM.step='action';
-      window.__VP_rsxActive=null;
-      window.__VP_duxEnsureArrow?.();
-      document.querySelectorAll('#btToks .tk2.om-tgt-focus').forEach(t=>t.classList.remove('om-tgt-focus'));
-      omCameraFocus(OM.actor,1.24);
-      paintOneMoreFlow();
-    },
-    onClose:()=>closeOneMoreFlow(true)
-  });
+  const pickingKey=OM.step==='target'&&OM.choice?OM.choice.key:'';
+  const vdSig=`${OM.actor}|${pickingKey}|${setBadge}|${vdItems.map(x=>x.k+':'+x.m.off).join(',')}`;
+  if(OM.lastVdSig!==vdSig||!window.__VP_dial?.om){
+    OM.lastVdSig=vdSig;
+    window.__VP_dial?.setOneMore?.({
+      actorName:actorNm,
+      items:vdItems,
+      startIdx:OM.idx,
+      pickingKey,
+      onPick:(_,idx)=>omPickAction(idx),
+      onBack:()=>A.rsxOmBack(),
+      onClose:()=>closeOneMoreFlow(true)
+    });
+  }
 
-  // Target reticle & bottom nav + bottom-right set/confirm HUD
+  // Target reticle & bottom nav + bottom-right set/confirm HUD (diff-checked so 1s clock ticks NEVER destroy buttons mid-click!)
   document.querySelectorAll('#btToks .tk2.om-tgt-focus').forEach(t=>t.classList.remove('om-tgt-focus'));
   if(OM.step==='target'&&OM.choice){
     const validTgt=!!(OM.target&&OM.targets.includes(OM.target));
@@ -291,23 +293,23 @@ function paintOneMoreFlow(){
     }
     const tName=OM.target?actorLabel(OM.target,M):'대상 없음';
     const posIdx=OM.targets.indexOf(OM.target);
-    nav.innerHTML=`<button type="button" data-a="rsxOmDir" data-dir="-1" ${OM.targets.length<=1?'disabled':''}>◀ 이전 대상</button>`+
+    setHtmlIfChanged(nav,`<button type="button" data-a="rsxOmDir" data-dir="-1" ${OM.targets.length<=1?'disabled':''}>◀ 이전 대상</button>`+
       `<span class="om-nav-who">🎯 ${esc(tName)}${posIdx>=0?` (${posIdx+1}/${OM.targets.length})`:''}</span>`+
-      `<button type="button" data-a="rsxOmDir" data-dir="1" ${OM.targets.length<=1?'disabled':''}>다음 대상 ▶</button>`;
+      `<button type="button" data-a="rsxOmDir" data-dir="1" ${OM.targets.length<=1?'disabled':''}>다음 대상 ▶</button>`);
     nav.classList.add('on');
 
     const setBtns=sets.length
       ?sets.map(s=>`<button type="button" class="om-set-btn${OM.setIdx===s.index?' on':''}" data-a="rsxOmSet" data-set="${s.index}">${s.w}×${s.h}</button>`).join('')
       :(free?`<button type="button" class="om-set-btn free${OM.setIdx===-3?' on':''}" data-a="rsxOmSet" data-set="-3">✨ 무료 2×1 세트</button>`:'');
 
-    hud.innerHTML=`<div class="om-hud-hd"><span>⚡ 1 MORE! 대상 · 세트 확정</span><span>${sets.length?'미사용 세트 선택':'라운드 무료 1회'}</span></div>`+
+    setHtmlIfChanged(hud,`<div class="om-hud-hd"><span>⚡ 1 MORE! 대상 · 세트 확정</span><span>${sets.length?'미사용 세트 선택':'라운드 무료 1회'}</span></div>`+
       `<div class="om-hud-act">${esc(actorNm)} · ${esc(OM.choice.label)}</div>`+
       `<div class="om-hud-tgt">대상: <b>${esc(tName)}</b>${!validTgt?' <span style="color:#fca5a5">(선택 불가 대상)</span>':''}</div>`+
       `<div class="om-sets">${setBtns}</div>`+
       `<div class="rsx-btns">`+
         `<button type="button" class="rsx-btn sec" data-a="rsxOmBack">← 행동 변경</button>`+
         `<button type="button" class="rsx-btn gold" data-a="rsxOmCommit" ${validTgt&&OM.setIdx!=null?'':'disabled'}>⚡ 대상 · 1MORE 확정</button>`+
-      `</div>`;
+      `</div>`);
     hud.classList.add('on');
   }else{
     clearResolveSpotlight();
@@ -341,6 +343,7 @@ addEventListener('keydown',e=>{
   if(OM.step==='target'){
     if(e.key==='ArrowLeft'||e.key==='a'){e.preventDefault();omCycleTarget(-1);}
     else if(e.key==='ArrowRight'||e.key==='d'){e.preventDefault();omCycleTarget(1);}
+    else if(e.key==='Enter'){e.preventDefault();void A.rsxOmCommit();}
   }
 },true);
 
@@ -527,11 +530,11 @@ function paintResolveBar(){
       :`<div class="rsx-wait">${pendingDef?'🛡 방어 상쇄 주사위 선택 중…':pendingCtrl?'⚡ 제어 어썸 선택 중…':'⏳ GM이 다음 행동을 처리할 때까지 대기 중'}</div>`;
   }
 
-  bar.innerHTML=omHtml+`<div class="rsx-hd"><span class="${pillCls}">${pillTxt}</span><span class="rsx-prog">${doneCnt+1} / ${q.length}번째 행동</span></div>`+
+  setHtmlIfChanged(bar,omHtml+`<div class="rsx-hd"><span class="${pillCls}">${pillTxt}</span><span class="rsx-prog">${doneCnt+1} / ${q.length}번째 행동</span></div>`+
     `<div class="rsx-now"><div class="rsx-now-who">${esc(cur.name||actorLabel(cur.actor,M))} · ${esc(cur.label)}</div>`+
     `<div class="rsx-now-tgt">→ ${esc(tName)}</div>`+
     (exTags.length?`<div class="rsx-now-tags">${exTags.join('')}</div>`:'')+
-    `</div>`+btnHtml;
+    `</div>`+btnHtml);
   bar.classList.add('on');
 }
 
@@ -734,7 +737,7 @@ function paintSharedClash(){
     }).join('');
   }
 
-  box.innerHTML=html;
+  setHtmlIfChanged(box,html);
   box.classList.add('on');
   if(CLASH.lastHitAttack){
     const hitId=CLASH.lastHitAttack;

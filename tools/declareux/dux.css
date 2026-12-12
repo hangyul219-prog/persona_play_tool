@@ -413,6 +413,16 @@ body.ooc-open #vpDuxBrHud{
 }
 #vpDuxBrHud .dux-qdel:hover{background:#dc2626}
 
+#vpDuxBrHud .dux-multi-rem{display:flex;justify-content:flex-end;width:100%}
+#vpDuxBrHud .dux-btn-mini{
+  border:1.5px solid #f87171;padding:4px 11px;cursor:pointer;
+  background:rgba(48,14,20,.94);color:#fecaca;
+  font:800 11.5px/1.2 sans-serif;
+  box-shadow:3px 3px 0 rgba(0,0,0,.65);transform:skewX(-7deg);
+  transition:background-color .14s,color .14s;
+}
+#vpDuxBrHud .dux-btn-mini:hover{background:#dc2626;color:#fff;border-color:#fff}
+
 #vpDuxBrHud .dux-btns{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;width:100%}
 #vpDuxBrHud .dux-btn{
   border:2px solid #fff;padding:10px 16px;cursor:pointer;

@@ -27735,6 +27735,16 @@ body.ooc-open #vpDuxBrHud{
 }
 #vpDuxBrHud .dux-qdel:hover{background:#dc2626}
 
+#vpDuxBrHud .dux-multi-rem{display:flex;justify-content:flex-end;width:100%}
+#vpDuxBrHud .dux-btn-mini{
+  border:1.5px solid #f87171;padding:4px 11px;cursor:pointer;
+  background:rgba(48,14,20,.94);color:#fecaca;
+  font:800 11.5px/1.2 sans-serif;
+  box-shadow:3px 3px 0 rgba(0,0,0,.65);transform:skewX(-7deg);
+  transition:background-color .14s,color .14s;
+}
+#vpDuxBrHud .dux-btn-mini:hover{background:#dc2626;color:#fff;border-color:#fff}
+
 #vpDuxBrHud .dux-btns{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;width:100%}
 #vpDuxBrHud .dux-btn{
   border:2px solid #fff;padding:10px 16px;cursor:pointer;
@@ -28379,7 +28389,7 @@ function enterTargetPicking(actor,editIdx=-1){
   if(ai.isAreaAttack){
     DUX.pickedTargets=[...list];
   }else if(ai.maxTargets>1){
-    const prev=Array.isArray(act.targets)&&act.targets.length?act.targets.filter(id=>list.includes(id)):(act.target&&list.includes(act.target)?[act.target]:[list[DUX.targetIdx]]);
+    const prev=DUX.editIdx>=0&&Array.isArray(act.targets)&&act.targets.length?act.targets.filter(id=>list.includes(id)):[];
     DUX.pickedTargets=prev.slice(0,ai.maxTargets);
   }else{
     DUX.pickedTargets=[];
@@ -28567,18 +28577,13 @@ function renderTargetHud(wrap,M,actor){
     `</div>`;
   hud.classList.add('on');
 
-  const isPicked=DUX.pickedTargets.includes(tid);
   const midSub=ai.isAreaAttack
     ?`범위 공격 · 적 전원 (${DUX.targetList.length}명) · ←/→ 정보 확인`
     :ai.maxTargets>1
-      ?`범위 ${ai.rank} · 선택 ${DUX.pickedTargets.length}/${ai.maxTargets}명 · 클릭/Space 토글`
+      ?`범위 ${ai.rank} · 선택 ${DUX.pickedTargets.length}/${ai.maxTargets}명 · ←/→ 전환`
       :`${DUX.targetIdx+1} / ${DUX.targetList.length} · ← / → 전환`;
-  const togBtn=(!ai.isAreaAttack&&ai.maxTargets>1)
-    ?`<button type="button" class="dux-nav-tog${isPicked?' on':''}" data-a="duxToggleMultiTgt">${isPicked?'✓ 선택 해제':'＋ 대상 추가'}</button>`
-    :'';
   nav.innerHTML=`<button type="button" class="dux-nav" data-a="duxTgtPrev" ${multi?'':'disabled'} title="이전 대상 (←)">◀</button>`+
     `<div class="dux-nav-mid"><b>${esc(r.name)}</b><small>${midSub}</small></div>`+
-    togBtn+
     `<button type="button" class="dux-nav" data-a="duxTgtNext" ${multi?'':'disabled'} title="다음 대상 (→)">▶</button>`;
   nav.classList.add('on');
 
@@ -28659,22 +28664,39 @@ function renderBottomRightHud(wrap,M,actor){
       }).join('')}</div></div>`
     :'';
 
-  let btns='',sub='';
+  let btns='',sub='',extraTop='';
   if(DUX.stage==='picking_target'){
     const last=activePickingAction(actor),ai=actionAreaInfo(actor,last);
     const prevTid=DUX.previewTarget||DUX.targetList[DUX.targetIdx]||'';
-    const canConfirm=ai.isAreaAttack?DUX.targetList.length>0:(ai.maxTargets>1?DUX.pickedTargets.length>0:!!prevTid);
-    const btnLbl=ai.isAreaAttack
-      ?`적 전원 확정 (${DUX.targetList.length}명)`
-      :ai.maxTargets>1
-        ?`${DUX.editIdx>=0?'대상 변경':'대상 확정'} (${DUX.pickedTargets.length}/${ai.maxTargets}명)`
-        :(DUX.editIdx>=0?'대상 변경 확정':'대상 확정');
-    btns=`<button type="button" class="dux-btn sec" data-a="duxBackAct">← 취소</button>`+
-      `<button type="button" class="dux-btn pri" data-a="duxConfirmTgt" ${canConfirm?'':'disabled'}><small>CONFIRM TARGET</small>${btnLbl}</button>`;
+    const isPicked=!!prevTid&&DUX.pickedTargets.includes(prevTid);
+    const full=DUX.pickedTargets.length>=ai.maxTargets;
+    if(ai.isAreaAttack){
+      btns=`<button type="button" class="dux-btn sec" data-a="duxBackAct">← 취소</button>`+
+        `<button type="button" class="dux-btn pri" data-a="duxConfirmTgt" ${DUX.targetList.length?'':'disabled'}><small>CONFIRM TARGET</small>적 전원 확정 (${DUX.targetList.length}명)</button>`;
+    }else if(ai.maxTargets>1){
+      if(isPicked){
+        const pName=plBtFind(prevTid,M)?.name||prevTid;
+        extraTop=`<div class="dux-multi-rem"><button type="button" class="dux-btn-mini" data-a="duxRemoveMultiTgt">✕ ${esc(pName)} 대상 제거</button></div>`;
+      }
+      if(!isPicked&&!full){
+        const confirmBtn=DUX.pickedTargets.length
+          ?`<button type="button" class="dux-btn sec" data-a="duxConfirmTgt">✓ 확정 (${DUX.pickedTargets.length}명)</button>`
+          :'';
+        btns=`<button type="button" class="dux-btn sec" data-a="duxBackAct">← 취소</button>`+
+          confirmBtn+
+          `<button type="button" class="dux-btn pri" data-a="duxAddMultiTgt" ${prevTid?'':'disabled'}><small>ADD TARGET · ${DUX.pickedTargets.length}/${ai.maxTargets}</small>＋ 대상 추가</button>`;
+      }else{
+        btns=`<button type="button" class="dux-btn sec" data-a="duxBackAct">← 취소</button>`+
+          `<button type="button" class="dux-btn pri" data-a="duxConfirmTgt" ${DUX.pickedTargets.length?'':'disabled'}><small>CONFIRM TARGET</small>${DUX.editIdx>=0?'대상 변경':'대상 확정'} (${DUX.pickedTargets.length}/${ai.maxTargets}명)</button>`;
+      }
+    }else{
+      btns=`<button type="button" class="dux-btn sec" data-a="duxBackAct">← 취소</button>`+
+        `<button type="button" class="dux-btn pri" data-a="duxConfirmTgt" ${prevTid?'':'disabled'}><small>CONFIRM TARGET</small>${DUX.editIdx>=0?'대상 변경 확정':'대상 확정'}</button>`;
+    }
     const tName=ai.isAreaAttack
       ?`적 전원 (${DUX.targetList.map(id=>plBtFind(id,M)?.name||id).join(', ')})`
       :ai.maxTargets>1
-        ?(DUX.pickedTargets.length?DUX.pickedTargets.map(id=>plBtFind(id,M)?.name||id).join(', '):'대상을 1명 이상 선택해 줘')
+        ?(DUX.pickedTargets.length?DUX.pickedTargets.map(id=>plBtFind(id,M)?.name||id).join(', '):`미선택 (최대 ${ai.maxTargets}명)`)
         :(prevTid?(plBtFind(prevTid,M)?.name||prevTid):'대상 선택 중');
     sub=`<div class="dux-subinfo"><b>${esc(last?.label||'행동')}</b> → ${esc(tName)}</div>`;
   }else{
@@ -28683,7 +28705,7 @@ function renderBottomRightHud(wrap,M,actor){
     sub=diceSummaryHtml(actor,confirmed);
   }
 
-  br.innerHTML=stackHtml+`<div class="dux-btns">${btns}</div>`+sub;
+  br.innerHTML=stackHtml+extraTop+`<div class="dux-btns">${btns}</div>`+sub;
   br.classList.add('on');
 }
 
@@ -28868,12 +28890,7 @@ window.__VPBattleTargetClick=function(id){
       DUX.camUnlocked=false;
       if(idx>=0){
         DUX.targetIdx=idx;
-        if(!ai.isAreaAttack&&ai.maxTargets>1){
-          togglePickedTarget(actor,tid);
-          focusCameraOn(tid,1.22,true);
-        }else{
-          applySelectedTarget(actor,!ai.isAreaAttack);
-        }
+        applySelectedTarget(actor,!ai.isAreaAttack);
       }else if(tid){
         // Clicked a non-target token (e.g., ally while targeting attack) -> just focus it, do NOT cancel action
         focusCameraOn(tid,1.2,true);
@@ -28916,8 +28933,28 @@ A.duxTieSwap=async e=>{
 };
 A.duxTgtPrev=()=>cycleTarget(-1);
 A.duxTgtNext=()=>cycleTarget(1);
+A.duxAddMultiTgt=()=>{
+  const actor=activeActorId(),tid=DUX.previewTarget||DUX.targetList[DUX.targetIdx];
+  const act=activePickingAction(actor),ai=actionAreaInfo(actor,act);
+  if(!tid||ai.isAreaAttack||ai.maxTargets<=1)return;
+  if(!DUX.pickedTargets.includes(tid)){
+    if(DUX.pickedTargets.length>=ai.maxTargets){toast?.(`최대 ${ai.maxTargets}명까지 선택할 수 있어요`,1);return;}
+    DUX.pickedTargets.push(tid);
+    try{window.__VPSfx?.('cursor')}catch(_){}
+    applySelectedTarget(actor,false);
+  }
+};
+A.duxRemoveMultiTgt=()=>{
+  const actor=activeActorId(),tid=DUX.previewTarget||DUX.targetList[DUX.targetIdx];
+  const ix=DUX.pickedTargets.indexOf(tid);
+  if(ix>=0){
+    DUX.pickedTargets.splice(ix,1);
+    try{window.__VPSfx?.('cursor')}catch(_){}
+    applySelectedTarget(actor,false);
+  }
+};
 A.duxToggleMultiTgt=()=>{
-  const tid=DUX.targetList[DUX.targetIdx];
+  const tid=DUX.previewTarget||DUX.targetList[DUX.targetIdx];
   if(tid)togglePickedTarget(activeActorId(),tid);
 };
 
@@ -29100,7 +29137,14 @@ addEventListener('keydown',e=>{
     if(e.key==='ArrowLeft'){e.preventDefault();cycleTarget(-1);return}
     if(e.key==='ArrowRight'){e.preventDefault();cycleTarget(1);return}
     if(e.key===' '||e.code==='Space'){e.preventDefault();A.duxToggleMultiTgt();return}
-    if(e.key==='Enter'){e.preventDefault();A.duxConfirmTgt();return}
+    if(e.key==='Enter'){
+      e.preventDefault();
+      const actor=activeActorId(),ai=actionAreaInfo(actor,activePickingAction(actor));
+      const tid=DUX.previewTarget||DUX.targetList[DUX.targetIdx];
+      if(!ai.isAreaAttack&&ai.maxTargets>1&&tid&&!DUX.pickedTargets.includes(tid)&&DUX.pickedTargets.length<ai.maxTargets)A.duxAddMultiTgt();
+      else A.duxConfirmTgt();
+      return;
+    }
     if(e.key==='Escape'){e.preventDefault();A.duxBackAct();return}
   }else if(e.key==='Escape'&&DUX.detailActionId){
     e.preventDefault();closeActionDetail();return;

@@ -28919,7 +28919,9 @@ function paintDuxOverlays(){
     document.getElementById('vpDuxNavBar')?.classList.remove('on');
     document.getElementById('vpDuxBrHud')?.classList.remove('on');
     document.getElementById('vpDuxCamBar')?.classList.remove('on');
-    DUX.stage='idle';DUX.manualOpen=false;DUX.lastTurnKey='';DUX.pickedKey='';
+    if(DUX.camFocusId){DUX.camFocusId='';if(window.__VPD?.home)window.__VPD.home(2.4);}
+    DUX.stage='idle';DUX.manualOpen=false;DUX.lastTurnKey='';DUX.pickedKey='';DUX.previewTarget='';DUX.pickedTargets=[];
+    clearRibbonVisuals();
     return;
   }
 

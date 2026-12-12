@@ -21638,6 +21638,36 @@ window.VT_THEATER={"meta":{"cam":{"pos":[0.0,1.6,-0.0],"pitch":2.17,"vfov":63.5}
     has: 0, combat: 0, flash: 0, punch: 0, roll: 0, dolly: 0, snap: 0, img: '', imgAsp: 1.6, imgAvg: [1, 1, 1], drag: false };
   let gl, cv;
 
+  // Graphics are local to this browser. Never write quality to the GM's shared map.
+  const presets = {
+    auto: { label: '자동', hint: '프레임이 떨어지면 배경 해상도를 자동으로 낮춰요.' },
+    low: { label: '저사양', hint: '최대 720p · 약 30 FPS. 반사와 빛 효과를 줄이고 비·먼지 입자를 꺼요.', scale: .67, height: 720, texture: 1024, shift: 2, bloom: 3 },
+    medium: { label: '균형', hint: '최대 900p. 배경과 반사 해상도를 낮추고 날씨 효과는 유지해요.', scale: .85, height: 900, texture: 2048, shift: 2, bloom: 4 },
+    high: { label: '고화질', hint: '배경 해상도를 최대로 유지해요. 끊기면 자동이나 균형을 선택하세요.' },
+    off: { label: '3D 끄기', hint: '기본 2D 배경으로 전환해요. 전투 토큰과 조작은 그대로 사용할 수 있어요.' }
+  };
+  const validQuality = key => typeof key === 'string' && Object.hasOwn(presets, key);
+  R.quality = validQuality(PL.ui?.battleQuality) ? PL.ui.battleQuality : 'auto';
+  let profile = presets[R.quality];
+  function qualityHTML() {
+    const buttons = Object.entries(presets).map(([key, p]) =>
+      `<button type="button" class="btn sm ${profile === p ? 'pri' : ''}" data-a="vpBattleQuality" data-v="${key}" aria-pressed="${profile === p}" title="${p.hint}">${p.label}</button>`).join('');
+    return `<div class="pcard vp-uis" style="margin-top:8px"><b>전투 맵 그래픽</b> <span class="small muted">(이 기기에만 적용)</span>
+      <div class="row" role="group" aria-label="전투 맵 그래픽">${buttons}</div>
+      <p class="small" aria-live="polite" style="margin:6px 0 0">${profile.hint}</p></div>`;
+  }
+  if (typeof A === 'object') A.vpBattleQuality = e => {
+    const key = e.dataset.v;
+    if (!validQuality(key) || key === R.quality) return;
+    PL.ui.battleQuality = R.quality = key;
+    profile = presets[key];
+    plSaveUI();
+    R.q = 1; R.ema = 16; R.last = R.slow = R.fast = 0;
+    kick();
+    drawModal();
+    document.querySelector(`[data-a="vpBattleQuality"][data-v="${key}"]`)?.focus({ preventScroll: true });
+  };
+
   /* ---------------- small math (column-major 4x4) ---------------- */
   const m4 = () => new Float32Array(16);
   function mul(a, b) { const o = m4(); for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) { let s = 0; for (let k = 0; k < 4; k++) s += a[k * 4 + r] * b[c * 4 + k]; o[c * 4 + r] = s } return o }
@@ -21716,7 +21746,12 @@ precision highp float;precision highp int;`;
       const im = new Image(); im.decoding = 'async'; if (!/^data:|^blob:/.test(url)) im.crossOrigin = 'anonymous';
       im.onload = async () => {
         let src = im;
-        if (half && im.naturalWidth > 2048 && window.createImageBitmap) try { src = await createImageBitmap(im, { resizeWidth: im.naturalWidth >> 1, resizeHeight: im.naturalHeight >> 1, resizeQuality: 'high' }) } catch (_) { }
+        const limit = R.textureLimit;  // pinned for this load, even during rapid preset changes
+        const ratio = limit ? limit / Math.max(im.naturalWidth, im.naturalHeight) : half && im.naturalWidth > 2048 ? .5 : 1;
+        if (ratio < 1 && window.createImageBitmap) try {
+          src = await createImageBitmap(im, { resizeWidth: Math.max(1, Math.round(im.naturalWidth * ratio)),
+            resizeHeight: Math.max(1, Math.round(im.naturalHeight * ratio)), resizeQuality: 'high' });
+        } catch (_) { /* original image still works */ }
         const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
         gl.texImage2D(gl.TEXTURE_2D, 0, srgb ? gl.SRGB8_ALPHA8 : gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, src); gl.generateMipmap(gl.TEXTURE_2D);
         if (src !== im) src.close?.();
@@ -22014,12 +22049,15 @@ void main(){vec3 c=texture(uHdr,vQ).rgb;
   function unload() {
     for (const g of S.groups) { gl.deleteVertexArray(g.vao); g.bufs.forEach(b => gl.deleteBuffer(b)); gl.deleteTexture(g.tex) }
     if (S.card) gl.deleteTexture(S.card);
-    S.card = null; S.sky = false;
+    if (S.scrImg) gl.deleteTexture(S.scrImg);
+    S.scrImg = S.card = null; S.sky = false;
     S.groups = []; if (S.alb) gl.deleteTexture(S.alb); if (S.wet) gl.deleteTexture(S.wet); S.alb = S.wet = null; R.ready = false; R.img = ''; R.has = R.hasT = 0;
   }
   async function load() {
     if (R.loading || R.ready) return; R.loading = true;
     const key = stageKey(), st = STAGES[key];
+    R.textureLimit = profile.texture;
+    const stale = () => stageKey() !== key || R.quality === 'off' || R.textureLimit !== profile.texture;
     try {
       if (!st.data) st.data = await fetch(st.url).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json() });
       D = st.data; MT = D.meta; KEY = key; R.stage = key;
@@ -22055,7 +22093,7 @@ void main(){vec3 c=texture(uHdr,vQ).rgb;
         const spin = /^reel(\d)$/.exec(name), sp = spin && MT.spin?.[+spin[1]];
         S.groups.push({ name, gain:g.gain || 0, vao, bufs, n: g.n, type: g.i32 ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, tex: t, box0: g.box.slice(0, 3), boxS: g.box.slice(3), sway: SWAY[name] || 0, film: name === 'film', cut: /^fence/.test(name), spin: sp, floor: name === (MT.floor || 'floor') });
         await new Promise(r => setTimeout(r, 0));
-        if (stageKey() !== key) { R.loading = false; unload(); kick(); return }  // the GM switched again while this one loaded
+        if (stale()) { R.loading = false; unload(); kick(); return }  // stage or texture budget changed while loading
       }
       S.groups.sort((a, b) => (a.cut ? 1 : 0) - (b.cut ? 1 : 0));  // see-through chain-link blends over everything else
       buildInst(); R.ready = true; kick();
@@ -22068,17 +22106,24 @@ void main(){vec3 c=texture(uHdr,vQ).rgb;
   }
   // render targets follow the canvas size
   const T = {};
-  function targets(w, h) {
-    if (T.w === w && T.h === h) return; T.w = w; T.h = h;
+  function releaseTargets() {
     for (const k of ['hdr', 'dep', 'rfl', 'rdep', 'beam']) if (T[k]) gl.deleteTexture(T[k]);
     for (const k of ['fHdr','fRfl','fBeam']) if (T[k]) gl.deleteFramebuffer(T[k]);
     (T.bl || []).forEach(b => { gl.deleteTexture(b.t); gl.deleteFramebuffer(b.f) });
+    for (const k of Object.keys(T)) delete T[k];
+  }
+  function targets(w, h) {
+    if (T.w === w && T.h === h && T.profile === profile) return;
+    releaseTargets();
+    T.w = w; T.h = h; T.profile = profile;
     T.hdr = tex(w, h, 'rgba16f'); T.dep = tex(w, h, 'depth', gl.NEAREST); T.fHdr = fbo(T.hdr, T.dep);
-    const rw = Math.max(64, w >> 1), rh = Math.max(36, h >> 1);
+    const shift = profile.shift || 1;
+    const rw = Math.max(64, w >> shift), rh = Math.max(36, h >> shift);
     T.rfl = tex(rw, rh, 'rgba16f', gl.LINEAR, gl.CLAMP_TO_EDGE, true); T.rdep = tex(rw, rh, 'depth', gl.NEAREST); T.fRfl = fbo(T.rfl, T.rdep); T.rw = rw; T.rh = rh;
-    T.bw = Math.max(32, w >> 2); T.bh = Math.max(18, h >> 2); T.beam = tex(T.bw, T.bh, 'rgba16f'); T.fBeam = fbo(T.beam);
+    const beamShift = R.quality === 'low' ? 3 : 2;
+    T.bw = Math.max(32, w >> beamShift); T.bh = Math.max(18, h >> beamShift); T.beam = tex(T.bw, T.bh, 'rgba16f'); T.fBeam = fbo(T.beam);
     T.bl = []; let bw = w >> 1, bh = h >> 1;
-    for (let i = 0; i < 5; i++) { const t = tex(Math.max(8, bw), Math.max(8, bh), 'rgba16f'); T.bl.push({ t, f: fbo(t), w: Math.max(8, bw), h: Math.max(8, bh) }); bw >>= 1; bh >>= 1 }
+    for (let i = 0; i < (profile.bloom || 5); i++) { const t = tex(Math.max(8, bw), Math.max(8, bh), 'rgba16f'); T.bl.push({ t, f: fbo(t), w: Math.max(8, bw), h: Math.max(8, bh) }); bw >>= 1; bh >>= 1 }
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   }
 
@@ -22148,7 +22193,10 @@ void main(){vec3 c=texture(uHdr,vQ).rgb;
     const r = map.getBoundingClientRect(), W = map.offsetWidth, H = map.offsetHeight; if (!r.width || !W) return;
     const rig = RIGS[KEY], rain = KEY === 'street' || KEY === 'roof';
     // size + adaptive resolution
-    const dpr = Math.min(devicePixelRatio || 1, 1.5) * R.q, cw = innerWidth, ch = innerHeight, pw = Math.max(320, Math.round(cw * dpr)), ph = Math.max(180, Math.round(ch * dpr));
+    const cw = innerWidth, ch = innerHeight;
+    const dpr = profile.scale ? Math.min(profile.scale, profile.height / ch, profile.height * 16 / (9 * cw))
+      : Math.min(devicePixelRatio || 1, 1.5) * R.q;
+    const pw = Math.max(320, Math.round(cw * dpr)), ph = Math.max(180, Math.round(ch * dpr));
     if (cv.width !== pw || cv.height !== ph) { cv.width = pw; cv.height = ph }
     targets(pw, ph);
     // state easing
@@ -22197,7 +22245,7 @@ void main(){vec3 c=texture(uHdr,vQ).rgb;
       }
       if (MT.screen) drawScreen(mirror, VPx, t); drawGlow(mirror, viewX, proj, t, still);
     };
-    // 1) mirror pass (half res) for the floor
+    // 1) mirror pass for the floor
     gl.bindFramebuffer(gl.FRAMEBUFFER, T.fRfl); gl.viewport(0, 0, T.rw, T.rh); gl.clearColor(haze[0], haze[1], haze[2], 1); gl.enable(gl.DEPTH_TEST); gl.depthMask(true);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); drawMeshes(1);
     gl.bindTexture(gl.TEXTURE_2D, T.rfl); gl.generateMipmap(gl.TEXTURE_2D);
@@ -22224,7 +22272,7 @@ void main(){vec3 c=texture(uHdr,vQ).rgb;
       gl.bindVertexArray(fg.vao); gl.drawElements(gl.TRIANGLES, fg.n, fg.type, 0);
     }
     // dust (additive, depth-tested, no depth write)
-    if (!still) {
+    if (!still && R.quality !== 'low') {
       gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.depthMask(false);
       const pr = S.dust; gl.useProgram(pr.p); gl.uniformMatrix4fv(pr.u.uVP, false, VP); gl.uniform1f(pr.u.uT, t); gl.uniform1f(pr.u.uH, ph / 1000); gl.uniform1f(pr.u.uMirror, 0);
       gl.uniform1i(pr.u.uWeather, rain ? 1 : KEY === 'shrine' ? 2 : 0);
@@ -22304,16 +22352,24 @@ void main(){vec3 c=texture(uHdr,vQ).rgb;
   }
   function loop(now) {
     R.raf = 0;
+    if (R.quality === 'off') {
+      if (R.on) off();
+      if (R.ready) unload();
+      if (T.w) { releaseTargets(); cv.width = cv.height = 1 }
+      return;
+    }
     if (R.failed || !wanted() || picBad()) { if (R.on) off(); return }
     if (!cv && !init()) return;
-    if (R.ready && KEY !== stageKey() && !R.loading) unload();
+    if (R.ready && (KEY !== stageKey() || R.textureLimit !== profile.texture) && !R.loading) unload();
     if (!R.ready) { load(); return }
     R.raf = requestAnimationFrame(loop);
-    const dt = R.last ? now - R.last : 16; if (dt < 12 && !R.snap) return;  // ~60-72 fps cap on fast displays
+    const dt = R.last ? now - R.last : 16; if (dt < (R.quality === 'low' ? 32 : 12) && !R.snap && R.last) return;
     R.last = now; R.snap = 0;
-    R.ema = R.ema * .92 + Math.min(dt, 100) * .08;  // adaptive resolution: down when frames run long, back up when there is room
-    if (R.ema > 22 && R.q > .55) { if (++R.slow > 30) { R.q = Math.max(.55, R.q - .1); R.slow = 0 } } else R.slow = 0;
-    if (R.ema < 15.5 && R.q < 1) { if (++R.fast > 180) { R.q = Math.min(1, R.q + .1); R.fast = 0 } } else R.fast = 0;
+    if (R.quality === 'auto') {
+      R.ema = R.ema * .92 + Math.min(dt, 100) * .08;  // adaptive resolution: down when frames run long, back up when there is room
+      if (R.ema > 22 && R.q > .55) { if (++R.slow > 30) { R.q = Math.max(.55, R.q - .1); R.slow = 0 } } else R.slow = 0;
+      if (R.ema < 15.5 && R.q < 1) { if (++R.fast > 180) { R.q = Math.min(1, R.q + .1); R.fast = 0 } } else R.fast = 0;
+    }
     try { draw(now) } catch (e) { console.warn('[VT] theatre 3D', e); R.failed = true; off(); return }
     if (!R.on) { R.on = true; window.VT3D.on = true; document.body.classList.add('vt3d-on') }
     if (reduce()) { cancelAnimationFrame(R.raf); R.raf = 0 }  // still image; repaint on changes only
@@ -22332,7 +22388,7 @@ void main(){vec3 c=texture(uHdr,vQ).rgb;
     gl.bindFramebuffer(gl.FRAMEBUFFER, T.fBeam); gl.readPixels(T.bw >> 1, T.bh >> 1, 1, 1, gl.RGBA, gl.FLOAT, b); out.beam = [...b];
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); const u = new Uint8Array(4); gl.readPixels(cv.width >> 1, cv.height >> 1, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, u); out.canvas = [...u]; out.err = gl.getError(); return out;
   }
-  window.VT3D = { on: false, kick, R, bench, probe, punch(big, dir) { R.punch = big ? 1 : .55; R.roll = (dir || 1) * (big ? .03 : .015); R.flash = big ? .5 : .25; kick() } };
+  window.VT3D = { on: false, kick, R, bench, probe, qualityHTML, punch(big, dir) { R.punch = big ? 1 : .55; R.roll = (dir || 1) * (big ? .03 : .015); R.flash = big ? .5 : .25; kick() } };
   const paint0 = plPaint;
   plPaint = function () { const out = paint0.apply(this, arguments); R.layersDirty = true; kick(); return out };
   addEventListener('resize', kick); document.addEventListener('visibilitychange', kick);
@@ -26765,7 +26821,7 @@ function cmdTog(){// the fold tab is placed from #btCmd's unscaled offsets: put 
 function topExtra(){const t=document.querySelector('body.vbh .pl-top'),w=document.getElementById('btWrap');if(!t||!w)return 0;return Math.max(0,Math.round(t.getBoundingClientRect().bottom-w.getBoundingClientRect().top))}
 function apply(){const k=factor(),r=document.documentElement.style;window.__VP_uiK=k;r.setProperty('--vp-ui-k',k);const x=topExtra()+'px';if(r.getPropertyValue('--vp-top-extra')!==x)r.setProperty('--vp-top-extra',x);cmdTog()}
 window.__VP_uiScaleHTML=()=>{const u=Math.round(user()*100),opts=[70,80,90,100,110,120,130,140];
-  return `<div class="pcard vp-uis" style="margin-top:8px"><b>화면 배율</b> <span class="small muted">(이 기기에만 적용)</span>
+  return `${window.VT3D?.qualityHTML?.() || ''}<div class="pcard vp-uis" style="margin-top:8px"><b>화면 배율</b> <span class="small muted">(이 기기에만 적용)</span>
   <div class="row"><label class="chk"><input type="checkbox" data-vp-uiauto ${auto()?'checked':''}> 자동 맞춤 — 창 크기·브라우저 배율이 달라도 전투 화면 비율 고정</label></div>
   <div class="row"><span class="small">배율</span>${opts.map(v=>`<button class="btn sm ${u===v?'pri':''}" data-a="vpUiScale" data-v="${v}">${v}%</button>`).join('')}</div>
   <div class="row"><input type="range" min="50" max="160" step="5" value="${u}" data-vp-uiscale style="flex:1;min-width:160px"><output>${u}%</output><span class="small muted">지금 적용: ${Math.round(factor()*100)}%</span></div>

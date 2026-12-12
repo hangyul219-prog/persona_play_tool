@@ -703,8 +703,10 @@ function paintLooseDiceUnderTokens(){
     const html=rem.map(v=>`<span class="vp-rux-loose-die" title="남은 주사위 ${v}">${v}</span>`).join('');
     if(box._h!==html){box.innerHTML=html;box._h=html;}
     const tr=tok.getBoundingClientRect();
+    const nmEl=tok.querySelector('.tk2-nm');
+    const bottomY=nmEl?Math.max(tr.bottom,nmEl.getBoundingClientRect().bottom):tr.bottom;
     box.style.left=Math.round(tr.left+tr.width/2-sr.left)+'px';
-    box.style.top=Math.round(tr.bottom-sr.top+18)+'px';
+    box.style.top=Math.round(bottomY-sr.top+8)+'px';
   }
   stage.querySelectorAll('.vp-rux-loose').forEach(el=>{if(!alive.has(el.dataset.actor))el.remove();});
 }

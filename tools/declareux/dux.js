@@ -1279,7 +1279,7 @@ function buildArrowSvg(rib,tid,actorId,withRing){
     const lift=Math.min(110,Math.max(38,dist*.24));
     cx=mx;cy=my-lift;
   }
-  const ang=Math.atan2(ey-cy,ex-cx),hl=18,hw=8.5;
+  const ang=Math.atan2(ey-cy,ex-cx),hl=27,hw=13;
   const bx=ex-Math.cos(ang)*hl,by=ey-Math.sin(ang)*hl;
   const px=-Math.sin(ang)*hw,py=Math.cos(ang)*hw;
   const head=`${ex.toFixed(1)},${ey.toFixed(1)} ${(bx+px).toFixed(1)},${(by+py).toFixed(1)} ${(bx-px).toFixed(1)},${(by-py).toFixed(1)}`;
@@ -1289,7 +1289,7 @@ function buildArrowSvg(rib,tid,actorId,withRing){
     `<path d="${d}" fill="none" stroke="#ff1e38" stroke-width="4.2" stroke-linecap="round"/>`+
     `<path class="dux-arr-dash" d="${d}" fill="none" stroke="#ffe4e8" stroke-width="2" stroke-linecap="round" stroke-dasharray="9 15"/>`+
     `<circle cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="4.5" fill="#ff1e38" stroke="#fff" stroke-width="1.8"/>`+
-    `<polygon points="${head}" fill="#ff1e38" stroke="#fff" stroke-width="2" stroke-linejoin="round"/>`;
+    `<polygon points="${head}" fill="#ff1e38" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"/>`;
 }
 function clearRibbonVisuals(){
   document.getElementById('vpDuxHoverArrow')?.remove();
@@ -1321,7 +1321,7 @@ function buildTokenToTokenArrowSvg(fromId,toId,theme='blue'){
     const lift=Math.min(110,Math.max(40,dist*.22));
     cx=mx;cy=my-lift;
   }
-  const ang=Math.atan2(ey-cy,ex-cx),hl=18,hw=8.5;
+  const ang=Math.atan2(ey-cy,ex-cx),hl=27,hw=13;
   const bx=ex-Math.cos(ang)*hl,by=ey-Math.sin(ang)*hl;
   const px=-Math.sin(ang)*hw,py=Math.cos(ang)*hw;
   const head=`${ex.toFixed(1)},${ey.toFixed(1)} ${(bx+px).toFixed(1)},${(by+py).toFixed(1)} ${(bx-px).toFixed(1)},${(by-py).toFixed(1)}`;
@@ -1333,7 +1333,7 @@ function buildTokenToTokenArrowSvg(fromId,toId,theme='blue'){
     `<path d="${d}" fill="none" stroke="${main}" stroke-width="4.2" stroke-linecap="round"/>`+
     `<path class="dux-arr-dash" d="${d}" fill="none" stroke="${dash}" stroke-width="2" stroke-linecap="round" stroke-dasharray="9 15"/>`+
     `<circle cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="4.5" fill="${main}" stroke="#fff" stroke-width="1.8"/>`+
-    `<polygon points="${head}" fill="${main}" stroke="#fff" stroke-width="2" stroke-linejoin="round"/>`;
+    `<polygon points="${head}" fill="${main}" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"/>`;
 }
 function paintFocusAndRibbonArrows(){
   hoverArrowRaf=0;

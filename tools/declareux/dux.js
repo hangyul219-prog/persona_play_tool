@@ -1307,10 +1307,10 @@ function buildTokenToTokenArrowSvg(fromId,toId,theme='blue'){
   const isSelf=fromId===toId;
   let sx,sy,ex,ey,cx,cy;
   if(isSelf){
-    // Graceful loop on the right side of the token so it is NEVER covered by the stat card above!
-    sx=fx+frad*.55;sy=fy-frad*.78;
-    ex=fx+frad*.85;ey=fy+frad*.52;
-    cx=fx+frad*2.35;cy=fy-frad*.15;
+    // Bold unmistakable loop on the right side of the token (clear of stat card above)
+    sx=fx+frad*.55;sy=fy-frad*.85;
+    ex=fx+frad*.92;ey=fy+frad*.55;
+    cx=fx+frad*2.75;cy=fy-frad*.15;
   }else{
     const dx=tx-fx,dy=ty-fy,dist=Math.hypot(dx,dy)||1;
     sx=fx+dx/dist*Math.min(frad+6,dist*.3);
@@ -1349,14 +1349,16 @@ function paintFocusAndRibbonArrows(){
   const hoverTgts=new Set();
   if(picking){
     const actor=activeActorId(),act=activePickingAction(actor),ai=actionAreaInfo(actor,act);
-    // Keep incoming crimson arrows from existing battlefield ribbons targeting the focused token!
-    if(fid){
+    // Keep incoming crimson arrows from existing battlefield ribbons targeting EITHER the focused token OR yourself (actor)!
+    const watchIds=new Set([fid,actor].filter(Boolean));
+    if(watchIds.size){
       for(const r of ribs){
         const ids=(r.dataset.targets||'').split(',').map(s=>s.trim()).filter(Boolean);
-        const hits=ids.includes(fid);
+        const matched=ids.filter(id=>watchIds.has(id));
+        const hits=matched.length>0;
         r.classList.toggle('dux-rib-focused',hits);
         r.classList.toggle('dux-rib-dim',!hits);
-        if(hits)parts.push(buildArrowSvg(r,fid,r.dataset.actor||'',false));
+        for(const mid of matched)parts.push(buildArrowSvg(r,mid,r.dataset.actor||'',false));
       }
     }else{
       for(const r of ribs)r.classList.remove('dux-rib-dim','dux-rib-focused');

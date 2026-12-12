@@ -30036,10 +30036,10 @@ body.ooc-open #vpRuxBanner{
 .rux-gm-tab.done::after{content:' ✓';color:#4ade80}
 .rux-gm-tab.on.done::after{color:#052e16}
 
-/* Compact 2D flat translucent rolling arena */
+/* Compact 2D/3D translucent rolling arena */
 .rux-arena{
   position:relative;flex:none;
-  height:126px;width:100%;box-sizing:border-box;
+  height:148px;width:100%;box-sizing:border-box;
   border:1px dashed rgba(255,255,255,.26);
   background:
     linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),
@@ -30048,6 +30048,11 @@ body.ooc-open #vpRuxBanner{
   background-size:22px 22px,22px 22px,100% 100%;
   overflow:hidden;
 }
+.rux-arena canvas.rux-3d{
+  position:absolute;inset:0;width:100%!important;height:100%!important;
+  display:block;
+}
+.rux-arena.has-3d .rux-die{display:none!important}
 .rux-arena-empty{
   position:absolute;inset:0;display:flex;flex-direction:column;
   align-items:center;justify-content:center;gap:5px;
@@ -30223,22 +30228,24 @@ body.ooc-open #vpRuxGmBar{right:calc(var(--dux-ooc-w,0px) + 18px)}
   font:700 11.5px/1.35 sans-serif;box-shadow:3px 3px 0 rgba(0,0,0,.6);
 }
 </style><script id="vp-rux-js">
-/* VELVET Roll Phase UX — translucent 2D flat dice tray on the left,
-   toss + ascending-sort animation, Awesome down-adjust, visual set assignment,
-   and remaining/loose dice spread cleanly underneath tokens. */
+/* VELVET Roll Phase UX — Three.js 3D physical D10 dice rolling inside a compact
+   translucent Persona tray, ascending sort glide, Awesome 3D click-to-adjust,
+   visual set assignment, sleek non-blocking top banner, and loose dice under tokens. */
 (()=>{
 const esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 const num=(v,d=0)=>{const n=Number(v);return Number.isFinite(n)?n:d};
 const SET_COLORS=['#38bdf8','#ff3b5c','#fbbf24','#a78bfa','#34d399','#fb923c','#f472b6','#22d3ee'];
+const THREE_CDN='https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js';
 
 const RUX={
   gmActor:'',
-  stashes:{},     // actorId -> { epoch, round, phase:'tossing'|'sorted', dice:[{id,val,x,y,rot,awMod}], awSel:-1 }
-  selSet:-1,      // currently selected set index for click-to-assign
-  folded:false,   // tray folded out of the way (auto-folds on assignment complete, or manual toggle)
-  autoFoldKey:'', // prevents re-auto-folding if user manually re-opened tray
-  lastSig:'',
-  looseRaf:0
+  stashes:{},     // actorId -> { epoch, round, phase:'tossing'|'sorted', dice:[{id,val,finalVal,awMod}], awSel:-1 }
+  selSet:-1,
+  folded:false,
+  autoFoldKey:'',
+  threeMod:null,
+  threeLoading:null,
+  scene3d:null
 };
 
 const B=()=>window.__VP_oreBridge||null;
@@ -30260,6 +30267,406 @@ function setColorMap(sets){
   return m;
 }
 
+/* ---------- Three.js 3D Physical D10 Engine ---------- */
+function loadThree(){
+  if(RUX.threeMod)return Promise.resolve(RUX.threeMod);
+  if(!RUX.threeLoading){
+    RUX.threeLoading=import(THREE_CDN).then(m=>{RUX.threeMod=m;return m;}).catch(e=>{
+      console.warn('Three.js load fallback to 2D:',e);return null;
+    });
+  }
+  return RUX.threeLoading;
+}
+
+function makeD10Data(THREE){
+  // Mathematically true pentagonal trapezohedron (10 kite faces, numbers 1..10)
+  const R=0.95,H=1.02,d=0.108;
+  const top=new THREE.Vector3(0,H,0),bot=new THREE.Vector3(0,-H,0);
+  const ring=[];
+  for(let k=0;k<10;k++){
+    const ang=(k*Math.PI)/5;
+    ring.push(new THREE.Vector3(Math.cos(ang)*R,(k%2===0?d:-d),Math.sin(ang)*R));
+  }
+  const pos=[],uvs=[],normals=[],faceQuats={};
+  const geo=new THREE.BufferGeometry();
+  const upZ=new THREE.Vector3(0,0,1);
+
+  const pushTri=(a,b,c,ua,ub,uc)=>{
+    pos.push(a.x,a.y,a.z,b.x,b.y,b.z,c.x,c.y,c.z);
+    uvs.push(ua[0],ua[1],ub[0],ub[1],uc[0],uc[1]);
+  };
+
+  // 5 upper kites (odd faces 1,3,5,7,9) and 5 lower kites (even faces 2,4,6,8,10)
+  const faces=[];
+  for(let i=0;i<5;i++){
+    const a=ring[(2*i)%10],b=ring[(2*i+1)%10],c=ring[(2*i+2)%10];
+    faces.push({val:2*i+1,v0:top,v1:c,v2:b,v3:a});
+  }
+  for(let i=0;i<5;i++){
+    const a=ring[(2*i+1)%10],b=ring[(2*i+2)%10],c=ring[(2*i+3)%10];
+    faces.push({val:2*i+2,v0:bot,v1:a,v2:b,v3:c});
+  }
+
+  faces.sort((a,b)=>a.val-b.val);
+  let vertCursor=0;
+  for(let fi=0;fi<faces.length;fi++){
+    const f=faces[fi];
+    // Split kite (v0=apex, v1=right, v2=bottom, v3=left) into 2 triangles with upright UVs
+    pushTri(f.v0,f.v1,f.v2,[0.5,0.92],[0.92,0.44],[0.5,0.06]);
+    pushTri(f.v0,f.v2,f.v3,[0.5,0.92],[0.5,0.06],[0.08,0.44]);
+    geo.addGroup(vertCursor,6,fi);
+    vertCursor+=6;
+
+    // Compute exact face normal & upright tangent so face `val` points straight at +Z camera, upright along +Y!
+    const e1=new THREE.Vector3().subVectors(f.v1,f.v0);
+    const e2=new THREE.Vector3().subVectors(f.v2,f.v0);
+    const n=new THREE.Vector3().crossVectors(e1,e2).normalize();
+    const upDir=new THREE.Vector3().subVectors(f.v0,f.v2).normalize();
+    // Orthonormal basis in local die space: xAxis = upDir × n, yAxis = upDir, zAxis = n
+    const xAxis=new THREE.Vector3().crossVectors(upDir,n).normalize();
+    const yAxis=new THREE.Vector3().crossVectors(n,xAxis).normalize();
+    const m=new THREE.Matrix4().makeBasis(xAxis,yAxis,n);
+    // Inverse rotation aligns local (xAxis, yAxis, n) with world (+X, +Y, +Z)!
+    const q=new THREE.Quaternion().setFromRotationMatrix(m).invert();
+    faceQuats[f.val]=q;
+    normals.push(n);
+  }
+  geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+  geo.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));
+  geo.computeVertexNormals();
+  return {geo,faceQuats};
+}
+
+const matCache=new Map();
+function getD10Materials(THREE,hexColor,isSet,isSel,isAwMod){
+  const key=`${hexColor}|${isSet?1:0}|${isSel?1:0}|${isAwMod?1:0}`;
+  if(matCache.has(key))return matCache.get(key);
+  const mats=[];
+  for(let v=1;v<=10;v++){
+    const cv=document.createElement('canvas');
+    cv.width=128;cv.height=128;
+    const ctx=cv.getContext('2d');
+    const bg=isSel?'#ffd400':(isSet?hexColor:'#182235');
+    const fg=isSel?'#090d16':'#ffffff';
+    ctx.fillStyle=bg;
+    ctx.fillRect(0,0,128,128);
+    // Facet bevel gradient
+    const g=ctx.createLinearGradient(0,0,128,128);
+    g.addColorStop(0,'rgba(255,255,255,0.28)');
+    g.addColorStop(0.5,'rgba(255,255,255,0)');
+    g.addColorStop(1,'rgba(0,0,0,0.38)');
+    ctx.fillStyle=g;
+    ctx.fillRect(0,0,128,128);
+    // Crisp diamond edge border
+    ctx.strokeStyle=isSel?'#ffffff':(isSet?'rgba(255,255,255,0.85)':'rgba(148,163,184,0.45)');
+    ctx.lineWidth=6;
+    ctx.beginPath();
+    ctx.moveTo(64,8);ctx.lineTo(118,58);ctx.lineTo(64,120);ctx.lineTo(10,58);ctx.closePath();
+    ctx.stroke();
+    // Numeral
+    ctx.fillStyle=fg;
+    ctx.font='italic 900 54px Rajdhani, "Noto Sans KR", sans-serif';
+    ctx.textAlign='center';ctx.textBaseline='middle';
+    if(!isSel){ctx.shadowColor='rgba(0,0,0,0.85)';ctx.shadowBlur=4;ctx.shadowOffsetX=2;ctx.shadowOffsetY=2;}
+    ctx.fillText(String(v),64,66);
+    if(v===6||v===9){
+      ctx.fillRect(50,92,28,4);
+    }
+    if(isAwMod){
+      ctx.fillStyle='#ffd400';ctx.font='900 20px sans-serif';
+      ctx.fillText('★',64,26);
+    }
+    const tex=new THREE.CanvasTexture(cv);
+    tex.colorSpace=THREE.SRGBColorSpace;
+    tex.anisotropy=4;
+    mats.push(new THREE.MeshStandardMaterial({
+      map:tex,
+      roughness:isSet?0.24:0.42,
+      metalness:isSet?0.22:0.12,
+      emissive:new THREE.Color(isSel?'#b45309':(isSet?hexColor:'#000000')),
+      emissiveIntensity:isSel?0.35:(isSet?0.18:0)
+    }));
+  }
+  matCache.set(key,mats);
+  return mats;
+}
+
+class ThreeDiceTray{
+  constructor(THREE,arena){
+    this.THREE=THREE;
+    this.arena=arena;
+    this.d10=makeD10Data(THREE);
+    this.scene=new THREE.Scene();
+    this.W=arena.clientWidth||310;
+    this.H=arena.clientHeight||148;
+    const aspect=this.W/Math.max(1,this.H);
+    this.viewH=4.4;
+    this.viewW=this.viewH*aspect;
+    this.cam=new THREE.PerspectiveCamera(34,aspect,0.1,60);
+    this.cam.position.set(0,0,10.2);
+    this.cam.lookAt(0,0,0);
+
+    this.renderer=new THREE.WebGLRenderer({alpha:true,antialias:true,powerPreference:'high-performance'});
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+    this.renderer.setSize(this.W,this.H,false);
+    this.renderer.domElement.className='rux-3d';
+    arena.appendChild(this.renderer.domElement);
+    arena.classList.add('has-3d');
+
+    // Studio Persona lighting
+    this.scene.add(new THREE.AmbientLight(0xdbeafe,0.95));
+    const key=new THREE.DirectionalLight(0xffffff,1.45);
+    key.position.set(3.5,5.5,9.5);
+    this.scene.add(key);
+    const rim=new THREE.DirectionalLight(0x38bdf8,0.85);
+    rim.position.set(-5,-4,6);
+    this.scene.add(rim);
+
+    this.ray=new THREE.Raycaster();
+    this.bodies=[];
+    this.raf=0;
+    this.mode='idle';
+    this.t0=0;
+    this.onDieClick=null;
+
+    this.renderer.domElement.addEventListener('pointerdown',e=>{
+      if(!this.onDieClick||!this.bodies.length)return;
+      const r=this.renderer.domElement.getBoundingClientRect();
+      const nx=((e.clientX-r.left)/r.width)*2-1;
+      const ny=-((e.clientY-r.top)/r.height)*2+1;
+      this.ray.setFromCamera({x:nx,y:ny},this.cam);
+      const hits=this.ray.intersectObjects(this.bodies.map(b=>b.mesh),false);
+      if(hits.length){
+        const hitObj=hits[0].object;
+        const body=this.bodies.find(b=>b.mesh===hitObj);
+        if(body)this.onDieClick(body.id);
+      }
+    });
+  }
+
+  resize(){
+    if(!this.arena?.isConnected)return;
+    const w=this.arena.clientWidth||310,h=this.arena.clientHeight||148;
+    if(Math.abs(w-this.W)<2&&Math.abs(h-this.H)<2)return;
+    this.W=w;this.H=h;
+    const aspect=w/Math.max(1,h);
+    this.viewW=this.viewH*aspect;
+    this.cam.aspect=aspect;
+    this.cam.updateProjectionMatrix();
+    this.renderer.setSize(w,h,false);
+    this.renderOnce();
+  }
+
+  clearBodies(){
+    for(const b of this.bodies)this.scene.remove(b.mesh);
+    this.bodies=[];
+    this.renderOnce();
+  }
+
+  slot3D(rank,n){
+    const cols=Math.min(n,n<=5?n:5);
+    const rows=Math.ceil(n/cols);
+    const r=Math.floor(rank/cols),c=rank%cols;
+    const inRow=r===rows-1?(n-r*cols):cols;
+    const halfW=this.viewW*0.56,halfH=this.viewH*0.36;
+    const stepX=Math.min(1.42,(halfW*2-0.9)/Math.max(1,inRow-1||1));
+    const startX=-(inRow-1)*stepX/2;
+    const stepY=rows>1?Math.min(1.46,(halfH*2-0.4)/Math.max(1,rows-1)):0;
+    const startY=rows>1?(rows-1)*stepY/2:0;
+    return {x:startX+c*stepX,y:startY-r*stepY,z:0.55};
+  }
+
+  launchRoll(diceArr,onSortedDone){
+    this.clearBodies();
+    this.resize();
+    const THREE=this.THREE;
+    const n=diceArr.length;
+    const scale=n>7?0.50:n>5?0.55:0.62;
+    const halfW=this.viewW*0.60,halfH=this.viewH*0.39;
+
+    this.bodies=diceArr.map((d,i)=>{
+      const mats=getD10Materials(THREE,'#38bdf8',false,false,false);
+      const mesh=new THREE.Mesh(this.d10.geo,mats);
+      mesh.scale.setScalar(scale);
+      // Launch from left wall with strong randomized 3D throw + spin!
+      const sx=-halfW-0.5-(i%3)*0.35;
+      const sy=(Math.random()-0.5)*halfH*1.3;
+      const sz=1.4+Math.random()*1.1;
+      mesh.position.set(sx,sy,sz);
+      mesh.rotation.set(Math.random()*6,Math.random()*6,Math.random()*6);
+      this.scene.add(mesh);
+      return {
+        id:d.id,
+        val:d.finalVal,
+        awMod:false,
+        mesh,
+        rad:scale*0.95,
+        vx:5.4+Math.random()*4.2,
+        vy:(Math.random()-0.5)*4.6,
+        vz:1.2+Math.random()*1.8,
+        wx:(Math.random()*16+9)*(Math.random()<.5?-1:1),
+        wy:(Math.random()*16+9)*(Math.random()<.5?-1:1),
+        wz:(Math.random()*14+6)*(Math.random()<.5?-1:1),
+        targetPos:new THREE.Vector3(),
+        targetQuat:this.d10.faceQuats[d.finalVal].clone(),
+        settleQuat:null
+      };
+    });
+
+    this.mode='rolling';
+    this.t0=performance.now();
+    this.lastT=this.t0;
+    this.onSortedDone=onSortedDone;
+    this.startLoop();
+  }
+
+  syncSorted(diceArr,awSel){
+    const THREE=this.THREE;
+    this.resize();
+    const vals=diceArr.map(d=>d.val);
+    const {sets,cnt}=calcSets(vals);
+    const cMap=setColorMap(sets);
+    const sortedOrder=[...diceArr].sort((a,b)=>a.val-b.val||a.id-b.id);
+    const rankMap=new Map(sortedOrder.map((d,idx)=>[d.id,idx]));
+    const n=diceArr.length;
+    const scale=n>7?0.50:n>5?0.55:0.62;
+
+    if(this.bodies.length!==n){
+      this.clearBodies();
+      this.bodies=diceArr.map(d=>{
+        const mesh=new THREE.Mesh(this.d10.geo,getD10Materials(THREE,'#38bdf8',false,false,false));
+        mesh.scale.setScalar(scale);
+        const pos=this.slot3D(rankMap.get(d.id)||0,n);
+        mesh.position.set(pos.x,pos.y,pos.z);
+        mesh.quaternion.copy(this.d10.faceQuats[d.val]);
+        this.scene.add(mesh);
+        return {
+          id:d.id,val:d.val,awMod:!!d.awMod,mesh,rad:scale*0.95,
+          targetPos:new THREE.Vector3(pos.x,pos.y,pos.z),
+          targetQuat:this.d10.faceQuats[d.val].clone()
+        };
+      });
+    }
+
+    for(const d of diceArr){
+      const b=this.bodies.find(x=>x.id===d.id);
+      if(!b)continue;
+      const isSet=cnt[d.val]>=2;
+      const col=cMap.get(d.val)||'#38bdf8';
+      const isSel=awSel===d.id;
+      b.val=d.val;
+      b.awMod=!!d.awMod;
+      b.mesh.material=getD10Materials(THREE,col,isSet,isSel,!!d.awMod);
+      const pos=this.slot3D(rankMap.get(d.id)||0,n);
+      b.targetPos.set(pos.x,pos.y,isSel?pos.z+0.55:pos.z);
+      b.targetQuat=this.d10.faceQuats[d.val].clone();
+      b.mesh.scale.setScalar(isSel?scale*1.16:scale);
+    }
+
+    if(this.mode!=='rolling'){
+      this.mode='gliding';
+      this.glideEnd=performance.now()+560;
+      this.startLoop();
+    }
+  }
+
+  startLoop(){
+    if(this.raf)return;
+    const step=(now)=>{
+      this.raf=0;
+      if(!this.arena?.isConnected){this.destroy();return;}
+      const dt=Math.min(0.033,Math.max(0.004,(now-(this.lastT||now))/1000));
+      this.lastT=now;
+      const elapsed=(now-this.t0)/1000;
+      const halfW=this.viewW*0.60,halfH=this.viewH*0.39;
+
+      if(this.mode==='rolling'){
+        const grav=-26;
+        for(const b of this.bodies){
+          const p=b.mesh.position;
+          b.vz+=grav*dt;
+          p.x+=b.vx*dt;p.y+=b.vy*dt;p.z+=b.vz*dt;
+          // Floor bounce
+          if(p.z<b.rad){
+            p.z=b.rad;
+            if(Math.abs(b.vz)>0.6){b.vz=-b.vz*0.48;b.vx*=0.82;b.vy*=0.82;}
+            else{b.vz=0;b.vx*=Math.pow(0.08,dt);b.vy*=Math.pow(0.08,dt);}
+            b.wx*=Math.pow(0.18,dt);b.wy*=Math.pow(0.18,dt);b.wz*=Math.pow(0.18,dt);
+          }
+          // 4-wall tray bounds
+          if(p.x>halfW-b.rad){p.x=halfW-b.rad;b.vx=-Math.abs(b.vx)*0.62;}
+          if(p.x<-halfW+b.rad&&elapsed>0.18){p.x=-halfW+b.rad;b.vx=Math.abs(b.vx)*0.62;}
+          if(p.y>halfH-b.rad){p.y=halfH-b.rad;b.vy=-Math.abs(b.vy)*0.62;}
+          if(p.y<-halfH+b.rad){p.y=-halfH+b.rad;b.vy=Math.abs(b.vy)*0.62;}
+
+          if(elapsed<0.78){
+            const dq=new this.THREE.Quaternion().setFromEuler(new this.THREE.Euler(b.wx*dt,b.wy*dt,b.wz*dt));
+            b.mesh.quaternion.premultiply(dq);
+          }else{
+            // Smoothly snap 3D die face-up to its true rolled value!
+            const k=Math.min(1,dt*10.5);
+            b.mesh.quaternion.slerp(b.targetQuat,k);
+          }
+        }
+        // Die-to-die elastic collisions
+        for(let i=0;i<this.bodies.length;i++){
+          for(let j=i+1;j<this.bodies.length;j++){
+            const a=this.bodies[i],b=this.bodies[j];
+            const dx=b.mesh.position.x-a.mesh.position.x,dy=b.mesh.position.y-a.mesh.position.y;
+            const dist=Math.hypot(dx,dy)||0.001,minD=(a.rad+b.rad)*0.96;
+            if(dist<minD){
+              const nx=dx/dist,ny=dy/dist,push=(minD-dist)*0.52;
+              a.mesh.position.x-=nx*push;a.mesh.position.y-=ny*push;
+              b.mesh.position.x+=nx*push;b.mesh.position.y+=ny*push;
+              const rvx=b.vx-a.vx,rvy=b.vy-a.vy,vn=rvx*nx+rvy*ny;
+              if(vn<0){
+                const imp=-vn*0.65;
+                a.vx-=imp*nx;a.vy-=imp*ny;b.vx+=imp*nx;b.vy+=imp*ny;
+              }
+            }
+          }
+        }
+        this.renderOnce();
+        if(elapsed>=1.18){
+          this.mode='gliding';
+          this.glideEnd=now+580;
+          if(this.onSortedDone){const cb=this.onSortedDone;this.onSortedDone=null;cb();}
+        }
+        this.raf=requestAnimationFrame(step);
+        return;
+      }
+
+      if(this.mode==='gliding'){
+        const k=Math.min(1,dt*11);
+        for(const b of this.bodies){
+          b.mesh.position.lerp(b.targetPos,k);
+          b.mesh.quaternion.slerp(b.targetQuat,k);
+        }
+        this.renderOnce();
+        if(now<this.glideEnd){
+          this.raf=requestAnimationFrame(step);
+        }else{
+          for(const b of this.bodies){b.mesh.position.copy(b.targetPos);b.mesh.quaternion.copy(b.targetQuat);}
+          this.renderOnce();
+          this.mode='idle';
+        }
+      }
+    };
+    this.raf=requestAnimationFrame(step);
+  }
+
+  renderOnce(){
+    this.renderer.render(this.scene,this.cam);
+  }
+
+  destroy(){
+    if(this.raf){cancelAnimationFrame(this.raf);this.raf=0;}
+    try{this.renderer.dispose();this.renderer.domElement.remove();}catch(_){}
+    this.arena?.classList.remove('has-3d');
+  }
+}
+
+/* ---------- Roll Phase State & UI ---------- */
 function activeRollActor(){
   const d=oreData(),bridge=B();
   if(!d||!bridge)return '';
@@ -30295,8 +30702,7 @@ function getStash(actor){
   return st;
 }
 
-/* Compute clean ascending-sorted coordinates inside the compact 2D flat tray */
-function sortedSlotPos(i,n,W,H){
+function sortedSlotPos2D(i,n,W,H){
   const cols=Math.min(n,n<=5?n:5);
   const rows=Math.ceil(n/cols);
   const r=Math.floor(i/cols),c=i%cols;
@@ -30308,12 +30714,11 @@ function sortedSlotPos(i,n,W,H){
   return {x:startX+c*stepX,y:startY+r*stepY};
 }
 
-function renderArenaDice(arena,diceArr,awAvail,awSel,canAw){
-  const W=arena.clientWidth||340,H=arena.clientHeight||186;
+function renderArena2DFallback(arena,diceArr,awAvail,awSel,canAw){
+  const W=arena.clientWidth||310,H=arena.clientHeight||148;
   const vals=diceArr.map(d=>d.val);
   const {sets,cnt}=calcSets(vals);
   const cMap=setColorMap(sets);
-  // Ensure existing DOM nodes match diceArr by id so CSS transitions animate smoothly!
   const existing=new Map([...arena.querySelectorAll('.rux-die[data-did]')].map(el=>[el.dataset.did,el]));
   const alive=new Set();
   const sortedOrder=[...diceArr].sort((a,b)=>a.val-b.val||a.id-b.id);
@@ -30322,18 +30727,10 @@ function renderArenaDice(arena,diceArr,awAvail,awSel,canAw){
   for(const d of diceArr){
     const key=String(d.id);alive.add(key);
     let el=existing.get(key);
-    if(!el){
-      el=document.createElement('div');
-      el.className='rux-die';
-      el.dataset.did=key;
-      el.style.left='-24px';
-      el.style.top=(H*0.5)+'px';
-      arena.appendChild(el);
-    }
+    if(!el){el=document.createElement('div');el.className='rux-die';el.dataset.did=key;arena.appendChild(el);}
     const isSet=cnt[d.val]>=2;
-    const col=cMap.get(d.val)||'';
     el.textContent=String(d.val);
-    el.style.setProperty('--set-col',col||'#38bdf8');
+    el.style.setProperty('--set-col',cMap.get(d.val)||'#38bdf8');
     el.classList.toggle('is-set',isSet);
     el.classList.toggle('is-loose',!isSet);
     el.classList.toggle('aw-mod',!!d.awMod);
@@ -30341,81 +30738,65 @@ function renderArenaDice(arena,diceArr,awAvail,awSel,canAw){
     el.classList.toggle('aw-pickable',pickable);
     el.classList.toggle('aw-sel',pickable&&awSel===d.id);
     el.dataset.a=pickable?'ruxPickDie':'';
-    el.title=pickable?'클릭하여 어썸으로 눈금 낮추기':'';
-    if(d.phase==='tossing'){
-      el.classList.add('tossing');
-      el.style.left=Math.round(d.x)+'px';
-      el.style.top=Math.round(d.y)+'px';
-      el.style.transform=`rotate(${d.rot}deg)`;
-    }else{
-      el.classList.remove('tossing');
-      const pos=sortedSlotPos(rankMap.get(d.id)||0,diceArr.length,W,H);
-      el.style.left=Math.round(pos.x)+'px';
-      el.style.top=Math.round(pos.y)+'px';
-      el.style.transform='rotate(0deg)';
-    }
+    const pos=sortedSlotPos2D(rankMap.get(d.id)||0,diceArr.length,W,H);
+    el.style.left=Math.round(pos.x)+'px';
+    el.style.top=Math.round(pos.y)+'px';
+    el.style.transform='rotate(0deg)';
   }
   for(const [k,el] of existing.entries())if(!alive.has(k))el.remove();
 }
 
-function triggerRoll(actor){
+async function ensure3DScene(arena){
+  if(RUX.scene3d&&RUX.scene3d.arena===arena)return RUX.scene3d;
+  if(RUX.scene3d){RUX.scene3d.destroy();RUX.scene3d=null;}
+  const THREE=await loadThree();
+  if(!THREE||!arena?.isConnected)return null;
+  try{
+    const s3=new ThreeDiceTray(THREE,arena);
+    s3.onDieClick=(did)=>{
+      const a=activeRollActor(),st=getStash(a);
+      if(!st||st.phase!=='sorted')return;
+      const aw=num(B()?.entityCombat?.(a)?.awesome,0);
+      const die=st.dice.find(x=>x.id===did);
+      if(aw<=0||!die||die.val<=1)return;
+      st.awSel=st.awSel===did?-1:did;
+      paintRollTray(true);
+    };
+    RUX.scene3d=s3;
+    return s3;
+  }catch(e){
+    console.warn('WebGL 3D tray unavailable, using 2D fallback:',e);
+    return null;
+  }
+}
+
+async function triggerRoll(actor){
   const d=oreData(),pb=poolBreakdown(actor);
   if(!d||!pb.total)return;
-  const arena=document.querySelector('#vpRuxTray .rux-arena');
-  const W=arena?.clientWidth||310,H=arena?.clientHeight||126;
   const finalVals=Array.from({length:pb.total},()=>1+Math.floor(Math.random()*10));
-  const dice=finalVals.map((fv,i)=>({
-    id:i,
-    val:1+Math.floor(Math.random()*10),
-    finalVal:fv,
-    x:48+Math.random()*(W-96),
-    y:28+Math.random()*(H-56),
-    rot:Math.round(Math.random()*720-360),
-    phase:'tossing',
-    awMod:false
-  }));
+  const dice=finalVals.map((fv,i)=>({id:i,val:fv,finalVal:fv,phase:'tossing',awMod:false}));
   const st={epoch:d.epoch,round:d.round,phase:'tossing',dice,awSel:-1};
   RUX.stashes[actor]=st;
   try{window.__VPSfx?.('dice')}catch(_){}
   paintRollTray(true);
 
-  // Rapid face tumbling while dice roll across the flat tray (~900ms)
-  const tumbleIv=setInterval(()=>{
-    if(getStash(actor)!==st||st.phase!=='tossing'){clearInterval(tumbleIv);return;}
-    for(const die of st.dice)die.val=1+Math.floor(Math.random()*10);
-    const ar=document.querySelector('#vpRuxTray .rux-arena');
-    if(ar)renderArenaDice(ar,st.dice,0,-1,false);
-  },90);
-
-  // Second bounce / skid at 380ms for realistic rolling momentum
-  setTimeout(()=>{
-    if(getStash(actor)!==st)return;
-    const ar=document.querySelector('#vpRuxTray .rux-arena');
-    const w2=ar?.clientWidth||W,h2=ar?.clientHeight||H;
-    for(const die of st.dice){
-      die.x=Math.max(26,Math.min(w2-26,die.x+(Math.random()*90-45)));
-      die.y=Math.max(24,Math.min(h2-24,die.y+(Math.random()*54-27)));
-      die.rot+=Math.round(Math.random()*320-160);
-    }
-    if(ar)renderArenaDice(ar,st.dice,0,-1,false);
-  },380);
-
-  // Land on true rolled faces at 880ms
-  setTimeout(()=>{
-    clearInterval(tumbleIv);
-    if(getStash(actor)!==st)return;
-    for(const die of st.dice)die.val=die.finalVal;
-    const ar=document.querySelector('#vpRuxTray .rux-arena');
-    if(ar)renderArenaDice(ar,st.dice,0,-1,false);
-  },880);
-
-  // Glide smoothly into ascending sorted order at 1080ms!
-  setTimeout(()=>{
-    if(getStash(actor)!==st)return;
-    st.phase='sorted';
-    for(const die of st.dice)die.phase='sorted';
-    paintRollTray(true);
-  },1080);
+  const arena=document.querySelector('#vpRuxTray .rux-arena');
+  const s3=arena?await ensure3DScene(arena):null;
+  if(s3){
+    s3.launchRoll(st.dice,()=>{
+      if(getStash(actor)!==st)return;
+      st.phase='sorted';
+      for(const die of st.dice)die.phase='sorted';
+      paintRollTray(true);
+    });
+  }else{
+    setTimeout(()=>{
+      if(getStash(actor)!==st)return;
+      st.phase='sorted';
+      for(const die of st.dice)die.phase='sorted';
+      paintRollTray(true);
+    },900);
+  }
 }
 
 async function applyAwesomeToDie(actor,newVal){
@@ -30460,13 +30841,8 @@ async function commitRoll(actor){
   const {sets}=calcSets(rawVals);
   const first=rec.actions?.[0];
   const ok=await bridge.recordRoll(actor,{
-    dice:rawVals,
-    sets,
-    widthShift:0,
-    heightShift:0,
-    key:first?.key||'',
-    extraFast:0,
-    power:0
+    dice:rawVals,sets,widthShift:0,heightShift:0,
+    key:first?.key||'',extraFast:0,power:0
   });
   if(ok){
     delete RUX.stashes[actor];
@@ -30487,18 +30863,12 @@ function paintLooseDiceUnderTokens(){
     stage.querySelectorAll('.vp-rux-loose').forEach(el=>el.remove());
     return;
   }
-  const d=oreData(),bridge=B();
-  const actors=d?.actors||{};
-  const sr=stage.getBoundingClientRect();
-  const alive=new Set();
+  const d=oreData(),actors=d?.actors||{},sr=stage.getBoundingClientRect(),alive=new Set();
   for(const [id,rec] of Object.entries(actors)){
     if(!rec?.rolled||!Array.isArray(rec.roll?.dice)||!rec.roll.dice.length)continue;
     const tok=PL.tokEls?.get(id)||document.querySelector(`#btToks [data-tid="${CSS.escape(id)}"]`);
     if(!tok||!tok.isConnected)continue;
-    // Subtract dice consumed by currently assigned sets so only remaining dice lie under the token
-    const rem=[...rec.roll.dice];
-    const sets=rec.roll.sets||[];
-    const usedIdx=new Set();
+    const rem=[...rec.roll.dice],sets=rec.roll.sets||[],usedIdx=new Set();
     for(const a of rec.actions||[]){
       if(a.setIndex!=null&&a.setIndex>=0)usedIdx.add(a.setIndex);
       if(Array.isArray(a.extraSets))for(const ei of a.extraSets)if(ei!=null&&ei>=0)usedIdx.add(ei);
@@ -30506,21 +30876,13 @@ function paintLooseDiceUnderTokens(){
     for(const si of usedIdx){
       const s=sets[si];if(!s)continue;
       const h=s.naturalH??s.h;
-      for(let k=0;k<s.w;k++){
-        const pos=rem.indexOf(h);
-        if(pos>=0)rem.splice(pos,1);
-      }
+      for(let k=0;k<s.w;k++){const pos=rem.indexOf(h);if(pos>=0)rem.splice(pos,1);}
     }
     rem.sort((a,b)=>a-b);
     if(!rem.length)continue;
     alive.add(id);
     let box=stage.querySelector(`.vp-rux-loose[data-actor="${CSS.escape(id)}"]`);
-    if(!box){
-      box=document.createElement('div');
-      box.className='vp-rux-loose';
-      box.dataset.actor=id;
-      stage.appendChild(box);
-    }
+    if(!box){box=document.createElement('div');box.className='vp-rux-loose';box.dataset.actor=id;stage.appendChild(box);}
     const html=rem.map(v=>`<span class="vp-rux-loose-die" title="남은 주사위 ${v}">${v}</span>`).join('');
     if(box._h!==html){box.innerHTML=html;box._h=html;}
     const tr=tok.getBoundingClientRect();
@@ -30554,10 +30916,7 @@ function isActorAssignDone(actor){
 
 function paintRollTab(actor){
   let tab=document.getElementById('vpRuxTab');
-  if(!tab){
-    tab=document.createElement('button');tab.type='button';tab.id='vpRuxTab';tab.dataset.a='ruxToggleTray';
-    document.body.appendChild(tab);
-  }
+  if(!tab){tab=document.createElement('button');tab.type='button';tab.id='vpRuxTab';tab.dataset.a='ruxToggleTray';document.body.appendChild(tab);}
   if(!inRoll()||!RUX.folded){tab.classList.remove('on');return;}
   const done=isActorAssignDone(actor);
   tab.innerHTML=done
@@ -30576,8 +30935,11 @@ function paintRollTray(force=false){
     tray?.classList.remove('on','folded');
     document.getElementById('vpRuxTab')?.classList.remove('on');
     RUX.folded=false;RUX.autoFoldKey='';
+    if(RUX.scene3d){RUX.scene3d.destroy();RUX.scene3d=null;}
     return;
   }
+  // Preload Three.js as soon as Roll phase opens!
+  void loadThree();
   if(!tray){tray=document.createElement('div');tray.id='vpRuxTray';document.body.appendChild(tray);}
   tray.classList.add('on');
   tray.classList.toggle('folded',RUX.folded);
@@ -30597,7 +30959,6 @@ function paintRollTray(force=false){
   const st=getStash(actor);
   const rolled=!!rec.rolled;
 
-  // Build GM actor tabs if GM
   const ord=d.order||[];
   const gmTabs=plIsGM()
     ?`<div class="rux-gm-tabs">${ord.map(o=>`<button type="button" class="rux-gm-tab${o.id===actor?' on':''}${d.actors?.[o.id]?.rolled?' done':''}" data-a="ruxPickActor" data-id="${esc(o.id)}">${esc(plBtFind(o.id,M)?.name||o.id)}</button>`).join('')}</div>`
@@ -30607,18 +30968,11 @@ function paintRollTray(force=false){
     ?'굴림 없는 행동'
     :`기본 ${pb.base}d${pb.multi?` − 복수 ${pb.multi}d`:''}${pb.rally?` + 재정비 ${pb.rally}d`:''}${pb.down?' + 다운 1d':''} = ${pb.total}d`;
 
-  // Preserve .rux-arena DOM element across repaints so CSS dice animations glide smoothly!
-  let arena=tray.querySelector('.rux-arena');
-  const prevActor=tray.dataset.actor;
-  const needShell=force||!arena||prevActor!==actor||tray.dataset.rolled!==String(rolled);
-
-  // Build body HTML outside the arena
   let awHtml='',ctrlHtml='',assignHtml='';
-
   if(!rolled){
     if(!st){
       ctrlHtml=`<div class="rux-ctrls">`+
-        (pb.total>0?`<button type="button" class="rux-btn pri" data-a="ruxRollNow">🎲 ${pb.total}d 트레이에 굴리기</button>`:'')+
+        (pb.total>0?`<button type="button" class="rux-btn pri" data-a="ruxRollNow">🎲 ${pb.total}d 3D 트레이에 굴리기</button>`:'')+
         (pb.canNoRoll?`<button type="button" class="rux-btn" data-a="oreNoRoll">굴림 없는 행동 확정</button>`:'')+
         `</div>`;
     }else if(st.phase==='sorted'){
@@ -30627,26 +30981,23 @@ function paintRollTray(force=false){
         if(die&&die.val>1){
           const curVals=new Set(st.dice.filter(x=>x.id!==die.id).map(x=>x.val));
           const vals=Array.from({length:die.val-1},(_,k)=>k+1);
-          awHtml=`<div class="rux-aw-bar"><div class="rux-aw-bar-hd"><span>✨ 어썸 적용 — ${die.val} → 낮출 눈금 선택</span><button type="button" class="rux-act-clear" data-a="ruxCancelAw">✕</button></div>`+
+          awHtml=`<div class="rux-aw-bar"><div class="rux-aw-bar-hd"><span>✨ 어썸 적용 — ${die.val} → 낮출 눈금</span><button type="button" class="rux-act-clear" data-a="ruxCancelAw">✕</button></div>`+
             `<div class="rux-aw-vals">${vals.map(v=>`<button type="button" class="rux-aw-val${curVals.has(v)?' match-hint':''}" data-a="ruxApplyAw" data-v="${v}">${v}</button>`).join('')}</div></div>`;
         }
       }else if(aw>0){
-        awHtml=`<div class="rux-aw-bar"><div class="rux-aw-bar-hd"><span>✨ 어썸 ${aw} 보유 — 트레이 위 주사위를 클릭해 눈금을 낮출 수 있어요 (아래로만)</span></div></div>`;
+        awHtml=`<div class="rux-aw-bar"><div class="rux-aw-bar-hd"><span>✨ 어썸 ${aw} 보유 — 3D 주사위를 클릭해 낮출 수 있어요 (아래로만)</span></div></div>`;
       }
       const {sets}=calcSets(st.dice.map(x=>x.val));
-      const setSummary=sets.length?sets.map(s=>`${s.w}×${s.h}`).join(', '):'일치 세트 없음';
+      const setSummary=sets.length?sets.map(s=>`${s.w}×${s.h}`).join(', '):'일치 없음';
       ctrlHtml=`<div class="rux-ctrls"><button type="button" class="rux-btn gold" data-a="ruxCommitRoll">✔ 최종 굴림 확정 (${esc(setSummary)})</button></div>`;
     }else{
-      ctrlHtml=`<div class="rux-ctrls"><button type="button" class="rux-btn pri" disabled>🎲 주사위 굴리는 중…</button></div>`;
+      ctrlHtml=`<div class="rux-ctrls"><button type="button" class="rux-btn pri" disabled>🎲 3D 주사위 굴리는 중…</button></div>`;
     }
   }else{
-    // Rolled & confirmed -> Visual Set Assignment!
     const sets=rec.roll?.sets||[];
     const cMap=setColorMap(sets);
     const usedBy=new Map();
-    for(const a of rec.actions||[]){
-      if(a.setIndex!=null&&a.setIndex>=0)usedBy.set(a.setIndex,a.label);
-    }
+    for(const a of rec.actions||[])if(a.setIndex!=null&&a.setIndex>=0)usedBy.set(a.setIndex,a.label);
     if(RUX.selSet>=sets.length)RUX.selSet=sets.length?0:-1;
 
     const setsHtml=sets.length
@@ -30656,12 +31007,10 @@ function paintRollTray(force=false){
         return `<button type="button" class="rux-set-card${RUX.selSet===i?' sel':''}${used?' used':''}" style="--set-col:${col}" data-a="ruxSelSet" data-i="${i}">`+
           `<b>${s.w}×${s.h}</b><small>${used?esc(usedBy.get(i)):'미배정'}</small></button>`;
       }).join('')
-      :`<div style="font-size:11.5px;color:#94a3b8">일치 세트가 없어요.</div>`;
+      :`<div style="font-size:11px;color:#94a3b8">일치 세트가 없어요.</div>`;
 
     const actsHtml=(rec.actions||[]).map((a,i)=>{
-      const si=a.setIndex;
-      const hasSet=si!=null&&si>=0&&sets[si];
-      const s=hasSet?sets[si]:null;
+      const si=a.setIndex,hasSet=si!=null&&si>=0&&sets[si],s=hasSet?sets[si]:null;
       const col=s?(cMap.get(s.naturalH??s.h)||'#38bdf8'):'';
       const tName=a.target?(plBtFind(a.target,M)?.name||a.target):'대상 없음';
       const readyDrop=RUX.selSet>=0&&si!==RUX.selSet;
@@ -30679,9 +31028,9 @@ function paintRollTray(force=false){
       `<div class="rux-acts">${actsHtml}</div>`;
   }
 
-  // Update tray DOM while keeping .rux-arena element intact if same actor
-  if(!arena||prevActor!==actor){
-    tray.dataset.actor=actor;
+  let arena=tray.querySelector('.rux-arena');
+  const prevActor=tray.dataset.actor;
+  if(!arena){
     tray.innerHTML=`<div class="rux-hd"><div><div class="rux-hd-who">${esc(nm)} · 굴림</div><div class="rux-hd-sub">${esc(poolDesc)}</div></div><div class="rux-hd-r"><span class="rux-aw-pill">✨ 어썸 ${aw}</span><button type="button" class="rux-fold-btn" data-a="ruxToggleTray" title="트레이 접기">◀ 접기</button></div></div>`+
       gmTabs+`<div class="rux-arena"></div><div class="rux-dyn"></div>`;
     arena=tray.querySelector('.rux-arena');
@@ -30692,39 +31041,67 @@ function paintRollTray(force=false){
     const tabsEl=tray.querySelector('.rux-gm-tabs');
     if(tabsEl&&gmTabs)tabsEl.outerHTML=gmTabs;
   }
+  tray.dataset.actor=actor;
   tray.dataset.rolled=String(rolled);
   const dyn=tray.querySelector('.rux-dyn');
   if(dyn)dyn.innerHTML=awHtml+ctrlHtml+assignHtml;
 
-  // Populate / animate dice inside the flat translucent arena!
+  // Sync 3D (or 2D fallback) dice inside .rux-arena!
   if(!rolled&&!st){
-    arena.innerHTML=`<div class="rux-arena-empty"><div>🎲 <b>${pb.total}d</b> 주사위 준비 완료</div><div style="opacity:.75;font-size:11px">아래 버튼을 누르면 트레이에 주사위가 굴러가며 오름차순으로 정렬돼요.</div></div>`;
+    if(RUX.scene3d)RUX.scene3d.clearBodies();
+    arena.querySelectorAll('.rux-die').forEach(el=>el.remove());
+    if(!arena.querySelector('.rux-arena-empty')){
+      const em=document.createElement('div');em.className='rux-arena-empty';
+      em.innerHTML=`<div>🎲 <b>${pb.total}d</b> 3D 주사위 준비 완료</div><div style="opacity:.75;font-size:11px">굴리면 3D D10 주사위가 굴러간 뒤 오름차순으로 정렬돼요.</div>`;
+      arena.appendChild(em);
+    }else{
+      arena.querySelector('.rux-arena-empty b').textContent=`${pb.total}d`;
+    }
   }else if(!rolled&&st){
     arena.querySelector('.rux-arena-empty')?.remove();
-    renderArenaDice(arena,st.dice,aw,st.awSel,st.phase==='sorted');
+    if(st.phase==='sorted'){
+      if(RUX.scene3d&&RUX.scene3d.arena===arena){
+        RUX.scene3d.syncSorted(st.dice,st.awSel);
+      }else{
+        void ensure3DScene(arena).then(s3=>{
+          if(s3&&getStash(actor)===st&&st.phase==='sorted')s3.syncSorted(st.dice,st.awSel);
+          else if(!s3)renderArena2DFallback(arena,st.dice,aw,st.awSel,true);
+        });
+      }
+    }
   }else if(rolled){
     arena.querySelector('.rux-arena-empty')?.remove();
     const vals=rec.roll?.dice||[];
     if(vals.length){
       const diceObjs=vals.map((v,i)=>({id:i,val:v,phase:'sorted',awMod:false}));
-      renderArenaDice(arena,diceObjs,0,-1,false);
+      if(RUX.scene3d&&RUX.scene3d.arena===arena){
+        if(prevActor!==actor)RUX.scene3d.clearBodies();
+        RUX.scene3d.syncSorted(diceObjs,-1);
+      }else{
+        void ensure3DScene(arena).then(s3=>{
+          if(s3)s3.syncSorted(diceObjs,-1);
+          else renderArena2DFallback(arena,diceObjs,0,-1,false);
+        });
+      }
     }else{
-      arena.innerHTML=`<div class="rux-arena-empty"><div>✔ 굴림 없는 행동으로 확정됨</div></div>`;
+      if(RUX.scene3d)RUX.scene3d.clearBodies();
+      if(!arena.querySelector('.rux-arena-empty')){
+        const em=document.createElement('div');em.className='rux-arena-empty';
+        em.innerHTML='<div>✔ 굴림 없는 행동으로 확정됨</div>';
+        arena.appendChild(em);
+      }
     }
   }
 }
 
 /* Actions */
-A.ruxToggleTray=()=>{
-  RUX.folded=!RUX.folded;
-  paintRollTray(true);
-};
+A.ruxToggleTray=()=>{RUX.folded=!RUX.folded;paintRollTray(true);};
 A.ruxPickActor=e=>{
   const id=String(e?.dataset?.id||'');if(!id)return;
   RUX.gmActor=id;RUX.selSet=-1;RUX.folded=false;
   paintRollTray(true);
 };
-A.ruxRollNow=()=>{const a=activeRollActor();if(a)triggerRoll(a);};
+A.ruxRollNow=()=>{const a=activeRollActor();if(a)void triggerRoll(a);};
 A.ruxPickDie=e=>{
   const a=activeRollActor(),st=getStash(a);if(!st||st.phase!=='sorted')return;
   const did=Number(e?.dataset?.did);
@@ -30734,18 +31111,13 @@ A.ruxPickDie=e=>{
 A.ruxCancelAw=()=>{const a=activeRollActor(),st=getStash(a);if(st){st.awSel=-1;paintRollTray(true);}};
 A.ruxApplyAw=e=>{const a=activeRollActor(),v=Number(e?.dataset?.v);if(a&&v)void applyAwesomeToDie(a,v);};
 A.ruxCommitRoll=()=>{const a=activeRollActor();if(a)void commitRoll(a);};
-A.ruxSelSet=e=>{
-  const i=Number(e?.dataset?.i);
-  RUX.selSet=RUX.selSet===i?-1:i;
-  paintRollTray(true);
-};
+A.ruxSelSet=e=>{const i=Number(e?.dataset?.i);RUX.selSet=RUX.selSet===i?-1:i;paintRollTray(true);};
 A.ruxAssignAct=async e=>{
   const a=activeRollActor(),actId=String(e?.dataset?.action||'');
   if(!a||!actId||RUX.selSet<0)return;
   await B()?.assign?.({dataset:{id:a,action:actId,slot:'0'},value:String(RUX.selSet)});
   paintRollTray(true);
   paintLooseDiceUnderTokens();
-  // Auto-fold tray smoothly once all sets/actions for this actor are assigned (for players)
   const d=oreData(),fk=`${d?.epoch}:${d?.round}:${a}`;
   if(!plIsGM()&&isActorAssignDone(a)&&RUX.autoFoldKey!==fk){
     RUX.autoFoldKey=fk;
@@ -30760,7 +31132,6 @@ A.ruxUnassignAct=async e=>{
   paintLooseDiceUnderTokens();
 };
 
-/* Hook battle repaints & token ribbon relayout so tray and loose dice stay glued */
 if(typeof plBattlePaint==='function'){
   const origPaint=plBattlePaint;
   plBattlePaint=function(){
@@ -30777,9 +31148,8 @@ if(typeof origLayoutRib==='function'){
     return r;
   };
 }
-addEventListener('resize',()=>paintLooseDiceUnderTokens());
+addEventListener('resize',()=>{paintLooseDiceUnderTokens();RUX.scene3d?.resize();});
 
-/* Route any legacy plPlayDice broadcast during Roll/Resolve through our clean non-blocking ribbon banner */
 if(typeof window.plPlayDice==='function'){
   const origPlayDice=window.plPlayDice;
   window.plPlayDice=function(pkt){

@@ -29928,7 +29928,9 @@ async function startOfflineTest(){
 
   if(typeof render==='function')render();
   if(typeof plBind==='function')plBind();
+  window.__VPImpactV3?.bind?.();
   window.__VP_oreBridge?.bind?.();
+  installOfflineImpactHook(ref);
 
   // Switch to battle tab and render
   PL.tab='battle';
@@ -29956,13 +29958,92 @@ async function startOfflineTest(){
   },220);
 }
 
+function syncOtPcsFromState(){
+  const pcs=OT.pcs||[];
+  for(let i=0;i<pcs.length;i++){
+    const id=pcs[i]?.id;
+    if(!id)continue;
+    const latest=S.chars?.[id]||S.remote?.[id];
+    if(latest)pcs[i]=latest;
+  }
+}
+
+let otImpactChain=Promise.resolve();
+function installOfflineImpactHook(ref){
+  const imp=window.__VPImpactV3;
+  if(!imp||typeof imp.applyOne!=='function')return;
+  if(!imp._otOrigApplyOne){
+    const origApplyOne=imp.applyOne.bind(imp);
+    imp._otOrigApplyOne=origApplyOne;
+    imp.applyOne=function(key,e){
+      if(!OT.active||!e||e.result)return origApplyOne(key,e);
+      const rawTgt=String(e.target||'').replace(/^v5:/,'');
+      if(!rawTgt.startsWith('c_')){
+        otImpactChain=otImpactChain.catch(()=>{}).then(()=>origApplyOne(key,e));
+        return otImpactChain;
+      }
+      const cid=rawTgt.slice(2);
+      const run=async()=>{
+        syncOtPcsFromState();
+        const pc=S.chars?.[cid]||S.remote?.[cid]||(OT.pcs||[]).find(c=>c.id===cid);
+        if(!pc||!pc.owner)return origApplyOne(key,e);
+        if(S.chars?.[cid]?.owner===S.settings.userId){
+          return origApplyOne(key,e);
+        }
+        const prevUser=S.settings.userId;
+        const hadInChars=Object.prototype.hasOwnProperty.call(S.chars||{},cid);
+        const prevChar=S.chars?.[cid];
+        try{
+          S.settings.userId=pc.owner;
+          S.chars[cid]=pc;
+          return await origApplyOne(key,e);
+        }finally{
+          const updated=S.chars?.[cid];
+          if(updated){
+            const idx=(OT.pcs||[]).findIndex(c=>c.id===cid);
+            if(idx>=0)OT.pcs[idx]=updated;
+            if(!hadInChars){
+              delete S.chars[cid];
+              S.remote=S.remote||{};
+              S.remote[cid]=updated;
+            }
+          }else if(!hadInChars){
+            delete S.chars[cid];
+          }else{
+            S.chars[cid]=prevChar;
+          }
+          S.settings.userId=prevUser;
+        }
+      };
+      otImpactChain=otImpactChain.catch(()=>{}).then(run);
+      return otImpactChain;
+    };
+  }
+  if(ref&&!ref._otImpactBound){
+    ref._otImpactBound=true;
+    ref.child('play/combatImpacts').on('child_added',snap=>{
+      const ev=snap?.val?.();
+      if(OT.active&&ev&&!ev.result)void window.__VPImpactV3?.applyOne?.(snap.key,ev);
+    });
+  }
+}
+
 async function switchView(who){
   if(!OT.active)return;
+  syncOtPcsFromState();
   const pcs=OT.pcs||[];
   const room=OT.room;
   if(who==='gm'){
     OT.role='gm';
     S.settings.userId='test_player';
+    for(const k of Object.keys(S.chars||{}))if(S.chars[k]?.room===room)delete S.chars[k];
+    for(const k of Object.keys(S.remote||{}))if(S.remote[k]?.room===room)delete S.remote[k];
+    S.remote=S.remote||{};
+    for(const c of pcs){
+      if(c.owner==='test_player')S.chars[c.id]=c;
+      else S.remote[c.id]=c;
+    }
+    if(pcs[0])S.cur=pcs[0].id;
     await OT.db?.ref?.child('play/gm').set('test_player');
     PL.gmId='test_player';
     toast?.('👑 GM 시점으로 전환 (섀도 조작 · 동점 순서 조정 가능)');

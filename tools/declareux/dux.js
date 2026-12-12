@@ -17,6 +17,8 @@ const DUX={
   camFocusId:'',
   pickedKey:'',
   editIdx:-1,            // >= 0 when re-targeting an existing confirmed action
+  previewTarget:'',      // candidate target being previewed; only committed on 대상 확정
+  downOnUiOrTok:false,
   targetList:[],
   targetIdx:0,
   tipMeta:new Map(),
@@ -319,12 +321,8 @@ function enterTargetPicking(actor,editIdx=-1){
 function applySelectedTarget(actor,moveCam=true){
   const tid=DUX.targetList[DUX.targetIdx];
   if(!tid)return;
-  const act=activePickingAction(actor);
-  if(act&&DUX.editIdx>=0){
-    if(B()?.isValidTarget?.(actor,tid,act.type))act.target=tid;
-  }else{
-    B()?.selectTarget?.(tid);
-  }
+  // Preview only! Do NOT mutate act.target until user clicks 대상 확정 / 대상 변경 확정
+  DUX.previewTarget=tid;
   PL.sel=tid;
   applyTargetTokenHighlight(tid);
   if(moveCam)focusCameraOn(tid,1.22);
@@ -524,9 +522,10 @@ function renderBottomRightHud(wrap,M,actor){
   let btns='',sub='';
   if(DUX.stage==='picking_target'){
     const last=activePickingAction(actor);
+    const prevTid=DUX.previewTarget||DUX.targetList[DUX.targetIdx]||'';
     btns=`<button type="button" class="dux-btn sec" data-a="duxBackAct">← 취소</button>`+
-      `<button type="button" class="dux-btn pri" data-a="duxConfirmTgt" ${last?.target?'':'disabled'}><small>CONFIRM TARGET</small>${DUX.editIdx>=0?'대상 변경 확정':'대상 확정'}</button>`;
-    const tName=last?.target?(plBtFind(last.target,M)?.name||last.target):'대상 선택 중';
+      `<button type="button" class="dux-btn pri" data-a="duxConfirmTgt" ${prevTid?'':'disabled'}><small>CONFIRM TARGET</small>${DUX.editIdx>=0?'대상 변경 확정':'대상 확정'}</button>`;
+    const tName=prevTid?(plBtFind(prevTid,M)?.name||prevTid):'대상 선택 중';
     sub=`<div class="dux-subinfo"><b>${esc(last?.label||'행동')}</b> → ${esc(tName)}</div>`;
   }else{
     // picking_action with >= 1 confirmed action -> unified ROLL / DECLARE button!
@@ -687,20 +686,31 @@ A.plBtSel=function(e){
 
 const origTokClick=window.__VPBattleTargetClick;
 window.__VPBattleTargetClick=function(id){
-  const ret=origTokClick?.apply(this,arguments);
   const tid=String(id||'');
   if(inOreDeclare()&&isDialOn()){
     if(DUX.stage==='picking_target'){
+      // Preview target / focus camera ONLY — never mutate confirmed act.target until 대상 확정!
       const idx=DUX.targetList.indexOf(tid);
-      if(idx>=0){DUX.camUnlocked=false;DUX.targetIdx=idx;applySelectedTarget(activeActorId(),true);}
-    }else if(tid){
-      // Clicking any token while unlocked (or during picking_action) smoothly re-engages camera focus on that token
+      DUX.camUnlocked=false;
+      if(idx>=0){
+        DUX.targetIdx=idx;
+        applySelectedTarget(activeActorId(),true);
+      }else if(tid){
+        // Clicked a non-target token (e.g., ally while targeting attack) -> just focus it, do NOT cancel action
+        focusCameraOn(tid,1.2,true);
+        paintDuxOverlays();
+      }
+      return;
+    }
+    const ret=origTokClick?.apply(this,arguments);
+    if(tid){
       DUX.camUnlocked=false;
       setTimeout(()=>focusCameraOn(tid,1.2,true),20);
       paintDuxOverlays();
     }
+    return ret;
   }
-  return ret;
+  return origTokClick?.apply(this,arguments);
 };
 
 /* Clicking the peeking left card while picking target cancels back to action wheel */
@@ -728,12 +738,20 @@ A.duxTieSwap=async e=>{
 A.duxTgtPrev=()=>cycleTarget(-1);
 A.duxTgtNext=()=>cycleTarget(1);
 
-/* Confirm Target -> stack action, enable multi-action append, re-pop left radial wheel! */
+/* Confirm Target -> commit previewTarget onto action, stack it, re-pop left radial wheel! */
 A.duxConfirmTgt=()=>{
   const actor=activeActorId(),last=activePickingAction(actor);
-  if(!last?.target)return toast?.('대상을 먼저 선택해 줘',1);
+  const tid=DUX.previewTarget||DUX.targetList[DUX.targetIdx]||'';
+  if(!last||!tid)return toast?.('대상을 먼저 선택해 줘',1);
+  if(DUX.editIdx>=0){
+    if(B()?.isValidTarget?.(actor,tid,last.type))last.target=tid;
+  }else{
+    B()?.selectTarget?.(tid);
+    last.target=tid;
+  }
   applyTargetTokenHighlight('');
   DUX.pickedKey='';
+  DUX.previewTarget='';
   DUX.editIdx=-1;
   DUX.stage='picking_action';
   B()?.setAppend?.(true);
@@ -743,7 +761,7 @@ A.duxConfirmTgt=()=>{
   paintDuxOverlays();
 };
 
-/* Cancel current target selection -> if adding new action, remove it; if editing existing, just exit edit */
+/* Cancel current target selection -> if adding new action, remove it; if editing existing, leave original target untouched */
 A.duxBackAct=()=>{
   const actor=activeActorId(),actions=getDraftActions(actor);
   if(DUX.editIdx<0&&actions.length)B()?.removeDraftAction?.(actor,actions.length-1);
@@ -751,6 +769,7 @@ A.duxBackAct=()=>{
   B()?.setAppend?.(left.length>0);
   applyTargetTokenHighlight('');
   DUX.pickedKey='';
+  DUX.previewTarget='';
   DUX.editIdx=-1;
   DUX.stage='picking_action';
   focusCameraOn(actor,1.18);
@@ -830,9 +849,15 @@ document.addEventListener('dblclick',e=>{
   }
 });
 
-/* Clicking empty battlefield background during target selection cancels the current action selection */
+/* Track whether pointerdown began on a token or HUD so token clicks never fire empty-background cancel */
+document.addEventListener('pointerdown',e=>{
+  DUX.downOnUiOrTok=!!e.target?.closest?.('.tk2,#vpDuxTargetHud,#vpDuxNavBar,#vpDuxBrHud,#vdUI,#vpDuxCamBar,#vpOtBar,#plOoc');
+},true);
+
+/* Clicking genuinely empty battlefield background during target selection cancels the current action selection */
 document.addEventListener('click',e=>{
   if(!inOreDeclare()||DUX.stage!=='picking_target')return;
+  if(DUX.downOnUiOrTok)return;
   if(!e.target?.closest?.('#btMap'))return;
   if(e.target.closest('.tk2,#vpDuxTargetHud,#vpDuxNavBar,#vpDuxBrHud,#vdUI,#vpDuxCamBar,#vpOtBar,#plOoc'))return;
   A.duxBackAct();

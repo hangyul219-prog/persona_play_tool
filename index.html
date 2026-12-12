@@ -28756,7 +28756,8 @@ async function startOfflineTest(){
   await ref.child('play/map').set({combat:true,name:'타르타로스 테스트 층'});
   await ref.child('play/screen').set('battle');
 
-  // Attach mock FB.ref and run real bindings!
+  // Attach mock FB.ref & FB.db and run real bindings!
+  FB.db={ref:p=>mem.makeRef(p||'velvet/rooms/'+room)};
   FB.ref=ref;
   FB.status='on';
   FB.msg='오프라인 테스트 DB';

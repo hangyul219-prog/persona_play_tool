@@ -291,39 +291,24 @@ function paintOneMoreFlow(){
     }
     const tName=OM.target?actorLabel(OM.target,M):'대상 없음';
     const posIdx=OM.targets.indexOf(OM.target);
-    nav.innerHTML=`<button type="button" data-om-dir="-1" ${OM.targets.length<=1?'disabled':''}>◀ 이전 대상</button>`+
+    nav.innerHTML=`<button type="button" data-a="rsxOmDir" data-dir="-1" ${OM.targets.length<=1?'disabled':''}>◀ 이전 대상</button>`+
       `<span class="om-nav-who">🎯 ${esc(tName)}${posIdx>=0?` (${posIdx+1}/${OM.targets.length})`:''}</span>`+
-      `<button type="button" data-om-dir="1" ${OM.targets.length<=1?'disabled':''}>다음 대상 ▶</button>`;
+      `<button type="button" data-a="rsxOmDir" data-dir="1" ${OM.targets.length<=1?'disabled':''}>다음 대상 ▶</button>`;
     nav.classList.add('on');
-    nav.querySelectorAll('[data-om-dir]').forEach(b=>b.addEventListener('click',()=>omCycleTarget(Number(b.dataset.omDir))));
 
     const setBtns=sets.length
-      ?sets.map(s=>`<button type="button" class="om-set-btn${OM.setIdx===s.index?' on':''}" data-om-set="${s.index}">${s.w}×${s.h}</button>`).join('')
-      :(free?`<button type="button" class="om-set-btn free${OM.setIdx===-3?' on':''}" data-om-set="-3">✨ 무료 2×1 세트</button>`:'');
+      ?sets.map(s=>`<button type="button" class="om-set-btn${OM.setIdx===s.index?' on':''}" data-a="rsxOmSet" data-set="${s.index}">${s.w}×${s.h}</button>`).join('')
+      :(free?`<button type="button" class="om-set-btn free${OM.setIdx===-3?' on':''}" data-a="rsxOmSet" data-set="-3">✨ 무료 2×1 세트</button>`:'');
 
     hud.innerHTML=`<div class="om-hud-hd"><span>⚡ 1 MORE! 대상 · 세트 확정</span><span>${sets.length?'미사용 세트 선택':'라운드 무료 1회'}</span></div>`+
       `<div class="om-hud-act">${esc(actorNm)} · ${esc(OM.choice.label)}</div>`+
       `<div class="om-hud-tgt">대상: <b>${esc(tName)}</b>${!validTgt?' <span style="color:#fca5a5">(선택 불가 대상)</span>':''}</div>`+
       `<div class="om-sets">${setBtns}</div>`+
       `<div class="rsx-btns">`+
-        `<button type="button" class="rsx-btn sec" data-om-back="1">← 행동 변경</button>`+
-        `<button type="button" class="rsx-btn gold" data-om-commit="1" ${validTgt&&OM.setIdx!=null?'':'disabled'}>⚡ 대상 · 1MORE 확정</button>`+
+        `<button type="button" class="rsx-btn sec" data-a="rsxOmBack">← 행동 변경</button>`+
+        `<button type="button" class="rsx-btn gold" data-a="rsxOmCommit" ${validTgt&&OM.setIdx!=null?'':'disabled'}>⚡ 대상 · 1MORE 확정</button>`+
       `</div>`;
     hud.classList.add('on');
-    hud.querySelectorAll('[data-om-set]').forEach(b=>b.addEventListener('click',()=>{OM.setIdx=Number(b.dataset.omSet);paintOneMoreFlow();}));
-    hud.querySelector('[data-om-back]')?.addEventListener('click',()=>{
-      OM.step='action';
-      window.__VP_rsxActive=null;
-      window.__VP_duxEnsureArrow?.();
-      document.querySelectorAll('#btToks .tk2.om-tgt-focus').forEach(t=>t.classList.remove('om-tgt-focus'));
-      omCameraFocus(OM.actor,1.24);
-      paintOneMoreFlow();
-    });
-    hud.querySelector('[data-om-commit]')?.addEventListener('click',async()=>{
-      if(!OM.targets.includes(OM.target))return;
-      const ok=await B()?.commitBonus?.({actor:OM.actor,key:OM.choice.key,target:OM.target,set:OM.setIdx});
-      if(ok)closeOneMoreFlow(true);
-    });
   }else{
     clearResolveSpotlight();
     window.__VP_duxEnsureArrow?.();
@@ -331,6 +316,23 @@ function paintOneMoreFlow(){
     hud.classList.remove('on');
   }
 }
+
+A.rsxOmDir=e=>{if(e?.dataset)omCycleTarget(Number(e.dataset.dir||1));};
+A.rsxOmSet=e=>{if(e?.dataset){OM.setIdx=Number(e.dataset.set);paintOneMoreFlow();}};
+A.rsxOmBack=()=>{
+  if(!OM.open)return;
+  OM.step='action';
+  window.__VP_rsxActive=null;
+  window.__VP_duxEnsureArrow?.();
+  document.querySelectorAll('#btToks .tk2.om-tgt-focus').forEach(t=>t.classList.remove('om-tgt-focus'));
+  omCameraFocus(OM.actor,1.24);
+  paintOneMoreFlow();
+};
+A.rsxOmCommit=async()=>{
+  if(!OM.open||!OM.choice||!OM.targets.includes(OM.target))return;
+  const ok=await B()?.commitBonus?.({actor:OM.actor,key:OM.choice.key,target:OM.target,set:OM.setIdx});
+  if(ok)closeOneMoreFlow(true);
+};
 
 // Keyboard support while 1MORE target selection or Escape is active (#vdUI handles wheel/↑↓/Enter natively!)
 addEventListener('keydown',e=>{

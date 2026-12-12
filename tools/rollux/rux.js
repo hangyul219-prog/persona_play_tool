@@ -814,7 +814,7 @@ function paintRollTray(force=false){
     if(!st){
       ctrlHtml=`<div class="rux-ctrls">`+
         (pb.total>0?`<button type="button" class="rux-btn pri" data-a="ruxRollNow">🎲 ${pb.total}d 굴리기</button>`:'')+
-        (pb.canNoRoll?`<button type="button" class="rux-btn" data-a="oreNoRoll">굴림 없는 행동 확정</button>`:'')+
+        (pb.canNoRoll?`<button type="button" class="rux-btn" data-a="ruxNoRoll">굴림 없는 행동 확정</button>`:'')+
         `</div>`;
     }else if(st.phase==='sorted'){
       if(st.awSel>=0&&aw>0){
@@ -941,6 +941,25 @@ A.ruxPickDie=e=>{
 A.ruxCancelAw=()=>{const a=activeRollActor(),st=getStash(a);if(st){st.awSel=-1;paintRollTray(true);}};
 A.ruxApplyAw=e=>{const a=activeRollActor(),v=Number(e?.dataset?.v);if(a&&v)void applyAwesomeToDie(a,v);};
 A.ruxCommitRoll=()=>{const a=activeRollActor();if(a)void commitRoll(a);};
+A.ruxNoRoll=async()=>{
+  const a=activeRollActor(),bridge=B(),rec=a&&bridge?.actorData?.(a);
+  if(!a||!rec||rec.rolled)return;
+  if((rec.actions||[]).some(x=>!['wait','item','heal','stand'].includes(x.type))){
+    toast?.('선언한 행동에는 실제 굴림이 필요해요',1);return;
+  }
+  const ok=await bridge.recordRoll(a,{noRoll:true,dice:[],sets:[]});
+  if(ok){
+    delete RUX.stashes[a];
+    toast?.('✔ 굴림 없는 행동으로 확정했어요');
+    paintRollTray(true);
+    paintLooseDiceUnderTokens();
+    const d=oreData(),fk=`${d?.epoch}:${d?.round}:${a}`;
+    if(!plIsGM()&&RUX.autoFoldKey!==fk){
+      RUX.autoFoldKey=fk;
+      setTimeout(()=>{if(inRoll()){RUX.folded=true;paintRollTray(true);}},460);
+    }
+  }
+};
 A.ruxSelSet=e=>{const i=Number(e?.dataset?.i);RUX.selSet=RUX.selSet===i?-1:i;paintRollTray(true);};
 A.ruxAssignAct=async e=>{
   const a=activeRollActor(),actId=String(e?.dataset?.action||'');

@@ -96,13 +96,23 @@ function oneMorePanelHtml(d,M){
 }
 
 /* ---------- 1 MORE! Radial Wheel + Target + Set Flow ---------- */
-const OM={open:false,actor:'',step:'action',idx:0,choice:null,target:'',targets:[],setIdx:null};
+const OM={open:false,actor:'',step:'action',idx:0,choice:null,target:'',targets:[],pickedTargets:[],setIdx:null};
+
+function omAreaInfo(actor,act){
+  if(!act)return {rank:0,isAreaAttack:false,maxTargets:1};
+  const rank=Math.max(0,num(B()?.actionEx?.(actor,act)?.['범위'],0));
+  if(rank<=0)return {rank:0,isAreaAttack:false,maxTargets:1};
+  if(act.type==='attack')return {rank,isAreaAttack:true,maxTargets:99};
+  if(['heal','useful','guard','defense','ailment'].includes(act.type))return {rank,isAreaAttack:false,maxTargets:1+rank};
+  return {rank:0,isAreaAttack:false,maxTargets:1};
+}
 
 function omEligibleTargets(d,actor,choice){
   const bridge=B();
   if(!bridge?.bonusTargets||!choice)return [];
   let list=bridge.bonusTargets(actor,choice.type)||[];
-  if(choice.type==='attack'){
+  const ai=omAreaInfo(actor,choice);
+  if(choice.type==='attack'&&!ai.isAreaAttack){
     const credit=d?.oneMore?.[actor];
     const ban=credit?.lastTarget||credit?.victims?.at(-1);
     if(ban)list=list.filter(t=>t!==ban);
@@ -148,7 +158,7 @@ function omCameraFocus(tid,zoom=1.28){
 
 function closeOneMoreFlow(restoreCam=true){
   if(!OM.open)return;
-  OM.open=false;OM.actor='';OM.step='action';OM.choice=null;OM.target='';OM.targets=[];OM.setIdx=null;OM.lastVdSig='';
+  OM.open=false;OM.actor='';OM.step='action';OM.choice=null;OM.target='';OM.targets=[];OM.pickedTargets=[];OM.setIdx=null;OM.lastVdSig='';
   document.body.classList.remove('rsx-om-wheel-open');
   document.getElementById('btWrap')?.classList.remove('dux-active','dux-declare-hud');
   window.__VP_dial?.setOneMore?.(null);
@@ -208,6 +218,8 @@ function omPickAction(idx){
   OM.idx=idx;
   OM.choice=a;
   OM.targets=meta.targets;
+  const ai=omAreaInfo(OM.actor,a);
+  OM.pickedTargets=ai.isAreaAttack?[...meta.targets]:(ai.maxTargets>1&&meta.targets[0]?[meta.targets[0]]:[]);
   OM.step='target';
   const {sets,free}=oneMoreSetInfo(d,OM.actor);
   if(sets.length){
@@ -219,7 +231,7 @@ function omPickAction(idx){
   }
   OM.target=meta.targets[0]||'';
   paintOneMoreFlow();
-  omFocusTarget(OM.target);
+  if(!ai.isAreaAttack)omFocusTarget(OM.target);
 }
 
 function omCycleTarget(delta){
@@ -282,31 +294,52 @@ function paintOneMoreFlow(){
     });
   }
 
-  // Target reticle & bottom nav + bottom-right set/confirm HUD (diff-checked so 1s clock ticks NEVER destroy buttons mid-click!)
+  // Target reticle & bottom nav + bottom-right set/confirm HUD (supports Area Attack & Multi-Target Support!)
   document.querySelectorAll('#btToks .tk2.om-tgt-focus').forEach(t=>t.classList.remove('om-tgt-focus'));
   if(OM.step==='target'&&OM.choice){
-    const validTgt=!!(OM.target&&OM.targets.includes(OM.target));
-    if(OM.target){
-      if(validTgt)document.querySelector(`#btToks .tk2[data-tid="${CSS.escape(OM.target)}"]`)?.classList.add('om-tgt-focus');
-      window.__VP_rsxActive=validTgt?{actor:OM.actor,actionId:'',targets:[OM.target]}:null;
-      window.__VP_duxEnsureArrow?.();
+    const ai=omAreaInfo(OM.actor,OM.choice);
+    const validTgt=ai.isAreaAttack?OM.targets.length>0:(ai.maxTargets>1?OM.pickedTargets.length>0:!!(OM.target&&OM.targets.includes(OM.target)));
+    const activeReticles=ai.isAreaAttack?OM.targets:(ai.maxTargets>1?[...new Set([...OM.pickedTargets,...(OM.targets.includes(OM.target)?[OM.target]:[])])]:(validTgt?[OM.target]:[]));
+    for(const tid of activeReticles){
+      document.querySelector(`#btToks .tk2[data-tid="${CSS.escape(tid)}"]`)?.classList.add('om-tgt-focus');
     }
-    const tName=OM.target?actorLabel(OM.target,M):'대상 없음';
+    window.__VP_rsxActive=activeReticles.length?{actor:OM.actor,actionId:'',targets:activeReticles}:null;
+    window.__VP_duxEnsureArrow?.();
+
+    const tName=ai.isAreaAttack
+      ?`적 전원 (${OM.targets.length}체)`
+      :(ai.maxTargets>1
+        ?(OM.pickedTargets.length?OM.pickedTargets.map(id=>actorLabel(id,M)).join(', '):'대상 미선택')
+        :(OM.target?actorLabel(OM.target,M):'대상 없음'));
+    const curTgtName=OM.target?actorLabel(OM.target,M):'대상 없음';
     const posIdx=OM.targets.indexOf(OM.target);
-    setHtmlIfChanged(nav,`<button type="button" data-a="rsxOmDir" data-dir="-1" ${OM.targets.length<=1?'disabled':''}>◀ 이전 대상</button>`+
-      `<span class="om-nav-who">🎯 ${esc(tName)}${posIdx>=0?` (${posIdx+1}/${OM.targets.length})`:''}</span>`+
-      `<button type="button" data-a="rsxOmDir" data-dir="1" ${OM.targets.length<=1?'disabled':''}>다음 대상 ▶</button>`);
+    if(ai.isAreaAttack){
+      setHtmlIfChanged(nav,`<span class="om-nav-who">🔥 범위 공격 · 적 전원 (${OM.targets.length}체) 동시 타격</span>`);
+    }else{
+      setHtmlIfChanged(nav,`<button type="button" data-a="rsxOmDir" data-dir="-1" ${OM.targets.length<=1?'disabled':''}>◀ 이전 대상</button>`+
+        `<span class="om-nav-who">🎯 ${esc(curTgtName)}${posIdx>=0?` (${posIdx+1}/${OM.targets.length})`:''}</span>`+
+        `<button type="button" data-a="rsxOmDir" data-dir="1" ${OM.targets.length<=1?'disabled':''}>다음 대상 ▶</button>`);
+    }
     nav.classList.add('on');
 
     const setBtns=sets.length
       ?sets.map(s=>`<button type="button" class="om-set-btn${OM.setIdx===s.index?' on':''}" data-a="rsxOmSet" data-set="${s.index}">${s.w}×${s.h}</button>`).join('')
       :(free?`<button type="button" class="om-set-btn free${OM.setIdx===-3?' on':''}" data-a="rsxOmSet" data-set="-3">✨ 무료 2×1 세트</button>`:'');
 
+    const isPickedNow=OM.pickedTargets.includes(OM.target);
+    const canAddMore=OM.targets.includes(OM.target)&&!isPickedNow&&OM.pickedTargets.length<ai.maxTargets;
+    const multiPickBtn=ai.maxTargets>1&&!ai.isAreaAttack&&OM.targets.includes(OM.target)
+      ?(isPickedNow
+        ?`<button type="button" class="rsx-btn sec" data-a="rsxOmToggleTgt">✕ ${esc(curTgtName)} 제거</button>`
+        :`<button type="button" class="rsx-btn" data-a="rsxOmToggleTgt" ${canAddMore?'':'disabled'}>＋ ${esc(curTgtName)} 추가 (${OM.pickedTargets.length}/${ai.maxTargets})</button>`)
+      :'';
+
     setHtmlIfChanged(hud,`<div class="om-hud-hd"><span>⚡ 1 MORE! 대상 · 세트 확정</span><span>${sets.length?'미사용 세트 선택':'라운드 무료 1회'}</span></div>`+
-      `<div class="om-hud-act">${esc(actorNm)} · ${esc(OM.choice.label)}</div>`+
+      `<div class="om-hud-act">${esc(actorNm)} · ${esc(OM.choice.label)}${ai.rank>0?` <small style="color:#fde047">[범위 ×${ai.rank}]</small>`:''}</div>`+
       `<div class="om-hud-tgt">대상: <b>${esc(tName)}</b>${!validTgt?' <span style="color:#fca5a5">(선택 불가 대상)</span>':''}</div>`+
       `<div class="om-sets">${setBtns}</div>`+
-      `<div class="rsx-btns">`+
+      `<div class="rsx-btns" style="flex-wrap:wrap">`+
+        multiPickBtn+
         `<button type="button" class="rsx-btn sec" data-a="rsxOmBack">← 행동 변경</button>`+
         `<button type="button" class="rsx-btn gold" data-a="rsxOmCommit" ${validTgt&&OM.setIdx!=null?'':'disabled'}>⚡ 대상 · 1MORE 확정</button>`+
       `</div>`);
@@ -321,6 +354,14 @@ function paintOneMoreFlow(){
 
 A.rsxOmDir=e=>{if(e?.dataset)omCycleTarget(Number(e.dataset.dir||1));};
 A.rsxOmSet=e=>{if(e?.dataset){OM.setIdx=Number(e.dataset.set);paintOneMoreFlow();}};
+A.rsxOmToggleTgt=()=>{
+  if(!OM.open||!OM.choice||!OM.targets.includes(OM.target))return;
+  const ai=omAreaInfo(OM.actor,OM.choice);
+  const idx=OM.pickedTargets.indexOf(OM.target);
+  if(idx>=0)OM.pickedTargets.splice(idx,1);
+  else if(OM.pickedTargets.length<ai.maxTargets)OM.pickedTargets.push(OM.target);
+  paintOneMoreFlow();
+};
 A.rsxOmBack=()=>{
   if(!OM.open)return;
   OM.step='action';
@@ -331,8 +372,11 @@ A.rsxOmBack=()=>{
   paintOneMoreFlow();
 };
 A.rsxOmCommit=async()=>{
-  if(!OM.open||!OM.choice||!OM.targets.includes(OM.target))return;
-  const ok=await B()?.commitBonus?.({actor:OM.actor,key:OM.choice.key,target:OM.target,set:OM.setIdx});
+  if(!OM.open||!OM.choice)return;
+  const ai=omAreaInfo(OM.actor,OM.choice);
+  const finalTargets=ai.isAreaAttack?[...OM.targets]:(ai.maxTargets>1?[...OM.pickedTargets]:(OM.targets.includes(OM.target)?[OM.target]:[]));
+  if(!finalTargets.length)return;
+  const ok=await B()?.commitBonus?.({actor:OM.actor,key:OM.choice.key,target:finalTargets[0],targets:finalTargets.length>1||ai.isAreaAttack?finalTargets:null,set:OM.setIdx});
   if(ok)closeOneMoreFlow(true);
 };
 

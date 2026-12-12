@@ -27921,18 +27921,18 @@ html #btStage .vp-ore-ribbon-set small{
   letter-spacing:.03em;
 }
 html #btStage .vp-ore-ribbon-set strong{
-  font:italic 900 24px/1 'Rajdhani','Noto Sans KR',sans-serif!important;
+  font:italic 900 27px/.96 'Rajdhani','Noto Sans KR',sans-serif!important;
   color:var(--rib-set-ink,#07070c)!important;
   white-space:nowrap!important;
   letter-spacing:-.03em!important;
   text-shadow:2px 2px 0 rgba(255,255,255,.95),-1.5px -1.5px 0 rgba(255,255,255,.95),1.5px -1.5px 0 rgba(255,255,255,.95),-1.5px 1.5px 0 rgba(255,255,255,.95)!important;
 }
 html #btStage .vp-ore-ribbon[data-state="assigned"] .vp-ore-ribbon-set{
-  margin-left:-4px;margin-right:0;margin-bottom:0;padding-bottom:2px;
-  transform:skewX(-7deg) rotate(-3deg) translate(-2px,2px);
+  margin-left:-8px;margin-right:-2px;margin-bottom:2px;padding-bottom:3px;
+  transform:skewX(-7deg) rotate(-3deg) translate(-4px,-3px);
 }
 html #btStage .vp-ore-ribbon[data-state="assigned"] .vp-ore-ribbon-set small{
-  font-size:10.5px!important;
+  font-size:11px!important;
 }
 html #btStage .vp-ore-ribbon:not([data-state="assigned"]) .vp-ore-ribbon-set strong{
   font-size:23px!important;
@@ -30048,6 +30048,12 @@ html.gx #pl-dice-fx .dx-cutin::after{
   font-size:26px!important;inset:0!important;
   text-shadow:2px 2px 0 #000,-1.5px -1.5px 0 #000,1.5px -1.5px 0 #000,-1.5px 1.5px 0 #000!important;
 }
+#pl-dice-fx .dx-die.rux-m .dx-value{
+  color:var(--rux-mcol,#ffd400)!important;
+}
+#pl-dice-fx .dx-die.rux-m{
+  filter:drop-shadow(0 0 8px var(--rux-mcol,#ffd400))!important;
+}
 #pl-dice-fx .dx-result{
   position:relative;z-index:9;
   min-height:auto!important;margin-top:4px!important;
@@ -30060,8 +30066,7 @@ html.gx #pl-dice-fx .dx-cutin::after{
 #pl-dice-fx .dx-raw,
 #pl-dice-fx .dx-matches,
 #pl-dice-fx .dx-loose,
-#pl-dice-fx .dx-result small,
-#pl-dice-fx .dx-result span:not(.dx-verdict){
+#pl-dice-fx .dx-result > :not(.dx-verdict){
   display:none!important;
 }
 
@@ -30972,6 +30977,24 @@ async function applyAwesomeToDie(actor,newVal){
   paintRollTray(true);
 }
 
+function colorizeCutinSets(){
+  const fx=document.getElementById('pl-dice-fx');
+  if(!fx)return;
+  const dies=[...fx.querySelectorAll('.dx-die')];
+  const vals=dies.map(el=>Number(el.querySelector('.dx-value')?.textContent?.trim()));
+  const {sets}=calcSets(vals.filter(Number.isFinite));
+  const cMap=setColorMap(sets);
+  dies.forEach((el,i)=>{
+    const col=cMap.get(vals[i]);
+    if(col){
+      el.classList.add('rux-m');
+      el.style.setProperty('--rux-mcol',col);
+    }else{
+      el.classList.remove('rux-m');
+    }
+  });
+}
+
 let fxTrimTimer=0;
 function triggerCleanCutin(nm,label,rawVals,sets){
   try{
@@ -30983,6 +31006,8 @@ function triggerCleanCutin(nm,label,rawVals,sets){
         matches:sets.map(s=>({...s,value:s.h})),
         verdict:sets.length?sets.map(s=>`${s.w}×${s.h}`).join(' · '):'일치 없음'
       });
+      requestAnimationFrame(colorizeCutinSets);
+      setTimeout(colorizeCutinSets,160);
       clearTimeout(fxTrimTimer);
       fxTrimTimer=setTimeout(()=>{
         const fx=document.getElementById('pl-dice-fx');
@@ -31305,6 +31330,8 @@ if(typeof window.plPlayDice==='function'){
   window.plPlayDice=function(pkt){
     const out=origPlayDice.apply(this,arguments);
     if(inPostDeclare()){
+      requestAnimationFrame(colorizeCutinSets);
+      setTimeout(colorizeCutinSets,180);
       clearTimeout(fxTrimTimer);
       fxTrimTimer=setTimeout(()=>{document.getElementById('pl-dice-fx')?.remove();},2400);
     }

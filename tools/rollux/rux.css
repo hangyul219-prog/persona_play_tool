@@ -68,6 +68,12 @@ html.gx #pl-dice-fx .dx-cutin::after{
   font-size:26px!important;inset:0!important;
   text-shadow:2px 2px 0 #000,-1.5px -1.5px 0 #000,1.5px -1.5px 0 #000,-1.5px 1.5px 0 #000!important;
 }
+#pl-dice-fx .dx-die.rux-m .dx-value{
+  color:var(--rux-mcol,#ffd400)!important;
+}
+#pl-dice-fx .dx-die.rux-m{
+  filter:drop-shadow(0 0 8px var(--rux-mcol,#ffd400))!important;
+}
 #pl-dice-fx .dx-result{
   position:relative;z-index:9;
   min-height:auto!important;margin-top:4px!important;
@@ -80,8 +86,7 @@ html.gx #pl-dice-fx .dx-cutin::after{
 #pl-dice-fx .dx-raw,
 #pl-dice-fx .dx-matches,
 #pl-dice-fx .dx-loose,
-#pl-dice-fx .dx-result small,
-#pl-dice-fx .dx-result span:not(.dx-verdict){
+#pl-dice-fx .dx-result > :not(.dx-verdict){
   display:none!important;
 }
 

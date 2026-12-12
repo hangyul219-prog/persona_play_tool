@@ -631,6 +631,24 @@ async function applyAwesomeToDie(actor,newVal){
   paintRollTray(true);
 }
 
+function colorizeCutinSets(){
+  const fx=document.getElementById('pl-dice-fx');
+  if(!fx)return;
+  const dies=[...fx.querySelectorAll('.dx-die')];
+  const vals=dies.map(el=>Number(el.querySelector('.dx-value')?.textContent?.trim()));
+  const {sets}=calcSets(vals.filter(Number.isFinite));
+  const cMap=setColorMap(sets);
+  dies.forEach((el,i)=>{
+    const col=cMap.get(vals[i]);
+    if(col){
+      el.classList.add('rux-m');
+      el.style.setProperty('--rux-mcol',col);
+    }else{
+      el.classList.remove('rux-m');
+    }
+  });
+}
+
 let fxTrimTimer=0;
 function triggerCleanCutin(nm,label,rawVals,sets){
   try{
@@ -642,6 +660,8 @@ function triggerCleanCutin(nm,label,rawVals,sets){
         matches:sets.map(s=>({...s,value:s.h})),
         verdict:sets.length?sets.map(s=>`${s.w}×${s.h}`).join(' · '):'일치 없음'
       });
+      requestAnimationFrame(colorizeCutinSets);
+      setTimeout(colorizeCutinSets,160);
       clearTimeout(fxTrimTimer);
       fxTrimTimer=setTimeout(()=>{
         const fx=document.getElementById('pl-dice-fx');
@@ -964,6 +984,8 @@ if(typeof window.plPlayDice==='function'){
   window.plPlayDice=function(pkt){
     const out=origPlayDice.apply(this,arguments);
     if(inPostDeclare()){
+      requestAnimationFrame(colorizeCutinSets);
+      setTimeout(colorizeCutinSets,180);
       clearTimeout(fxTrimTimer);
       fxTrimTimer=setTimeout(()=>{document.getElementById('pl-dice-fx')?.remove();},2400);
     }

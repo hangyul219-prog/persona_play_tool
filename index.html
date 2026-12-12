@@ -8533,7 +8533,7 @@ window.__VPImpactV3={bind,applyOne,hitForChar,hitForShadow,acceptResult,adjustAw
    bind,getData:()=>ore.data,getPending:()=>ore.pending,getFocus:()=>ore.focus,setFocus:id=>{ore.focus=id;refresh()},
    getAppend:()=>!!ore.append,setAppend:v=>{ore.append=!!v;refresh()},
    currentDeclaration,declarationActor,canDeclare,declarationError,ownActor,isValidTarget,selectTarget,
-   traitData,actionEx,actorData,recordRoll,assign,noRoll,minimumPool,multiPenalty,entityCombat,refresh,isEarlyControl,defenseChoiceCapacity,unusedRollSets,bonusActions,bonusTargets,backupCandidates,setWear,commitBonus:async(u)=>{ore.bonusUI={actor:u.actor,key:u.key,target:u.target,set:u.set};await bonusCommit();return !ore.bonusUI;},
+   traitData,actionEx,actorData,recordRoll,assign,noRoll,minimumPool,multiPenalty,entityCombat,refresh,isEarlyControl,defenseChoiceCapacity,unusedRollSets,bonusActions,bonusTargets,backupCandidates,setWear,setEnhance:async(actor,actionId,field,delta)=>{const s=scopeNow();if(!ready()||ore.data.phase!=='roll'||actor!==ownActor()&&!gm())return;if(!['enhanceW','enhanceH'].includes(field))return;await txn(d=>{if(!sameScope(s,d)||d.phase!=='roll')return;const a=d.actors?.[actor]?.actions?.find(x=>x.id===actionId);if(!a)return;const ex=actionEx(actor,a),eff=Math.max(0,intRule(ex['효과 강화'])),areaG=['guard','defense'].includes(a.type)&&nint(ex['범위'])>0;if(!eff||field==='enhanceW'&&areaG)return;a.mods||={};const other=field==='enhanceW'?'enhanceH':'enhanceW';const maxHere=Math.max(0,eff-Math.max(0,nint(a.mods[other])));const next=Math.max(0,Math.min(maxHere,nint(a.mods[field])+delta));a.mods[field]=next;bumpRevision(d);return d;});},commitBonus:async(u)=>{ore.bonusUI={actor:u.actor,key:u.key,target:u.target,set:u.set};await bonusCommit();return !ore.bonusUI;},
    spendAwesome:async(id)=>{
      const r=actorRef(id);if(!r)return false;
      if(r.kind==='s'){
@@ -29813,10 +29813,10 @@ function buildSamplePCs(room){
   p1.parts=[
     {...mkPart('하프의 팔',3),id:'ot_m_p1',traits:[
       {id:'ot_m_t1',type:'공격',name:'아기',elem:'화염',ex:{위력:1}},
-      {id:'ot_m_t2',type:'유용',name:'타루카쟈',elem:'',ex:{}}
+      {id:'ot_m_t2',type:'유용',name:'타루카쟈',elem:'',ex:{'효과 강화':1}}
     ]},
     {...mkPart('강철 몸통',3),id:'ot_m_p2',traits:[
-      {id:'ot_m_t3',type:'방어',name:'가드',elem:'',ex:{}},
+      {id:'ot_m_t3',type:'방어',name:'가드',elem:'',ex:{'효과 강화':2,'반격 피해':2}},
       {id:'ot_m_t4',type:'공격',name:'돌격',elem:'물리',ex:{}}
     ]},
     {...mkPart('불꽃 망토',2),id:'ot_m_p3',traits:[
@@ -30532,6 +30532,23 @@ html.gx #pl-dice-fx .dx-die.rux-m,
 }
 .rux-act-badge.assigned{background:var(--set-col,#33b6ff);color:#060912;border-color:#fff}
 .rux-act-clear{border:0;background:rgba(220,38,38,.78);color:#fff;width:19px;height:19px;cursor:pointer;font:900 10.5px/1 sans-serif}
+.rux-act-wrap{display:flex;flex-direction:column;gap:3px}
+.rux-eff-bar{
+  display:flex;align-items:center;justify-content:space-between;gap:6px;
+  padding:4px 10px;margin-left:10px;
+  background:rgba(24,20,6,.92);border-left:3.5px solid #ffd400;
+  transform:skewX(-7deg);box-shadow:2px 2px 0 rgba(0,0,0,.75);
+  font:800 10.5px/1.2 sans-serif;color:#fef08a;
+}
+.rux-eff-bar>*{transform:skewX(7deg)}
+.rux-eff-ctrls{display:flex;align-items:center;gap:8px}
+.rux-eff-ctrls span{display:inline-flex;align-items:center;gap:3px;color:#fff}
+.rux-eff-ctrls button{
+  width:19px;height:19px;border:1px solid rgba(255,255,255,.55);
+  background:#1e293b;color:#fff;font:900 12px/1 sans-serif;cursor:pointer;padding:0;
+}
+.rux-eff-ctrls button:hover:not(:disabled){background:#ffd400;color:#111;border-color:#fff}
+.rux-eff-ctrls button:disabled{opacity:.35;cursor:not-allowed}
 
 /* Left-edge floating toggle tab when tray is folded */
 #vpRuxTab{
@@ -31474,12 +31491,32 @@ function paintRollTray(force=false){
       const col=s?(cMap.get(s.naturalH??s.h)||'#38bdf8'):'';
       const tName=a.target?(plBtFind(a.target,M)?.name||a.target):'대상 없음';
       const readyDrop=RUX.selSet>=0&&si!==RUX.selSet;
-      return `<div class="rux-act-row${readyDrop?' ready-drop':''}" data-a="ruxAssignAct" data-action="${esc(a.id)}" title="선택한 세트를 이 행동에 배정">`+
-        `<div><b>${i+1}. ${esc(a.label)}</b><small>→ ${esc(tName)}</small></div>`+
+      const ex=bridge?.actionEx?.(actor,a)||{};
+      const eff=Math.max(0,num(ex['효과 강화'],0));
+      const recoil=Math.max(0,num(ex['반격 피해'],0));
+      const canEff=hasSet&&eff>0&&['useful','guard','defense'].includes(a.type);
+      const areaG=['guard','defense'].includes(a.type)&&num(ex['범위'],0)>0;
+      const ew=canEff&&!areaG?Math.min(eff,Math.max(0,num(a.mods?.enhanceW,0))):0;
+      const eh=canEff?Math.min(eff-ew,Math.max(0,num(a.mods?.enhanceH,0))):0;
+      const remEff=Math.max(0,eff-ew-eh);
+      const effW=s?s.w+ew:0,effH=s?Math.min(10,s.h+eh*2):0;
+      const badgeTxt=hasSet?((ew||eh)?`${effW}×${effH}`:`${s.w}×${s.h}`):'미배정';
+      const tagsHtml=(recoil?` <span style="color:#fda4af">⚡반격×${recoil}</span>`:'')+(eff&&!canEff?` <span style="color:#fde047">✦효과강화×${eff}</span>`:'');
+      const effRow=canEff
+        ?`<div class="rux-eff-bar" onclick="event.stopPropagation()">`+
+          `<span class="rux-eff-lbl">✦ 효과 강화 <b>(${remEff}/${eff} 남음)</b></span>`+
+          `<div class="rux-eff-ctrls">`+
+            (!areaG?`<span>폭+${ew} <button type="button" data-a="ruxEff" data-actor="${esc(actor)}" data-action="${esc(a.id)}" data-f="enhanceW" data-d="-1" ${ew<=0?'disabled':''}>−</button><button type="button" data-a="ruxEff" data-actor="${esc(actor)}" data-action="${esc(a.id)}" data-f="enhanceW" data-d="1" ${remEff<=0?'disabled':''}>+</button></span>`:'')+
+            `<span>높이+${eh*2} <button type="button" data-a="ruxEff" data-actor="${esc(actor)}" data-action="${esc(a.id)}" data-f="enhanceH" data-d="-1" ${eh<=0?'disabled':''}>−</button><button type="button" data-a="ruxEff" data-actor="${esc(actor)}" data-action="${esc(a.id)}" data-f="enhanceH" data-d="1" ${remEff<=0?'disabled':''}>+</button></span>`+
+          `</div>`+
+        `</div>`
+        :'';
+      return `<div class="rux-act-wrap"><div class="rux-act-row${readyDrop?' ready-drop':''}" data-a="ruxAssignAct" data-action="${esc(a.id)}" title="선택한 세트를 이 행동에 배정">`+
+        `<div><b>${i+1}. ${esc(a.label)}</b><small>→ ${esc(tName)}${tagsHtml}</small></div>`+
         `<div style="display:flex;align-items:center;gap:4px">`+
-          `<span class="rux-act-badge${hasSet?' assigned':''}" ${col?`style="--set-col:${col}"`:''}>${hasSet?`${s.w}×${s.h}`:'미배정'}</span>`+
+          `<span class="rux-act-badge${hasSet?' assigned':''}" ${col?`style="--set-col:${col}"`:''}>${badgeTxt}</span>`+
           (hasSet?`<button type="button" class="rux-act-clear" data-a="ruxUnassignAct" data-action="${esc(a.id)}" title="배정 해제">✕</button>`:'')+
-        `</div></div>`;
+        `</div></div>${effRow}</div>`;
     }).join('');
 
     assignHtml=`<div class="rux-sec-hd"><span>1. 배정할 세트 선택</span><small>${sets.length}개 세트</small></div>`+
@@ -31545,6 +31582,11 @@ function paintRollTray(force=false){
 
 /* Actions */
 A.ruxToggleTray=()=>{RUX.folded=!RUX.folded;paintRollTray(true);};
+A.ruxEff=async e=>{
+  if(!e?.dataset)return;
+  await B()?.setEnhance?.(e.dataset.actor,e.dataset.action,e.dataset.f,Number(e.dataset.d||0));
+  paintRollTray(true);
+};
 A.ruxPickActor=e=>{
   const id=String(e?.dataset?.id||'');if(!id)return;
   RUX.gmActor=id;RUX.selSet=-1;RUX.folded=false;

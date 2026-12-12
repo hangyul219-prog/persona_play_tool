@@ -298,6 +298,23 @@ html.gx #pl-dice-fx .dx-die.rux-m,
 }
 .rux-act-badge.assigned{background:var(--set-col,#33b6ff);color:#060912;border-color:#fff}
 .rux-act-clear{border:0;background:rgba(220,38,38,.78);color:#fff;width:19px;height:19px;cursor:pointer;font:900 10.5px/1 sans-serif}
+.rux-act-wrap{display:flex;flex-direction:column;gap:3px}
+.rux-eff-bar{
+  display:flex;align-items:center;justify-content:space-between;gap:6px;
+  padding:4px 10px;margin-left:10px;
+  background:rgba(24,20,6,.92);border-left:3.5px solid #ffd400;
+  transform:skewX(-7deg);box-shadow:2px 2px 0 rgba(0,0,0,.75);
+  font:800 10.5px/1.2 sans-serif;color:#fef08a;
+}
+.rux-eff-bar>*{transform:skewX(7deg)}
+.rux-eff-ctrls{display:flex;align-items:center;gap:8px}
+.rux-eff-ctrls span{display:inline-flex;align-items:center;gap:3px;color:#fff}
+.rux-eff-ctrls button{
+  width:19px;height:19px;border:1px solid rgba(255,255,255,.55);
+  background:#1e293b;color:#fff;font:900 12px/1 sans-serif;cursor:pointer;padding:0;
+}
+.rux-eff-ctrls button:hover:not(:disabled){background:#ffd400;color:#111;border-color:#fff}
+.rux-eff-ctrls button:disabled{opacity:.35;cursor:not-allowed}
 
 /* Left-edge floating toggle tab when tray is folded */
 #vpRuxTab{

@@ -852,12 +852,32 @@ function paintRollTray(force=false){
       const col=s?(cMap.get(s.naturalH??s.h)||'#38bdf8'):'';
       const tName=a.target?(plBtFind(a.target,M)?.name||a.target):'대상 없음';
       const readyDrop=RUX.selSet>=0&&si!==RUX.selSet;
-      return `<div class="rux-act-row${readyDrop?' ready-drop':''}" data-a="ruxAssignAct" data-action="${esc(a.id)}" title="선택한 세트를 이 행동에 배정">`+
-        `<div><b>${i+1}. ${esc(a.label)}</b><small>→ ${esc(tName)}</small></div>`+
+      const ex=bridge?.actionEx?.(actor,a)||{};
+      const eff=Math.max(0,num(ex['효과 강화'],0));
+      const recoil=Math.max(0,num(ex['반격 피해'],0));
+      const canEff=hasSet&&eff>0&&['useful','guard','defense'].includes(a.type);
+      const areaG=['guard','defense'].includes(a.type)&&num(ex['범위'],0)>0;
+      const ew=canEff&&!areaG?Math.min(eff,Math.max(0,num(a.mods?.enhanceW,0))):0;
+      const eh=canEff?Math.min(eff-ew,Math.max(0,num(a.mods?.enhanceH,0))):0;
+      const remEff=Math.max(0,eff-ew-eh);
+      const effW=s?s.w+ew:0,effH=s?Math.min(10,s.h+eh*2):0;
+      const badgeTxt=hasSet?((ew||eh)?`${effW}×${effH}`:`${s.w}×${s.h}`):'미배정';
+      const tagsHtml=(recoil?` <span style="color:#fda4af">⚡반격×${recoil}</span>`:'')+(eff&&!canEff?` <span style="color:#fde047">✦효과강화×${eff}</span>`:'');
+      const effRow=canEff
+        ?`<div class="rux-eff-bar" onclick="event.stopPropagation()">`+
+          `<span class="rux-eff-lbl">✦ 효과 강화 <b>(${remEff}/${eff} 남음)</b></span>`+
+          `<div class="rux-eff-ctrls">`+
+            (!areaG?`<span>폭+${ew} <button type="button" data-a="ruxEff" data-actor="${esc(actor)}" data-action="${esc(a.id)}" data-f="enhanceW" data-d="-1" ${ew<=0?'disabled':''}>−</button><button type="button" data-a="ruxEff" data-actor="${esc(actor)}" data-action="${esc(a.id)}" data-f="enhanceW" data-d="1" ${remEff<=0?'disabled':''}>+</button></span>`:'')+
+            `<span>높이+${eh*2} <button type="button" data-a="ruxEff" data-actor="${esc(actor)}" data-action="${esc(a.id)}" data-f="enhanceH" data-d="-1" ${eh<=0?'disabled':''}>−</button><button type="button" data-a="ruxEff" data-actor="${esc(actor)}" data-action="${esc(a.id)}" data-f="enhanceH" data-d="1" ${remEff<=0?'disabled':''}>+</button></span>`+
+          `</div>`+
+        `</div>`
+        :'';
+      return `<div class="rux-act-wrap"><div class="rux-act-row${readyDrop?' ready-drop':''}" data-a="ruxAssignAct" data-action="${esc(a.id)}" title="선택한 세트를 이 행동에 배정">`+
+        `<div><b>${i+1}. ${esc(a.label)}</b><small>→ ${esc(tName)}${tagsHtml}</small></div>`+
         `<div style="display:flex;align-items:center;gap:4px">`+
-          `<span class="rux-act-badge${hasSet?' assigned':''}" ${col?`style="--set-col:${col}"`:''}>${hasSet?`${s.w}×${s.h}`:'미배정'}</span>`+
+          `<span class="rux-act-badge${hasSet?' assigned':''}" ${col?`style="--set-col:${col}"`:''}>${badgeTxt}</span>`+
           (hasSet?`<button type="button" class="rux-act-clear" data-a="ruxUnassignAct" data-action="${esc(a.id)}" title="배정 해제">✕</button>`:'')+
-        `</div></div>`;
+        `</div></div>${effRow}</div>`;
     }).join('');
 
     assignHtml=`<div class="rux-sec-hd"><span>1. 배정할 세트 선택</span><small>${sets.length}개 세트</small></div>`+
@@ -923,6 +943,11 @@ function paintRollTray(force=false){
 
 /* Actions */
 A.ruxToggleTray=()=>{RUX.folded=!RUX.folded;paintRollTray(true);};
+A.ruxEff=async e=>{
+  if(!e?.dataset)return;
+  await B()?.setEnhance?.(e.dataset.actor,e.dataset.action,e.dataset.f,Number(e.dataset.d||0));
+  paintRollTray(true);
+};
 A.ruxPickActor=e=>{
   const id=String(e?.dataset?.id||'');if(!id)return;
   RUX.gmActor=id;RUX.selSet=-1;RUX.folded=false;

@@ -172,10 +172,10 @@ function buildSamplePCs(room){
   p1.parts=[
     {...mkPart('하프의 팔',3),id:'ot_m_p1',traits:[
       {id:'ot_m_t1',type:'공격',name:'아기',elem:'화염',ex:{위력:1}},
-      {id:'ot_m_t2',type:'유용',name:'타루카쟈',elem:'',ex:{}}
+      {id:'ot_m_t2',type:'유용',name:'타루카쟈',elem:'',ex:{'효과 강화':1}}
     ]},
     {...mkPart('강철 몸통',3),id:'ot_m_p2',traits:[
-      {id:'ot_m_t3',type:'방어',name:'가드',elem:'',ex:{}},
+      {id:'ot_m_t3',type:'방어',name:'가드',elem:'',ex:{'효과 강화':2,'반격 피해':2}},
       {id:'ot_m_t4',type:'공격',name:'돌격',elem:'물리',ex:{}}
     ]},
     {...mkPart('불꽃 망토',2),id:'ot_m_p3',traits:[

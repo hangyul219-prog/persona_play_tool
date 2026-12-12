@@ -28454,6 +28454,7 @@ function enterTargetPicking(actor,editIdx=-1){
     if(window.__VPD?.home)window.__VPD.home(2.4);
     applyTargetTokenHighlight(list,list);
     paintDuxOverlays();
+    ensureArrowLoop();
   }else{
     applySelectedTarget(actor,true);
   }
@@ -28476,6 +28477,7 @@ function applySelectedTarget(actor,moveCam=true){
     if(moveCam)focusCameraOn(tid,1.22);
   }
   paintDuxOverlays();
+  ensureArrowLoop();
 }
 
 function togglePickedTarget(actor,tid){
@@ -29363,18 +29365,66 @@ function clearRibbonVisuals(){
   document.querySelectorAll('#btToks .tk2.dux-hover-tgt').forEach(el=>el.classList.remove('dux-hover-tgt'));
   document.querySelectorAll('#btStage .vp-ore-ribbon.dux-rib-dim,#btStage .vp-ore-ribbon.dux-rib-focused').forEach(el=>el.classList.remove('dux-rib-dim','dux-rib-focused'));
 }
+function buildTokenToTokenArrowSvg(fromId,toId,theme='blue'){
+  const fTok=PL.tokEls?.get(fromId)||document.querySelector(`#btToks [data-tid="${CSS.escape(fromId)}"]`);
+  const tTok=PL.tokEls?.get(toId)||document.querySelector(`#btToks [data-tid="${CSS.escape(toId)}"]`);
+  if(!fTok?.isConnected||!tTok?.isConnected)return '';
+  const fr=fTok.getBoundingClientRect(),tr=tTok.getBoundingClientRect();
+  const fx=fr.left+fr.width/2,fy=fr.top+fr.height/2;
+  const tx=tr.left+tr.width/2,ty=tr.top+tr.height/2;
+  const frad=Math.min(fr.width,fr.height)*.48,trad=Math.min(tr.width,tr.height)*.48;
+  const isSelf=fromId===toId;
+  let sx,sy,ex,ey,cx,cy;
+  if(isSelf){
+    sx=fx-frad*.7;sy=fy-frad*.5;
+    ex=fx+frad*.7;ey=fy-frad*.5;
+    cx=fx;cy=fy-frad*2.1;
+  }else{
+    const dx=tx-fx,dy=ty-fy,dist=Math.hypot(dx,dy)||1;
+    sx=fx+dx/dist*Math.min(frad+6,dist*.3);
+    sy=fy+dy/dist*Math.min(frad+6,dist*.3);
+    ex=tx-dx/dist*Math.min(trad+14,dist*.4);
+    ey=ty-dy/dist*Math.min(trad+14,dist*.4);
+    const mx=(sx+ex)/2,my=(sy+ey)/2;
+    const lift=Math.min(110,Math.max(40,dist*.22));
+    cx=mx;cy=my-lift;
+  }
+  const ang=Math.atan2(ey-cy,ex-cx),hl=18,hw=8.5;
+  const bx=ex-Math.cos(ang)*hl,by=ey-Math.sin(ang)*hl;
+  const px=-Math.sin(ang)*hw,py=Math.cos(ang)*hw;
+  const head=`${ex.toFixed(1)},${ey.toFixed(1)} ${(bx+px).toFixed(1)},${(by+py).toFixed(1)} ${(bx-px).toFixed(1)},${(by-py).toFixed(1)}`;
+  const d=`M ${sx.toFixed(1)} ${sy.toFixed(1)} Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${ex.toFixed(1)} ${ey.toFixed(1)}`;
+  const glow=theme==='blue'?'rgba(56,189,248,.42)':'rgba(255,20,52,.42)';
+  const main=theme==='blue'?'#18a8ff':'#ff1e38';
+  const dash=theme==='blue'?'#e0f7ff':'#ffe4e8';
+  return `<path d="${d}" fill="none" stroke="${glow}" stroke-width="11" stroke-linecap="round"/>`+
+    `<path d="${d}" fill="none" stroke="${main}" stroke-width="4.2" stroke-linecap="round"/>`+
+    `<path class="dux-arr-dash" d="${d}" fill="none" stroke="${dash}" stroke-width="2" stroke-linecap="round" stroke-dasharray="9 15"/>`+
+    `<circle cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="4.5" fill="${main}" stroke="#fff" stroke-width="1.8"/>`+
+    `<polygon points="${head}" fill="${main}" stroke="#fff" stroke-width="2" stroke-linejoin="round"/>`;
+}
 function paintFocusAndRibbonArrows(){
   hoverArrowRaf=0;
   const stage=document.getElementById('btStage');
   const camActive=!!stage?.classList.contains('vpd-cam');
   const fid=DUX.camFocusId||'';
+  const picking=inOreDeclare()&&DUX.stage==='picking_target';
   if(hoverRib&&!hoverRib.isConnected)hoverRib=null;
-  if(!hoverRib&&!fid&&!camActive){clearRibbonVisuals();return;}
+  if(!hoverRib&&!fid&&!camActive&&!picking){clearRibbonVisuals();return;}
   if(camActive)window.__VP_layoutTokenRibbons?.();
   const ribs=stage?[...stage.querySelectorAll('.vp-ore-ribbon')]:[];
   const parts=[];
   const hoverTgts=new Set();
-  if(hoverRib){
+  if(picking){
+    for(const r of ribs)r.classList.remove('dux-rib-dim','dux-rib-focused');
+    const actor=activeActorId(),act=activePickingAction(actor),ai=actionAreaInfo(actor,act);
+    const tgts=ai.isAreaAttack
+      ?DUX.targetList
+      :ai.maxTargets>1
+        ?[...new Set([...DUX.pickedTargets,...(DUX.previewTarget?[DUX.previewTarget]:[])])]
+        :(DUX.previewTarget?[DUX.previewTarget]:[]);
+    for(const tid of tgts)parts.push(buildTokenToTokenArrowSvg(actor,tid,'blue'));
+  }else if(hoverRib){
     const ids=(hoverRib.dataset.targets||'').split(',').map(s=>s.trim()).filter(Boolean);
     const aid=hoverRib.dataset.actor||'';
     for(const r of ribs){r.classList.toggle('dux-rib-focused',r===hoverRib);r.classList.toggle('dux-rib-dim',!!fid&&r!==hoverRib);}
@@ -29910,20 +29960,27 @@ body.rux-hide-wheel #vpDuxTab{
   z-index:34!important;
 }
 
-/* 2. Keep original screen-crossing #pl-dice-fx slash ribbon, remove dark box & duplicates,
-      lift dice cleanly onto the ribbon, shift left when 잡담 is open */
+/* 2. Keep original screen-crossing #pl-dice-fx slash ribbon BELOW 잡담 (#plOoc z-index 55/61),
+      lower the slash band so it sits directly beneath the dice eyes, remove dark box & duplicates */
 #pl-dice-fx{
   inset:0!important;
   pointer-events:none!important;
   display:flex!important;align-items:flex-start!important;justify-content:center!important;
-  padding-top:116px!important;
-  z-index:72!important;
+  padding-top:128px!important;
+  z-index:52!important;
   transition:padding-right .22s ease-out!important;
 }
 body.ooc-open #pl-dice-fx{
   padding-right:var(--dux-ooc-w,0px)!important;
 }
 #pl-dice-fx .dx-wash{display:none!important}
+html.gx #pl-dice-fx .dx-cutin::before{
+  top:46%!important;
+  height:42%!important;
+}
+html.gx #pl-dice-fx .dx-cutin::after{
+  top:26%!important;
+}
 #pl-dice-fx .dx-cutin{
   background:transparent!important;
   border:0!important;
@@ -29969,7 +30026,9 @@ body.ooc-open #pl-dice-fx{
 #pl-dice-fx .dx-sets,
 #pl-dice-fx .dx-raw,
 #pl-dice-fx .dx-matches,
-#pl-dice-fx .dx-loose{
+#pl-dice-fx .dx-loose,
+#pl-dice-fx .dx-result small,
+#pl-dice-fx .dx-result span:not(.dx-verdict){
   display:none!important;
 }
 
@@ -30066,7 +30125,6 @@ body.ooc-open #pl-dice-fx{
   opacity:0;transition:opacity .16s ease;
 }
 .rux-arena.rolling-3d canvas.rux-3d{opacity:1}
-.rux-arena.rolling-3d .rux-die{opacity:0!important;pointer-events:none!important}
 .rux-arena-empty{
   position:absolute;inset:0;display:flex;flex-direction:column;
   align-items:center;justify-content:center;gap:5px;
@@ -30076,19 +30134,27 @@ body.ooc-open #pl-dice-fx{
   position:absolute;width:54px;height:54px;
   margin-left:-27px;margin-top:-27px;
   display:flex;align-items:center;justify-content:center;
-  font:italic 900 22px/1 'Anton','Rajdhani','Noto Sans KR',sans-serif;
+  font:italic 900 32px/1 'Anton','Rajdhani','Noto Sans KR',sans-serif;
   color:#fff;user-select:none;
-  background:transparent;clip-path:none;
+  background:transparent;clip-path:none;overflow:visible;
   filter:drop-shadow(0 3px 3px rgba(0,0,0,.85));
-  transition:left .44s cubic-bezier(.18,.88,.28,1),top .44s cubic-bezier(.18,.88,.28,1),transform .34s cubic-bezier(.18,.88,.28,1),filter .2s,opacity .18s;
+  transition:left .52s cubic-bezier(.18,.88,.28,1),top .52s cubic-bezier(.18,.88,.28,1),transform .34s cubic-bezier(.18,.88,.28,1),filter .2s,opacity .18s;
+}
+.rux-die.just-popped{
+  animation:ruxDiePop .26s cubic-bezier(.16,1.25,.3,1);
+}
+@keyframes ruxDiePop{
+  0%{transform:scale(1.55) rotate(-14deg);filter:drop-shadow(0 0 16px #fff)}
+  100%{transform:scale(1) rotate(0deg)}
 }
 .rux-die::after{display:none}
 .rux-die img.rux-die-art{
-  position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none;
+  position:absolute;inset:3px;width:calc(100% - 6px);height:calc(100% - 6px);object-fit:contain;pointer-events:none;
 }
 .rux-die span.rux-die-val{
   position:relative;z-index:2;
-  text-shadow:2px 2px 0 #000,-1.5px -1.5px 0 #000,1.5px -1.5px 0 #000,-1.5px 1.5px 0 #000;
+  letter-spacing:-.04em;
+  text-shadow:2.5px 2.5px 0 #000,-2px -2px 0 #000,2px -2px 0 #000,-2px 2px 0 #000,0 0 6px rgba(0,0,0,.9);
 }
 .rux-die.is-set span.rux-die-val{color:var(--set-col,#38bdf8)}
 .rux-die.is-set{filter:drop-shadow(0 0 8px var(--set-col,#38bdf8)) drop-shadow(0 3px 3px rgba(0,0,0,.9))}
@@ -30488,7 +30554,7 @@ class ThreeDiceTray{
     return mesh;
   }
 
-  launchRoll(diceArr,onSortedDone){
+  launchRoll(diceArr,onDieStop,onAllDone){
     this.clearBodies();
     this.resize();
     const THREE=this.THREE;
@@ -30496,23 +30562,27 @@ class ThreeDiceTray{
     const scale=n>7?0.68:n>5?0.74:0.84;
     const halfW=this.viewW*0.54,halfH=this.viewH*0.35;
 
+    // Give each die a staggered stop time so they pop into spiky starbursts one by one!
+    const order=Array.from({length:n},(_,i)=>i).sort(()=>Math.random()-0.5);
     this.bodies=diceArr.map((d,i)=>{
       const col=SET_COLORS[i%SET_COLORS.length];
       const mats=getD10Materials(THREE,col,true,false,false);
       const mesh=this.makeDieMesh(scale,mats,true);
-      // Launch from left wall with strong randomized 3D throw + spin!
       const sx=-halfW-0.5-(i%3)*0.35;
       const sy=(Math.random()-0.5)*halfH*1.3;
       const sz=1.4+Math.random()*1.1;
       mesh.position.set(sx,sy,sz);
       mesh.rotation.set(Math.random()*6,Math.random()*6,Math.random()*6);
       this.scene.add(mesh);
+      const stopAt=0.58+order[i]*0.15+Math.random()*0.10;
       return {
         id:d.id,
         val:d.finalVal,
         awMod:false,
         mesh,
         rad:scale*0.95,
+        stopAt,
+        stopped:false,
         vx:5.4+Math.random()*4.2,
         vy:(Math.random()-0.5)*4.6,
         vz:1.2+Math.random()*1.8,
@@ -30520,15 +30590,15 @@ class ThreeDiceTray{
         wy:(Math.random()*16+9)*(Math.random()<.5?-1:1),
         wz:(Math.random()*14+6)*(Math.random()<.5?-1:1),
         targetPos:new THREE.Vector3(),
-        targetQuat:this.d10.faceQuats[d.finalVal].clone(),
-        settleQuat:null
+        targetQuat:this.d10.faceQuats[d.finalVal].clone()
       };
     });
 
     this.mode='rolling';
     this.t0=performance.now();
     this.lastT=this.t0;
-    this.onSortedDone=onSortedDone;
+    this.onDieStop=onDieStop;
+    this.onAllDone=onAllDone;
     this.startLoop();
   }
 
@@ -30594,36 +30664,46 @@ class ThreeDiceTray{
 
       if(this.mode==='rolling'){
         const grav=-26;
+        let activeCount=0;
         for(const b of this.bodies){
+          if(b.stopped)continue;
           const p=b.mesh.position;
           b.vz+=grav*dt;
           p.x+=b.vx*dt;p.y+=b.vy*dt;p.z+=b.vz*dt;
-          // Floor bounce
           if(p.z<b.rad){
             p.z=b.rad;
             if(Math.abs(b.vz)>0.6){b.vz=-b.vz*0.48;b.vx*=0.82;b.vy*=0.82;}
             else{b.vz=0;b.vx*=Math.pow(0.08,dt);b.vy*=Math.pow(0.08,dt);}
             b.wx*=Math.pow(0.18,dt);b.wy*=Math.pow(0.18,dt);b.wz*=Math.pow(0.18,dt);
           }
-          // 4-wall tray bounds
           if(p.x>halfW-b.rad){p.x=halfW-b.rad;b.vx=-Math.abs(b.vx)*0.62;}
           if(p.x<-halfW+b.rad&&elapsed>0.18){p.x=-halfW+b.rad;b.vx=Math.abs(b.vx)*0.62;}
           if(p.y>halfH-b.rad){p.y=halfH-b.rad;b.vy=-Math.abs(b.vy)*0.62;}
           if(p.y<-halfH+b.rad){p.y=-halfH+b.rad;b.vy=Math.abs(b.vy)*0.62;}
 
-          if(elapsed<0.78){
+          if(elapsed<b.stopAt-0.22){
             const dq=new this.THREE.Quaternion().setFromEuler(new this.THREE.Euler(b.wx*dt,b.wy*dt,b.wz*dt));
             b.mesh.quaternion.premultiply(dq);
           }else{
-            // Smoothly snap 3D die face-up to its true rolled value!
-            const k=Math.min(1,dt*10.5);
-            b.mesh.quaternion.slerp(b.targetQuat,k);
+            b.mesh.quaternion.slerp(b.targetQuat,Math.min(1,dt*12));
+          }
+
+          if(elapsed>=b.stopAt){
+            b.stopped=true;
+            b.mesh.visible=false;
+            // Project 3D landing point to exact 2D pixel coords inside .rux-arena!
+            const v=p.clone().project(this.cam);
+            const px=Math.max(28,Math.min(this.W-28,(v.x*0.5+0.5)*this.W));
+            const py=Math.max(28,Math.min(this.H-28,(-v.y*0.5+0.5)*this.H));
+            this.onDieStop?.(b.id,px,py);
+          }else{
+            activeCount++;
           }
         }
-        // Die-to-die elastic collisions
         for(let i=0;i<this.bodies.length;i++){
+          const a=this.bodies[i];if(a.stopped)continue;
           for(let j=i+1;j<this.bodies.length;j++){
-            const a=this.bodies[i],b=this.bodies[j];
+            const b=this.bodies[j];if(b.stopped)continue;
             const dx=b.mesh.position.x-a.mesh.position.x,dy=b.mesh.position.y-a.mesh.position.y;
             const dist=Math.hypot(dx,dy)||0.001,minD=(a.rad+b.rad)*0.96;
             if(dist<minD){
@@ -30639,11 +30719,11 @@ class ThreeDiceTray{
           }
         }
         this.renderOnce();
-        if(elapsed>=1.15){
+        if(activeCount===0){
           this.mode='idle';
           this.clearBodies();
           this.arena?.classList.remove('rolling-3d');
-          if(this.onSortedDone){const cb=this.onSortedDone;this.onSortedDone=null;cb();}
+          if(this.onAllDone){const cb=this.onAllDone;this.onAllDone=null;setTimeout(cb,220);}
           return;
         }
         this.raf=requestAnimationFrame(step);
@@ -30790,6 +30870,22 @@ async function ensure3DScene(arena){
   }
 }
 
+function popSingleSpikyDie(arena,die,px,py){
+  if(!arena?.isConnected)return;
+  const art=typeof DICE_VALUE_ART!=='undefined'?DICE_VALUE_ART:'';
+  let el=arena.querySelector(`.rux-die[data-did="${die.id}"]`);
+  if(!el){
+    el=document.createElement('div');
+    el.className='rux-die just-popped';
+    el.dataset.did=String(die.id);
+    el.innerHTML=(art?`<img class="rux-die-art" src="${art}" alt="">`:'')+`<span class="rux-die-val">${die.val}</span>`;
+    el.style.left=Math.round(px)+'px';
+    el.style.top=Math.round(py)+'px';
+    arena.appendChild(el);
+    try{window.__VPSfx?.('tick')}catch(_){}
+  }
+}
+
 async function triggerRoll(actor){
   const d=oreData(),pb=poolBreakdown(actor);
   if(!d||!pb.total)return;
@@ -30801,15 +30897,23 @@ async function triggerRoll(actor){
   paintRollTray(true);
 
   const arena=document.querySelector('#vpRuxTray .rux-arena');
+  arena?.querySelectorAll('.rux-die').forEach(el=>el.remove());
   const s3=arena?await ensure3DScene(arena):null;
   if(s3){
     arena.classList.add('rolling-3d');
-    s3.launchRoll(st.dice,()=>{
-      if(getStash(actor)!==st)return;
-      st.phase='sorted';
-      for(const die of st.dice)die.phase='sorted';
-      paintRollTray(true);
-    });
+    s3.launchRoll(st.dice,
+      (did,px,py)=>{
+        if(getStash(actor)!==st)return;
+        const die=st.dice.find(x=>x.id===did);
+        if(die)popSingleSpikyDie(arena,die,px,py);
+      },
+      ()=>{
+        if(getStash(actor)!==st)return;
+        st.phase='sorted';
+        for(const die of st.dice)die.phase='sorted';
+        paintRollTray(true);
+      }
+    );
   }else{
     setTimeout(()=>{
       if(getStash(actor)!==st)return;

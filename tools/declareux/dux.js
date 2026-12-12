@@ -385,6 +385,7 @@ function enterTargetPicking(actor,editIdx=-1){
     if(window.__VPD?.home)window.__VPD.home(2.4);
     applyTargetTokenHighlight(list,list);
     paintDuxOverlays();
+    ensureArrowLoop();
   }else{
     applySelectedTarget(actor,true);
   }
@@ -407,6 +408,7 @@ function applySelectedTarget(actor,moveCam=true){
     if(moveCam)focusCameraOn(tid,1.22);
   }
   paintDuxOverlays();
+  ensureArrowLoop();
 }
 
 function togglePickedTarget(actor,tid){
@@ -1294,18 +1296,66 @@ function clearRibbonVisuals(){
   document.querySelectorAll('#btToks .tk2.dux-hover-tgt').forEach(el=>el.classList.remove('dux-hover-tgt'));
   document.querySelectorAll('#btStage .vp-ore-ribbon.dux-rib-dim,#btStage .vp-ore-ribbon.dux-rib-focused').forEach(el=>el.classList.remove('dux-rib-dim','dux-rib-focused'));
 }
+function buildTokenToTokenArrowSvg(fromId,toId,theme='blue'){
+  const fTok=PL.tokEls?.get(fromId)||document.querySelector(`#btToks [data-tid="${CSS.escape(fromId)}"]`);
+  const tTok=PL.tokEls?.get(toId)||document.querySelector(`#btToks [data-tid="${CSS.escape(toId)}"]`);
+  if(!fTok?.isConnected||!tTok?.isConnected)return '';
+  const fr=fTok.getBoundingClientRect(),tr=tTok.getBoundingClientRect();
+  const fx=fr.left+fr.width/2,fy=fr.top+fr.height/2;
+  const tx=tr.left+tr.width/2,ty=tr.top+tr.height/2;
+  const frad=Math.min(fr.width,fr.height)*.48,trad=Math.min(tr.width,tr.height)*.48;
+  const isSelf=fromId===toId;
+  let sx,sy,ex,ey,cx,cy;
+  if(isSelf){
+    sx=fx-frad*.7;sy=fy-frad*.5;
+    ex=fx+frad*.7;ey=fy-frad*.5;
+    cx=fx;cy=fy-frad*2.1;
+  }else{
+    const dx=tx-fx,dy=ty-fy,dist=Math.hypot(dx,dy)||1;
+    sx=fx+dx/dist*Math.min(frad+6,dist*.3);
+    sy=fy+dy/dist*Math.min(frad+6,dist*.3);
+    ex=tx-dx/dist*Math.min(trad+14,dist*.4);
+    ey=ty-dy/dist*Math.min(trad+14,dist*.4);
+    const mx=(sx+ex)/2,my=(sy+ey)/2;
+    const lift=Math.min(110,Math.max(40,dist*.22));
+    cx=mx;cy=my-lift;
+  }
+  const ang=Math.atan2(ey-cy,ex-cx),hl=18,hw=8.5;
+  const bx=ex-Math.cos(ang)*hl,by=ey-Math.sin(ang)*hl;
+  const px=-Math.sin(ang)*hw,py=Math.cos(ang)*hw;
+  const head=`${ex.toFixed(1)},${ey.toFixed(1)} ${(bx+px).toFixed(1)},${(by+py).toFixed(1)} ${(bx-px).toFixed(1)},${(by-py).toFixed(1)}`;
+  const d=`M ${sx.toFixed(1)} ${sy.toFixed(1)} Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${ex.toFixed(1)} ${ey.toFixed(1)}`;
+  const glow=theme==='blue'?'rgba(56,189,248,.42)':'rgba(255,20,52,.42)';
+  const main=theme==='blue'?'#18a8ff':'#ff1e38';
+  const dash=theme==='blue'?'#e0f7ff':'#ffe4e8';
+  return `<path d="${d}" fill="none" stroke="${glow}" stroke-width="11" stroke-linecap="round"/>`+
+    `<path d="${d}" fill="none" stroke="${main}" stroke-width="4.2" stroke-linecap="round"/>`+
+    `<path class="dux-arr-dash" d="${d}" fill="none" stroke="${dash}" stroke-width="2" stroke-linecap="round" stroke-dasharray="9 15"/>`+
+    `<circle cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="4.5" fill="${main}" stroke="#fff" stroke-width="1.8"/>`+
+    `<polygon points="${head}" fill="${main}" stroke="#fff" stroke-width="2" stroke-linejoin="round"/>`;
+}
 function paintFocusAndRibbonArrows(){
   hoverArrowRaf=0;
   const stage=document.getElementById('btStage');
   const camActive=!!stage?.classList.contains('vpd-cam');
   const fid=DUX.camFocusId||'';
+  const picking=inOreDeclare()&&DUX.stage==='picking_target';
   if(hoverRib&&!hoverRib.isConnected)hoverRib=null;
-  if(!hoverRib&&!fid&&!camActive){clearRibbonVisuals();return;}
+  if(!hoverRib&&!fid&&!camActive&&!picking){clearRibbonVisuals();return;}
   if(camActive)window.__VP_layoutTokenRibbons?.();
   const ribs=stage?[...stage.querySelectorAll('.vp-ore-ribbon')]:[];
   const parts=[];
   const hoverTgts=new Set();
-  if(hoverRib){
+  if(picking){
+    for(const r of ribs)r.classList.remove('dux-rib-dim','dux-rib-focused');
+    const actor=activeActorId(),act=activePickingAction(actor),ai=actionAreaInfo(actor,act);
+    const tgts=ai.isAreaAttack
+      ?DUX.targetList
+      :ai.maxTargets>1
+        ?[...new Set([...DUX.pickedTargets,...(DUX.previewTarget?[DUX.previewTarget]:[])])]
+        :(DUX.previewTarget?[DUX.previewTarget]:[]);
+    for(const tid of tgts)parts.push(buildTokenToTokenArrowSvg(actor,tid,'blue'));
+  }else if(hoverRib){
     const ids=(hoverRib.dataset.targets||'').split(',').map(s=>s.trim()).filter(Boolean);
     const aid=hoverRib.dataset.actor||'';
     for(const r of ribs){r.classList.toggle('dux-rib-focused',r===hoverRib);r.classList.toggle('dux-rib-dim',!!fid&&r!==hoverRib);}

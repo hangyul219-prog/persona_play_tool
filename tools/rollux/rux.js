@@ -246,7 +246,7 @@ class ThreeDiceTray{
     return mesh;
   }
 
-  launchRoll(diceArr,onSortedDone){
+  launchRoll(diceArr,onDieStop,onAllDone){
     this.clearBodies();
     this.resize();
     const THREE=this.THREE;
@@ -254,23 +254,27 @@ class ThreeDiceTray{
     const scale=n>7?0.68:n>5?0.74:0.84;
     const halfW=this.viewW*0.54,halfH=this.viewH*0.35;
 
+    // Give each die a staggered stop time so they pop into spiky starbursts one by one!
+    const order=Array.from({length:n},(_,i)=>i).sort(()=>Math.random()-0.5);
     this.bodies=diceArr.map((d,i)=>{
       const col=SET_COLORS[i%SET_COLORS.length];
       const mats=getD10Materials(THREE,col,true,false,false);
       const mesh=this.makeDieMesh(scale,mats,true);
-      // Launch from left wall with strong randomized 3D throw + spin!
       const sx=-halfW-0.5-(i%3)*0.35;
       const sy=(Math.random()-0.5)*halfH*1.3;
       const sz=1.4+Math.random()*1.1;
       mesh.position.set(sx,sy,sz);
       mesh.rotation.set(Math.random()*6,Math.random()*6,Math.random()*6);
       this.scene.add(mesh);
+      const stopAt=0.58+order[i]*0.15+Math.random()*0.10;
       return {
         id:d.id,
         val:d.finalVal,
         awMod:false,
         mesh,
         rad:scale*0.95,
+        stopAt,
+        stopped:false,
         vx:5.4+Math.random()*4.2,
         vy:(Math.random()-0.5)*4.6,
         vz:1.2+Math.random()*1.8,
@@ -278,15 +282,15 @@ class ThreeDiceTray{
         wy:(Math.random()*16+9)*(Math.random()<.5?-1:1),
         wz:(Math.random()*14+6)*(Math.random()<.5?-1:1),
         targetPos:new THREE.Vector3(),
-        targetQuat:this.d10.faceQuats[d.finalVal].clone(),
-        settleQuat:null
+        targetQuat:this.d10.faceQuats[d.finalVal].clone()
       };
     });
 
     this.mode='rolling';
     this.t0=performance.now();
     this.lastT=this.t0;
-    this.onSortedDone=onSortedDone;
+    this.onDieStop=onDieStop;
+    this.onAllDone=onAllDone;
     this.startLoop();
   }
 
@@ -352,36 +356,46 @@ class ThreeDiceTray{
 
       if(this.mode==='rolling'){
         const grav=-26;
+        let activeCount=0;
         for(const b of this.bodies){
+          if(b.stopped)continue;
           const p=b.mesh.position;
           b.vz+=grav*dt;
           p.x+=b.vx*dt;p.y+=b.vy*dt;p.z+=b.vz*dt;
-          // Floor bounce
           if(p.z<b.rad){
             p.z=b.rad;
             if(Math.abs(b.vz)>0.6){b.vz=-b.vz*0.48;b.vx*=0.82;b.vy*=0.82;}
             else{b.vz=0;b.vx*=Math.pow(0.08,dt);b.vy*=Math.pow(0.08,dt);}
             b.wx*=Math.pow(0.18,dt);b.wy*=Math.pow(0.18,dt);b.wz*=Math.pow(0.18,dt);
           }
-          // 4-wall tray bounds
           if(p.x>halfW-b.rad){p.x=halfW-b.rad;b.vx=-Math.abs(b.vx)*0.62;}
           if(p.x<-halfW+b.rad&&elapsed>0.18){p.x=-halfW+b.rad;b.vx=Math.abs(b.vx)*0.62;}
           if(p.y>halfH-b.rad){p.y=halfH-b.rad;b.vy=-Math.abs(b.vy)*0.62;}
           if(p.y<-halfH+b.rad){p.y=-halfH+b.rad;b.vy=Math.abs(b.vy)*0.62;}
 
-          if(elapsed<0.78){
+          if(elapsed<b.stopAt-0.22){
             const dq=new this.THREE.Quaternion().setFromEuler(new this.THREE.Euler(b.wx*dt,b.wy*dt,b.wz*dt));
             b.mesh.quaternion.premultiply(dq);
           }else{
-            // Smoothly snap 3D die face-up to its true rolled value!
-            const k=Math.min(1,dt*10.5);
-            b.mesh.quaternion.slerp(b.targetQuat,k);
+            b.mesh.quaternion.slerp(b.targetQuat,Math.min(1,dt*12));
+          }
+
+          if(elapsed>=b.stopAt){
+            b.stopped=true;
+            b.mesh.visible=false;
+            // Project 3D landing point to exact 2D pixel coords inside .rux-arena!
+            const v=p.clone().project(this.cam);
+            const px=Math.max(28,Math.min(this.W-28,(v.x*0.5+0.5)*this.W));
+            const py=Math.max(28,Math.min(this.H-28,(-v.y*0.5+0.5)*this.H));
+            this.onDieStop?.(b.id,px,py);
+          }else{
+            activeCount++;
           }
         }
-        // Die-to-die elastic collisions
         for(let i=0;i<this.bodies.length;i++){
+          const a=this.bodies[i];if(a.stopped)continue;
           for(let j=i+1;j<this.bodies.length;j++){
-            const a=this.bodies[i],b=this.bodies[j];
+            const b=this.bodies[j];if(b.stopped)continue;
             const dx=b.mesh.position.x-a.mesh.position.x,dy=b.mesh.position.y-a.mesh.position.y;
             const dist=Math.hypot(dx,dy)||0.001,minD=(a.rad+b.rad)*0.96;
             if(dist<minD){
@@ -397,11 +411,11 @@ class ThreeDiceTray{
           }
         }
         this.renderOnce();
-        if(elapsed>=1.15){
+        if(activeCount===0){
           this.mode='idle';
           this.clearBodies();
           this.arena?.classList.remove('rolling-3d');
-          if(this.onSortedDone){const cb=this.onSortedDone;this.onSortedDone=null;cb();}
+          if(this.onAllDone){const cb=this.onAllDone;this.onAllDone=null;setTimeout(cb,220);}
           return;
         }
         this.raf=requestAnimationFrame(step);
@@ -548,6 +562,22 @@ async function ensure3DScene(arena){
   }
 }
 
+function popSingleSpikyDie(arena,die,px,py){
+  if(!arena?.isConnected)return;
+  const art=typeof DICE_VALUE_ART!=='undefined'?DICE_VALUE_ART:'';
+  let el=arena.querySelector(`.rux-die[data-did="${die.id}"]`);
+  if(!el){
+    el=document.createElement('div');
+    el.className='rux-die just-popped';
+    el.dataset.did=String(die.id);
+    el.innerHTML=(art?`<img class="rux-die-art" src="${art}" alt="">`:'')+`<span class="rux-die-val">${die.val}</span>`;
+    el.style.left=Math.round(px)+'px';
+    el.style.top=Math.round(py)+'px';
+    arena.appendChild(el);
+    try{window.__VPSfx?.('tick')}catch(_){}
+  }
+}
+
 async function triggerRoll(actor){
   const d=oreData(),pb=poolBreakdown(actor);
   if(!d||!pb.total)return;
@@ -559,15 +589,23 @@ async function triggerRoll(actor){
   paintRollTray(true);
 
   const arena=document.querySelector('#vpRuxTray .rux-arena');
+  arena?.querySelectorAll('.rux-die').forEach(el=>el.remove());
   const s3=arena?await ensure3DScene(arena):null;
   if(s3){
     arena.classList.add('rolling-3d');
-    s3.launchRoll(st.dice,()=>{
-      if(getStash(actor)!==st)return;
-      st.phase='sorted';
-      for(const die of st.dice)die.phase='sorted';
-      paintRollTray(true);
-    });
+    s3.launchRoll(st.dice,
+      (did,px,py)=>{
+        if(getStash(actor)!==st)return;
+        const die=st.dice.find(x=>x.id===did);
+        if(die)popSingleSpikyDie(arena,die,px,py);
+      },
+      ()=>{
+        if(getStash(actor)!==st)return;
+        st.phase='sorted';
+        for(const die of st.dice)die.phase='sorted';
+        paintRollTray(true);
+      }
+    );
   }else{
     setTimeout(()=>{
       if(getStash(actor)!==st)return;

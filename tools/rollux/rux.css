@@ -13,20 +13,27 @@ body.rux-hide-wheel #vpDuxTab{
   z-index:34!important;
 }
 
-/* 2. Keep original screen-crossing #pl-dice-fx slash ribbon, remove dark box & duplicates,
-      lift dice cleanly onto the ribbon, shift left when 잡담 is open */
+/* 2. Keep original screen-crossing #pl-dice-fx slash ribbon BELOW 잡담 (#plOoc z-index 55/61),
+      lower the slash band so it sits directly beneath the dice eyes, remove dark box & duplicates */
 #pl-dice-fx{
   inset:0!important;
   pointer-events:none!important;
   display:flex!important;align-items:flex-start!important;justify-content:center!important;
-  padding-top:116px!important;
-  z-index:72!important;
+  padding-top:128px!important;
+  z-index:52!important;
   transition:padding-right .22s ease-out!important;
 }
 body.ooc-open #pl-dice-fx{
   padding-right:var(--dux-ooc-w,0px)!important;
 }
 #pl-dice-fx .dx-wash{display:none!important}
+html.gx #pl-dice-fx .dx-cutin::before{
+  top:46%!important;
+  height:42%!important;
+}
+html.gx #pl-dice-fx .dx-cutin::after{
+  top:26%!important;
+}
 #pl-dice-fx .dx-cutin{
   background:transparent!important;
   border:0!important;
@@ -72,7 +79,9 @@ body.ooc-open #pl-dice-fx{
 #pl-dice-fx .dx-sets,
 #pl-dice-fx .dx-raw,
 #pl-dice-fx .dx-matches,
-#pl-dice-fx .dx-loose{
+#pl-dice-fx .dx-loose,
+#pl-dice-fx .dx-result small,
+#pl-dice-fx .dx-result span:not(.dx-verdict){
   display:none!important;
 }
 
@@ -169,7 +178,6 @@ body.ooc-open #pl-dice-fx{
   opacity:0;transition:opacity .16s ease;
 }
 .rux-arena.rolling-3d canvas.rux-3d{opacity:1}
-.rux-arena.rolling-3d .rux-die{opacity:0!important;pointer-events:none!important}
 .rux-arena-empty{
   position:absolute;inset:0;display:flex;flex-direction:column;
   align-items:center;justify-content:center;gap:5px;
@@ -179,19 +187,27 @@ body.ooc-open #pl-dice-fx{
   position:absolute;width:54px;height:54px;
   margin-left:-27px;margin-top:-27px;
   display:flex;align-items:center;justify-content:center;
-  font:italic 900 22px/1 'Anton','Rajdhani','Noto Sans KR',sans-serif;
+  font:italic 900 32px/1 'Anton','Rajdhani','Noto Sans KR',sans-serif;
   color:#fff;user-select:none;
-  background:transparent;clip-path:none;
+  background:transparent;clip-path:none;overflow:visible;
   filter:drop-shadow(0 3px 3px rgba(0,0,0,.85));
-  transition:left .44s cubic-bezier(.18,.88,.28,1),top .44s cubic-bezier(.18,.88,.28,1),transform .34s cubic-bezier(.18,.88,.28,1),filter .2s,opacity .18s;
+  transition:left .52s cubic-bezier(.18,.88,.28,1),top .52s cubic-bezier(.18,.88,.28,1),transform .34s cubic-bezier(.18,.88,.28,1),filter .2s,opacity .18s;
+}
+.rux-die.just-popped{
+  animation:ruxDiePop .26s cubic-bezier(.16,1.25,.3,1);
+}
+@keyframes ruxDiePop{
+  0%{transform:scale(1.55) rotate(-14deg);filter:drop-shadow(0 0 16px #fff)}
+  100%{transform:scale(1) rotate(0deg)}
 }
 .rux-die::after{display:none}
 .rux-die img.rux-die-art{
-  position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none;
+  position:absolute;inset:3px;width:calc(100% - 6px);height:calc(100% - 6px);object-fit:contain;pointer-events:none;
 }
 .rux-die span.rux-die-val{
   position:relative;z-index:2;
-  text-shadow:2px 2px 0 #000,-1.5px -1.5px 0 #000,1.5px -1.5px 0 #000,-1.5px 1.5px 0 #000;
+  letter-spacing:-.04em;
+  text-shadow:2.5px 2.5px 0 #000,-2px -2px 0 #000,2px -2px 0 #000,-2px 2px 0 #000,0 0 6px rgba(0,0,0,.9);
 }
 .rux-die.is-set span.rux-die-val{color:var(--set-col,#38bdf8)}
 .rux-die.is-set{filter:drop-shadow(0 0 8px var(--set-col,#38bdf8)) drop-shadow(0 3px 3px rgba(0,0,0,.9))}

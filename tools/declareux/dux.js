@@ -323,6 +323,7 @@ function cycleTarget(delta){
   if(DUX.stage!=='picking_target'||!DUX.targetList.length)return;
   const n=DUX.targetList.length;
   DUX.targetIdx=((DUX.targetIdx+delta)%n+n)%n;
+  DUX.camUnlocked=false;
   try{window.__VPSfx?.('cursor')}catch(_){}
   applySelectedTarget(activeActorId(),true);
 }
@@ -380,18 +381,41 @@ function actionElementOf(actor,act){
   return '';
 }
 
+let cardTrackRaf=0;
+function positionTargetCardOverToken(){
+  const hud=document.getElementById('vpDuxTargetHud'),wrap=document.getElementById('btWrap');
+  if(!hud||!wrap||DUX.stage!=='picking_target'||!DUX.targetList.length){cardTrackRaf=0;return;}
+  const tid=DUX.targetList[DUX.targetIdx];
+  const tok=PL.tokEls?.get(tid)||document.querySelector(`#btToks [data-tid="${CSS.escape(tid)}"]`);
+  if(tok&&tok.isConnected){
+    const wr=wrap.getBoundingClientRect(),tr=tok.getBoundingClientRect();
+    const cw=hud.offsetWidth||348,ch=hud.offsetHeight||130;
+    const oocW=document.body.classList.contains('ooc-open')?Math.min(360,innerWidth*.88):0;
+    const maxRight=Math.max(cw+16,wr.width-oocW-12);
+    const left=Math.max(12,Math.min(maxRight-cw,tr.left+tr.width/2-wr.left-cw/2));
+    const top=Math.max(96,Math.min(wr.height-ch-92,tr.top-wr.top-ch-34));
+    hud.style.left=Math.round(left)+'px';
+    hud.style.top=Math.round(top)+'px';
+  }
+  cardTrackRaf=requestAnimationFrame(positionTargetCardOverToken);
+}
+
 function renderTargetHud(wrap,M,actor){
   let hud=document.getElementById('vpDuxTargetHud');
   if(!hud){hud=document.createElement('div');hud.id='vpDuxTargetHud';wrap.appendChild(hud);}
+  let nav=document.getElementById('vpDuxNavBar');
+  if(!nav){nav=document.createElement('div');nav.id='vpDuxNavBar';wrap.appendChild(nav);}
   if(DUX.stage!=='picking_target'||!DUX.targetList.length){
     hud.classList.remove('on');if(hud.innerHTML)hud.innerHTML='';
+    nav.classList.remove('on');if(nav.innerHTML)nav.innerHTML='';
+    if(cardTrackRaf){cancelAnimationFrame(cardTrackRaf);cardTrackRaf=0;}
     applyTargetTokenHighlight('');
     return;
   }
   const tid=DUX.targetList[DUX.targetIdx];
   applyTargetTokenHighlight(tid);
   const r=plBtFind(tid,M);
-  if(!r){hud.classList.remove('on');return;}
+  if(!r){hud.classList.remove('on');nav.classList.remove('on');return;}
   const actions=getDraftActions(actor),act=actions[actions.length-1];
   const actElem=actionElementOf(actor,act);
   let matchHtml='';
@@ -412,18 +436,23 @@ function renderTargetHud(wrap,M,actor){
   const status=targetBuffBadges(r);
   const affs=targetAffHtml(r,M,actElem);
   const multi=DUX.targetList.length>1;
-  hud.innerHTML=`<button type="button" class="dux-nav" data-a="duxTgtPrev" ${multi?'':'disabled'} title="이전 대상 (←)">◀</button>`+
-    `<div class="dux-tcard">`+
+
+  hud.innerHTML=`<div class="dux-tcard">`+
       `<div class="dux-tc-top"><div><span class="dux-tc-name">${esc(r.name)}</span><span class="dux-tc-sub">${esc(r.sub||'')}</span></div>`+
       `<span class="dux-tc-idx">${DUX.targetIdx+1} / ${DUX.targetList.length}</span></div>`+
       matchHtml+hpHtml+
       (parts?`<div class="dux-parts">${parts}</div>`:'')+
       (status?`<div class="dux-status">${status}</div>`:'')+
       (affs?`<div class="dux-affs">${affs}</div>`:'')+
-      `<div class="dux-hint">← / → 대상 변경 · Enter 대상 확정 · F 카메라 포커스 토글</div>`+
-    `</div>`+
-    `<button type="button" class="dux-nav" data-a="duxTgtNext" ${multi?'':'disabled'} title="다음 대상 (→)">▶</button>`;
+    `</div>`;
   hud.classList.add('on');
+
+  nav.innerHTML=`<button type="button" class="dux-nav" data-a="duxTgtPrev" ${multi?'':'disabled'} title="이전 대상 (←)">◀</button>`+
+    `<div class="dux-nav-mid"><b>${esc(r.name)}</b><small>${DUX.targetIdx+1} / ${DUX.targetList.length} · ← / → 전환</small></div>`+
+    `<button type="button" class="dux-nav" data-a="duxTgtNext" ${multi?'':'disabled'} title="다음 대상 (→)">▶</button>`;
+  nav.classList.add('on');
+
+  if(!cardTrackRaf)cardTrackRaf=requestAnimationFrame(positionTargetCardOverToken);
 }
 
 /* ---------- 6. Bottom-Right Unified Confirm / Roll HUD ---------- */
@@ -569,6 +598,7 @@ function paintDuxOverlays(){
     applyTargetTokenHighlight('');
     document.getElementById('vpDuxTab')?.classList.remove('on');
     document.getElementById('vpDuxTargetHud')?.classList.remove('on');
+    document.getElementById('vpDuxNavBar')?.classList.remove('on');
     document.getElementById('vpDuxBrHud')?.classList.remove('on');
     document.getElementById('vpDuxCamBar')?.classList.remove('on');
     DUX.stage='idle';DUX.manualOpen=false;DUX.lastTurnKey='';DUX.pickedKey='';

@@ -214,39 +214,53 @@ body.ooc-open #btWrap #btParty{
 #vpDuxCamBar button:hover{border-color:var(--dux-acc,#e60012);transform:translateY(-1px)}
 #vpDuxCamBar button.locked{border-color:var(--dux-acc,#e60012);background:rgba(24,14,18,.94)}
 
-/* 6. Target Selection Cycler & Info HUD (shown during picking_target) */
+/* 6. Target Stat Card (tracks right above the selected target token) */
 #vpDuxTargetHud{
-  position:absolute;left:50%;top:132px;bottom:auto;
-  translate:-50% 0;z-index:49;
-  display:none;align-items:center;gap:12px;
+  position:absolute;left:50%;top:120px;z-index:49;
+  display:none;pointer-events:none;
+}
+#vpDuxTargetHud.on{display:block;animation:duxSlideUp .18s ease-out}
+@keyframes duxSlideUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+#vpDuxTargetHud .dux-tcard{
+  width:348px;min-width:348px;max-width:348px;box-sizing:border-box;
+  display:flex;flex-direction:column;gap:4px;
+  padding:10px 14px;
+  background:rgba(10,11,16,.93);color:#fff;
+  border:2px solid var(--dux-acc,#e60012);
+  box-shadow:5px 5px 0 rgba(0,0,0,.75);
+  backdrop-filter:blur(6px);
+  pointer-events:auto;
+}
+
+/* 6b. Separate Bottom-Center Left/Right Target Navigation Bar (never moves!) */
+#vpDuxNavBar{
+  position:absolute;left:50%;bottom:24px;translate:-50% 0;z-index:50;
+  display:none;align-items:center;gap:10px;
   pointer-events:auto;
   transition:left .24s ease;
 }
-body.ooc-open #vpDuxTargetHud{
+body.ooc-open #vpDuxNavBar{
   left:calc((100% - min(360px,88vw)) / 2);
 }
-#vpDuxTargetHud.on{display:flex;animation:duxSlideUp .22s ease-out}
-@keyframes duxSlideUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
-
-#vpDuxTargetHud .dux-nav{
-  flex:none;width:44px;height:56px;border:2px solid #fff;cursor:pointer;
-  background:rgba(12,13,18,.92);color:#fff;font:900 22px/1 sans-serif;
-  box-shadow:4px 4px 0 rgba(0,0,0,.7);transform:skewX(-8deg);
+#vpDuxNavBar.on{display:flex}
+#vpDuxNavBar .dux-nav{
+  flex:none;width:48px;height:48px;border:2px solid #fff;cursor:pointer;
+  background:rgba(12,13,18,.94);color:#fff;font:900 22px/1 sans-serif;
+  box-shadow:4px 4px 0 rgba(0,0,0,.72);transform:skewX(-8deg);
   display:flex;align-items:center;justify-content:center;
   transition:background-color .15s,color .15s,scale .12s;
 }
-#vpDuxTargetHud .dux-nav:hover:not(:disabled){background:var(--dux-acc,#e60012);color:var(--dux-acc-fg,#fff);scale:1.06}
-#vpDuxTargetHud .dux-nav:disabled{opacity:.35;cursor:default}
-
-#vpDuxTargetHud .dux-tcard{
-  flex:none;width:390px;min-width:390px;max-width:390px;min-height:138px;box-sizing:border-box;
-  display:flex;flex-direction:column;justify-content:space-between;
-  padding:11px 15px;
-  background:rgba(10,11,16,.93);color:#fff;
-  border:2px solid var(--dux-acc,#e60012);
-  box-shadow:6px 6px 0 rgba(0,0,0,.75);
-  backdrop-filter:blur(6px);
+#vpDuxNavBar .dux-nav:hover:not(:disabled){background:var(--dux-acc,#e60012);color:var(--dux-acc-fg,#fff);scale:1.06}
+#vpDuxNavBar .dux-nav:disabled{opacity:.35;cursor:default}
+#vpDuxNavBar .dux-nav-mid{
+  min-width:170px;padding:8px 14px;text-align:center;
+  background:rgba(10,11,16,.92);color:#fff;
+  border:1.5px solid rgba(255,255,255,.35);
+  box-shadow:4px 4px 0 rgba(0,0,0,.7);transform:skewX(-8deg);
 }
+#vpDuxNavBar .dux-nav-mid b{display:block;font:italic 900 14px/1.2 sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#vpDuxNavBar .dux-nav-mid small{display:block;font:700 10.5px/1.2 sans-serif;color:#cbd5e1;margin-top:2px}
 #vpDuxTargetHud .dux-tc-top{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:5px}
 #vpDuxTargetHud .dux-tc-name{font:italic 900 19px/1.1 sans-serif;letter-spacing:.01em}
 #vpDuxTargetHud .dux-tc-sub{font-size:11px;opacity:.75;margin-left:6px}

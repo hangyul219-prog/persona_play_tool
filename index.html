@@ -26517,7 +26517,7 @@ function tick(){if(document.hidden){H.hud?.ticker?.stop();return}const want=acti
 const inH=(h,x,y)=>x>=h.x&&x<=h.x+h.w&&y>=h.y&&y<=h.y+h.h;
 const mine=(x,y)=>{if(!H.on)return null;const k=UK(),vx=x/k,vy=y/k;if(H.menu){const m=H.hits.find(h=>h.tag.startsWith('menu')&&inH(h,vx,vy));if(m)return m}// an open menu sits over the card stack
   let hit=null;for(let i=H.hits.length-1;i>=0;i--){const h=H.hits[i];if(inH(h,vx,vy)){hit=h;break}}if(!hit)return null;
-  const e=document.elementFromPoint(x,y);if(e&&!(e===document.body||e.closest('#btWrap,.pl-main'))||e&&e.closest('#vdUI,#vtCmdTog,#btToks .tk2,.vp-ore-declare-area,#plOoc,#vpDuxBrHud,#vpDuxTargetHud,#vpDuxCamBar,#vpDuxTab,#vpOtBar'))return null;
+  const e=document.elementFromPoint(x,y);if(e&&!(e===document.body||e.closest('#btWrap,.pl-main'))||e&&e.closest('#vdUI,#vtCmdTog,#btToks .tk2,.vp-ore-declare-area,#plOoc,#vpDuxBrHud,#vpDuxTargetHud,#vpDuxNavBar,#vpDuxCamBar,#vpDuxTab,#vpOtBar'))return null;
   return hit};
 addEventListener('click',e=>{const h=mine(e.clientX,e.clientY);if(h){e.stopPropagation();e.preventDefault();h.fn()}else if(H.menu&&H.on){H.menu=false;H.sig=''}},true);
 addEventListener('pointerdown',e=>{if(mine(e.clientX,e.clientY))e.stopPropagation()},true);
@@ -27531,39 +27531,53 @@ body.ooc-open #btWrap #btParty{
 #vpDuxCamBar button:hover{border-color:var(--dux-acc,#e60012);transform:translateY(-1px)}
 #vpDuxCamBar button.locked{border-color:var(--dux-acc,#e60012);background:rgba(24,14,18,.94)}
 
-/* 6. Target Selection Cycler & Info HUD (shown during picking_target) */
+/* 6. Target Stat Card (tracks right above the selected target token) */
 #vpDuxTargetHud{
-  position:absolute;left:50%;top:132px;bottom:auto;
-  translate:-50% 0;z-index:49;
-  display:none;align-items:center;gap:12px;
+  position:absolute;left:50%;top:120px;z-index:49;
+  display:none;pointer-events:none;
+}
+#vpDuxTargetHud.on{display:block;animation:duxSlideUp .18s ease-out}
+@keyframes duxSlideUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+#vpDuxTargetHud .dux-tcard{
+  width:348px;min-width:348px;max-width:348px;box-sizing:border-box;
+  display:flex;flex-direction:column;gap:4px;
+  padding:10px 14px;
+  background:rgba(10,11,16,.93);color:#fff;
+  border:2px solid var(--dux-acc,#e60012);
+  box-shadow:5px 5px 0 rgba(0,0,0,.75);
+  backdrop-filter:blur(6px);
+  pointer-events:auto;
+}
+
+/* 6b. Separate Bottom-Center Left/Right Target Navigation Bar (never moves!) */
+#vpDuxNavBar{
+  position:absolute;left:50%;bottom:24px;translate:-50% 0;z-index:50;
+  display:none;align-items:center;gap:10px;
   pointer-events:auto;
   transition:left .24s ease;
 }
-body.ooc-open #vpDuxTargetHud{
+body.ooc-open #vpDuxNavBar{
   left:calc((100% - min(360px,88vw)) / 2);
 }
-#vpDuxTargetHud.on{display:flex;animation:duxSlideUp .22s ease-out}
-@keyframes duxSlideUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
-
-#vpDuxTargetHud .dux-nav{
-  flex:none;width:44px;height:56px;border:2px solid #fff;cursor:pointer;
-  background:rgba(12,13,18,.92);color:#fff;font:900 22px/1 sans-serif;
-  box-shadow:4px 4px 0 rgba(0,0,0,.7);transform:skewX(-8deg);
+#vpDuxNavBar.on{display:flex}
+#vpDuxNavBar .dux-nav{
+  flex:none;width:48px;height:48px;border:2px solid #fff;cursor:pointer;
+  background:rgba(12,13,18,.94);color:#fff;font:900 22px/1 sans-serif;
+  box-shadow:4px 4px 0 rgba(0,0,0,.72);transform:skewX(-8deg);
   display:flex;align-items:center;justify-content:center;
   transition:background-color .15s,color .15s,scale .12s;
 }
-#vpDuxTargetHud .dux-nav:hover:not(:disabled){background:var(--dux-acc,#e60012);color:var(--dux-acc-fg,#fff);scale:1.06}
-#vpDuxTargetHud .dux-nav:disabled{opacity:.35;cursor:default}
-
-#vpDuxTargetHud .dux-tcard{
-  flex:none;width:390px;min-width:390px;max-width:390px;min-height:138px;box-sizing:border-box;
-  display:flex;flex-direction:column;justify-content:space-between;
-  padding:11px 15px;
-  background:rgba(10,11,16,.93);color:#fff;
-  border:2px solid var(--dux-acc,#e60012);
-  box-shadow:6px 6px 0 rgba(0,0,0,.75);
-  backdrop-filter:blur(6px);
+#vpDuxNavBar .dux-nav:hover:not(:disabled){background:var(--dux-acc,#e60012);color:var(--dux-acc-fg,#fff);scale:1.06}
+#vpDuxNavBar .dux-nav:disabled{opacity:.35;cursor:default}
+#vpDuxNavBar .dux-nav-mid{
+  min-width:170px;padding:8px 14px;text-align:center;
+  background:rgba(10,11,16,.92);color:#fff;
+  border:1.5px solid rgba(255,255,255,.35);
+  box-shadow:4px 4px 0 rgba(0,0,0,.7);transform:skewX(-8deg);
 }
+#vpDuxNavBar .dux-nav-mid b{display:block;font:italic 900 14px/1.2 sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#vpDuxNavBar .dux-nav-mid small{display:block;font:700 10.5px/1.2 sans-serif;color:#cbd5e1;margin-top:2px}
 #vpDuxTargetHud .dux-tc-top{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:5px}
 #vpDuxTargetHud .dux-tc-name{font:italic 900 19px/1.1 sans-serif;letter-spacing:.01em}
 #vpDuxTargetHud .dux-tc-sub{font-size:11px;opacity:.75;margin-left:6px}
@@ -28007,6 +28021,7 @@ function cycleTarget(delta){
   if(DUX.stage!=='picking_target'||!DUX.targetList.length)return;
   const n=DUX.targetList.length;
   DUX.targetIdx=((DUX.targetIdx+delta)%n+n)%n;
+  DUX.camUnlocked=false;
   try{window.__VPSfx?.('cursor')}catch(_){}
   applySelectedTarget(activeActorId(),true);
 }
@@ -28064,18 +28079,41 @@ function actionElementOf(actor,act){
   return '';
 }
 
+let cardTrackRaf=0;
+function positionTargetCardOverToken(){
+  const hud=document.getElementById('vpDuxTargetHud'),wrap=document.getElementById('btWrap');
+  if(!hud||!wrap||DUX.stage!=='picking_target'||!DUX.targetList.length){cardTrackRaf=0;return;}
+  const tid=DUX.targetList[DUX.targetIdx];
+  const tok=PL.tokEls?.get(tid)||document.querySelector(`#btToks [data-tid="${CSS.escape(tid)}"]`);
+  if(tok&&tok.isConnected){
+    const wr=wrap.getBoundingClientRect(),tr=tok.getBoundingClientRect();
+    const cw=hud.offsetWidth||348,ch=hud.offsetHeight||130;
+    const oocW=document.body.classList.contains('ooc-open')?Math.min(360,innerWidth*.88):0;
+    const maxRight=Math.max(cw+16,wr.width-oocW-12);
+    const left=Math.max(12,Math.min(maxRight-cw,tr.left+tr.width/2-wr.left-cw/2));
+    const top=Math.max(96,Math.min(wr.height-ch-92,tr.top-wr.top-ch-34));
+    hud.style.left=Math.round(left)+'px';
+    hud.style.top=Math.round(top)+'px';
+  }
+  cardTrackRaf=requestAnimationFrame(positionTargetCardOverToken);
+}
+
 function renderTargetHud(wrap,M,actor){
   let hud=document.getElementById('vpDuxTargetHud');
   if(!hud){hud=document.createElement('div');hud.id='vpDuxTargetHud';wrap.appendChild(hud);}
+  let nav=document.getElementById('vpDuxNavBar');
+  if(!nav){nav=document.createElement('div');nav.id='vpDuxNavBar';wrap.appendChild(nav);}
   if(DUX.stage!=='picking_target'||!DUX.targetList.length){
     hud.classList.remove('on');if(hud.innerHTML)hud.innerHTML='';
+    nav.classList.remove('on');if(nav.innerHTML)nav.innerHTML='';
+    if(cardTrackRaf){cancelAnimationFrame(cardTrackRaf);cardTrackRaf=0;}
     applyTargetTokenHighlight('');
     return;
   }
   const tid=DUX.targetList[DUX.targetIdx];
   applyTargetTokenHighlight(tid);
   const r=plBtFind(tid,M);
-  if(!r){hud.classList.remove('on');return;}
+  if(!r){hud.classList.remove('on');nav.classList.remove('on');return;}
   const actions=getDraftActions(actor),act=actions[actions.length-1];
   const actElem=actionElementOf(actor,act);
   let matchHtml='';
@@ -28096,18 +28134,23 @@ function renderTargetHud(wrap,M,actor){
   const status=targetBuffBadges(r);
   const affs=targetAffHtml(r,M,actElem);
   const multi=DUX.targetList.length>1;
-  hud.innerHTML=`<button type="button" class="dux-nav" data-a="duxTgtPrev" ${multi?'':'disabled'} title="이전 대상 (←)">◀</button>`+
-    `<div class="dux-tcard">`+
+
+  hud.innerHTML=`<div class="dux-tcard">`+
       `<div class="dux-tc-top"><div><span class="dux-tc-name">${esc(r.name)}</span><span class="dux-tc-sub">${esc(r.sub||'')}</span></div>`+
       `<span class="dux-tc-idx">${DUX.targetIdx+1} / ${DUX.targetList.length}</span></div>`+
       matchHtml+hpHtml+
       (parts?`<div class="dux-parts">${parts}</div>`:'')+
       (status?`<div class="dux-status">${status}</div>`:'')+
       (affs?`<div class="dux-affs">${affs}</div>`:'')+
-      `<div class="dux-hint">← / → 대상 변경 · Enter 대상 확정 · F 카메라 포커스 토글</div>`+
-    `</div>`+
-    `<button type="button" class="dux-nav" data-a="duxTgtNext" ${multi?'':'disabled'} title="다음 대상 (→)">▶</button>`;
+    `</div>`;
   hud.classList.add('on');
+
+  nav.innerHTML=`<button type="button" class="dux-nav" data-a="duxTgtPrev" ${multi?'':'disabled'} title="이전 대상 (←)">◀</button>`+
+    `<div class="dux-nav-mid"><b>${esc(r.name)}</b><small>${DUX.targetIdx+1} / ${DUX.targetList.length} · ← / → 전환</small></div>`+
+    `<button type="button" class="dux-nav" data-a="duxTgtNext" ${multi?'':'disabled'} title="다음 대상 (→)">▶</button>`;
+  nav.classList.add('on');
+
+  if(!cardTrackRaf)cardTrackRaf=requestAnimationFrame(positionTargetCardOverToken);
 }
 
 /* ---------- 6. Bottom-Right Unified Confirm / Roll HUD ---------- */
@@ -28253,6 +28296,7 @@ function paintDuxOverlays(){
     applyTargetTokenHighlight('');
     document.getElementById('vpDuxTab')?.classList.remove('on');
     document.getElementById('vpDuxTargetHud')?.classList.remove('on');
+    document.getElementById('vpDuxNavBar')?.classList.remove('on');
     document.getElementById('vpDuxBrHud')?.classList.remove('on');
     document.getElementById('vpDuxCamBar')?.classList.remove('on');
     DUX.stage='idle';DUX.manualOpen=false;DUX.lastTurnKey='';DUX.pickedKey='';

@@ -172,6 +172,15 @@ function openOneMoreFlow(actor){
   paintResolveBar();
 }
 
+function omFocusTarget(tid){
+  OM.target=tid||'';
+  if(tid){
+    PL.sel=tid;
+    if(typeof plDirty==='function')plDirty('battle');
+    try{window.__VP_camera?.focus?.(tid);}catch(_){}
+  }
+}
+
 function omPickAction(idx){
   const d=oreData(),bridge=B();
   if(!OM.open||!d)return;
@@ -183,7 +192,6 @@ function omPickAction(idx){
   OM.idx=idx;
   OM.choice=a;
   OM.targets=meta.targets;
-  OM.target=meta.targets[0]||'';
   OM.step='target';
   const {sets,free}=oneMoreSetInfo(d,OM.actor);
   if(sets.length){
@@ -193,15 +201,15 @@ function omPickAction(idx){
   }else{
     OM.setIdx=null;
   }
-  if(OM.target)try{window.__VP_camera?.focus?.(OM.target);}catch(_){}
+  omFocusTarget(meta.targets[0]||'');
   paintOneMoreFlow();
 }
 
 function omCycleTarget(delta){
   if(!OM.open||OM.step!=='target'||!OM.targets.length)return;
-  const i=Math.max(0,OM.targets.indexOf(OM.target));
-  OM.target=OM.targets[(i+delta+OM.targets.length)%OM.targets.length];
-  try{window.__VP_camera?.focus?.(OM.target);}catch(_){}
+  const curIdx=OM.targets.indexOf(OM.target);
+  const nextIdx=curIdx<0?0:(curIdx+delta+OM.targets.length)%OM.targets.length;
+  omFocusTarget(OM.targets[nextIdx]);
   paintOneMoreFlow();
 }
 
@@ -273,14 +281,16 @@ function paintOneMoreFlow(){
   // Target reticle & bottom nav + bottom-right set/confirm HUD
   document.querySelectorAll('#btToks .tk2.om-tgt-focus').forEach(t=>t.classList.remove('om-tgt-focus'));
   if(OM.step==='target'&&OM.choice){
+    const validTgt=!!(OM.target&&OM.targets.includes(OM.target));
     if(OM.target){
-      document.querySelector(`#btToks .tk2[data-tid="${CSS.escape(OM.target)}"]`)?.classList.add('om-tgt-focus');
-      window.__VP_rsxActive={actor:OM.actor,actionId:'',targets:[OM.target]};
+      if(validTgt)document.querySelector(`#btToks .tk2[data-tid="${CSS.escape(OM.target)}"]`)?.classList.add('om-tgt-focus');
+      window.__VP_rsxActive=validTgt?{actor:OM.actor,actionId:'',targets:[OM.target]}:null;
       window.__VP_duxEnsureArrow?.();
     }
     const tName=OM.target?actorLabel(OM.target,M):'대상 없음';
+    const posIdx=OM.targets.indexOf(OM.target);
     nav.innerHTML=`<button type="button" data-om-dir="-1" ${OM.targets.length<=1?'disabled':''}>◀ 이전 대상</button>`+
-      `<span class="om-nav-who">🎯 ${esc(tName)} (${OM.targets.indexOf(OM.target)+1}/${OM.targets.length})</span>`+
+      `<span class="om-nav-who">🎯 ${esc(tName)}${posIdx>=0?` (${posIdx+1}/${OM.targets.length})`:''}</span>`+
       `<button type="button" data-om-dir="1" ${OM.targets.length<=1?'disabled':''}>다음 대상 ▶</button>`;
     nav.classList.add('on');
     nav.querySelectorAll('[data-om-dir]').forEach(b=>b.addEventListener('click',()=>omCycleTarget(Number(b.dataset.omDir))));
@@ -289,13 +299,13 @@ function paintOneMoreFlow(){
       ?sets.map(s=>`<button type="button" class="om-set-btn${OM.setIdx===s.index?' on':''}" data-om-set="${s.index}">${s.w}×${s.h}</button>`).join('')
       :(free?`<button type="button" class="om-set-btn free${OM.setIdx===-3?' on':''}" data-om-set="-3">✨ 무료 2×1 세트</button>`:'');
 
-    hud.innerHTML=`<div class="om-hud-hd"><span>⚡ 1 MORE! 세트 & 확정</span><span>${sets.length?'미사용 세트 선택':'라운드 무료 1회'}</span></div>`+
+    hud.innerHTML=`<div class="om-hud-hd"><span>⚡ 1 MORE! 대상 · 세트 확정</span><span>${sets.length?'미사용 세트 선택':'라운드 무료 1회'}</span></div>`+
       `<div class="om-hud-act">${esc(actorNm)} · ${esc(OM.choice.label)}</div>`+
-      `<div class="om-hud-tgt">대상: <b>${esc(tName)}</b></div>`+
+      `<div class="om-hud-tgt">대상: <b>${esc(tName)}</b>${!validTgt?' <span style="color:#fca5a5">(선택 불가 대상)</span>':''}</div>`+
       `<div class="om-sets">${setBtns}</div>`+
       `<div class="rsx-btns">`+
         `<button type="button" class="rsx-btn sec" data-om-back="1">← 행동 변경</button>`+
-        `<button type="button" class="rsx-btn gold" data-om-commit="1" ${OM.target&&OM.setIdx!=null?'':'disabled'}>⚡ 1MORE 확정</button>`+
+        `<button type="button" class="rsx-btn gold" data-om-commit="1" ${validTgt&&OM.setIdx!=null?'':'disabled'}>⚡ 대상 · 1MORE 확정</button>`+
       `</div>`;
     hud.classList.add('on');
     hud.querySelectorAll('[data-om-set]').forEach(b=>b.addEventListener('click',()=>{OM.setIdx=Number(b.dataset.omSet);paintOneMoreFlow();}));
@@ -308,6 +318,7 @@ function paintOneMoreFlow(){
       paintOneMoreFlow();
     });
     hud.querySelector('[data-om-commit]')?.addEventListener('click',async()=>{
+      if(!OM.targets.includes(OM.target))return;
       const ok=await B()?.commitBonus?.({actor:OM.actor,key:OM.choice.key,target:OM.target,set:OM.setIdx});
       if(ok)closeOneMoreFlow(true);
     });
@@ -350,12 +361,18 @@ document.addEventListener('click',e=>{
   const tok=e.target?.closest?.('#btToks .tk2[data-tid]');
   if(tok){
     const tid=tok.dataset.tid;
-    if(OM.targets.includes(tid)){
-      e.preventDefault();e.stopPropagation();
-      OM.target=tid;
-      try{window.__VP_camera?.focus?.(tid);}catch(_){}
-      paintOneMoreFlow();
-    }
+    e.preventDefault();e.stopPropagation();
+    omFocusTarget(tid);
+    paintOneMoreFlow();
+    return;
+  }
+  if(!e.target?.closest?.('#vpOmWheel,#vpOmNav,#vpOmHud,#vpOtBar,#plOoc,#btTgt')){
+    OM.step='action';
+    window.__VP_rsxActive=null;
+    window.__VP_duxEnsureArrow?.();
+    document.querySelectorAll('#btToks .tk2.om-tgt-focus').forEach(t=>t.classList.remove('om-tgt-focus'));
+    try{window.__VP_camera?.focus?.(OM.actor);}catch(_){}
+    paintOneMoreFlow();
   }
 },true);
 
@@ -500,6 +517,8 @@ function paintResolveBar(){
   bar.classList.add('on');
 }
 
+const CLASH={armedDef:'',armedSlot:0};
+
 function paintSharedClash(){
   let box=document.getElementById('vpRsxClash');
   const d=oreData(),bridge=B(),M=plBtModel();
@@ -513,6 +532,7 @@ function paintSharedClash(){
   });
 
   if(!defs.length&&!ctrls.length){
+    CLASH.armedDef='';
     box?.classList.remove('on');
     return;
   }
@@ -521,9 +541,8 @@ function paintSharedClash(){
 
   let html='';
 
-  /* 1. Shared Gobble-Dice Tower Clash UI (visible to ALL players!) */
+  /* 1. Frameless Direct-Manipulation Gobble-Dice Tower Clash (Click your die → Click enemy tower to blast!) */
   if(defs.length){
-    // Group by defender set so defender sees their Gobble Dice pool on left & all attack towers on right
     const byDef=new Map();
     for(const req of defs){
       if(!byDef.has(req.defense))byDef.set(req.defense,[]);
@@ -544,9 +563,9 @@ function paintSharedClash(){
       const remain=Math.max(0,availTotal-chosenSum);
       const natH=g.naturalH??g.h;
 
-      const gobbleChips=Array.from({length:availTotal},(_,i)=>
-        `<span class="rsx-gdie${i>=remain?' spent':''}" title="높이 ${g.h} 상쇄 주사위">${g.h}</span>`
-      ).join('');
+      if(canEdit&&remain>0&&!CLASH.armedDef){CLASH.armedDef=defId;CLASH.armedSlot=0;}
+      if(CLASH.armedDef===defId&&remain<=0){CLASH.armedDef='';}
+      const isArmed=canEdit&&CLASH.armedDef===defId&&remain>0;
 
       const towersHtml=reqs.map(req=>{
         const a=d.queue.find(x=>x.id===req.attack);if(!a)return '';
@@ -554,49 +573,56 @@ function paintSharedClash(){
         const chosen=val==null?0:num(val,0);
         const cap=bridge.defenseChoiceCapacity?bridge.defenseChoiceCapacity(d,g,a,req.target):availTotal;
         const maxCan=Math.min(cap,a.w);
-        const needBreak=Math.max(1,a.w-1);
         const remW=Math.max(0,a.w-chosen);
         const isBroken=remW<=1&&chosen>0;
         const perfCond=natH===10||(natH>=(a.naturalH??a.h)+3);
+        const canBlast=isArmed&&chosen<maxCan;
 
         const blocks=Array.from({length:a.w},(_,bi)=>{
           const isGob=bi>=remW;
+          if(canEdit){
+            const nextVal=isGob?Math.max(0,chosen-1):Math.min(maxCan,chosen+1);
+            const actAttr=isGob
+              ?`data-a="rsxGobStep" data-defense="${esc(g.id)}" data-attack="${esc(a.id)}" data-target="${esc(req.target)}" data-val="${nextVal}" title="클릭하여 상쇄 주사위 회수"`
+              :(canBlast?`data-a="rsxGobStep" data-defense="${esc(g.id)}" data-attack="${esc(a.id)}" data-target="${esc(req.target)}" data-val="${nextVal}" title="💥 클릭하여 이 주사위 날리기!"`:'');
+            return `<div class="rsx-tw-blk${isGob?' gobbled':''}" ${actAttr}>${a.h}</div>`;
+          }
           return `<div class="rsx-tw-blk${isGob?' gobbled':''}">${a.h}</div>`;
         }).join('');
 
-        const ctrlRow=canEdit
-          ?`<div class="rsx-tw-ctrls">`+
-            `<button type="button" class="rsx-mini" data-a="rsxGobStep" data-defense="${esc(g.id)}" data-attack="${esc(a.id)}" data-target="${esc(req.target)}" data-val="${Math.max(0,chosen-1)}" ${chosen<=0?'disabled':''}>−1</button>`+
-            `<button type="button" class="rsx-mini" data-a="rsxGobStep" data-defense="${esc(g.id)}" data-attack="${esc(a.id)}" data-target="${esc(req.target)}" data-val="${Math.min(maxCan,chosen+1)}" ${chosen>=maxCan?'disabled':''}>＋1</button>`+
-            (needBreak<=maxCan?`<button type="button" class="rsx-mini brk${chosen===needBreak?' on':''}" data-a="rsxGobStep" data-defense="${esc(g.id)}" data-attack="${esc(a.id)}" data-target="${esc(req.target)}" data-val="${needBreak}">💥 깨뜨리기 (${needBreak}개)</button>`:'')+
-            `<button type="button" class="rsx-mini pass${val===0?' on':''}" data-a="rsxGobStep" data-defense="${esc(g.id)}" data-attack="${esc(a.id)}" data-target="${esc(req.target)}" data-val="0">넘기기</button>`+
-          `</div>`
-          :`<div class="rsx-spec-note">${val==null?'⏳ 방어자 선택 중…':val===0?'상쇄 없이 넘김':`상쇄 주사위 ${val}개 투입`}</div>`;
-
         return `<div class="rsx-tower-card${isBroken?' broken':''}">`+
-          `<div class="rsx-tw-hd"><b>${esc(a.name)} · ${esc(a.label)}</b><small>${a.w}×${a.h} (S${a.speed??a.w})</small></div>`+
-          `<div class="rsx-tw-meta">대상: ${esc(actorLabel(req.target,M))} · 남은 폭 <b>${remW}×${a.h}</b></div>`+
-          (perfCond?`<span class="rsx-perf-tag">✨ 완전 방어 조건 충족 (전부 깨면 1MORE!)</span>`:'')+
-          `<div class="rsx-tw-stack">${blocks}${isBroken?'<div class="rsx-broken-stamp">🛡 깨짐! (무효화)</div>':''}</div>`+
-          ctrlRow+
+          `<div class="rsx-tw-plate"><b>${esc(a.name)} · ${esc(a.label)}</b><small>${a.w}×${a.h} → ${esc(actorLabel(req.target,M))}</small></div>`+
+          (perfCond?`<span class="rsx-perf-tag">✨ 완전 방어 가능 (1MORE!)</span>`:'')+
+          `<div class="rsx-tw-stack${canBlast?' armed-target':''}">${blocks}${isBroken?'<div class="rsx-broken-stamp">🛡 BREAK! 무효화</div>':''}</div>`+
+          `<div class="rsx-tw-foot">`+
+            `<span class="rsx-tw-rem">남은 폭 ${remW}×${a.h}</span>`+
+            (canEdit
+              ?`<button type="button" class="rsx-mini${val===0?' on':''}" data-a="rsxGobStep" data-defense="${esc(g.id)}" data-attack="${esc(a.id)}" data-target="${esc(req.target)}" data-val="0">넘기기</button>`
+              :`<span class="rsx-spec-note">${val==null?'⏳ 선택 중…':val===0?'넘김':`${val}개 상쇄`}</span>`)+
+          `</div>`+
         `</div>`;
       }).join('');
 
+      const gobbleChips=Array.from({length:availTotal},(_,i)=>{
+        const spent=i>=remain;
+        const armedHere=isArmed&&i===Math.min(CLASH.armedSlot,remain-1);
+        return `<button type="button" class="rsx-gdie${spent?' spent':''}${armedHere?' armed':''}" ${!spent&&canEdit?`data-a="rsxGobArm" data-defense="${esc(defId)}" data-slot="${i}"`:'disabled'} title="${spent?'사용됨':'클릭해 장전 후 상대 탑 클릭!'}">${g.h}</button>`;
+      }).join('');
+
       return `<div class="rsx-cl-group">`+
-        `<div class="rsx-def-box">`+
-          `<div class="rsx-def-who">🛡 ${esc(g.name)} · ${esc(g.label)}</div>`+
-          `<div class="rsx-def-set">방어 세트 ${g.w}×${g.h} (속도 ${g.speed??g.w})<br>남은 상쇄 주사위: <b>${remain} / ${availTotal}개</b></div>`+
-          `<div class="rsx-gobbles">${gobbleChips}</div>`+
-          `<div class="rsx-rally-hint">✦ 미사용 상쇄 주사위는 다음 라운드 재정비(+1d)로 이월</div>`+
-        `</div>`+
         `<div class="rsx-towers">${towersHtml}</div>`+
+        `<div class="rsx-def-box">`+
+          `<div class="rsx-def-who">🛡 ${esc(g.name)} · ${esc(g.label)}<b>남은 상쇄 주사위 ${remain}/${availTotal}</b></div>`+
+          `<div class="rsx-gobbles">${gobbleChips}</div>`+
+          `<div class="rsx-rally-hint">${isArmed?'💥 주사위 장전됨 — 위 상대 탑을 클릭해 주사위를 날려버리세요! (날린 블록 클릭 시 회수)':'✦ 미사용 상쇄 주사위는 다음 라운드 재정비(+1d)로 이월'}</div>`+
+        `</div>`+
       `</div>`;
     }).join('');
 
-    html+=`<div class="rsx-cl-hd"><div><div class="rsx-cl-title">🛡 방어 상쇄 (Gobble Dice)</div><div class="rsx-cl-sub">방어 세트의 상쇄 주사위를 공격 탑에 투입해 폭을 1× 이하로 무너뜨리세요. (전원 공유 화면)</div></div><span class="rsx-cl-badge">${allChosen?'선택 완료':'선택 진행 중'}</span></div>`+
+    html+=`<div class="rsx-cl-hd"><div><div class="rsx-cl-title">🛡 방어 상쇄 (Gobble Dice)</div><div class="rsx-cl-sub">아래 내 상쇄 주사위를 누르고, 상대 공격 탑을 클릭해 날려버리세요!</div></div><span class="rsx-cl-badge">${allChosen?'선택 완료':'직접 선택'}</span></div>`+
       groupsHtml+
-      `<div class="rsx-cl-foot"><span class="rsx-spec-note">${allChosen?'모든 상쇄 선택이 완료됐어요!':'각 공격 탑에 상쇄 주사위 개수 또는 넘기기를 선택해 주세요.'}</span>`+
-      (gm?`<button type="button" class="rsx-btn" data-a="oreAdvance" ${allChosen?'':'disabled'}>▶ 상쇄 확정 · 처리 진행</button>`:'')+
+      `<div class="rsx-cl-foot">`+
+      (gm?`<button type="button" class="rsx-btn" data-a="oreAdvance" ${allChosen?'':'disabled'}>▶ 상쇄 확정 · 처리 진행</button>`:`<span class="rsx-spec-note">${allChosen?'선택 완료! GM 진행 대기 중…':'방어자가 상쇄 주사위를 배치 중…'}</span>`)+
       `</div>`;
   }
 
@@ -617,6 +643,13 @@ function paintSharedClash(){
   box.innerHTML=html;
   box.classList.add('on');
 }
+
+A.rsxGobArm=e=>{
+  if(!e?.dataset)return;
+  CLASH.armedDef=e.dataset.defense||'';
+  CLASH.armedSlot=Number(e.dataset.slot||0);
+  paintSharedClash();
+};
 
 A.rsxGobStep=async e=>{
   if(!e?.dataset)return;

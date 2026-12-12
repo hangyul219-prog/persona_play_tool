@@ -889,6 +889,82 @@ document.addEventListener('pointerout',e=>{
   if(item&&!item.contains(e.relatedTarget))applyTargetTokenHighlight('');
 },true);
 
+/* Hovering a declared action ribbon draws a vivid crimson arrow to its target token(s) */
+let hoverRib=null,hoverArrowRaf=0;
+function clearRibbonArrow(){
+  hoverRib=null;
+  if(hoverArrowRaf){cancelAnimationFrame(hoverArrowRaf);hoverArrowRaf=0;}
+  document.getElementById('vpDuxHoverArrow')?.remove();
+  document.querySelectorAll('#btToks .tk2.dux-hover-tgt').forEach(el=>el.classList.remove('dux-hover-tgt'));
+}
+function paintRibbonArrow(){
+  if(!hoverRib||!hoverRib.isConnected){clearRibbonArrow();return;}
+  const ids=(hoverRib.dataset.targets||'').split(',').map(s=>s.trim()).filter(Boolean);
+  const actorId=hoverRib.dataset.actor||'';
+  if(!ids.length){clearRibbonArrow();return;}
+  let svg=document.getElementById('vpDuxHoverArrow');
+  if(!svg){
+    svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+    svg.id='vpDuxHoverArrow';
+    document.body.appendChild(svg);
+  }
+  const rr=hoverRib.getBoundingClientRect();
+  const prevSet=new Set(ids);
+  document.querySelectorAll('#btToks .tk2.dux-hover-tgt').forEach(el=>{if(!prevSet.has(el.dataset.tid))el.classList.remove('dux-hover-tgt')});
+  const parts=[];
+  for(const tid of ids){
+    const tok=PL.tokEls?.get(tid)||document.querySelector(`#btToks [data-tid="${CSS.escape(tid)}"]`);
+    if(!tok||!tok.isConnected)continue;
+    tok.classList.add('dux-hover-tgt');
+    const tr=tok.getBoundingClientRect();
+    const tx=tr.left+tr.width/2,ty=tr.top+tr.height/2;
+    const rad=Math.min(tr.width,tr.height)*.48;
+    const isSelf=tid===actorId;
+    let sx,sy,ex,ey,cx,cy;
+    if(isSelf){
+      sx=rr.left+18;sy=rr.top+rr.height*.35;
+      ex=tx+rad*.68;ey=ty-rad*.68;
+      cx=(sx+ex)/2;cy=Math.min(sy,ey)-52;
+    }else{
+      const rcx=rr.left+rr.width/2,rcy=rr.top+rr.height/2;
+      sx=tx>=rcx?rr.right-12:rr.left+12;
+      sy=rcy;
+      const dx=tx-sx,dy=ty-sy,dist=Math.hypot(dx,dy)||1;
+      const pad=Math.min(rad+12,dist*.45);
+      ex=tx-dx/dist*pad;ey=ty-dy/dist*pad;
+      const mx=(sx+ex)/2,my=(sy+ey)/2;
+      const lift=Math.min(110,Math.max(38,dist*.24));
+      cx=mx;cy=my-lift;
+    }
+    const ang=Math.atan2(ey-cy,ex-cx),hl=18,hw=8.5;
+    const bx=ex-Math.cos(ang)*hl,by=ey-Math.sin(ang)*hl;
+    const px=-Math.sin(ang)*hw,py=Math.cos(ang)*hw;
+    const head=`${ex.toFixed(1)},${ey.toFixed(1)} ${(bx+px).toFixed(1)},${(by+py).toFixed(1)} ${(bx-px).toFixed(1)},${(by-py).toFixed(1)}`;
+    const d=`M ${sx.toFixed(1)} ${sy.toFixed(1)} Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${ex.toFixed(1)} ${ey.toFixed(1)}`;
+    parts.push(
+      `<circle cx="${tx.toFixed(1)}" cy="${ty.toFixed(1)}" r="${(rad+6).toFixed(1)}" fill="none" stroke="rgba(255,30,56,.85)" stroke-width="3" stroke-dasharray="10 6"/>`,
+      `<path d="${d}" fill="none" stroke="rgba(255,20,52,.42)" stroke-width="11" stroke-linecap="round"/>`,
+      `<path d="${d}" fill="none" stroke="#ff1e38" stroke-width="4.2" stroke-linecap="round"/>`,
+      `<path class="dux-arr-dash" d="${d}" fill="none" stroke="#ffe4e8" stroke-width="2" stroke-linecap="round" stroke-dasharray="9 15"/>`,
+      `<circle cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="4.5" fill="#ff1e38" stroke="#fff" stroke-width="1.8"/>`,
+      `<polygon points="${head}" fill="#ff1e38" stroke="#fff" stroke-width="2" stroke-linejoin="round"/>`
+    );
+  }
+  svg.innerHTML=parts.join('');
+  hoverArrowRaf=requestAnimationFrame(paintRibbonArrow);
+}
+document.addEventListener('pointerover',e=>{
+  const rib=e.target?.closest?.('.vp-ore-ribbon');
+  if(!rib)return;
+  hoverRib=rib;
+  if(!hoverArrowRaf)paintRibbonArrow();
+},true);
+document.addEventListener('pointerout',e=>{
+  const rib=e.target?.closest?.('.vp-ore-ribbon');
+  if(!rib||rib!==hoverRib)return;
+  if(!rib.contains(e.relatedTarget))clearRibbonArrow();
+},true);
+
 /* Sync live chat drawer width (--dux-ooc-w) whenever body.ooc-open toggles or window resizes */
 new MutationObserver(()=>{
   syncOocInset();

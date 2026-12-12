@@ -8377,7 +8377,7 @@ window.__VPImpactV3={bind,applyOne,hitForChar,hitForShadow,acceptResult,adjustAw
  async function areaExclusion(el){if(!ready()||ore.data.phase!=='resolve'||!gm())return;const act=String(el.dataset.action||''),target=String(el.dataset.target||'');await txn(old=>{const q=old?.queue?.find(x=>x.id===act);if(!q||q.status!=='ready'||q.type!=='attack')return;q.excludedTargets||=[];q.excludedTargets=el.checked?q.excludedTargets.filter(t=>t!==target):[...new Set([...q.excludedTargets,target])];return old});}
 
  // Draw one ribbon per confirmed action, using only that action's assigned sets.
- const ribbonArt=`<svg class="vp-ore-ribbon-art" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 58" preserveAspectRatio="none" aria-hidden="true"><path d="M8 14 226 2 222 11 280 5 299 45 226 54 16 56 2 35Z" fill="#060608"/><path d="M9 10 227 1 222 12 278 7 294 42 224 50 14 52 1 31Z" fill="#fff"/><path class="vp-ribbon-fill" d="M13 13 222 5 217 15 275 11 288 39 222 46 17 48 6 30Z"/><path d="m221 8-12 39 77-9-12-25Z" fill="#0b0b10"/><path d="m14 19 5-2-5 16-5-2Z" fill="#fff"/><path d="m230 11-4 1-9 30 4-1Z" fill="#fff"/></svg>`;
+ const ribbonArt=`<svg class="vp-ore-ribbon-art" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 68" preserveAspectRatio="none" aria-hidden="true"><path d="M15 8 L218 5 L212 21 L298 18 L286 63 L191 67 L199 44 L8 46 L14 25 Z" fill="#060608"/><path d="M12 4 L214 1 L208 17 L294 14 L282 59 L187 63 L195 40 L4 42 L10 21 Z" fill="#fff"/><path class="vp-ribbon-fill" d="M15 8 L208 5 L196 36 L9 38 L14 22 Z"/><path d="M210 20 L289 18 L278 55 L192 59 Z" fill="#0b0d14"/><path d="M211 4 L216 4 L195 60 L190 60 Z" fill="#fff"/><path d="M16 14 L21 13 L16 30 L11 31 Z" fill="#fff"/></svg>`;
  function tokenRibbonRows(id){
    const rec=actorData(id);if(!rec)return [];
    const actions=[...getActions(id)],queue=(ore.data.queue||[]).filter(q=>q.actor===id);
@@ -8390,7 +8390,8 @@ window.__VPImpactV3={bind,applyOne,hitForChar,hitForShadow,acceptResult,adjustAw
      else if(rec.roll?.noRoll||!indices.length&&['wait','item','stand'].includes(a.type)){value='굴림 없음';state='no-roll'}
      else if(!value){value=(rec.roll?.sets||[]).length?'미배정':'일치 없음';state='empty'}
      const done=tasks.length&&tasks.every(q=>q.status==='done'),failed=tasks.length&&tasks.every(q=>q.failed||q.sourceDestroyed);
-     return {id:a.id,label,target:[...new Set(tasks.length?tasks.flatMap(q=>nint(actionEx(q.actor,q)['범위'])>0&&q.type==='attack'?oreSideTargets(q.actor).filter(t=>!q.excludedTargets?.includes(t)):supportTargets(q)):a.target?[a.target]:[])].map(actorName).join(', '),value,state,done:!!done,failed:!!failed};
+     const targetIds=[...new Set(tasks.length?tasks.flatMap(q=>nint(actionEx(q.actor,q)['범위'])>0&&q.type==='attack'?oreSideTargets(q.actor).filter(t=>!q.excludedTargets?.includes(t)):supportTargets(q)):a.target?[a.target]:[])];
+     return {id:a.id,label,targetIds,target:targetIds.map(actorName).join(', '),value,state,done:!!done,failed:!!failed};
    });
  }
  function layoutTokenRibbons(){
@@ -8403,8 +8404,8 @@ window.__VPImpactV3={bind,applyOne,hitForChar,hitForShadow,acceptResult,adjustAw
      const token=badge._token||badge.parentElement;if(!token?.isConnected){badge.remove();return null;}const tr=token.getBoundingClientRect(),rv=window.__VP_tokenVisualBounds?.(token)||{left:0,top:0,right:token.offsetWidth,bottom:token.offsetHeight},sx=tr.width/Math.max(1,token.offsetWidth),sy=tr.height/Math.max(1,token.offsetHeight);return {badge,tr,v:{left:rv.left*sx,top:rv.top*sy,right:rv.right*sx,bottom:rv.bottom*sy},w:badge.offsetWidth||270,h:badge.offsetHeight||64};
    }).filter(Boolean),positions=[];
    for(const {badge,tr,v,w,h} of metrics){
-     const baseY=v.top+Math.min(38,(v.bottom-v.top)*.2),candidates=[];
-     for(const [side,x] of [['right',v.right-10],['left',v.left-w+10]])for(const shift of [0,h+10,-h-10]){
+     const baseY=(v.top+v.bottom)/2-h/2,candidates=[];
+     for(const [side,x] of [['right',v.right+14],['left',v.left-w-14]])for(const shift of [0,-24,24,h+10,-h-10]){
        const left=clampRule(tr.left+x,sr.left+8,Math.max(sr.left+8,sr.right-w-8)),top=clampRule(tr.top+baseY+shift,sr.top+12,Math.max(sr.top+12,sr.bottom-h-12));
        const rect={left,top,right:left+w,bottom:top+h};
        const score=(hp?overlap(rect,hp)*5:0)+placed.reduce((s,p)=>s+overlap(rect,p)*3,0)+Math.abs(left-(tr.left+x))*2+Math.abs(shift)+(side==='left'?8:0);
@@ -8426,7 +8427,7 @@ window.__VPImpactV3={bind,applyOne,hitForChar,hitForShadow,acceptResult,adjustAw
    for(const id of participants){const rows=tokenRibbonRows(id);if(!rows.length)continue;
      const token=PL.tokEls?.get(id)||el.querySelector('[data-tid="'+id.replace(/"/g,'\\"')+'"]');if(!token)continue;
      let badge=[...document.querySelectorAll('.vp-ore-declaration')].find(b=>b._token===token);if(!badge){token.querySelector(':scope > .vp-ore-shadow-declaration')?.remove();badge=document.createElement('div');badge.className='vp-ore-declaration';badge.setAttribute('aria-label','선언한 행동과 배정 세트');badge._token=token;document.getElementById('btStage').appendChild(badge)}
-     const html=rows.map(r=>`<div class="vp-ore-ribbon ${r.done?'is-done':''} ${r.failed?'is-failed':''}" data-action-id="${escOre(r.id)}" data-state="${r.state}" title="${escOre(r.label+' · '+r.value+(r.done?' · 처리 완료':'')+(r.failed?' · 실패/무효':''))}">${ribbonArt}<span class="vp-ore-ribbon-copy"><b class="vp-ore-ribbon-label">${escOre(r.label)}<small class="vp-ribbon-target">→ ${escOre(r.target||'대상 없음')}</small></b><span class="vp-ore-ribbon-set"><small>${r.done?'완료':r.state==='assigned'?'배정 세트':'세트'}</small><strong>${escOre(r.value)}</strong></span></span></div>`).join('');
+     const html=rows.map(r=>`<div class="vp-ore-ribbon ${r.done?'is-done':''} ${r.failed?'is-failed':''}" data-action-id="${escOre(r.id)}" data-actor="${escOre(id)}" data-targets="${escOre((r.targetIds||[]).join(','))}" data-state="${r.state}" title="${escOre(r.label+' · '+r.value+(r.done?' · 처리 완료':'')+(r.failed?' · 실패/무효':''))}">${ribbonArt}<span class="vp-ore-ribbon-copy"><b class="vp-ore-ribbon-label">${escOre(r.label)}<small class="vp-ribbon-target">→ ${escOre(r.target||'대상 없음')}</small></b><span class="vp-ore-ribbon-set"><small>${r.done?'완료':r.state==='assigned'?'배정 세트':'세트'}</small><strong>${escOre(r.value)}</strong></span></span></div>`).join('');
      if(badge._ribbonHtml!==html){badge.innerHTML=html;badge._ribbonHtml=html}
    }layoutTokenRibbons();return out;
  };
@@ -27726,12 +27727,98 @@ html[data-theme="p5"]{--dux-acc:#e60012;--dux-acc-fg:#fff;--dux-bg:rgba(12,12,16
 html[data-theme="p3"]{--dux-acc:#33b6ff;--dux-acc-fg:#031329;--dux-bg:rgba(6,22,46,.94)}
 html[data-theme="p4"]{--dux-acc:#ffd400;--dux-acc-fg:#111;--dux-bg:rgba(26,23,12,.94)}
 
+/* 9. Z-stepped Declared Action Ribbons & Hover Crimson Target Arrow */
+html #btStage .vp-ore-declaration{
+  width:clamp(242px,16.5vw,282px)!important;
+  gap:4px!important;
+  z-index:12!important;
+  pointer-events:none!important;
+}
+html #btStage .vp-ore-declaration:has(.vp-ore-ribbon:hover){
+  opacity:1!important;
+  z-index:22!important;
+}
+html #btStage .vp-ore-ribbon{
+  pointer-events:auto!important;
+  cursor:pointer;
+  min-height:62px!important;
+  font-size:15px!important;
+  transform:rotate(-2deg)!important;
+  transform-origin:12% 50%;
+  transition:transform .16s ease,filter .16s ease,opacity .15s ease;
+}
+html #btStage .vp-ore-ribbon:nth-child(2){transform:rotate(-2deg) translateX(8px)!important}
+html #btStage .vp-ore-ribbon:nth-child(3){transform:rotate(-2deg) translateX(16px)!important}
+html #btStage .vp-ore-ribbon:nth-child(4){transform:rotate(-2deg) translateX(24px)!important}
+html #btStage .vp-ore-declaration[data-side="left"] .vp-ore-ribbon:nth-child(2){transform:rotate(-2deg) translateX(-8px)!important}
+html #btStage .vp-ore-declaration[data-side="left"] .vp-ore-ribbon:nth-child(3){transform:rotate(-2deg) translateX(-16px)!important}
+html #btStage .vp-ore-declaration[data-side="left"] .vp-ore-ribbon:nth-child(4){transform:rotate(-2deg) translateX(-24px)!important}
+html #btStage .vp-ore-ribbon:hover{
+  transform:rotate(-2deg) scale(1.045)!important;
+  filter:drop-shadow(0 0 10px rgba(255,30,56,.8)) drop-shadow(3px 4px 0 #000)!important;
+  z-index:5;
+}
+html #btStage .vp-ore-ribbon:nth-child(2):hover{transform:rotate(-2deg) translateX(8px) scale(1.045)!important}
+html #btStage .vp-ore-ribbon:nth-child(3):hover{transform:rotate(-2deg) translateX(16px) scale(1.045)!important}
+html #btStage .vp-ore-ribbon:nth-child(4):hover{transform:rotate(-2deg) translateX(24px) scale(1.045)!important}
+html #btStage .vp-ore-ribbon-copy{
+  min-height:62px!important;
+  grid-template-columns:minmax(0,1fr) 31%!important;
+  padding:5px 5% 5px 18px!important;
+  gap:4px!important;
+  align-items:stretch!important;
+}
+html #btStage .vp-ore-ribbon-label{
+  align-self:start;
+  padding-top:3px;
+  font-size:15px!important;
+  line-height:1.15!important;
+}
+html #btStage .vp-ribbon-target{
+  font-size:11px!important;
+  margin-top:2px!important;
+  opacity:.95;
+}
+html #btStage .vp-ore-ribbon-set{
+  align-self:end;
+  padding-bottom:4px;
+  padding-left:4px;
+}
+html #btStage .vp-ore-ribbon-set small{font-size:9.5px!important}
+html #btStage .vp-ore-ribbon-set strong{font-size:14px!important;line-height:1.08!important}
+html #btStage .vp-ore-ribbon:not([data-state="assigned"]) .vp-ore-ribbon-set strong{font-size:11.5px!important}
+
+#vpDuxHoverArrow{
+  position:fixed;inset:0;width:100vw;height:100vh;
+  pointer-events:none;z-index:47;overflow:visible;
+}
+#vpDuxHoverArrow .dux-arr-dash{
+  animation:duxArrowFlow .55s linear infinite;
+}
+@keyframes duxArrowFlow{
+  from{stroke-dashoffset:24}
+  to{stroke-dashoffset:0}
+}
+#btToks .tk2.dux-hover-tgt{
+  z-index:26!important;
+  filter:brightness(1.22) saturate(1.25) drop-shadow(0 0 14px rgba(255,30,56,.95))!important;
+}
+#btToks .tk2.dux-hover-tgt::after{
+  content:'TARGET';
+  position:absolute;left:50%;top:-26px;transform:translateX(-50%) skewX(-10deg);
+  padding:2px 8px;
+  background:#ff1e38;color:#fff;
+  font:italic 900 10px/1.15 sans-serif;letter-spacing:.14em;
+  border:1.5px solid #fff;box-shadow:2px 2px 0 #000;
+  pointer-events:none;white-space:nowrap;z-index:28;
+}
+
 @media (max-width:900px){
   #vpDuxTargetHud{left:12px!important;right:12px;top:116px;bottom:auto;translate:0 0;max-width:none!important}
   #vpDuxBrHud{right:12px!important;width:calc(100% - 24px)}
 }
 @media (prefers-reduced-motion:reduce){
-  #btWrap.dux-active #vdUI,#vpDuxTargetHud,#btToks .tk2.dux-tgt-focus::before{animation:none!important;transition:none!important}
+  #btWrap.dux-active #vdUI,#vpDuxTargetHud,#btToks .tk2.dux-tgt-focus::before,#vpDuxHoverArrow .dux-arr-dash{animation:none!important;transition:none!important}
 }
 </style><script id="vp-dux-js">/* VELVET Declare UX v2 — turn-aware radial menu, selected-card left peek,
    camera focusing with manual unlock, target tint+frame, left/right target cycling,
@@ -28622,6 +28709,82 @@ document.addEventListener('pointerout',e=>{
   if(!inOreDeclare()||DUX.stage==='picking_target')return;
   const item=e.target?.closest?.('#vpDuxBrHud .dux-qitem');
   if(item&&!item.contains(e.relatedTarget))applyTargetTokenHighlight('');
+},true);
+
+/* Hovering a declared action ribbon draws a vivid crimson arrow to its target token(s) */
+let hoverRib=null,hoverArrowRaf=0;
+function clearRibbonArrow(){
+  hoverRib=null;
+  if(hoverArrowRaf){cancelAnimationFrame(hoverArrowRaf);hoverArrowRaf=0;}
+  document.getElementById('vpDuxHoverArrow')?.remove();
+  document.querySelectorAll('#btToks .tk2.dux-hover-tgt').forEach(el=>el.classList.remove('dux-hover-tgt'));
+}
+function paintRibbonArrow(){
+  if(!hoverRib||!hoverRib.isConnected){clearRibbonArrow();return;}
+  const ids=(hoverRib.dataset.targets||'').split(',').map(s=>s.trim()).filter(Boolean);
+  const actorId=hoverRib.dataset.actor||'';
+  if(!ids.length){clearRibbonArrow();return;}
+  let svg=document.getElementById('vpDuxHoverArrow');
+  if(!svg){
+    svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+    svg.id='vpDuxHoverArrow';
+    document.body.appendChild(svg);
+  }
+  const rr=hoverRib.getBoundingClientRect();
+  const prevSet=new Set(ids);
+  document.querySelectorAll('#btToks .tk2.dux-hover-tgt').forEach(el=>{if(!prevSet.has(el.dataset.tid))el.classList.remove('dux-hover-tgt')});
+  const parts=[];
+  for(const tid of ids){
+    const tok=PL.tokEls?.get(tid)||document.querySelector(`#btToks [data-tid="${CSS.escape(tid)}"]`);
+    if(!tok||!tok.isConnected)continue;
+    tok.classList.add('dux-hover-tgt');
+    const tr=tok.getBoundingClientRect();
+    const tx=tr.left+tr.width/2,ty=tr.top+tr.height/2;
+    const rad=Math.min(tr.width,tr.height)*.48;
+    const isSelf=tid===actorId;
+    let sx,sy,ex,ey,cx,cy;
+    if(isSelf){
+      sx=rr.left+18;sy=rr.top+rr.height*.35;
+      ex=tx+rad*.68;ey=ty-rad*.68;
+      cx=(sx+ex)/2;cy=Math.min(sy,ey)-52;
+    }else{
+      const rcx=rr.left+rr.width/2,rcy=rr.top+rr.height/2;
+      sx=tx>=rcx?rr.right-12:rr.left+12;
+      sy=rcy;
+      const dx=tx-sx,dy=ty-sy,dist=Math.hypot(dx,dy)||1;
+      const pad=Math.min(rad+12,dist*.45);
+      ex=tx-dx/dist*pad;ey=ty-dy/dist*pad;
+      const mx=(sx+ex)/2,my=(sy+ey)/2;
+      const lift=Math.min(110,Math.max(38,dist*.24));
+      cx=mx;cy=my-lift;
+    }
+    const ang=Math.atan2(ey-cy,ex-cx),hl=18,hw=8.5;
+    const bx=ex-Math.cos(ang)*hl,by=ey-Math.sin(ang)*hl;
+    const px=-Math.sin(ang)*hw,py=Math.cos(ang)*hw;
+    const head=`${ex.toFixed(1)},${ey.toFixed(1)} ${(bx+px).toFixed(1)},${(by+py).toFixed(1)} ${(bx-px).toFixed(1)},${(by-py).toFixed(1)}`;
+    const d=`M ${sx.toFixed(1)} ${sy.toFixed(1)} Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${ex.toFixed(1)} ${ey.toFixed(1)}`;
+    parts.push(
+      `<circle cx="${tx.toFixed(1)}" cy="${ty.toFixed(1)}" r="${(rad+6).toFixed(1)}" fill="none" stroke="rgba(255,30,56,.85)" stroke-width="3" stroke-dasharray="10 6"/>`,
+      `<path d="${d}" fill="none" stroke="rgba(255,20,52,.42)" stroke-width="11" stroke-linecap="round"/>`,
+      `<path d="${d}" fill="none" stroke="#ff1e38" stroke-width="4.2" stroke-linecap="round"/>`,
+      `<path class="dux-arr-dash" d="${d}" fill="none" stroke="#ffe4e8" stroke-width="2" stroke-linecap="round" stroke-dasharray="9 15"/>`,
+      `<circle cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="4.5" fill="#ff1e38" stroke="#fff" stroke-width="1.8"/>`,
+      `<polygon points="${head}" fill="#ff1e38" stroke="#fff" stroke-width="2" stroke-linejoin="round"/>`
+    );
+  }
+  svg.innerHTML=parts.join('');
+  hoverArrowRaf=requestAnimationFrame(paintRibbonArrow);
+}
+document.addEventListener('pointerover',e=>{
+  const rib=e.target?.closest?.('.vp-ore-ribbon');
+  if(!rib)return;
+  hoverRib=rib;
+  if(!hoverArrowRaf)paintRibbonArrow();
+},true);
+document.addEventListener('pointerout',e=>{
+  const rib=e.target?.closest?.('.vp-ore-ribbon');
+  if(!rib||rib!==hoverRib)return;
+  if(!rib.contains(e.relatedTarget))clearRibbonArrow();
 },true);
 
 /* Sync live chat drawer width (--dux-ooc-w) whenever body.ooc-open toggles or window resizes */

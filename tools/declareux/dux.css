@@ -408,10 +408,96 @@ html[data-theme="p5"]{--dux-acc:#e60012;--dux-acc-fg:#fff;--dux-bg:rgba(12,12,16
 html[data-theme="p3"]{--dux-acc:#33b6ff;--dux-acc-fg:#031329;--dux-bg:rgba(6,22,46,.94)}
 html[data-theme="p4"]{--dux-acc:#ffd400;--dux-acc-fg:#111;--dux-bg:rgba(26,23,12,.94)}
 
+/* 9. Z-stepped Declared Action Ribbons & Hover Crimson Target Arrow */
+html #btStage .vp-ore-declaration{
+  width:clamp(242px,16.5vw,282px)!important;
+  gap:4px!important;
+  z-index:12!important;
+  pointer-events:none!important;
+}
+html #btStage .vp-ore-declaration:has(.vp-ore-ribbon:hover){
+  opacity:1!important;
+  z-index:22!important;
+}
+html #btStage .vp-ore-ribbon{
+  pointer-events:auto!important;
+  cursor:pointer;
+  min-height:62px!important;
+  font-size:15px!important;
+  transform:rotate(-2deg)!important;
+  transform-origin:12% 50%;
+  transition:transform .16s ease,filter .16s ease,opacity .15s ease;
+}
+html #btStage .vp-ore-ribbon:nth-child(2){transform:rotate(-2deg) translateX(8px)!important}
+html #btStage .vp-ore-ribbon:nth-child(3){transform:rotate(-2deg) translateX(16px)!important}
+html #btStage .vp-ore-ribbon:nth-child(4){transform:rotate(-2deg) translateX(24px)!important}
+html #btStage .vp-ore-declaration[data-side="left"] .vp-ore-ribbon:nth-child(2){transform:rotate(-2deg) translateX(-8px)!important}
+html #btStage .vp-ore-declaration[data-side="left"] .vp-ore-ribbon:nth-child(3){transform:rotate(-2deg) translateX(-16px)!important}
+html #btStage .vp-ore-declaration[data-side="left"] .vp-ore-ribbon:nth-child(4){transform:rotate(-2deg) translateX(-24px)!important}
+html #btStage .vp-ore-ribbon:hover{
+  transform:rotate(-2deg) scale(1.045)!important;
+  filter:drop-shadow(0 0 10px rgba(255,30,56,.8)) drop-shadow(3px 4px 0 #000)!important;
+  z-index:5;
+}
+html #btStage .vp-ore-ribbon:nth-child(2):hover{transform:rotate(-2deg) translateX(8px) scale(1.045)!important}
+html #btStage .vp-ore-ribbon:nth-child(3):hover{transform:rotate(-2deg) translateX(16px) scale(1.045)!important}
+html #btStage .vp-ore-ribbon:nth-child(4):hover{transform:rotate(-2deg) translateX(24px) scale(1.045)!important}
+html #btStage .vp-ore-ribbon-copy{
+  min-height:62px!important;
+  grid-template-columns:minmax(0,1fr) 31%!important;
+  padding:5px 5% 5px 18px!important;
+  gap:4px!important;
+  align-items:stretch!important;
+}
+html #btStage .vp-ore-ribbon-label{
+  align-self:start;
+  padding-top:3px;
+  font-size:15px!important;
+  line-height:1.15!important;
+}
+html #btStage .vp-ribbon-target{
+  font-size:11px!important;
+  margin-top:2px!important;
+  opacity:.95;
+}
+html #btStage .vp-ore-ribbon-set{
+  align-self:end;
+  padding-bottom:4px;
+  padding-left:4px;
+}
+html #btStage .vp-ore-ribbon-set small{font-size:9.5px!important}
+html #btStage .vp-ore-ribbon-set strong{font-size:14px!important;line-height:1.08!important}
+html #btStage .vp-ore-ribbon:not([data-state="assigned"]) .vp-ore-ribbon-set strong{font-size:11.5px!important}
+
+#vpDuxHoverArrow{
+  position:fixed;inset:0;width:100vw;height:100vh;
+  pointer-events:none;z-index:47;overflow:visible;
+}
+#vpDuxHoverArrow .dux-arr-dash{
+  animation:duxArrowFlow .55s linear infinite;
+}
+@keyframes duxArrowFlow{
+  from{stroke-dashoffset:24}
+  to{stroke-dashoffset:0}
+}
+#btToks .tk2.dux-hover-tgt{
+  z-index:26!important;
+  filter:brightness(1.22) saturate(1.25) drop-shadow(0 0 14px rgba(255,30,56,.95))!important;
+}
+#btToks .tk2.dux-hover-tgt::after{
+  content:'TARGET';
+  position:absolute;left:50%;top:-26px;transform:translateX(-50%) skewX(-10deg);
+  padding:2px 8px;
+  background:#ff1e38;color:#fff;
+  font:italic 900 10px/1.15 sans-serif;letter-spacing:.14em;
+  border:1.5px solid #fff;box-shadow:2px 2px 0 #000;
+  pointer-events:none;white-space:nowrap;z-index:28;
+}
+
 @media (max-width:900px){
   #vpDuxTargetHud{left:12px!important;right:12px;top:116px;bottom:auto;translate:0 0;max-width:none!important}
   #vpDuxBrHud{right:12px!important;width:calc(100% - 24px)}
 }
 @media (prefers-reduced-motion:reduce){
-  #btWrap.dux-active #vdUI,#vpDuxTargetHud,#btToks .tk2.dux-tgt-focus::before{animation:none!important;transition:none!important}
+  #btWrap.dux-active #vdUI,#vpDuxTargetHud,#btToks .tk2.dux-tgt-focus::before,#vpDuxHoverArrow .dux-arr-dash{animation:none!important;transition:none!important}
 }

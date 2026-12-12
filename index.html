@@ -26442,33 +26442,43 @@ const proxy=sel=>()=>{const e=$(sel);e&&e.click()};
 
 
 
-async function plate(r,i,n,W,Hh,a){// party member: top-right, straight vertical stack (no diagonal)
-  const pw=Math.min(310,W*.21),ph=pw*a.plate.h/a.plate.w,c=new P.Container(),turn=curTurn()===r.id,sel=PL.sel===r.id;
+async function plate(r,i,n,W,Hh,a){// modern sleek Persona-style vector party stat card (top-right, straight vertical)
+  const pw=Math.min(272,W*.195),ph=64,sk=10,c=new P.Container(),turn=curTurn()===r.id,pal=PAL[th()];
+  const accHex=typeof pal.acc==='number'?pal.acc:0x33b6ff;
   const oocOff=document.body.classList.contains('ooc-open')?(Math.min(360,innerWidth*.88)+18)/UK():0;
-  const topY=18/UK();
-  const x=W-pw-14-oocOff-(turn?14:0),y=topY+i*(ph*.92);c.x=x;c.y=y;c.alpha=r.dep?1:.55;c.vbh={turn,bx:x,i};
-  portrait(c,await tex(r.img),win(a.plate,pw,0),r.name);
-  const g=[win(a.plate,pw,1),win(a.plate,pw,2)].filter(Boolean).sort((p,q)=>p.y-q.y),[h,t]=r.hp||[0,0],pal=PAL[th()];
-  const fill=(b,p,col)=>{if(!b)return;c.addChild(new P.Graphics().rect(b.x,b.y,b.w*cl(p,0,1),b.h).fill(col))};
-  fill(g[0],t?h/t:0,pal.hp);fill(g[1],(r.aw||0)/5,pal.aw);
-  c.addChild(spr(a.plate,pw));
-  if(r.down||r.dead){const d=new P.Graphics().rect(0,0,pw,ph).fill({color:0x000000,alpha:.45});c.addChild(d)}
-  const nm=txt(r.name,Math.round(pw*.046),'#fff',4);nm.x=(g[0]?g[0].x:pw*.4)+4;nm.y=(g[0]?g[0].y:ph*.2)-nm.height+2;c.addChild(nm);
-  const val=(b,s)=>{if(!b)return;const l=txt(s,Math.max(13,Math.round(b.h*.78)),'#fff',3);l.anchor.set(1,.5);l.x=b.x+b.w-b.h*.4;l.y=b.y+b.h/2;c.addChild(l)};
-  val(g[0],`HP ${h}`);val(g[1],`AW ${r.aw||0}`);
-  if(r.down){const l=txt('DOWN',Math.round(pw*.09),PAL[th()].acc2,5);l.anchor.set(.5);l.rotation=-.14;l.x=pw*.2;l.y=ph*.5;c.addChild(l)}
-  if(!r.dep){const l=txt('대기',Math.round(pw*.045),'#ddd',3);l.x=pw*.2;l.y=ph*.72;c.addChild(l)}
+  const topY=18/UK(),x=W-pw-14-oocOff-(turn?12:0),y=topY+i*(ph+8);
+  c.x=x;c.y=y;c.alpha=r.dep?1:.55;c.vbh={turn,bx:x,i};
+  const bg=new P.Graphics();
+  bg.moveTo(sk,0).lineTo(pw,0).lineTo(pw-sk,ph).lineTo(0,ph).closePath().fill({color:0x070d1a,alpha:.88}).stroke({color:turn?0xffffff:accHex,width:turn?2:1.2,alpha:turn?.95:.75});
+  bg.moveTo(sk,0).lineTo(sk+5,0).lineTo(5,ph).lineTo(0,ph).closePath().fill({color:accHex,alpha:1});
+  c.addChild(bg);
+  const pbox={x:14,y:8,w:46,h:48};
+  portrait(c,await tex(r.img),pbox,r.name);
+  const pf=new P.Graphics();pf.rect(pbox.x,pbox.y,pbox.w,pbox.h).stroke({color:turn?0xffffff:accHex,width:1.8});c.addChild(pf);
+  const [h,t]=r.hp||[0,0],hpPct=t?cl(h/t,0,1):0,bx=70,bw=pw-bx-16;
+  const nm=txt(r.name,15,'#fff',3,{fontStyle:'italic'});nm.x=bx;nm.y=6;c.addChild(nm);
+  const hpVal=txt(`HP ${h}/${t}`,12,hpPct<=.3?'#ff6b6b':'#d8f8ff',3,{fontStyle:'italic'});hpVal.anchor.set(1,0);hpVal.x=bx+bw;hpVal.y=8;c.addChild(hpVal);
+  const bar=new P.Graphics();
+  bar.moveTo(bx+4,26).lineTo(bx+bw,26).lineTo(bx+bw-4,36).lineTo(bx,36).closePath().fill({color:0xffffff,alpha:.14});
+  if(hpPct>0){const fw2=Math.max(6,bw*hpPct);bar.moveTo(bx+4,26).lineTo(bx+fw2,26).lineTo(bx+fw2-4,36).lineTo(bx,36).closePath().fill({color:hpPct<=.3?0xef4444:pal.hp,alpha:1});}
+  c.addChild(bar);
+  const aw=cl(r.aw||0,0,5),awLbl=txt(`AW ${aw}`,11,pal.acc2||'#7fe0ff',3,{fontStyle:'italic'});awLbl.x=bx;awLbl.y=43;c.addChild(awLbl);
+  const pips=new P.Graphics();
+  for(let k2=0;k2<5;k2++){const dx=bx+44+k2*14,dy=49,rr=4.5;pips.moveTo(dx,dy-rr).lineTo(dx+rr,dy).lineTo(dx,dy+rr).lineTo(dx-rr,dy).closePath().fill({color:k2<aw?pal.aw:0xffffff,alpha:k2<aw?1:.18});}
+  c.addChild(pips);
+  if(r.down){const l=txt('DOWN',14,pal.acc2||'#ff3b4e',4,{fontStyle:'italic'});l.anchor.set(1,1);l.x=bx+bw;l.y=ph-5;c.addChild(l)}
+  if(!r.dep){const l=txt('대기',11,'#cbd5e1',3);l.anchor.set(1,1);l.x=bx+bw;l.y=ph-5;c.addChild(l)}
   hit(x,y,pw,ph,proxy(`#btParty .hc[data-v="${CSS.escape(r.id)}"]`),'party:'+r.id);
   return c}
 async function queue(M,W,a){// declaration order, top; current turn is the big red frame
   const qx=216,top=18/UK();// neatly beside the top-left date widget with clean breathing room (no tangent)
   const c=new P.Container(),fw=Math.min(66,W*.042),bw=fw*1.5;let x=0;
-  const rw=fw*1.28,rh=rw,R=new P.Container(),pal=PAL[th()],cx=rw*.5,cy=rh*.5,accHex=typeof pal.acc==='number'?pal.acc:0x33b6ff,g=new P.Graphics();g.moveTo(cx,2).lineTo(rw-2,cy).lineTo(cx,rh-2).lineTo(2,cy).closePath().fill({color:0x060b18,alpha:.92}).stroke({color:0xffffff,width:2.5});g.moveTo(cx,7).lineTo(rw-7,cy).lineTo(cx,rh-7).lineTo(7,cy).closePath().stroke({color:accHex,width:2});R.addChild(g);R.y=(bw*a.fbig.h/a.fbig.w-rh)/2;
+  const rw=fw*1.28,rh=rw,R=new P.Container(),pal=PAL[th()],cx=rw*.5,cy=rh*.5,accHex=typeof pal.acc==='number'?pal.acc:0x33b6ff,g=new P.Graphics();g.moveTo(cx,2).lineTo(rw-2,cy).lineTo(cx,rh-2).lineTo(2,cy).closePath().fill({color:0x060b18,alpha:.92}).stroke({color:0xffffff,width:2.5});R.addChild(g);const rings=[];for(let ri=0;ri<3;ri++){const rg=new P.Graphics(),rad=cx-6;rg.moveTo(0,-rad).lineTo(rad,0).lineTo(0,rad).lineTo(-rad,0).closePath().stroke({color:accHex,width:2.2});rg.x=cx;rg.y=cy;R.addChild(rg);rings.push({g:rg,off:ri/3});}c.vbh={rings};R.y=(bw*a.fbig.h/a.fbig.w-rh)/2;
   const t1=txt('ROUND',Math.max(9,Math.round(rh*.14)),'#fff',3);t1.anchor.set(.5);t1.x=cx;t1.y=cy-rh*.18;R.addChild(t1);const t2=txt(String(M.round).padStart(2,'0'),Math.max(18,Math.round(rh*.34)),pal.acc2||'#fff',4);t2.anchor.set(.5);t2.x=cx;t2.y=cy+rh*.11;R.addChild(t2);
   c.addChild(R);x=rw+14;
   const ordList=window.__VP_duxOrderList?window.__VP_duxOrderList(M):M.order;const valCnt=new Map();for(const o of ordList)valCnt.set(o.v,(valCnt.get(o.v)||0)+1);for(const o of ordList){const big=curTurn()===o.id,pt=big?a.fbig:a.f1,w=big?bw:fw,h=w*pt.h/pt.w,f=new P.Container();f.x=x;f.y=big?-6:(bw*a.fbig.h/a.fbig.w-h)/2;
     portrait(f,await tex(o.img),win(pt,w,0),o.n);f.addChild(spr(pt,w));if(!o.pc){f.children.at(-1).tint=0xffd0d0}
-    const sp=txt(String(o.v??''),Math.max(12,Math.round(w*.26)),'#fff',4);sp.anchor.set(.5,1);sp.x=w*.5;sp.y=h-2;f.addChild(sp);if((valCnt.get(o.v)||0)>1){const tb=txt('TIE',Math.max(9,Math.round(w*.17)),'#ffd400',3);tb.anchor.set(.5,0);tb.x=w*.5;tb.y=1;f.addChild(tb)}c.addChild(f);hit(qx+f.x,top+f.y,w,h,proxy(`#btFilm .fm[data-v="${CSS.escape(o.id)}"]`),'order:'+o.id);x+=w-4}
+    const sp=txt(String(o.v??''),Math.max(12,Math.round(w*.26)),'#fff',4);sp.anchor.set(.5,1);sp.x=w*.5;sp.y=h-2;f.addChild(sp);if((valCnt.get(o.v)||0)>1){const tb=txt('TIE',Math.max(11,Math.round(w*.21)),'#ffd400',4,{fontStyle:'italic'});tb.anchor.set(1,0);tb.x=w+6;tb.y=-7;tb.rotation=-.1;f.addChild(tb)}c.addChild(f);hit(qx+f.x,top+f.y,w,h,proxy(`#btFilm .fm[data-v="${CSS.escape(o.id)}"]`),'order:'+o.id);x+=w-4}
   c.x=qx;c.y=top;return c}
 function foeTag(r,a){const el=PL.tokEls&&PL.tokEls.get(r.id);if(!el||!el.isConnected)return null;const b=el.getBoundingClientRect(),k=UK();if(!b.width)return null;
   const w=210,h=w*a.ribbon.h/a.ribbon.w,c=new P.Container();c.x=(b.left+b.width/2)/k-w/2;c.y=b.top/k-h-4;c.addChild(spr(a.ribbon,w));
@@ -26507,7 +26517,7 @@ function tick(){if(document.hidden){H.hud?.ticker?.stop();return}const want=acti
   document.body.classList.toggle('vbh-cb',on&&combat());if(combat()&&!H.cWas)H.cStart=+PL.map.combatAt||Date.now();H.cWas=combat();if(!on){H.hud?.ticker?.stop();return}
   if(PL.btM&&$('#btWrap')&&(H.sig===''||t-(H.sigT||0)>=120)){H.sigT=t;const s=sig();if(s!==H.sig){H.sig=s;build().catch(e=>{console.warn('vbh build',e);H.sig='';H.sigT=0})}}
   const now=performance.now(),k=ease((now-H.born)/600),root=H.hud.stage.children[0];if(!root)return;
-  for(const c of root.children){if(!c.vbh)continue;if(c.vbh.bx!=null){c.x=c.vbh.bx+(1-ease((now-H.born-c.vbh.i*70)/500))*420+(c.vbh.turn?Math.sin(now/260)*3:0)}}
+  for(const c of root.children){if(!c.vbh)continue;if(c.vbh.bx!=null){c.x=c.vbh.bx+(1-ease((now-H.born-c.vbh.i*70)/500))*420+(c.vbh.turn?Math.sin(now/260)*3:0)}if(c.vbh.rings){for(const rg of c.vbh.rings){const ph=((now/1500+rg.off)%1),sc=1-.82*ph;rg.g.scale.set(sc);rg.g.alpha=Math.sin(ph*Math.PI)*.9;}}}
   root.alpha=k}
 
 /* ---------- input: the HUD canvas lets events through; we claim clicks that land on drawn parts ---------- */
@@ -27327,10 +27337,18 @@ html:root #vgxCon .vgx-b.on{border-color:var(--vp-ui-accent,#e5001a)!important}
 #btWrap.dux-active #vdUI .vd-head{left:48px}
 #btWrap.dux-active #vdUI .vc{
   left:48px;
-  width:320px;
-  padding:9px 74px 9px 56px;
+  width:342px;
+  padding:10px 92px 10px 66px;
 }
-#btWrap.dux-active #vdUI .vc.on .vc-t{font-size:24px}
+#btWrap.dux-active #vdUI .vc-no{left:14px;font-size:27px}
+#btWrap.dux-active #vdUI .vc-kind{left:66px}
+#btWrap.dux-active #vdUI .vc-t{font-size:18px}
+#btWrap.dux-active #vdUI .vc-sub{
+  display:inline-block;max-width:96px;margin-left:6px;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:baseline;
+}
+#btWrap.dux-active #vdUI .vc-pool{right:18px;font-size:20px}
+#btWrap.dux-active #vdUI .vc.on .vc-t{font-size:23px}
 #btWrap.dux-active #vdUI.dux-folded{
   translate:-120% 0!important;
   opacity:0!important;
@@ -28320,8 +28338,9 @@ const origBtSel=A.plBtSel;
 A.plBtSel=function(e){
   const ret=origBtSel?.apply(this,arguments);
   const tid=String(e?.dataset?.v||'');
-  if(inOreDeclare()&&isDialOn()&&DUX.stage==='picking_action'&&!DUX.camUnlocked){
-    setTimeout(()=>focusCameraOn(tid||activeActorId(),1.26),30);
+  if(inOreDeclare()&&isDialOn()&&DUX.stage==='picking_action'){
+    if(tid&&DUX.camUnlocked)DUX.camUnlocked=false;
+    if(!DUX.camUnlocked)setTimeout(()=>focusCameraOn(tid||activeActorId(),1.2,true),30);
   }
   return ret;
 };
@@ -28333,10 +28352,12 @@ window.__VPBattleTargetClick=function(id){
   if(inOreDeclare()&&isDialOn()){
     if(DUX.stage==='picking_target'){
       const idx=DUX.targetList.indexOf(tid);
-      if(idx>=0){DUX.targetIdx=idx;applySelectedTarget(activeActorId(),true);}
-    }else if(DUX.stage==='picking_action'&&!DUX.camUnlocked&&tid){
-      // Smoothly move focus to clicked token (or back to own token) without letting vpd's short timeout drop focus
-      setTimeout(()=>focusCameraOn(tid,1.26),20);
+      if(idx>=0){DUX.camUnlocked=false;DUX.targetIdx=idx;applySelectedTarget(activeActorId(),true);}
+    }else if(tid){
+      // Clicking any token while unlocked (or during picking_action) smoothly re-engages camera focus on that token
+      DUX.camUnlocked=false;
+      setTimeout(()=>focusCameraOn(tid,1.2,true),20);
+      paintDuxOverlays();
     }
   }
   return ret;

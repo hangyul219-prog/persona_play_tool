@@ -13,10 +13,18 @@
 #btWrap.dux-active #vdUI .vd-head{left:48px}
 #btWrap.dux-active #vdUI .vc{
   left:48px;
-  width:320px;
-  padding:9px 74px 9px 56px;
+  width:342px;
+  padding:10px 92px 10px 66px;
 }
-#btWrap.dux-active #vdUI .vc.on .vc-t{font-size:24px}
+#btWrap.dux-active #vdUI .vc-no{left:14px;font-size:27px}
+#btWrap.dux-active #vdUI .vc-kind{left:66px}
+#btWrap.dux-active #vdUI .vc-t{font-size:18px}
+#btWrap.dux-active #vdUI .vc-sub{
+  display:inline-block;max-width:96px;margin-left:6px;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:baseline;
+}
+#btWrap.dux-active #vdUI .vc-pool{right:18px;font-size:20px}
+#btWrap.dux-active #vdUI .vc.on .vc-t{font-size:23px}
 #btWrap.dux-active #vdUI.dux-folded{
   translate:-120% 0!important;
   opacity:0!important;

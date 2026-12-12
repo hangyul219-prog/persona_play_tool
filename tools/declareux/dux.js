@@ -646,8 +646,9 @@ const origBtSel=A.plBtSel;
 A.plBtSel=function(e){
   const ret=origBtSel?.apply(this,arguments);
   const tid=String(e?.dataset?.v||'');
-  if(inOreDeclare()&&isDialOn()&&DUX.stage==='picking_action'&&!DUX.camUnlocked){
-    setTimeout(()=>focusCameraOn(tid||activeActorId(),1.26),30);
+  if(inOreDeclare()&&isDialOn()&&DUX.stage==='picking_action'){
+    if(tid&&DUX.camUnlocked)DUX.camUnlocked=false;
+    if(!DUX.camUnlocked)setTimeout(()=>focusCameraOn(tid||activeActorId(),1.2,true),30);
   }
   return ret;
 };
@@ -659,10 +660,12 @@ window.__VPBattleTargetClick=function(id){
   if(inOreDeclare()&&isDialOn()){
     if(DUX.stage==='picking_target'){
       const idx=DUX.targetList.indexOf(tid);
-      if(idx>=0){DUX.targetIdx=idx;applySelectedTarget(activeActorId(),true);}
-    }else if(DUX.stage==='picking_action'&&!DUX.camUnlocked&&tid){
-      // Smoothly move focus to clicked token (or back to own token) without letting vpd's short timeout drop focus
-      setTimeout(()=>focusCameraOn(tid,1.26),20);
+      if(idx>=0){DUX.camUnlocked=false;DUX.targetIdx=idx;applySelectedTarget(activeActorId(),true);}
+    }else if(tid){
+      // Clicking any token while unlocked (or during picking_action) smoothly re-engages camera focus on that token
+      DUX.camUnlocked=false;
+      setTimeout(()=>focusCameraOn(tid,1.2,true),20);
+      paintDuxOverlays();
     }
   }
   return ret;

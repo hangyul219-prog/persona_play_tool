@@ -8391,7 +8391,7 @@ window.__VPImpactV3={bind,applyOne,hitForChar,hitForShadow,acceptResult,adjustAw
      else if(!value){value=(rec.roll?.sets||[]).length?'미배정':'일치 없음';state='empty'}
      const done=tasks.length&&tasks.every(q=>q.status==='done'),failed=tasks.length&&tasks.every(q=>q.failed||q.sourceDestroyed);
      const targetIds=[...new Set(tasks.length?tasks.flatMap(q=>nint(actionEx(q.actor,q)['범위'])>0&&q.type==='attack'?oreSideTargets(q.actor).filter(t=>!q.excludedTargets?.includes(t)):supportTargets(q)):(nint(actionEx(id,a)['범위'])>0&&a.type==='attack'?oreSideTargets(id).filter(t=>!a.excludedTargets?.includes(t)):Array.isArray(a.targets)&&a.targets.length?a.targets:a.target?[a.target]:[]))];
-     return {id:a.id,label,targetIds,target:targetIds.map(actorName).join(', '),value,state,done:!!done,failed:!!failed};
+     return {id:a.id,label,targetIds,target:targetIds.map(actorName).join(', '),value,sets,state,done:!!done,failed:!!failed};
    });
  }
  function layoutTokenRibbons(){
@@ -8427,7 +8427,10 @@ window.__VPImpactV3={bind,applyOne,hitForChar,hitForShadow,acceptResult,adjustAw
    for(const id of participants){const rows=tokenRibbonRows(id);if(!rows.length)continue;
      const token=PL.tokEls?.get(id)||el.querySelector('[data-tid="'+id.replace(/"/g,'\\"')+'"]');if(!token)continue;
      let badge=[...document.querySelectorAll('.vp-ore-declaration')].find(b=>b._token===token);if(!badge){token.querySelector(':scope > .vp-ore-shadow-declaration')?.remove();badge=document.createElement('div');badge.className='vp-ore-declaration';badge.setAttribute('aria-label','선언한 행동과 배정 세트');badge._token=token;document.getElementById('btStage').appendChild(badge)}
-     const html=rows.map(r=>`<div class="vp-ore-ribbon ${r.done?'is-done':''} ${r.failed?'is-failed':''}" data-action-id="${escOre(r.id)}" data-actor="${escOre(id)}" data-targets="${escOre((r.targetIds||[]).join(','))}" data-state="${r.state}" title="${escOre(r.label+' · '+r.value+(r.done?' · 처리 완료':'')+(r.failed?' · 실패/무효':''))}">${ribbonArt}<span class="vp-ore-ribbon-copy"><b class="vp-ore-ribbon-label">${escOre(r.label)}<small class="vp-ribbon-target">→ ${escOre(r.target||'대상 없음')}</small></b><span class="vp-ore-ribbon-set"><small>${r.done?'완료':r.state==='assigned'?'배정 세트':'세트'}</small><strong>${escOre(r.value)}</strong></span></span></div>`).join('');
+     const html=rows.map(r=>{
+       const diceChips=r.state==='assigned'&&r.sets?.length?`<div class="vp-rux-rib-dice">${r.sets.map(s=>`<span class="vp-rux-chip-grp">${Array.from({length:Math.max(1,s.w)},()=>`<i>${s.h}</i>`).join('')}</span>`).join('')}</div>`:'';
+       return `<div class="vp-ore-ribbon ${r.done?'is-done':''} ${r.failed?'is-failed':''}" data-action-id="${escOre(r.id)}" data-actor="${escOre(id)}" data-targets="${escOre((r.targetIds||[]).join(','))}" data-state="${r.state}" title="${escOre(r.label+' · '+r.value+(r.done?' · 처리 완료':'')+(r.failed?' · 실패/무효':''))}">${ribbonArt}<span class="vp-ore-ribbon-copy"><b class="vp-ore-ribbon-label">${escOre(r.label)}<small class="vp-ribbon-target">→ ${escOre(r.target||'대상 없음')}</small></b><span class="vp-ore-ribbon-set"><small>${r.done?'완료':r.state==='assigned'?'배정 세트':'세트'}</small><strong>${escOre(r.value)}</strong></span></span>${diceChips}</div>`;
+     }).join('');
      if(badge._ribbonHtml!==html){badge.innerHTML=html;badge._ribbonHtml=html}
    }layoutTokenRibbons();return out;
  };
@@ -8516,7 +8519,25 @@ window.__VPImpactV3={bind,applyOne,hitForChar,hitForShadow,acceptResult,adjustAw
    bind,getData:()=>ore.data,getPending:()=>ore.pending,getFocus:()=>ore.focus,setFocus:id=>{ore.focus=id;refresh()},
    getAppend:()=>!!ore.append,setAppend:v=>{ore.append=!!v;refresh()},
    currentDeclaration,declarationActor,canDeclare,declarationError,ownActor,isValidTarget,selectTarget,
-   traitData,actionEx,actorData,
+   traitData,actionEx,actorData,recordRoll,assign,noRoll,minimumPool,multiPenalty,entityCombat,refresh,
+   spendAwesome:async(id)=>{
+     const r=actorRef(id);if(!r)return false;
+     if(r.kind==='s'){
+       if(!gm())return false;
+       if(nint(entityCombat(id).awesome)<1)return false;
+       await outcomeEvent({actor:id,target:id,label:'어썸'},ore.data,{id:'ore_rux_aw_'+Date.now()+'_'+Math.random().toString(36).slice(2,6),target:id,kind:'oreAwesomeSpend',w:2,h:1});
+       return true;
+     }
+     if(r.kind==='c'){
+       const p=PER(r.c);if(!p||nint(p.awesome)<1)return false;
+       p.awesome=Math.max(0,nint(p.awesome)-1);
+       if(p.battleAwesome!=null)p.battleAwesome=Math.max(0,nint(p.battleAwesome)-1);
+       if(typeof touch==='function')touch();
+       if(typeof plDirty==='function')plDirty('battle');
+       return true;
+     }
+     return false;
+   },
    removeDraftAction:(id,idx)=>{const p=ore.pending[id];if(!p?.actions||idx<0||idx>=p.actions.length)return;p.actions.splice(idx,1);refresh();},
    clearDraft:id=>{if(ore.pending[id]){ore.pending[id]={actions:[]};ore.append=false;refresh();}},
    swapTieOrder:async(idA,idB)=>{
@@ -29872,4 +29893,761 @@ function boot(){
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);
 else boot();
 })();
-</script><!--/vp-ot--></body> </html> 
+</script><!--/vp-ot-->
+<style id="vp-rux-css">
+/* VELVET Roll Phase UX — translucent 2D dice tray, non-blocking top dice banner,
+   ascending-sort dice animation, Awesome down-adjust, visual set assignment,
+   assigned dice under ribbons, and loose dice under tokens. */
+
+/* 1. Hide radial wheel completely outside Declare phase */
+body.rux-hide-wheel #vdUI,
+body.rux-hide-wheel #vpDuxTab{
+  display:none!important;
+}
+
+/* 2. Shrink #pl-dice-fx broadcast overlay into a compact non-blocking top banner */
+#pl-dice-fx{
+  inset:auto!important;
+  top:82px!important;
+  left:50%!important;
+  transform:translateX(-50%)!important;
+  width:min(520px,88vw)!important;
+  height:auto!important;
+  z-index:72!important;
+  pointer-events:none!important;
+  overflow:visible!important;
+}
+#pl-dice-fx .dx-wash{display:none!important}
+#pl-dice-fx .dx-cutin{
+  width:100%!important;
+  padding:8px 14px!important;
+  background:rgba(8,10,16,.92)!important;
+  border:1.5px solid var(--dux-acc,#33b6ff)!important;
+  border-left:5px solid var(--dux-acc,#33b6ff)!important;
+  box-shadow:5px 5px 0 rgba(0,0,0,.78)!important;
+  backdrop-filter:blur(6px)!important;
+}
+#pl-dice-fx .dx-heading{
+  padding:4px 10px!important;
+  gap:8px!important;
+  box-shadow:none!important;
+  border-left-width:4px!important;
+}
+#pl-dice-fx .dx-kicker{font-size:14px!important}
+#pl-dice-fx .dx-heading b{font-size:13px!important}
+#pl-dice-fx .dx-pool{font-size:15px!important}
+#pl-dice-fx .dx-label{margin:4px 0 2px!important;font-size:12px!important;padding:2px 8px!important}
+#pl-dice-fx .dx-dice{
+  display:flex!important;flex-wrap:wrap!important;justify-content:center!important;
+  gap:4px!important;padding:4px 0!important;max-height:none!important;width:auto!important;
+}
+#pl-dice-fx .dx-die{width:38px!important;height:38px!important;flex:none!important}
+#pl-dice-fx .dx-value{font-size:19px!important;inset:0!important}
+#pl-dice-fx .dx-verdict,#pl-dice-fx .dx-matches{font-size:12px!important;margin-top:3px!important}
+
+/* 3. Left Translucent 2D Flat Dice Tray (#vpRuxTray) */
+#vpRuxTray{
+  position:fixed;left:16px;top:96px;bottom:108px;z-index:49;
+  width:clamp(336px,28vw,420px);
+  display:none;flex-direction:column;gap:8px;
+  padding:12px 14px;box-sizing:border-box;
+  background:rgba(7,11,20,.76);
+  color:#f1f5f9;
+  border:2px solid var(--dux-acc,#33b6ff);
+  border-left:6px solid var(--dux-acc,#33b6ff);
+  box-shadow:6px 6px 0 rgba(0,0,0,.78);
+  backdrop-filter:blur(9px);
+  font-family:'Noto Sans KR',sans-serif;
+  overflow-y:auto;scrollbar-width:thin;
+  animation:ruxSlideIn .22s cubic-bezier(.2,.9,.3,1);
+}
+#vpRuxTray.on{display:flex}
+@keyframes ruxSlideIn{
+  from{opacity:0;transform:translateX(-26px)}
+  to{opacity:1;transform:translateX(0)}
+}
+
+.rux-hd{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding-bottom:7px;border-bottom:1px solid rgba(255,255,255,.16);
+}
+.rux-hd-who{font:italic 900 18px/1.1 sans-serif;color:#fff}
+.rux-hd-sub{font:700 11px/1.25 sans-serif;color:#94a3b8;margin-top:2px}
+.rux-aw-pill{
+  padding:3px 9px;background:#0a0e1a;color:#ffe652;
+  border:1.5px solid #ffd400;transform:skewX(-8deg);
+  font:italic 900 11.5px/1.1 sans-serif;white-space:nowrap;
+  box-shadow:2px 2px 0 rgba(0,0,0,.6);
+}
+.rux-gm-tabs{display:flex;flex-wrap:wrap;gap:4px}
+.rux-gm-tab{
+  padding:3px 8px;border:1px solid rgba(255,255,255,.35);
+  background:rgba(255,255,255,.07);color:#cbd5e1;
+  font:800 11px/1.2 sans-serif;cursor:pointer;
+}
+.rux-gm-tab.on{background:var(--dux-acc,#33b6ff);color:var(--dux-acc-fg,#031329);border-color:#fff}
+.rux-gm-tab.done::after{content:' ✓';color:#4ade80}
+.rux-gm-tab.on.done::after{color:#052e16}
+
+/* Flat translucent 2D rolling surface */
+.rux-arena{
+  position:relative;flex:none;
+  height:186px;width:100%;box-sizing:border-box;
+  border:1.5px dashed rgba(255,255,255,.28);
+  background:
+    linear-gradient(rgba(255,255,255,.04) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(255,255,255,.04) 1px,transparent 1px),
+    radial-gradient(ellipse at center,rgba(255,255,255,.06),rgba(4,7,14,.35));
+  background-size:26px 26px,26px 26px,100% 100%;
+  overflow:hidden;
+}
+.rux-arena-empty{
+  position:absolute;inset:0;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:8px;
+  color:#cbd5e1;font:700 12px/1.4 sans-serif;text-align:center;padding:10px;
+}
+.rux-die{
+  position:absolute;width:44px;height:44px;
+  margin-left:-22px;margin-top:-22px;
+  display:flex;align-items:center;justify-content:center;
+  font:italic 900 20px/1 'Rajdhani','Noto Sans KR',sans-serif;
+  color:#fff;user-select:none;
+  background:linear-gradient(145deg,#1e293b,#0b1120);
+  clip-path:polygon(50% 2%,96% 32%,82% 96%,18% 96%,4% 32%);
+  filter:drop-shadow(0 3px 4px rgba(0,0,0,.78));
+  transition:left .48s cubic-bezier(.18,.88,.28,1),top .48s cubic-bezier(.18,.88,.28,1),transform .48s cubic-bezier(.18,.88,.28,1),filter .2s;
+}
+.rux-die::after{
+  content:'';position:absolute;inset:3px;
+  clip-path:polygon(50% 2%,96% 32%,82% 96%,18% 96%,4% 32%);
+  border:2px solid rgba(255,255,255,.25);pointer-events:none;
+}
+.rux-die.tossing{
+  transition:left .34s cubic-bezier(.12,.8,.22,1),top .34s cubic-bezier(.12,.8,.22,1),transform .34s ease-out;
+}
+.rux-die.is-set{
+  background:linear-gradient(145deg,var(--set-col,#33b6ff),color-mix(in srgb,var(--set-col,#33b6ff) 45%,#05070e));
+  color:#fff;text-shadow:1.5px 1.5px 0 #000;
+  filter:drop-shadow(0 0 8px var(--set-col,#33b6ff)) drop-shadow(0 3px 4px rgba(0,0,0,.85));
+}
+.rux-die.is-loose{opacity:.72;color:#cbd5e1}
+.rux-die.aw-pickable{cursor:pointer}
+.rux-die.aw-pickable:hover{filter:drop-shadow(0 0 10px #ffd400);transform:scale(1.14)!important;z-index:8}
+.rux-die.aw-sel{
+  filter:drop-shadow(0 0 12px #ffd400) drop-shadow(0 0 4px #fff)!important;
+  transform:scale(1.18)!important;z-index:10;
+}
+.rux-die.aw-mod{outline:none;box-shadow:none}
+.rux-die.aw-mod::before{
+  content:'★';position:absolute;top:2px;right:6px;font-size:9px;color:#ffd400;text-shadow:0 0 3px #000;
+}
+
+/* Awesome down-adjust bar */
+.rux-aw-bar{
+  padding:8px 10px;background:rgba(255,212,0,.1);
+  border:1.5px solid #ffd400;display:flex;flex-direction:column;gap:6px;
+}
+.rux-aw-bar-hd{font:800 11.5px/1.25 sans-serif;color:#fef08a;display:flex;justify-content:space-between;align-items:center}
+.rux-aw-vals{display:flex;flex-wrap:wrap;gap:5px}
+.rux-aw-val{
+  min-width:30px;height:28px;border:1.5px solid rgba(255,255,255,.5);
+  background:#111827;color:#fff;font:900 13px/1 sans-serif;cursor:pointer;
+}
+.rux-aw-val:hover{background:#ffd400;color:#111;border-color:#fff}
+.rux-aw-val.match-hint{border-color:#ffd400;color:#ffe652;box-shadow:0 0 6px rgba(255,212,0,.45)}
+
+/* Roll controls */
+.rux-ctrls{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.rux-btn{
+  border:2px solid #fff;padding:8px 14px;cursor:pointer;
+  background:rgba(16,20,30,.94);color:#fff;
+  font:900 13px/1.15 sans-serif;transform:skewX(-7deg);
+  box-shadow:3px 3px 0 rgba(0,0,0,.72);
+  transition:transform .12s,background-color .14s;
+}
+.rux-btn:hover:not(:disabled){transform:skewX(-7deg) translateY(-2px)}
+.rux-btn:disabled{opacity:.42;cursor:not-allowed}
+.rux-btn.pri{
+  flex:1;background:var(--dux-acc,#33b6ff);color:var(--dux-acc-fg,#031329);
+  font-size:14.5px;padding:10px 16px;
+}
+.rux-btn.gold{flex:1;background:#ffd400;color:#111;border-color:#fff;font-size:14px;padding:10px 14px}
+
+/* Visual Set Assignment */
+.rux-sec-hd{
+  display:flex;justify-content:space-between;align-items:center;
+  font:italic 900 12px/1.2 sans-serif;color:var(--dux-acc,#7fe0ff);
+  margin-top:2px;letter-spacing:.04em;
+}
+.rux-sets{display:flex;flex-wrap:wrap;gap:6px}
+.rux-set-card{
+  display:flex;align-items:center;gap:6px;padding:6px 10px;
+  border:2px solid var(--set-col,#33b6ff);
+  background:rgba(10,14,24,.92);color:#fff;
+  cursor:pointer;transform:skewX(-6deg);
+  box-shadow:3px 3px 0 rgba(0,0,0,.68);
+  transition:transform .14s,box-shadow .14s,opacity .14s;
+}
+.rux-set-card:hover{transform:skewX(-6deg) translateY(-2px)}
+.rux-set-card.sel{
+  background:var(--set-col,#33b6ff);color:#060912;border-color:#fff;
+  box-shadow:0 0 12px var(--set-col,#33b6ff),3px 3px 0 #000;
+}
+.rux-set-card.used{opacity:.5}
+.rux-set-card b{font:italic 900 16px/1 'Rajdhani',sans-serif}
+.rux-set-card small{font:700 10.5px/1 sans-serif;opacity:.85}
+
+.rux-acts{display:flex;flex-direction:column;gap:5px}
+.rux-act-row{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:7px 10px;background:rgba(255,255,255,.07);
+  border:1.5px solid rgba(255,255,255,.2);
+  cursor:pointer;transition:background-color .14s,border-color .14s;
+}
+.rux-act-row:hover{background:rgba(255,255,255,.14);border-color:var(--dux-acc,#33b6ff)}
+.rux-act-row.ready-drop{border-color:#ffd400;background:rgba(255,212,0,.12)}
+.rux-act-row b{font:900 13px/1.2 sans-serif;color:#fff}
+.rux-act-row small{display:block;font:600 11px/1.2 sans-serif;color:#94a3b8}
+.rux-act-badge{
+  display:inline-flex;align-items:center;gap:4px;
+  padding:3px 8px;background:rgba(255,255,255,.1);
+  border:1px solid rgba(255,255,255,.35);
+  font:italic 900 13px/1 'Rajdhani','Noto Sans KR',sans-serif;color:#fff;white-space:nowrap;
+}
+.rux-act-badge.assigned{background:var(--set-col,#33b6ff);color:#060912;border-color:#fff}
+.rux-act-clear{
+  border:0;background:rgba(220,38,38,.75);color:#fff;
+  width:20px;height:20px;cursor:pointer;font:900 11px/1 sans-serif;
+}
+
+/* 4. Assigned Dice Chips tucked underneath each battlefield declaration ribbon */
+.vp-rux-rib-dice{
+  display:flex;flex-wrap:wrap;gap:5px;
+  margin-top:-4px;margin-left:20px;
+  pointer-events:none;
+}
+.vp-rux-chip-grp{
+  display:inline-flex;gap:3px;padding:2px 6px;
+  background:rgba(6,9,16,.88);
+  border:1.5px solid var(--dux-acc,#33b6ff);
+  box-shadow:2px 2px 0 #000;
+  transform:skewX(-10deg);
+}
+.vp-rux-chip-grp i{
+  font-style:normal;
+  display:inline-flex;align-items:center;justify-content:center;
+  width:18px;height:18px;
+  background:var(--dux-acc,#33b6ff);color:var(--dux-acc-fg,#031329);
+  clip-path:polygon(50% 2%,96% 32%,82% 96%,18% 96%,4% 32%);
+  font:900 11px/1 'Rajdhani',sans-serif;
+}
+
+/* 5. Loose / Unassigned Dice spread cleanly underneath each rolled token */
+.vp-rux-loose{
+  position:absolute;z-index:11;pointer-events:none;
+  display:flex;align-items:center;justify-content:center;gap:4px;
+  transform:translateX(-50%);
+}
+.vp-rux-loose-die{
+  width:22px;height:22px;
+  display:inline-flex;align-items:center;justify-content:center;
+  background:linear-gradient(145deg,#334155,#0f172a);
+  color:#e2e8f0;
+  clip-path:polygon(50% 2%,96% 32%,82% 96%,18% 96%,4% 32%);
+  font:900 11.5px/1 'Rajdhani',sans-serif;
+  filter:drop-shadow(0 2px 2px rgba(0,0,0,.85));
+  opacity:.92;
+}
+
+/* 6. GM Bottom-Right Advance Bar during Roll Phase */
+#vpRuxGmBar{
+  position:fixed;right:20px;bottom:20px;z-index:50;
+  display:none;flex-direction:column;align-items:flex-end;gap:6px;
+  transition:right .22s ease-out;
+}
+body.ooc-open #vpRuxGmBar{right:calc(var(--dux-ooc-w,0px) + 18px)}
+#vpRuxGmBar.on{display:flex}
+#vpRuxGmBar .rux-gm-stat{
+  padding:6px 10px;background:rgba(8,10,16,.9);color:#e2e8f0;
+  border-right:3px solid var(--dux-acc,#33b6ff);
+  font:700 11.5px/1.35 sans-serif;box-shadow:3px 3px 0 rgba(0,0,0,.6);
+}
+</style><script id="vp-rux-js">
+/* VELVET Roll Phase UX — translucent 2D flat dice tray on the left,
+   toss + ascending-sort animation, Awesome down-adjust, visual set assignment,
+   and remaining/loose dice spread cleanly underneath tokens. */
+(()=>{
+const esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const num=(v,d=0)=>{const n=Number(v);return Number.isFinite(n)?n:d};
+const SET_COLORS=['#38bdf8','#ff3b5c','#fbbf24','#a78bfa','#34d399','#fb923c','#f472b6','#22d3ee'];
+
+const RUX={
+  gmActor:'',
+  stashes:{},     // actorId -> { epoch, round, phase:'tossing'|'sorted', dice:[{id,val,x,y,rot,awMod}], awSel:-1 }
+  selSet:-1,      // currently selected set index for click-to-assign
+  lastSig:'',
+  looseRaf:0
+};
+
+const B=()=>window.__VP_oreBridge||null;
+const oreData=()=>B()?.getData?.()||null;
+const inRoll=()=>!!(window.__VP_ORE_flowActive?.()&&oreData()?.phase==='roll');
+const inPostDeclare=()=>!!(window.__VP_ORE_flowActive?.()&&['roll','resolve','done'].includes(oreData()?.phase));
+
+function calcSets(values){
+  const cnt={};
+  for(const v of values)cnt[v]=(cnt[v]||0)+1;
+  const sets=Object.entries(cnt).filter(([,w])=>w>=2).map(([h,w])=>({w,h:+h,naturalH:+h,ok:true})).sort((a,b)=>b.w-a.w||b.h-a.h);
+  const loose=values.filter(v=>cnt[v]===1).sort((a,b)=>a-b);
+  return {sets,loose,cnt};
+}
+
+function setColorMap(sets){
+  const m=new Map();
+  sets.forEach((s,i)=>m.set(s.naturalH??s.h,SET_COLORS[i%SET_COLORS.length]));
+  return m;
+}
+
+function activeRollActor(){
+  const d=oreData(),bridge=B();
+  if(!d||!bridge)return '';
+  const ord=d.order||[];
+  if(plIsGM()){
+    if(RUX.gmActor&&ord.some(o=>o.id===RUX.gmActor))return RUX.gmActor;
+    const unrolledShadow=ord.find(o=>o.id.startsWith('s_')&&!d.actors?.[o.id]?.rolled);
+    const anyShadow=ord.find(o=>o.id.startsWith('s_'));
+    const unrolledAny=ord.find(o=>!d.actors?.[o.id]?.rolled);
+    RUX.gmActor=(unrolledShadow||anyShadow||unrolledAny||ord[0])?.id||'';
+    return RUX.gmActor;
+  }
+  return bridge.ownActor?.()||'';
+}
+
+function poolBreakdown(actor){
+  const bridge=B(),d=oreData(),rec=bridge?.actorData?.(actor);
+  if(!bridge||!d||!rec)return {base:0,multi:0,rally:0,down:0,total:0,canNoRoll:false};
+  const actions=rec.actions||[];
+  const minP=bridge.minimumPool?.(actor);
+  const multi=bridge.multiPenalty?.(actor)||0;
+  const rally=num(d.rallyBonus?.[actor],0);
+  const down=actions.some(a=>['attack','humanAttack'].includes(a.type)&&a.target&&bridge.entityCombat?.(a.target)?.down)?1:0;
+  const canNoRoll=actions.length>0&&actions.every(a=>['wait','item','heal','stand'].includes(a.type));
+  const total=minP==null?0:Math.max(1,Math.min(10,minP-multi+rally+down));
+  return {base:minP??0,multi,rally,down,total,noPool:minP==null,canNoRoll};
+}
+
+function getStash(actor){
+  const d=oreData(),st=RUX.stashes[actor];
+  if(!d||!st)return null;
+  if(st.epoch!==d.epoch||st.round!==d.round){delete RUX.stashes[actor];return null;}
+  return st;
+}
+
+/* Compute clean ascending-sorted coordinates inside the 2D flat tray */
+function sortedSlotPos(i,n,W,H){
+  const cols=Math.min(n,n<=5?n:5);
+  const rows=Math.ceil(n/cols);
+  const r=Math.floor(i/cols),c=i%cols;
+  const inRow=r===rows-1?(n-r*cols):cols;
+  const stepX=Math.min(60,(W-44)/Math.max(1,inRow));
+  const startX=(W-(inRow-1)*stepX)/2;
+  const stepY=rows>1?Math.min(58,(H-44)/rows):0;
+  const startY=rows>1?(H-(rows-1)*stepY)/2:H/2;
+  return {x:startX+c*stepX,y:startY+r*stepY};
+}
+
+function renderArenaDice(arena,diceArr,awAvail,awSel,canAw){
+  const W=arena.clientWidth||340,H=arena.clientHeight||186;
+  const vals=diceArr.map(d=>d.val);
+  const {sets,cnt}=calcSets(vals);
+  const cMap=setColorMap(sets);
+  // Ensure existing DOM nodes match diceArr by id so CSS transitions animate smoothly!
+  const existing=new Map([...arena.querySelectorAll('.rux-die[data-did]')].map(el=>[el.dataset.did,el]));
+  const alive=new Set();
+  const sortedOrder=[...diceArr].sort((a,b)=>a.val-b.val||a.id-b.id);
+  const rankMap=new Map(sortedOrder.map((d,idx)=>[d.id,idx]));
+
+  for(const d of diceArr){
+    const key=String(d.id);alive.add(key);
+    let el=existing.get(key);
+    if(!el){
+      el=document.createElement('div');
+      el.className='rux-die';
+      el.dataset.did=key;
+      el.style.left='-24px';
+      el.style.top=(H*0.5)+'px';
+      arena.appendChild(el);
+    }
+    const isSet=cnt[d.val]>=2;
+    const col=cMap.get(d.val)||'';
+    el.textContent=String(d.val);
+    el.style.setProperty('--set-col',col||'#38bdf8');
+    el.classList.toggle('is-set',isSet);
+    el.classList.toggle('is-loose',!isSet);
+    el.classList.toggle('aw-mod',!!d.awMod);
+    const pickable=canAw&&awAvail>0&&d.val>1;
+    el.classList.toggle('aw-pickable',pickable);
+    el.classList.toggle('aw-sel',pickable&&awSel===d.id);
+    el.dataset.a=pickable?'ruxPickDie':'';
+    el.title=pickable?'클릭하여 어썸으로 눈금 낮추기':'';
+    if(d.phase==='tossing'){
+      el.classList.add('tossing');
+      el.style.left=Math.round(d.x)+'px';
+      el.style.top=Math.round(d.y)+'px';
+      el.style.transform=`rotate(${d.rot}deg)`;
+    }else{
+      el.classList.remove('tossing');
+      const pos=sortedSlotPos(rankMap.get(d.id)||0,diceArr.length,W,H);
+      el.style.left=Math.round(pos.x)+'px';
+      el.style.top=Math.round(pos.y)+'px';
+      el.style.transform='rotate(0deg)';
+    }
+  }
+  for(const [k,el] of existing.entries())if(!alive.has(k))el.remove();
+}
+
+function triggerRoll(actor){
+  const d=oreData(),pb=poolBreakdown(actor);
+  if(!d||!pb.total)return;
+  const arena=document.querySelector('#vpRuxTray .rux-arena');
+  const W=arena?.clientWidth||340,H=arena?.clientHeight||186;
+  const dice=Array.from({length:pb.total},(_,i)=>({
+    id:i,
+    val:1+Math.floor(Math.random()*10),
+    x:42+Math.random()*(W-84),
+    y:34+Math.random()*(H-68),
+    rot:Math.round((Math.random()*540-270)),
+    phase:'tossing',
+    awMod:false
+  }));
+  RUX.stashes[actor]={epoch:d.epoch,round:d.round,phase:'tossing',dice,awSel:-1};
+  try{window.__VPSfx?.('dice')}catch(_){}
+  paintRollTray(true);
+  // After toss lands, smoothly glide into ascending sorted order!
+  setTimeout(()=>{
+    const st=getStash(actor);
+    if(!st)return;
+    st.phase='sorted';
+    for(const die of st.dice)die.phase='sorted';
+    paintRollTray(true);
+  },460);
+}
+
+async function applyAwesomeToDie(actor,newVal){
+  const st=getStash(actor);
+  if(!st||st.awSel<0)return;
+  const die=st.dice.find(x=>x.id===st.awSel);
+  if(!die||newVal<1||newVal>=die.val)return;
+  const ok=await B()?.spendAwesome?.(actor);
+  if(!ok){toast?.('어썸이 부족하거나 사용할 수 없어요',1);return;}
+  die.val=newVal;
+  die.awMod=true;
+  st.awSel=-1;
+  try{window.__VPSfx?.('cursor')}catch(_){}
+  toast?.(`✨ 어썸 적용! 주사위를 ${newVal}(으)로 낮췄어요`);
+  paintRollTray(true);
+}
+
+async function commitRoll(actor){
+  const st=getStash(actor),bridge=B(),rec=bridge?.actorData?.(actor);
+  if(!st||!bridge||!rec)return;
+  const rawVals=[...st.dice].sort((a,b)=>a.val-b.val).map(d=>d.val);
+  const {sets}=calcSets(rawVals);
+  const first=rec.actions?.[0];
+  const ok=await bridge.recordRoll(actor,{
+    dice:rawVals,
+    sets,
+    widthShift:0,
+    heightShift:0,
+    key:first?.key||'',
+    extraFast:0,
+    power:0
+  });
+  if(ok){
+    delete RUX.stashes[actor];
+    RUX.selSet=sets.length?0:-1;
+    // Also show compact top banner notification
+    try{
+      const nm=plBtFind(actor)?.name||actor;
+      if(typeof plPlayDice==='function'){
+        plPlayDice({
+          type:'dice',id:'rux_'+Date.now(),t:Date.now(),who:nm,
+          label:(rec.actions||[]).map(a=>a.label).join(' / ')||'굴림',
+          dice:rawVals,
+          matches:sets.map(s=>({...s,value:s.h})),
+          verdict:sets.length?sets.map(s=>`${s.w}×${s.h}`).join(', '):'일치 없음'
+        });
+      }
+    }catch(_){}
+    toast?.('✔ 굴림 확정! 이제 세트를 행동에 배정해 주세요.');
+    paintRollTray(true);
+    paintLooseDiceUnderTokens();
+  }
+}
+
+/* Render remaining / unassigned dice cleanly underneath every rolled token */
+function paintLooseDiceUnderTokens(){
+  const stage=document.getElementById('btStage');
+  if(!stage)return;
+  if(!inPostDeclare()){
+    stage.querySelectorAll('.vp-rux-loose').forEach(el=>el.remove());
+    return;
+  }
+  const d=oreData(),bridge=B();
+  const actors=d?.actors||{};
+  const sr=stage.getBoundingClientRect();
+  const alive=new Set();
+  for(const [id,rec] of Object.entries(actors)){
+    if(!rec?.rolled||!Array.isArray(rec.roll?.dice)||!rec.roll.dice.length)continue;
+    const tok=PL.tokEls?.get(id)||document.querySelector(`#btToks [data-tid="${CSS.escape(id)}"]`);
+    if(!tok||!tok.isConnected)continue;
+    // Subtract dice consumed by currently assigned sets so only remaining dice lie under the token
+    const rem=[...rec.roll.dice];
+    const sets=rec.roll.sets||[];
+    const usedIdx=new Set();
+    for(const a of rec.actions||[]){
+      if(a.setIndex!=null&&a.setIndex>=0)usedIdx.add(a.setIndex);
+      if(Array.isArray(a.extraSets))for(const ei of a.extraSets)if(ei!=null&&ei>=0)usedIdx.add(ei);
+    }
+    for(const si of usedIdx){
+      const s=sets[si];if(!s)continue;
+      const h=s.naturalH??s.h;
+      for(let k=0;k<s.w;k++){
+        const pos=rem.indexOf(h);
+        if(pos>=0)rem.splice(pos,1);
+      }
+    }
+    rem.sort((a,b)=>a-b);
+    if(!rem.length)continue;
+    alive.add(id);
+    let box=stage.querySelector(`.vp-rux-loose[data-actor="${CSS.escape(id)}"]`);
+    if(!box){
+      box=document.createElement('div');
+      box.className='vp-rux-loose';
+      box.dataset.actor=id;
+      stage.appendChild(box);
+    }
+    const html=rem.map(v=>`<span class="vp-rux-loose-die" title="남은 주사위 ${v}">${v}</span>`).join('');
+    if(box._h!==html){box.innerHTML=html;box._h=html;}
+    const tr=tok.getBoundingClientRect();
+    box.style.left=Math.round(tr.left+tr.width/2-sr.left)+'px';
+    box.style.top=Math.round(tr.bottom-sr.top+18)+'px';
+  }
+  stage.querySelectorAll('.vp-rux-loose').forEach(el=>{if(!alive.has(el.dataset.actor))el.remove();});
+}
+
+function paintGmBar(){
+  let bar=document.getElementById('vpRuxGmBar');
+  if(!bar){bar=document.createElement('div');bar.id='vpRuxGmBar';document.body.appendChild(bar);}
+  if(!inRoll()||!plIsGM()){bar.classList.remove('on');return;}
+  const d=oreData(),ord=d?.order||[];
+  const rolledCnt=ord.filter(o=>d.actors?.[o.id]?.rolled).length;
+  const allRolled=ord.length>0&&rolledCnt>=ord.length;
+  bar.innerHTML=`<div class="rux-gm-stat">🎲 굴림 완료: <b>${rolledCnt} / ${ord.length}명</b>${allRolled?' · 처리 단계로 넘어갈 수 있어요':''}</div>`+
+    `<button type="button" class="rux-btn pri" data-a="oreAdvance" ${allRolled?'':'disabled'}>▶ 처리 단계로 진행</button>`;
+  bar.classList.add('on');
+}
+
+function paintRollTray(force=false){
+  document.body.classList.toggle('rux-hide-wheel',inPostDeclare());
+  paintLooseDiceUnderTokens();
+  paintGmBar();
+
+  let tray=document.getElementById('vpRuxTray');
+  if(!inRoll()){
+    tray?.classList.remove('on');
+    return;
+  }
+  if(!tray){tray=document.createElement('div');tray.id='vpRuxTray';document.body.appendChild(tray);}
+  tray.classList.add('on');
+
+  const d=oreData(),bridge=B(),M=plBtModel();
+  const actor=activeRollActor();
+  const rec=actor&&bridge?.actorData?.(actor);
+  if(!actor||!rec){
+    tray.innerHTML='<div class="rux-hd"><div class="rux-hd-who">굴림 단계</div></div><div class="rux-arena"><div class="rux-arena-empty">굴림할 선언 행동이 없어요.</div></div>';
+    return;
+  }
+
+  const nm=plBtFind(actor,M)?.name||actor;
+  const aw=num(bridge.entityCombat?.(actor)?.awesome,0);
+  const pb=poolBreakdown(actor);
+  const st=getStash(actor);
+  const rolled=!!rec.rolled;
+
+  // Build GM actor tabs if GM
+  const ord=d.order||[];
+  const gmTabs=plIsGM()
+    ?`<div class="rux-gm-tabs">${ord.map(o=>`<button type="button" class="rux-gm-tab${o.id===actor?' on':''}${d.actors?.[o.id]?.rolled?' done':''}" data-a="ruxPickActor" data-id="${esc(o.id)}">${esc(plBtFind(o.id,M)?.name||o.id)}</button>`).join('')}</div>`
+    :'';
+
+  const poolDesc=pb.noPool
+    ?'굴림 없는 행동'
+    :`기본 ${pb.base}d${pb.multi?` − 복수 ${pb.multi}d`:''}${pb.rally?` + 재정비 ${pb.rally}d`:''}${pb.down?' + 다운 1d':''} = ${pb.total}d`;
+
+  // Preserve .rux-arena DOM element across repaints so CSS dice animations glide smoothly!
+  let arena=tray.querySelector('.rux-arena');
+  const prevActor=tray.dataset.actor;
+  const needShell=force||!arena||prevActor!==actor||tray.dataset.rolled!==String(rolled);
+
+  // Build body HTML outside the arena
+  let awHtml='',ctrlHtml='',assignHtml='';
+
+  if(!rolled){
+    if(!st){
+      ctrlHtml=`<div class="rux-ctrls">`+
+        (pb.total>0?`<button type="button" class="rux-btn pri" data-a="ruxRollNow">🎲 ${pb.total}d 트레이에 굴리기</button>`:'')+
+        (pb.canNoRoll?`<button type="button" class="rux-btn" data-a="oreNoRoll">굴림 없는 행동 확정</button>`:'')+
+        `</div>`;
+    }else if(st.phase==='sorted'){
+      if(st.awSel>=0&&aw>0){
+        const die=st.dice.find(x=>x.id===st.awSel);
+        if(die&&die.val>1){
+          const curVals=new Set(st.dice.filter(x=>x.id!==die.id).map(x=>x.val));
+          const vals=Array.from({length:die.val-1},(_,k)=>k+1);
+          awHtml=`<div class="rux-aw-bar"><div class="rux-aw-bar-hd"><span>✨ 어썸 적용 — ${die.val} → 낮출 눈금 선택</span><button type="button" class="rux-act-clear" data-a="ruxCancelAw">✕</button></div>`+
+            `<div class="rux-aw-vals">${vals.map(v=>`<button type="button" class="rux-aw-val${curVals.has(v)?' match-hint':''}" data-a="ruxApplyAw" data-v="${v}">${v}</button>`).join('')}</div></div>`;
+        }
+      }else if(aw>0){
+        awHtml=`<div class="rux-aw-bar"><div class="rux-aw-bar-hd"><span>✨ 어썸 ${aw} 보유 — 트레이 위 주사위를 클릭해 눈금을 낮출 수 있어요 (아래로만)</span></div></div>`;
+      }
+      const {sets}=calcSets(st.dice.map(x=>x.val));
+      const setSummary=sets.length?sets.map(s=>`${s.w}×${s.h}`).join(', '):'일치 세트 없음';
+      ctrlHtml=`<div class="rux-ctrls"><button type="button" class="rux-btn gold" data-a="ruxCommitRoll">✔ 최종 굴림 확정 (${esc(setSummary)})</button></div>`;
+    }else{
+      ctrlHtml=`<div class="rux-ctrls"><button type="button" class="rux-btn pri" disabled>🎲 주사위 굴리는 중…</button></div>`;
+    }
+  }else{
+    // Rolled & confirmed -> Visual Set Assignment!
+    const sets=rec.roll?.sets||[];
+    const cMap=setColorMap(sets);
+    const usedBy=new Map();
+    for(const a of rec.actions||[]){
+      if(a.setIndex!=null&&a.setIndex>=0)usedBy.set(a.setIndex,a.label);
+    }
+    if(RUX.selSet>=sets.length)RUX.selSet=sets.length?0:-1;
+
+    const setsHtml=sets.length
+      ?sets.map((s,i)=>{
+        const col=cMap.get(s.naturalH??s.h)||SET_COLORS[i%SET_COLORS.length];
+        const used=usedBy.has(i);
+        return `<button type="button" class="rux-set-card${RUX.selSet===i?' sel':''}${used?' used':''}" style="--set-col:${col}" data-a="ruxSelSet" data-i="${i}">`+
+          `<b>${s.w}×${s.h}</b><small>${used?esc(usedBy.get(i)):'미배정'}</small></button>`;
+      }).join('')
+      :`<div style="font-size:11.5px;color:#94a3b8">일치 세트가 없어요.</div>`;
+
+    const actsHtml=(rec.actions||[]).map((a,i)=>{
+      const si=a.setIndex;
+      const hasSet=si!=null&&si>=0&&sets[si];
+      const s=hasSet?sets[si]:null;
+      const col=s?(cMap.get(s.naturalH??s.h)||'#38bdf8'):'';
+      const tName=a.target?(plBtFind(a.target,M)?.name||a.target):'대상 없음';
+      const readyDrop=RUX.selSet>=0&&si!==RUX.selSet;
+      return `<div class="rux-act-row${readyDrop?' ready-drop':''}" data-a="ruxAssignAct" data-action="${esc(a.id)}" title="선택한 세트를 이 행동에 배정">`+
+        `<div><b>${i+1}. ${esc(a.label)}</b><small>→ ${esc(tName)}</small></div>`+
+        `<div style="display:flex;align-items:center;gap:4px">`+
+          `<span class="rux-act-badge${hasSet?' assigned':''}" ${col?`style="--set-col:${col}"`:''}>${hasSet?`${s.w}×${s.h}`:'미배정'}</span>`+
+          (hasSet?`<button type="button" class="rux-act-clear" data-a="ruxUnassignAct" data-action="${esc(a.id)}" title="배정 해제">✕</button>`:'')+
+        `</div></div>`;
+    }).join('');
+
+    assignHtml=`<div class="rux-sec-hd"><span>1. 배정할 세트 선택</span><small>${sets.length}개 세트</small></div>`+
+      `<div class="rux-sets">${setsHtml}</div>`+
+      `<div class="rux-sec-hd"><span>2. 행동 클릭으로 세트 배정</span><small>행동바에 즉시 반영</small></div>`+
+      `<div class="rux-acts">${actsHtml}</div>`;
+  }
+
+  // Update tray DOM while keeping .rux-arena element intact if same actor
+  if(!arena||prevActor!==actor){
+    tray.dataset.actor=actor;
+    tray.innerHTML=`<div class="rux-hd"><div><div class="rux-hd-who">${esc(nm)} · 굴림 트레이</div><div class="rux-hd-sub">${esc(poolDesc)}</div></div><span class="rux-aw-pill">✨ 어썸 ${aw}</span></div>`+
+      gmTabs+`<div class="rux-arena"></div><div class="rux-dyn"></div>`;
+    arena=tray.querySelector('.rux-arena');
+  }else{
+    tray.querySelector('.rux-hd-who').textContent=`${nm} · 굴림 트레이`;
+    tray.querySelector('.rux-hd-sub').textContent=poolDesc;
+    tray.querySelector('.rux-aw-pill').textContent=`✨ 어썸 ${aw}`;
+    const tabsEl=tray.querySelector('.rux-gm-tabs');
+    if(tabsEl&&gmTabs)tabsEl.outerHTML=gmTabs;
+  }
+  tray.dataset.rolled=String(rolled);
+  const dyn=tray.querySelector('.rux-dyn');
+  if(dyn)dyn.innerHTML=awHtml+ctrlHtml+assignHtml;
+
+  // Populate / animate dice inside the flat translucent arena!
+  if(!rolled&&!st){
+    arena.innerHTML=`<div class="rux-arena-empty"><div>🎲 <b>${pb.total}d</b> 주사위 준비 완료</div><div style="opacity:.75;font-size:11px">아래 버튼을 누르면 트레이에 주사위가 굴러가며 오름차순으로 정렬돼요.</div></div>`;
+  }else if(!rolled&&st){
+    arena.querySelector('.rux-arena-empty')?.remove();
+    renderArenaDice(arena,st.dice,aw,st.awSel,st.phase==='sorted');
+  }else if(rolled){
+    arena.querySelector('.rux-arena-empty')?.remove();
+    const vals=rec.roll?.dice||[];
+    if(vals.length){
+      const diceObjs=vals.map((v,i)=>({id:i,val:v,phase:'sorted',awMod:false}));
+      renderArenaDice(arena,diceObjs,0,-1,false);
+    }else{
+      arena.innerHTML=`<div class="rux-arena-empty"><div>✔ 굴림 없는 행동으로 확정됨</div></div>`;
+    }
+  }
+}
+
+/* Actions */
+A.ruxPickActor=e=>{
+  const id=String(e?.dataset?.id||'');if(!id)return;
+  RUX.gmActor=id;RUX.selSet=-1;
+  paintRollTray(true);
+};
+A.ruxRollNow=()=>{const a=activeRollActor();if(a)triggerRoll(a);};
+A.ruxPickDie=e=>{
+  const a=activeRollActor(),st=getStash(a);if(!st||st.phase!=='sorted')return;
+  const did=Number(e?.dataset?.did);
+  st.awSel=st.awSel===did?-1:did;
+  paintRollTray(true);
+};
+A.ruxCancelAw=()=>{const a=activeRollActor(),st=getStash(a);if(st){st.awSel=-1;paintRollTray(true);}};
+A.ruxApplyAw=e=>{const a=activeRollActor(),v=Number(e?.dataset?.v);if(a&&v)void applyAwesomeToDie(a,v);};
+A.ruxCommitRoll=()=>{const a=activeRollActor();if(a)void commitRoll(a);};
+A.ruxSelSet=e=>{
+  const i=Number(e?.dataset?.i);
+  RUX.selSet=RUX.selSet===i?-1:i;
+  paintRollTray(true);
+};
+A.ruxAssignAct=async e=>{
+  const a=activeRollActor(),actId=String(e?.dataset?.action||'');
+  if(!a||!actId||RUX.selSet<0)return;
+  await B()?.assign?.({dataset:{id:a,action:actId,slot:'0'},value:String(RUX.selSet)});
+  paintRollTray(true);
+  paintLooseDiceUnderTokens();
+};
+A.ruxUnassignAct=async e=>{
+  const a=activeRollActor(),actId=String(e?.dataset?.action||'');
+  if(!a||!actId)return;
+  await B()?.assign?.({dataset:{id:a,action:actId,slot:'0'},value:''});
+  paintRollTray(true);
+  paintLooseDiceUnderTokens();
+};
+
+/* Hook battle repaints & token ribbon relayout so tray and loose dice stay glued */
+if(typeof plBattlePaint==='function'){
+  const origPaint=plBattlePaint;
+  plBattlePaint=function(){
+    const r=origPaint.apply(this,arguments);
+    try{paintRollTray(false)}catch(e){console.warn('vp-rux',e)}
+    return r;
+  };
+}
+const origLayoutRib=window.__VP_layoutTokenRibbons;
+if(typeof origLayoutRib==='function'){
+  window.__VP_layoutTokenRibbons=function(){
+    const r=origLayoutRib.apply(this,arguments);
+    try{paintLooseDiceUnderTokens()}catch(_){}
+    return r;
+  };
+}
+addEventListener('resize',()=>paintLooseDiceUnderTokens());
+
+window.__VP_rux=RUX;
+})();
+</script><!--/vp-rux-->
+</body> </html> 

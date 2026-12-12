@@ -47,18 +47,36 @@ const path = require('node:path');
     await page.click('[data-a=plSetTab][data-v=etc]');
     const choices = page.locator('[data-a=vpBattleQuality]');
     assert.equal(await choices.count(), 5);
+    const canMultisample = await page.evaluate(() => {
+      const gl = document.getElementById('vt3d').getContext('webgl2');
+      return [gl.RGBA16F, gl.DEPTH_COMPONENT24].every(fmt =>
+        gl.getInternalformatParameter(gl.RENDERBUFFER, fmt, gl.SAMPLES).includes(4));
+    });
+    let forceFallback = false;
     for (const [key, w, h] of [['low',1280,720], ['medium',1600,900], ['high',1920,1080],
-                               ['off',1,1], ['auto',1920,1080], ['low',1280,720]]) {
+                               ['off',1,1], ['auto',1920,1080], ['high',1920,1080], ['low',1280,720]]) {
       const button = page.locator('[data-a=vpBattleQuality][data-v=' + key + ']');
       await button.click();
       await settled(key);
       assert.equal(await button.getAttribute('aria-pressed'), 'true');
       const state = await page.evaluate(() => {
         const canvas = document.getElementById('vt3d');
-        return [canvas.width, canvas.height, canvas.getContext('webgl2').getError(), PL.map.stage3d];
+        const probe = VT3D.probe();
+        return [canvas.width, canvas.height, probe.err ?? canvas.getContext('webgl2').getError(), PL.map.stage3d, probe.aa];
       });
-      assert.deepEqual(state, [w, h, 0, 'street'], key);
-      console.log('OK', key, w, h);
+      const aa = key === 'off' ? 'off' : key === 'high' && canMultisample && !forceFallback ? 'msaa4' : 'edge';
+      assert.deepEqual(state, [w, h, 0, 'street', aa], key);
+      console.log('OK', key, w, h, aa);
+      if (key === 'off') {
+        // On the second switch to high, emulate a GPU without float MSAA.
+        forceFallback = true;
+        await page.evaluate(() => {
+          const gl = document.getElementById('vt3d').getContext('webgl2');
+          const query = gl.getInternalformatParameter.bind(gl);
+          gl.getInternalformatParameter = (target, fmt, pname) =>
+            fmt === gl.RGBA16F ? new Int32Array() : query(target, fmt, pname);
+        });
+      }
     }
     await page.reload({ waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => window.VT3D);

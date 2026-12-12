@@ -21620,14 +21620,14 @@ window.VT_THEATER={"meta":{"cam":{"pos":[0.0,1.6,-0.0],"pitch":2.17,"vfov":63.5}
   // the floor, slope (XZ per metre of height), spread and colour.
   const RIGS = {
     theater: { grade:[1.13,.93,1.05] },
-    street:  { sky:[.68,1.22,.68], grade:[.9,1.04,1.27], mist:[.06,.19,.24], key:[-1.1,-14, 0,0], width:[3,3], light:[1,.59,.29] },
+    street:  { ridge:0.16, sky:[.68,1.22,.68], grade:[.9,1.04,1.27], mist:[.06,.19,.24], key:[-1.1,-14, 0,0], width:[3,3], light:[1,.59,.29] },
     ward:    { grade:[.79,.96,1.62], mist:[.04,.14,.17], key:[1,-7, 1.55,-3.7], width:[2.1,3.4], light:[.26,.86,1] },
     lobby:   { grade:[1.12,.88,1.08], mist:[.21,.046,.024], key:[0,-14, 0,-.62], width:[3.8,5], light:[1,.48,.17] },
-    station: { sky:[1.60,1.06,.62], grade:[1.23,.97,1.31], mist:[.24,.135,.09], key:[1.5,-26, 0,0], width:[4.5,4.5], light:[.32,.77,1] },
-    shrine:  { sky:[.77,1.25,.55], grade:[1.04,.98,1.38], mist:[.024,.19,.16], key:[-.6,-7, -.58,-1.6], width:[2,3.2], light:[.18,1,.77] },
-    river:   { sky:[1.85,.65,1.15], grade:[1.05,.82,1.73], mist:[.15,.08,.21], key:[4,-23, .55,-2.5], width:[5,8], light:[.21,.68,1] },
+    station: { ridge:0.079, sky:[1.60,1.06,.62], grade:[1.23,.97,1.31], mist:[.24,.135,.09], key:[1.5,-26, 0,0], width:[4.5,4.5], light:[.32,.77,1] },
+    shrine:  { ridge:0.068, sky:[.77,1.25,.55], grade:[1.04,.98,1.38], mist:[.024,.19,.16], key:[-.6,-7, -.58,-1.6], width:[2,3.2], light:[.18,1,.77] },
+    river:   { ridge:0.056, sky:[1.85,.65,1.15], grade:[1.05,.82,1.73], mist:[.15,.08,.21], key:[4,-23, .55,-2.5], width:[5,8], light:[.21,.68,1] },
     gym:     { grade:[.92,.90,1.43], mist:[.05,.12,.19], key:[4,-8, 1.17,-.4], width:[3.2,8], light:[.52,.84,1] },
-    mall:    { grade:[.83,.98,1.46], mist:[.04,.17,.19], key:[0,-13, .12,-1.6], width:[4,5.8], light:[.26,.93,1] },
+    mall:    { grade:[1.02,.94,1.24], mist:[.022,.058,.118], key:[0,-12, .45,-1.37], width:[4.3,6.1], light:[.31,.61,1.02] },
     roof:    { grade:[.81,.92,1.64], mist:[.063,.16,.29], key:[1,-9, .04,-2], width:[4,6], light:[.28,.71,1] }
   };
   const LOOK = () => ({ haze: MT.haze || [.016, .008, .009], fog: MT.fog ?? .012, exp: MT.exp ?? 1, bloomK: MT.bloomK ?? .2, bloomTh: MT.bloomTh ?? 1.1 });
@@ -21640,10 +21640,10 @@ window.VT_THEATER={"meta":{"cam":{"pos":[0.0,1.6,-0.0],"pitch":2.17,"vfov":63.5}
 
   // Graphics are local to this browser. Never write quality to the GM's shared map.
   const presets = {
-    auto: { label: '자동', hint: '프레임이 떨어지면 배경 해상도를 자동으로 낮춰요.' },
+    auto: { label: '자동', hint: '가벼운 안티앨리어싱을 적용하고 프레임에 맞춰 배경 해상도를 조절해요.' },
     low: { label: '저사양', hint: '최대 720p · 약 30 FPS. 반사와 빛 효과를 줄이고 비·먼지 입자를 꺼요.', scale: .67, height: 720, texture: 1024, shift: 2, bloom: 3 },
     medium: { label: '균형', hint: '최대 900p. 배경과 반사 해상도를 낮추고 날씨 효과는 유지해요.', scale: .85, height: 900, texture: 2048, shift: 2, bloom: 4 },
-    high: { label: '고화질', hint: '배경 해상도를 최대로 유지해요. 끊기면 자동이나 균형을 선택하세요.' },
+    high: { label: '고화질', hint: '최대 해상도를 유지하고 지원 기기에서는 4× MSAA로 계단 현상을 줄여요. 끊기면 자동이나 균형을 선택하세요.' },
     off: { label: '3D 끄기', hint: '기본 2D 배경으로 전환해요. 전투 토큰과 조작은 그대로 사용할 수 있어요.' }
   };
   const validQuality = key => typeof key === 'string' && Object.hasOwn(presets, key);
@@ -21789,7 +21789,7 @@ float shaft(vec3 p){
  return max(0.,1.-dot(q,q))*slats;
 }`;
   const FS_MESH = `${DEC}
-uniform vec3 uMoon,uMist,uSkyTint;uniform float uGain;
+uniform vec3 uMoon,uMist,uSkyTint;uniform float uGain,uRidge;
 uniform float uT;
 // Two wind speeds across a layer of broken cloud in front of the celestial sphere.
 float cloudCover(vec3 ray){
@@ -21818,15 +21818,104 @@ void main(){if(uMirror>.5&&vW.y<uMH-.03)discard;
    vec3 litCloud=vec3(.045,.136,.19)*(.26+silver*2.3)*(.38+1.-density);
    sky=mix(sky,litCloud,density*.87)*uSkyTint;
    sky=mix(sky,uMist*.45,horizon);
+   // Haze along the distant ridge also closes gaps between the baked hills.
+   float altitude=ray.y/max(.2,-ray.z);
+   float ridge=uRidge+.032*n3(vec3(ray.x*12.,5.,0.))+.009*n3(vec3(ray.x*50.,4.,1.));
+   sky=mix(uMist*(.085+.19*smoothstep(.0,.19,altitude)),sky,smoothstep(ridge-.01,ridge+.004,altitude));
    o=vec4(sky*uDim,1);return;
+ }
+ if(uFilm==6){
+   // A narrow ribbon, with coverage integrated across one screen pixel.
+   float fw=max(fwidth(vU.y),1.e-5);
+   float d=abs(vU.y-.5)/fw;
+   float radius=clamp(.5*vU.x/fw,.15,3.);
+   float coverage=clamp(min(2.*radius,.5+radius-d),0.,1.);
+   vec3 wire=mix(vec3(.004,.007,.011),uHaze,1.-exp(-length(vW-uCam)*uFog));
+   o=vec4(wire*coverage,coverage);
+   return;
  }
  if(uFilm==1){float fu=fract(vU2.x*3.6),e=abs(vU2.y-.5);if(abs(fu-.5)<.26&&e>.34&&e<.44)discard;}
  float al=1.;
  if(uFilm==2){vec2 q=vec2(vW.x+vW.z,vW.y)/.075;vec2 pp=vec2(q.x+q.y,q.x-q.y);vec2 dd=abs(fract(pp+.5)-.5),fw=fwidth(pp);
   vec2 cv=1.-smoothstep(.07-fw*.5,.07+fw*.5,dd);cv=mix(cv,vec2(.14),clamp(fw*2.-.25,0.,1.));al=1.-(1.-cv.x)*(1.-cv.y);if(al<.004)discard;}
- vec3 paint=texture(uTex,vU).rgb;
+ vec4 sampleRGBA=texture(uTex,vU);
+ vec3 paint=sampleRGBA.rgb;
+ if(uFilm==7){
+   if(sampleRGBA.a<.045)discard;
+   al=smoothstep(.04,.85,sampleRGBA.a);
+ }
+
  if(uFilm==4 && max(paint.r,max(paint.g,paint.b))<.025)discard;
  vec3 c=(uGain>0.?pow(paint,vec3(2.2))*uGain:dec(paint))*uDim;
+ if(uFilm==7){
+   c*=vec3(.55,.87,1.12);
+ }
+ if(uFilm==8 || uFilm==9 || uFilm==10){
+   vec3 N=normalize(cross(dFdx(vW),dFdy(vW))), V=normalize(uCam-vW);
+   vec3 light=normalize(vec3(-vW.x,10.,-12.-vW.z));
+   float diffuse=max(0.,dot(N,light));
+   float spec=pow(max(0.,dot(N,normalize(light+V))),32.);
+   float grazing=pow(1.-clamp(dot(V,N),0.,1.),3.);
+   float luminous=smoothstep(.69,1.,paint.r)*smoothstep(.51,.94,paint.g);
+   vec3 incident=vec3(.29,.42,.71)*(.62+.68*diffuse);
+   if(uFilm==9)incident=vec3(.69,.535,.49)*(.57+.59*diffuse);
+   if(uFilm==10 && vU.y>.334)incident=vec3(.88,.683,.59)*(.64+.5*diffuse);
+   if(uFilm==8 && vU.y>.663)incident=vec3(.67,.57,.51)*(.6+.56*diffuse);
+   float accent=smoothstep(.50,.91,paint.r)*smoothstep(.16,.6,paint.g);
+   c=c*(incident*(.61+.39*smoothstep(.03,.49,vW.y))+accent*.47+luminous*2.31);
+   c+=vec3(.18,.24,.31)*(.142*spec+.02*grazing)*(.18+paint.r);
+ }
+ // Infill below the walkways and the layered ridge behind the shops.
+ if(uFilm==10 && vW.y<-.009 && vW.y>-.019)c=vec3(.012,.013,.019)*uDim;
+ if(uFilm==10 && vW.x< -5.24 && vW.x> -11.64 && vW.y<4.2 && vU.y<.333){
+   vec2 p=vec2(-vW.z,vW.y*1.8);
+   vec2 joints=abs(fract((p-vec2(3.03,0.))/vec2(2.523,1.95))-.5);
+   float border=smoothstep(.445,.49,max(joints.x,joints.y));
+   float dirt=n3(vec3(p*2.,2.))*.53+n3(vec3(p*27.,1.))*.23;
+   c=mix(c*.17,vec3(.028,.041,.053)*(.41+dirt)*uDim,.76)*(1.-.59*border);
+ }
+ if(uFilm==10 && vW.z < -360.){
+   c=uMist*(.04+.043*smoothstep(0.,.3,vW.y/max(1.,-vW.z)));
+ }
+ // Fine aggregate, slab joints and patches of damp concrete on the levee.
+ if(uFilm==11 && vW.y<.035 && vW.x<2.82 && vW.x>-5.61){
+   vec2 p=vW.xz;
+   float grit=n3(vec3(p*26.,.1)), worn=n3(vec3(p*1.6,3.2));
+   float damp=smoothstep(.48,.81,worn*.62+grit*.14+n3(vec3(p*.57,4.))*.24);
+   float seam=1.-smoothstep(.009,.016+fwidth(p.y)*.55,abs(mod(p.y,3.)-1.5));
+   float stripe=1.-smoothstep(.012,.021+fwidth(p.x),abs(abs(p.x+.46)-1.84));
+   c=mix(c,vec3(.021,.026,.034)*uDim,.48)*(.74+.49*grit+.18*worn);
+   c*=1.-seam*.39;
+   c+=vec3(.044,.033,.018)*stripe*(.28+.72*worn)*uDim;
+   c+=vec3(.006,.007,.016)*damp*smoothstep(-6.,-1.,p.x)*uDim;
+ }
+ if(uFilm==8 && vW.x>11.6 && vW.x<12.06 && vW.y>4.42 && vW.y<4.58)c+=vec3(.95,1.56,2.1)*uDim;
+ // The arcade is lit from the glazed roof and the sconces on the six piers.
+ if(uFilm==5){
+   vec3 n=normalize(cross(dFdx(vW),dFdy(vW))), v=normalize(uCam-vW);
+   vec3 l=normalize(vec3(-vW.x,15.,-13.-vW.z));
+   vec3 lampDelta=vec3(8.21-abs(vW.x),2.86-vW.y,mod(-vW.z-4.3,9.)-4.5);
+   float lamp=1./(1.+dot(lampDelta,lampDelta)*4.);
+   float hemi=.24+.76*max(0.,dot(n,l));
+   float warm=pow(max(0.,1.-abs(vW.y-4.3)*1.4),2.)+.6*pow(max(0.,1.-abs(vW.y-8.9)*1.4),2.);
+   float ao=.46+.54*smoothstep(0.,.55,vW.y);
+   float metal=step(paint.b*1.4,paint.r)*smoothstep(.2,.65,paint.r);
+   float fres=pow(1.-clamp(dot(n,v),0.,1.),4.);
+   float spec=pow(max(0.,dot(n,normalize(l+v))),22.);
+   vec3 incident=vec3(.20,.34,.64)*hemi+vec3(1.,.45,.12)*(lamp*3.7+warm*.94);
+   vec3 lit=c*incident*ao+vec3(.27,.38,.6)*(.014*fres+.12*spec)*(.2+metal);
+   // Baked light sources and the midnight clock are independent of view direction.
+   float luminous=smoothstep(.68,.99,paint.r)*smoothstep(.43,.86,paint.g);
+   if(vU.y>.646 && vU.x>.666)lit+=c*.86;
+   c=lit+c*luminous*vec3(2.85,1.98,1.18);
+   if(vU.x<.015 && vU.y>.993){
+     float glint=sin(vW.y*34.+vW.x*16.+uT*8.6);
+     c=vec3(.075,.235,.38)*(.84+.67*glint)+vec3(.39,.65,.85)*spec;
+   }
+   if(vU.y>.53 && vU.y<.60 && vU.x<.17 && abs(vW.x)<4.2 && vW.y>.68 && vW.y<1.6){
+     c+=vec3(.016,.08,.051)*(.28+.72*abs(dot(n,l)))*(.65+paint.r);
+   }
+ }
  c*=mix(vec3(1),uSpill,exp(-length(vW-vec3(0.,7.,-18.2))/7.5)*uSpillK);
  float d=length(vW-uCam);
  float veil=(1.-exp(-max(d-4.,0.)*.025))*exp(-max(0.,vW.y)*.17);
@@ -21881,6 +21970,68 @@ void main(){vec2 bp=vec2(vW.x,-vW.z);
    vec2 flow=bp*vec2(2.,8.);
    offset+=vec2(.014,.042)*(vec2(n3(vec3(flow+vec2(uT,-uT),1.)),n3(vec3(flow*1.86+uT*1.2,2.)))-.5);
    F=.15+.85*pow(1.-ct,4.);
+ }
+ // Lantern light on the shrine paving and darker grout between the stones.
+ if(uSurface==4){
+   vec2 cell=bp/vec2(.96,.67);
+   float path=step(.009,vW.y);
+   if(vW.y<-.005)L=vec3(.006,.006,.005)*uDim;
+   vec2 joints=abs(fract(cell)-.5);
+   float seam=smoothstep(.473,.495+fwidth(cell.y)*.55,max(joints.x,joints.y));
+   float tone=.78+.32*h21(floor(cell));
+   float pool=1./(1.+dot(bp-vec2(4.7,5.),bp-vec2(4.7,5.)))
+             +1./(1.+dot(bp-vec2(-2.6,12.2),bp-vec2(-2.6,12.2)))
+             +1./(1.+dot(bp-vec2(2.9,8.2),bp-vec2(2.9,8.2)));
+   L+=uDim*(vec3(.009,.015,.019)*path*tone*(.64+wn)+vec3(.063,.032,.009)*pool);
+   L*=1.-.67*seam*path;
+   rough=mix(.53,.11,path*(.52+.48*wn));
+   F=.31+.52*pow(1.-ct,4.);
+   offset*=.39;
+ }
+ // Groove lines and raised dots on the station platform.
+ if(uSurface==5){
+   vec2 tile=bp/.8;
+   vec2 gap=abs(fract(tile)-.5);
+   float grout=smoothstep(.486,.5+fwidth(tile.y)*.54,max(gap.x,gap.y));
+   vec2 p=fract((bp-vec2(2.05,0.))/.08)-.5;
+   float tactile=1.-smoothstep(.197,.204,abs(bp.x-2.25));
+   float fade=1.-smoothstep(6.,16.,bp.y);
+   L*=1.-.35*grout*(1.-tactile);
+   L*=1.+tactile*fade*(.45*(1.-smoothstep(.09,.27,length(p+.057)))-.54*(1.-smoothstep(.15,.32,length(p-.041))));
+   rough=mix(rough,.45,tactile);
+ }
+ // Polished stone tiles with an inlaid compass under the atrium.
+ if(uSurface==3){
+   vec2 p=bp-vec2(0.,6.15);
+   vec2 tile=mat2(.7071,.7071,-.7071,.7071)*p/1.22;
+   vec2 gap=abs(fract(tile)-.5);
+   float seamWidth=max(.0001,max(fwidth(tile.x),fwidth(tile.y)));
+   float joint=smoothstep(.49-seamWidth*.5,.497+seamWidth*.5,max(gap.x,gap.y));
+   float rad=length(p), ang=atan(p.y,p.x);
+   float aa=min(.2,max(.004,fwidth(rad)));
+   float ring=min(abs(rad-2.66),abs(rad-2.39));
+   float ray=mod(ang+.19635,.39270)-.19635;
+   float point=rad*(cos(ray)+5.*abs(sin(ray)));
+   float leaf=1.-smoothstep(2.25-aa*2.,2.25+aa*2.,point);
+   float gold=1.-smoothstep(.012,.021+aa,ring);
+   gold*=1.-smoothstep(4.,8.,rad);
+   float tone=h21(floor(tile))*.26+.78;
+   float vein=smoothstep(.33,.50,wn)*(1.-smoothstep(.52,.64,wn));
+   vec3 stone=mix(vec3(.009,.017,.03),vec3(.048,.067,.083),vein*.6);
+   stone*=tone*(1.-joint*.78)*(.85+grain*.3);
+   stone*=1.-.55*smoothstep(5.6,8.55,abs(bp.x));
+   float inner=1.-smoothstep(.47,.49,rad);
+   float engraving=1.-smoothstep(.01,.02+aa,abs(rad-.55));
+   float bevel=1.-smoothstep(.035,.053+aa,abs(point-2.16));
+   float ticks=1.-smoothstep(.007,.01+aa,abs(rad-2.52));
+   float halfRay=smoothstep(-aa,aa,rad*ray);
+   vec3 gilding=vec3(.23,.143,.056)*(.55+wn*.65+grain*.15);
+   stone=mix(stone,gilding,leaf*(.22+.35*halfRay)*(1.-inner));
+   gold=max(.71*gold,max(engraving,bevel*.61)+ticks*(.5+.5*cos(ang*64.)));
+   L=mix(.22*L+stone,gilding,gold*.83)*uDim;
+   offset*=.11;
+   rough=.036+.038*wn+.043*joint;
+   F=.22+.75*pow(1.-ct,4.);
  }
  vec2 suv=gl_FragCoord.xy/uRes+offset;
  vec3 Rf=textureLod(uRefl,suv,rough*9.+.6).rgb;
@@ -21984,12 +22135,27 @@ void main(){vec3 c=texture(uSrc,vQ).rgb*.5+(texture(uSrc,vQ+uTx*vec2(-1,-1)).rgb
 void main(){vec3 c=texture(uSrc,vQ).rgb*4.+(texture(uSrc,vQ+uTx*vec2(-1,0)).rgb+texture(uSrc,vQ+uTx*vec2(1,0)).rgb+texture(uSrc,vQ+uTx*vec2(0,-1)).rgb+texture(uSrc,vQ+uTx*vec2(0,1)).rgb)*2.
  +texture(uSrc,vQ+uTx*vec2(-1,-1)).rgb+texture(uSrc,vQ+uTx*vec2(1,-1)).rgb+texture(uSrc,vQ+uTx*vec2(-1,1)).rgb+texture(uSrc,vQ+uTx*vec2(1,1)).rgb;o=vec4(c/16.,1);}`;
   const FS_COMP = `${DEC}
-uniform vec3 uGrade;uniform sampler2D uHdr,uBloom,uBeam;uniform vec2 uBx;uniform float uExp,uBloomK,uCombat,uFlash,uT;in vec2 vQ;out vec4 o;
+uniform vec3 uGrade;uniform sampler2D uHdr,uBloom,uBeam;uniform vec2 uBx;uniform float uExp,uBloomK,uCombat,uFlash;uniform bool uEdgeAA;in vec2 vQ;out vec4 o;
 vec3 agxC(vec3 x){vec3 x2=x*x,x4=x2*x2;return 15.5*x4*x2-40.14*x4*x+31.96*x4-6.868*x2*x+.4298*x2+.1191*x-.00232;}
 vec3 agx(vec3 v){const mat3 m=mat3(.842479062253094,.0423282422610123,.0423756549057051,.0784335999999992,.878468636469772,.0784336,.0792237451477643,.0791661274605434,.879142973793104);
  const mat3 mi=mat3(1.19687900512017,-.0528968517574562,-.0529716355144438,-.0980208811401368,1.15190312990417,-.0980434501171241,-.0990297440797205,-.0989611768448433,1.15107367264116);
  v=m*max(v,vec3(1e-10));v=clamp(log2(v),-12.47393,4.026069);v=(v+12.47393)/16.499999;v=agxC(v);v=mi*v;return pow(max(v,0.),vec3(2.2));}
-void main(){vec3 c=texture(uHdr,vQ).rgb;
+// Smooth high contrast, one-pixel silhouettes before the HDR composite.
+// Four bilinear taps on the corners, weighted along the less variable axis.
+float edgeLum(vec3 v){return sqrt(max(0.,dot(v,vec3(.2126,.7152,.0722))));}
+vec3 smoothEdges(vec2 uv){
+ vec2 p=.5/vec2(textureSize(uHdr,0));
+ vec3 c=texture(uHdr,uv).rgb;
+ vec3 a=texture(uHdr,uv-p).rgb, b=texture(uHdr,uv+vec2(p.x,-p.y)).rgb;
+ vec3 d=texture(uHdr,uv+p).rgb, e=texture(uHdr,uv+vec2(-p.x,p.y)).rgb;
+ float la=edgeLum(a),lb=edgeLum(b),ld=edgeLum(d),le=edgeLum(e),lc=edgeLum(c);
+ float lo=min(lc,min(min(la,lb),min(ld,le))),hi=max(lc,max(max(la,lb),max(ld,le)));
+ float edge=smoothstep(.025,.16,(hi-lo)/(.08+hi));
+ float s=abs(la-ld)+.01,t=abs(lb-le)+.01;
+ vec3 aa=mix((a+d)*.5,(b+e)*.5,s/(s+t));
+ return mix(c,aa,.78*edge);
+}
+void main(){vec3 c=uEdgeAA?smoothEdges(vQ):texture(uHdr,vQ).rgb;
  vec3 bm=texture(uBeam,vQ).rgb*.4+(texture(uBeam,vQ+uBx*vec2(1.5,.5)).rgb+texture(uBeam,vQ-uBx*vec2(1.5,.5)).rgb+texture(uBeam,vQ+uBx*vec2(-.5,1.5)).rgb+texture(uBeam,vQ-uBx*vec2(-.5,1.5)).rgb)*.15;
  c+=bm+texture(uBloom,vQ).rgb*uBloomK;
  // Keep the warm practical lights distinct from the cold ambient fill.
@@ -22000,10 +22166,12 @@ void main(){vec3 c=texture(uHdr,vQ).rgb;
  float luma=dot(c,vec3(.2126,.7152,.0722));
  c=mix(vec3(luma),c,1.18);
  vec2 d=vQ-.5;c*=1.-.29*pow(length(d*vec2(1.,.8))*1.4,2.6);
- c=pow(max(c,vec3(0.)),vec3(1./2.2));c+=(h21(vQ*1717.+fract(uT*7.)*100.)-.5)*.011;o=vec4(c,1);}`;
+ c=pow(max(c,vec3(0.)),vec3(1./2.2));c+=(h21(gl_FragCoord.xy)-.5)*.003;o=vec4(c,1);}`;
 
   /* ---------------- GPU state ---------------- */
   const S = { groups: [], quad: null, glowVao: null, nGlow: 0, dustVao: null, nDust: 0, scrImg: null, white: null };
+  // FS_MESH modes for the atlas batches and special surfaces.
+  const surfaceMode = { fenceWire:6, Detail_arcade:5, Detail_zelkova:7, Detail_campus:8, Detail_crown:9, Detail_outside:10, bank:11 };
   const SWAY = { curtain: 1, film: 2, banner: 3 };
   function init() {
     cv = document.createElement('canvas'); cv.id = 'vt3d'; cv.setAttribute('aria-hidden', 'true');
@@ -22047,7 +22215,7 @@ void main(){vec3 c=texture(uHdr,vQ).rgb;
   }
   // drop the current stage's GPU data (switching stages)
   function unload() {
-    for (const g of S.groups) { gl.deleteVertexArray(g.vao); g.bufs.forEach(b => gl.deleteBuffer(b)); gl.deleteTexture(g.tex) }
+    for (const g of S.groups) { gl.deleteVertexArray(g.vao); g.bufs.forEach(b => gl.deleteBuffer(b)); if (g.tex !== S.white) gl.deleteTexture(g.tex) }
     if (S.card) gl.deleteTexture(S.card);
     if (S.scrImg) gl.deleteTexture(S.scrImg);
     S.scrImg = S.card = null; S.sky = false;
@@ -22074,7 +22242,7 @@ void main(){vec3 c=texture(uHdr,vQ).rgb;
         } catch { st.detail = {} }
       }
       for (const [name, g] of Object.entries({ ...D.g, ...st.detail })) {  // one group at a time: spreads the texture uploads over frames
-        let t;
+        let t = name === 'fenceWire' ? S.white : null;
         if (g.gain) {
           try { t = (await imgTex(g.tex)).t } catch { continue }
         }
@@ -22091,7 +22259,7 @@ void main(){vec3 c=texture(uHdr,vQ).rgb;
         }
         t ??= (await imgTex(g.tex, { half: LOWMEM })).t;
         const spin = /^reel(\d)$/.exec(name), sp = spin && MT.spin?.[+spin[1]];
-        S.groups.push({ name, gain:g.gain || 0, vao, bufs, n: g.n, type: g.i32 ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, tex: t, box0: g.box.slice(0, 3), boxS: g.box.slice(3), sway: SWAY[name] || 0, film: name === 'film', cut: /^fence/.test(name), spin: sp, floor: name === (MT.floor || 'floor') });
+        S.groups.push({ name, gain:g.gain || 0, vao, bufs, n: g.n, type: g.i32 ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, tex: t, box0: g.box.slice(0, 3), boxS: g.box.slice(3), sway: SWAY[name] || 0, film: name === 'film', cut: /^fence/.test(name) || name === 'Detail_zelkova', spin: sp, floor: name === (MT.floor || 'floor') });
         await new Promise(r => setTimeout(r, 0));
         if (stale()) { R.loading = false; unload(); kick(); return }  // stage or texture budget changed while loading
       }
@@ -22106,7 +22274,39 @@ void main(){vec3 c=texture(uHdr,vQ).rgb;
   }
   // render targets follow the canvas size
   const T = {};
+  // The main pass is offscreen. Canvas antialiasing cannot smooth its geometry.
+  // Both HDR color and depth must support the same sample count.
+  function releaseMSAA() {
+    if (T.ms) gl.deleteFramebuffer(T.ms);
+    if (T.msColor) gl.deleteRenderbuffer(T.msColor);
+    if (T.msDepth) gl.deleteRenderbuffer(T.msDepth);
+    T.ms = T.msColor = T.msDepth = null;
+  }
+  function createMSAA(w, h) {
+    const max = gl.getParameter(gl.MAX_RENDERBUFFER_SIZE);
+    if (w > max || h > max) return;
+    const supports4 = fmt => gl.getInternalformatParameter(gl.RENDERBUFFER, fmt, gl.SAMPLES)?.includes(4);
+    if (!supports4(gl.RGBA16F) || !supports4(gl.DEPTH_COMPONENT24)) return;
+    T.ms = gl.createFramebuffer();
+    if (!T.ms) return;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, T.ms);
+    function attach(format, slot) {
+      const rb = gl.createRenderbuffer();
+      if (!rb) return null;
+      gl.bindRenderbuffer(gl.RENDERBUFFER, rb);
+      gl.renderbufferStorageMultisample(gl.RENDERBUFFER, 4, format, w, h);
+      gl.framebufferRenderbuffer(gl.FRAMEBUFFER, slot, gl.RENDERBUFFER, rb);
+      return rb;
+    }
+    T.msColor = attach(gl.RGBA16F, gl.COLOR_ATTACHMENT0);
+    T.msDepth = attach(gl.DEPTH_COMPONENT24, gl.DEPTH_ATTACHMENT);
+    gl.bindRenderbuffer(gl.RENDERBUFFER, null);
+    if (!T.msColor || !T.msDepth || gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) {
+      releaseMSAA();  // keep the single-sample targets and use composite AA
+    }
+  }
   function releaseTargets() {
+    releaseMSAA();
     for (const k of ['hdr', 'dep', 'rfl', 'rdep', 'beam']) if (T[k]) gl.deleteTexture(T[k]);
     for (const k of ['fHdr','fRfl','fBeam']) if (T[k]) gl.deleteFramebuffer(T[k]);
     (T.bl || []).forEach(b => { gl.deleteTexture(b.t); gl.deleteFramebuffer(b.f) });
@@ -22117,6 +22317,7 @@ void main(){vec3 c=texture(uHdr,vQ).rgb;
     releaseTargets();
     T.w = w; T.h = h; T.profile = profile;
     T.hdr = tex(w, h, 'rgba16f'); T.dep = tex(w, h, 'depth', gl.NEAREST); T.fHdr = fbo(T.hdr, T.dep);
+    if (R.quality === 'high') createMSAA(w, h);
     const shift = profile.shift || 1;
     const rw = Math.max(64, w >> shift), rh = Math.max(36, h >> shift);
     T.rfl = tex(rw, rh, 'rgba16f', gl.LINEAR, gl.CLAMP_TO_EDGE, true); T.rdep = tex(rw, rh, 'depth', gl.NEAREST); T.fRfl = fbo(T.rfl, T.rdep); T.rw = rw; T.rh = rh;
@@ -22227,6 +22428,7 @@ void main(){vec3 c=texture(uHdr,vQ).rgb;
     const drawMeshes = (mirror) => {
       const VPx = mirror ? VPm : VP, viewX = mirror ? viewM : view;
       gl.useProgram(S.mesh.p);
+      gl.uniform1f(S.mesh.u.uRidge, rig.ridge ?? -2);
       gl.uniform3fv(S.mesh.u.uSkyTint, rig.sky || [1,1,1]);
       gl.uniform3fv(S.mesh.u.uMoon, S.moon || [0,0,-1]);
       gl.uniform3fv(S.mesh.u.uMist, rig.mist || haze);
@@ -22236,7 +22438,7 @@ void main(){vec3 c=texture(uHdr,vQ).rgb;
         gl.uniformMatrix4fv(pr.u.uVP, false, VPx); gl.uniform1f(pr.u.uMH, mh); gl.uniform3fv(pr.u.uBox0, g.box0); gl.uniform3fv(pr.u.uBoxS, g.boxS);
         gl.uniformMatrix4fv(pr.u.uModel, false, g.spin && !still ? spinMat(g.spin, t * (g.name === 'reel0' ? 1.6 : -1.6)) : ID);
         gl.uniform1f(pr.u.uT, still ? 0 : t); gl.uniform1f(pr.u.uMirror, mirror); gl.uniform1i(pr.u.uSway, still ? 0 : g.sway); gl.uniform1f(pr.u.uGain, g.gain);
-        gl.uniform1i(pr.u.uFilm, KEY === 'roof' && g.name === 'Detail_rail' ? 4 : g.film ? 1 : g.cut ? 2 : S.sky && g.name === 'sky' ? 3 : 0);
+        gl.uniform1i(pr.u.uFilm, surfaceMode[g.name] || (KEY === 'roof' && g.name === 'Detail_rail' ? 4 : g.film ? 1 : g.cut ? 2 : S.sky && g.name === 'sky' ? 3 : 0));
         if (g.cut) { gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false) }
         gl.uniform3fv(pr.u.uCam, eye); gl.uniform3fv(pr.u.uHaze, haze); gl.uniform1f(pr.u.uFog, fog); gl.uniform1f(pr.u.uDim, dim); gl.uniform3fv(pr.u.uSpill, spill); gl.uniform1f(pr.u.uSpillK, R.has * .55);
         gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, g.tex); gl.uniform1i(pr.u.uTex, 0);
@@ -22250,13 +22452,13 @@ void main(){vec3 c=texture(uHdr,vQ).rgb;
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); drawMeshes(1);
     gl.bindTexture(gl.TEXTURE_2D, T.rfl); gl.generateMipmap(gl.TEXTURE_2D);
     // 2) main pass
-    gl.bindFramebuffer(gl.FRAMEBUFFER, T.fHdr); gl.viewport(0, 0, pw, ph); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, T.ms || T.fHdr); gl.viewport(0, 0, pw, ph); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     drawMeshes(0);
     const fg = S.groups.find(g => g.floor);
     if (fg && !D.floor?.albedo) {  // baked stage floor
       const pr = S.floor2, rf = MT.refl || {}; gl.useProgram(pr.p);
       lightUniforms(pr, rig);
-      gl.uniform1i(pr.u.uSurface, KEY === 'river' ? 2 : rain && !still ? 1 : 0);
+      gl.uniform1i(pr.u.uSurface, KEY === 'mall' ? 3 : KEY === 'river' ? 2 : KEY === 'shrine' ? 4 : KEY === 'station' ? 5 : rain && !still ? 1 : 0);
       gl.uniformMatrix4fv(pr.u.uVP, false, VP); gl.uniform3fv(pr.u.uBox0, fg.box0); gl.uniform3fv(pr.u.uBoxS, fg.boxS); gl.uniformMatrix4fv(pr.u.uModel, false, ID);
       gl.uniform1f(pr.u.uMirror, 0); gl.uniform1i(pr.u.uSway, 0); gl.uniform1f(pr.u.uT, t);
       gl.uniform3fv(pr.u.uCam, eye); gl.uniform3fv(pr.u.uHaze, haze); gl.uniform1f(pr.u.uFog, fog); gl.uniform2f(pr.u.uRes, pw, ph);
@@ -22280,6 +22482,13 @@ void main(){vec3 c=texture(uHdr,vQ).rgb;
       gl.disable(gl.BLEND); gl.depthMask(true);
     }
     gl.disable(gl.DEPTH_TEST);
+    if (T.ms) {
+      // Resolve the depth too, so shafts of light end at the visible surfaces.
+      gl.bindFramebuffer(gl.READ_FRAMEBUFFER, T.ms);
+      gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, T.fHdr);
+      gl.blitFramebuffer(0, 0, pw, ph, 0, 0, pw, ph, gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT, gl.NEAREST);
+      gl.invalidateFramebuffer(gl.READ_FRAMEBUFFER, [gl.COLOR_ATTACHMENT0, gl.DEPTH_ATTACHMENT]);
+    }
     // 3) projector throw, quarter res, marched against the scene depth
     gl.bindFramebuffer(gl.FRAMEBUFFER, T.fBeam); gl.viewport(0, 0, T.bw, T.bh);
     if (!MT.lens) {
@@ -22312,7 +22521,7 @@ void main(){vec3 c=texture(uHdr,vQ).rgb;
     { const pr = S.comp; gl.useProgram(pr.p);
       [[T.hdr, 'uHdr'], [B[0].t, 'uBloom'], [T.beam, 'uBeam']].forEach(([tx, nm], i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, tx); gl.uniform1i(pr.u[nm], i) });
       gl.uniform3fv(pr.u.uGrade, rig.grade);
-      gl.uniform2f(pr.u.uBx, 1 / T.bw, 1 / T.bh); gl.uniform1f(pr.u.uExp, LK.exp); gl.uniform1f(pr.u.uBloomK, LK.bloomK); gl.uniform1f(pr.u.uCombat, R.combat); gl.uniform1f(pr.u.uFlash, R.flash); gl.uniform1f(pr.u.uT, t);
+      gl.uniform2f(pr.u.uBx, 1 / T.bw, 1 / T.bh); gl.uniform1f(pr.u.uExp, LK.exp); gl.uniform1f(pr.u.uBloomK, LK.bloomK); gl.uniform1f(pr.u.uCombat, R.combat); gl.uniform1f(pr.u.uFlash, R.flash); gl.uniform1i(pr.u.uEdgeAA, T.ms ? 0 : 1);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
     gl.bindVertexArray(null);
   }
@@ -22368,7 +22577,8 @@ void main(){vec3 c=texture(uHdr,vQ).rgb;
     if (R.quality === 'auto') {
       R.ema = R.ema * .92 + Math.min(dt, 100) * .08;  // adaptive resolution: down when frames run long, back up when there is room
       if (R.ema > 22 && R.q > .55) { if (++R.slow > 30) { R.q = Math.max(.55, R.q - .1); R.slow = 0 } } else R.slow = 0;
-      if (R.ema < 15.5 && R.q < 1) { if (++R.fast > 180) { R.q = Math.min(1, R.q + .1); R.fast = 0 } } else R.fast = 0;
+      // A stable 60 Hz display averages 16.67 ms. Allow recovery after a transient slowdown.
+      if (R.ema < 17.5 && R.q < 1) { if (++R.fast > 180) { R.q = Math.min(1, R.q + .1); R.fast = 0 } } else R.fast = 0;
     }
     try { draw(now) } catch (e) { console.warn('[VT] theatre 3D', e); R.failed = true; off(); return }
     if (!R.on) { R.on = true; window.VT3D.on = true; document.body.classList.add('vt3d-on') }
@@ -22381,7 +22591,7 @@ void main(){vec3 c=texture(uHdr,vQ).rgb;
     return +((performance.now() - t0) / n).toFixed(2);
   }
   function probe() {  // debug: groups loaded + the HDR buffer's centre pixel and a few samples
-    const out = { key: KEY, ready: R.ready, groups: S.groups.map(g => [g.name, g.n]), px: [] };
+    const out = { key: KEY, ready: R.ready, aa: !T.w ? 'off' : T.ms ? 'msaa4' : 'edge', groups: S.groups.map(g => [g.name, g.n]), px: [] };
     if (!T.fHdr) return out; gl.bindFramebuffer(gl.FRAMEBUFFER, T.fHdr); const b = new Float32Array(4);
     for (const [fx, fy] of [[.5, .5], [.5, .2], [.2, .7], [.8, .8]]) { gl.readPixels(Math.round(T.w * fx), Math.round(T.h * fy), 1, 1, gl.RGBA, gl.FLOAT, b); out.px.push([...b].map(v => +v.toFixed(4))) }
     gl.bindFramebuffer(gl.FRAMEBUFFER, T.bl[0].f); gl.readPixels(T.bl[0].w >> 1, T.bl[0].h >> 1, 1, 1, gl.RGBA, gl.FLOAT, b); out.bloom = [...b];

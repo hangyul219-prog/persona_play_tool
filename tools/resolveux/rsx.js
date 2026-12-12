@@ -243,28 +243,32 @@ function paintOneMoreFlow(){
   if(OM.idx>=actions.length)OM.idx=0;
   const actorNm=actorLabel(OM.actor,M);
 
-  // Build radial wheel cards matching Declare Phase (#vdUI) tight overlapping fan
+  // Build radial wheel cards using EXACT #vdUI circular diagonal-rail math & .vd-back dial!
+  const n=actions.length;
+  const setBadge=sets.length?`${sets[0].w}×${sets[0].h}`:(free?'2×1':'');
   const cardsHtml=actions.map((a,i)=>{
     const meta=omChoiceMeta(d,OM.actor,a);
-    const dist=i-OM.idx;
+    let dist=((i-OM.idx)%n+n)%n;
+    if(dist>n/2)dist-=n;
     const absD=Math.abs(dist);
-    const y=dist*48;
-    const x=Math.max(-32,-absD*absD*9);
-    const rot=dist*4.8;
-    const sc=dist===0?1.04:Math.max(.8,1-absD*.07);
-    const op=absD>4?0:Math.max(.34,1-absD*.16);
+    const x=dist*-14+(absD?18:0);
+    const y=dist*38+(dist>0?18:dist<0?-18:0);
+    const sc=absD?Math.max(.72,.9-.05*absD):1.06;
+    const op=absD>3?0:1-(absD>2?.35:0);
     const isPicked=OM.step==='target'&&OM.choice?.key===a.key;
     const cls=`om-vc${meta.special?' special':''}${dist===0?' on':''}${meta.disabled?' disabled':''}${isPicked?' picked':''}`;
-    return `<div class="${cls}" data-om-idx="${i}" data-dist="${absD}" style="transform:translate(${x}px,calc(-50% + ${y}px)) rotate(${rot}deg) scale(${sc});opacity:${op};z-index:${10-absD}">`+
-      `<span class="om-vc-no">${String(i+1).padStart(2,'0')}</span>`+
-      `<span class="om-vc-kind">${esc(meta.kind)}</span>`+
-      `<span class="om-vc-t">${esc(a.label)}</span>`+
+    return `<div class="${cls}" data-om-idx="${i}" data-dist="${Math.min(4,absD)}" style="transform:translate(${x}px,calc(${y}px - 50%)) rotate(-6deg) scale(${sc});opacity:${op};z-index:${20-absD};pointer-events:${op?'auto':'none'}">`+
+      `<i class="om-vc-no">${String(i+1).padStart(2,'0')}</i>`+
+      `<i class="om-vc-kind">${esc(meta.kind)}</i>`+
+      `<b class="om-vc-t">${esc(a.label)}</b>`+
+      `<b class="om-vc-pool">${esc(meta.disabled?'불가':setBadge)}</b>`+
       `<span class="om-vc-sub">${esc(meta.sub)}</span>`+
       (meta.warn?`<span class="om-vc-warn">✕ ${esc(meta.warn)}</span>`:'')+
     `</div>`;
   }).join('');
 
-  wheel.innerHTML=`<div class="om-head"><b>1 MORE!</b><small>${esc(actorNm)} 추가 행동</small><button type="button" class="om-close" data-om-cancel="1">✕ 닫기</button></div>`+
+  wheel.innerHTML=`<div class="vd-back" aria-hidden="true"></div>`+
+    `<div class="om-head"><small>1 MORE</small><b>${esc(actorNm)}</b><button type="button" class="om-close" data-om-cancel="1">✕ 닫기</button></div>`+
     `<div class="om-cards">${cardsHtml}</div>`;
   wheel.classList.add('on');
   wheel.classList.toggle('picking',OM.step==='target');
@@ -283,7 +287,8 @@ function paintOneMoreFlow(){
         paintOneMoreFlow();
         return;
       }
-      omPickAction(idx);
+      if(idx!==OM.idx){OM.idx=idx;try{window.__VPSfx?.('cursor')}catch(_){}paintOneMoreFlow();}
+      else omPickAction(idx);
     });
   });
 

@@ -391,7 +391,7 @@ function applySelectedTarget(actor,moveCam=true){
   if(ai.isAreaAttack){
     applyTargetTokenHighlight(DUX.targetList,DUX.targetList);
   }else if(ai.maxTargets>1){
-    applyTargetTokenHighlight(tid,DUX.pickedTargets);
+    applyTargetTokenHighlight([tid,...DUX.pickedTargets],DUX.pickedTargets);
     if(moveCam)focusCameraOn(tid,1.22);
   }else{
     applyTargetTokenHighlight(tid);
@@ -515,7 +515,7 @@ function renderTargetHud(wrap,M,actor){
   const act=activePickingAction(actor);
   const ai=actionAreaInfo(actor,act);
   if(ai.isAreaAttack)applyTargetTokenHighlight(DUX.targetList,DUX.targetList);
-  else if(ai.maxTargets>1)applyTargetTokenHighlight(tid,DUX.pickedTargets);
+  else if(ai.maxTargets>1)applyTargetTokenHighlight([tid,...DUX.pickedTargets],DUX.pickedTargets);
   else applyTargetTokenHighlight(tid);
   const r=plBtFind(tid,M);
   if(!r){hud.classList.remove('on');nav.classList.remove('on');return;}

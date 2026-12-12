@@ -215,14 +215,10 @@ body.ooc-open #btWrap #btParty{
   z-index:21!important;
   filter:brightness(1.16) drop-shadow(0 0 12px rgba(56,189,248,.9))!important;
 }
-#btToks .tk2.dux-tgt-picked:not(.dux-tgt-focus)::after{
-  content:'✓ 선택됨';
-  position:absolute;left:50%;top:-24px;transform:translateX(-50%) skewX(-10deg);
-  padding:2px 8px;
+#btToks .tk2.dux-tgt-focus.dux-tgt-picked::after{
+  content:'✓ TARGET';
   background:#0284c7;color:#fff;
-  font:italic 900 10px/1.15 sans-serif;letter-spacing:.08em;
-  border:1.5px solid #fff;box-shadow:2px 2px 0 #000;
-  pointer-events:none;white-space:nowrap;z-index:24;
+  border:1.5px solid #fff;
 }
 #vpDuxNavBar .dux-nav-tog{
   flex:none;height:48px;padding:0 14px;border:2px solid #fff;cursor:pointer;

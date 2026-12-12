@@ -364,24 +364,34 @@ html #btStage .vp-ore-ribbon.rsx-rib-active{
 .rsx-om-card-warn{font:700 11px/1.35 sans-serif;color:#fca5a5;background:rgba(127,29,29,.45);border:1px solid rgba(248,113,113,.45);padding:4px 7px}
 .rsx-btn.gold{background:#ffd400;color:#0a0b10;border-color:#fff}
 
-/* 7. 1 MORE! Radial Action Wheel (#vpOmWheel) — Persona radial menu */
+/* 7. 1 MORE! Radial Action Wheel (#vpOmWheel) — exact visual parity with Declare Phase #vdUI */
 #vpOmWheel{
-  position:fixed;left:0;top:96px;bottom:86px;width:min(480px,46vw);z-index:55;
+  --om-vc:#0b1d38;--om-vt:#cfe9ff;--om-d1:#1c66b4;--om-d1t:#eaf6ff;--om-d2:#143f78;--om-d2t:#cfe9ff;
+  --om-on:#33b6ff;--om-ont:#031329;--om-hd:#bfe8ff;
+  position:fixed;left:0;top:104px;bottom:86px;width:min(420px,42vw);z-index:55;
   display:none;pointer-events:none;color:#fff;font-family:'Noto Sans KR',sans-serif;
+}
+html[data-theme="p5"] #vpOmWheel{
+  --om-vc:#8e8c88;--om-vt:#111;--om-d1:#ff8fa3;--om-d1t:#111;--om-d2:#f7f4ee;--om-d2t:#111;
+  --om-on:#d6001c;--om-ont:#fff;--om-hd:#fff;
+}
+html[data-theme="p4"] #vpOmWheel{
+  --om-vc:#25221a;--om-vt:#9c9370;--om-d1:#f2a900;--om-d1t:#111;--om-d2:#6b5a12;--om-d2t:#fff3b0;
+  --om-on:#ffd400;--om-ont:#111;--om-hd:#ffd400;
 }
 #vpOmWheel.on{display:block;animation:omWheelIn .26s cubic-bezier(.16,1,.3,1)}
 @keyframes omWheelIn{from{opacity:0;transform:translateX(-48px)}to{opacity:1;transform:translateX(0)}}
 #vpOmWheel .om-head{
-  position:absolute;left:28px;top:0;display:flex;align-items:center;gap:10px;
-  transform:rotate(-5deg);transform-origin:0 0;pointer-events:auto;
+  position:absolute;left:44px;top:0;display:flex;align-items:baseline;gap:10px;
+  transform:rotate(-6deg);transform-origin:0 0;pointer-events:auto;
 }
 #vpOmWheel .om-head b{
-  font:italic 900 32px/1 'Anton','Rajdhani','Noto Sans KR',sans-serif;
-  color:#ffd400;text-shadow:3px 3px 0 #000,-1px -1px 0 #000;letter-spacing:.03em;
+  font:italic 900 34px/1 var(--vd-disp,'Anton','Rajdhani',sans-serif);
+  color:var(--om-hd,#fff);text-shadow:3px 3px 0 #000;letter-spacing:.02em;
 }
 #vpOmWheel .om-head small{
-  padding:3px 8px;background:#0a0d16;border:1.5px solid #ffd400;color:#fff;
-  font:800 11px/1.1 sans-serif;transform:skewX(-8deg);
+  font:italic 800 11px/1 sans-serif;letter-spacing:.14em;opacity:.88;color:#ffd400;
+  text-shadow:1.5px 1.5px 0 #000;
 }
 #vpOmWheel .om-close{
   margin-left:6px;border:1.5px solid rgba(255,255,255,.7);background:rgba(10,13,22,.92);color:#fff;
@@ -394,40 +404,51 @@ html #btStage .vp-ore-ribbon.rsx-rib-active{
   overflow:visible;pointer-events:none;
 }
 #vpOmWheel .om-vc{
-  position:absolute;left:28px;top:50%;width:340px;min-height:60px;
-  padding:9px 20px 9px 56px;box-sizing:border-box;
+  position:absolute;left:24px;top:50%;width:316px;min-height:58px;
+  padding:8px 18px 8px 60px;box-sizing:border-box;
   transform-origin:0 50%;cursor:pointer;pointer-events:auto;
-  background:rgba(15,23,42,.92);color:#e2e8f0;
-  border:2px solid rgba(255,255,255,.35);border-left:6px solid var(--dux-acc,#33b6ff);
-  clip-path:polygon(0 6%,97% 0,100% 92%,3% 100%);
+  background:var(--om-vc);color:var(--om-vt);
+  border:0;clip-path:polygon(0 5%,97% 0,100% 93%,3% 100%);
   box-shadow:5px 5px 0 rgba(0,0,0,.78);
-  transition:transform .22s cubic-bezier(.18,.88,.28,1),opacity .18s,background-color .16s,border-color .16s;
+  transition:transform .2s cubic-bezier(.18,.88,.28,1),opacity .18s,background-color .16s,color .16s;
 }
-#vpOmWheel .om-vc.special{border-left-color:#ffd400}
+#vpOmWheel .om-vc[data-dist="1"]{background:var(--om-d1);color:var(--om-d1t)}
+#vpOmWheel .om-vc[data-dist="2"]{background:var(--om-d2);color:var(--om-d2t)}
 #vpOmWheel .om-vc.on{
-  background:var(--dux-acc,#33b6ff);color:var(--dux-acc-fg,#031329);
-  border-color:#fff;min-height:84px;z-index:8;
-  box-shadow:0 0 18px rgba(255,212,0,.45),7px 7px 0 rgba(0,0,0,.85);
+  background:var(--om-on)!important;color:var(--om-ont)!important;
+  min-height:86px;padding-top:11px;z-index:10;
+  box-shadow:7px 7px 0 rgba(0,0,0,.85);
 }
-#vpOmWheel .om-vc.special.on{background:#ffd400;color:#0a0b10}
-#vpOmWheel .om-vc.disabled{opacity:.38;filter:grayscale(.85);cursor:not-allowed}
+#vpOmWheel .om-vc.disabled{opacity:.38!important;filter:grayscale(.9);cursor:not-allowed}
 #vpOmWheel .om-vc-no{
   position:absolute;left:12px;top:50%;transform:translateY(-50%);
-  font:italic 900 28px/1 'Anton','Rajdhani',sans-serif;opacity:.88;
+  font:italic 900 31px/1 var(--vd-disp,'Anton','Rajdhani',sans-serif);
 }
-#vpOmWheel .om-vc-kind{display:block;font:italic 800 9.5px/1 sans-serif;letter-spacing:.14em;opacity:.78;text-transform:uppercase}
-#vpOmWheel .om-vc-t{display:block;margin-top:3px;font:900 20px/1.15 sans-serif;letter-spacing:-.01em}
-#vpOmWheel .om-vc.on .om-vc-t{font-size:25px}
-#vpOmWheel .om-vc-sub{display:block;margin-top:3px;font:700 11px/1.25 sans-serif;opacity:.86}
-#vpOmWheel .om-vc-warn{display:inline-block;margin-top:4px;padding:1px 6px;background:rgba(0,0,0,.45);color:#fca5a5;font:800 10.5px/1.2 sans-serif}
+#vpOmWheel .om-vc-kind{
+  position:absolute;left:60px;top:5px;
+  font:italic 800 10px/1 sans-serif;letter-spacing:.18em;opacity:.75;
+}
+#vpOmWheel .om-vc-t{
+  display:inline-block;margin-top:7px;font:900 20px/1.12 sans-serif;letter-spacing:.01em;
+}
+#vpOmWheel .om-vc.on .om-vc-t{font-size:26px}
+#vpOmWheel .om-vc-sub{
+  display:none;margin-top:4px;font:700 11.5px/1.25 sans-serif;opacity:.92;
+}
+#vpOmWheel .om-vc.on .om-vc-sub{display:block}
+#vpOmWheel .om-vc-warn{
+  display:inline-block;margin-top:3px;padding:1px 6px;
+  background:rgba(0,0,0,.65);color:#fca5a5;font:800 10.5px/1.2 sans-serif;
+}
 
 /* Step 2: Picking Target — collapse other cards & enlarge the selected action card on left */
 #vpOmWheel.picking .om-head{opacity:0;pointer-events:none}
 #vpOmWheel.picking .om-vc:not(.picked){opacity:0!important;transform:translateX(-120%)!important;pointer-events:none!important}
 #vpOmWheel.picking .om-vc.picked{
-  transform:translate(14px,-50%) scale(1.12) rotate(-3deg)!important;
+  transform:translate(16px,-50%) scale(1.14) rotate(-3deg)!important;
   opacity:1!important;z-index:12;
 }
+#vpOmWheel.picking .om-vc.picked .om-vc-sub{display:block}
 #vpOmWheel.picking .om-vc.picked::after{
   content:'↩ 클릭하여 행동 변경';display:block;margin-top:5px;
   font:800 10.5px/1.1 sans-serif;opacity:.8;

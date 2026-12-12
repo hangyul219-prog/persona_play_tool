@@ -26502,16 +26502,34 @@ async function queue(M,W,a){// declaration order, top; current turn is the big r
   const t1=txt('ROUND',Math.max(9,Math.round(rh*.14)),'#fff',3);t1.anchor.set(.5);t1.x=cx;t1.y=cy-rh*.18;R.addChild(t1);const t2=txt(String(M.round).padStart(2,'0'),Math.max(18,Math.round(rh*.34)),pal.acc2||'#fff',4);t2.anchor.set(.5);t2.x=cx;t2.y=cy+rh*.11;R.addChild(t2);
   c.addChild(R);x=rw+14;
   const od=window.__VP_oreBridge?.getData?.(),inRes=od?.phase==='resolve'&&Array.isArray(od.queue)&&od.queue.length>0;
+  const isP3=th()==='p3';
+  const p3Card=async(f,w,h,img,name,big,isFoe,dimHex,stateHex)=>{
+    const sl=Math.round(w*.17),bg=new P.Graphics();
+    const mainCol=stateHex||(isFoe?0xff2e55:big?0x38bdf8:0x1482e0);
+    const edgeCol=big?0xffffff:(stateHex||(isFoe?0xff8da1:0x67d8ff));
+    bg.moveTo(sl+4,4).lineTo(w+4,4).lineTo(w-sl+4,h+4).lineTo(4,h+4).closePath().fill({color:mainCol,alpha:big?.95:.52});
+    bg.moveTo(sl,0).lineTo(w,0).lineTo(w-sl,h).lineTo(0,h).closePath().fill({color:0x050e22,alpha:.96});
+    f.addChild(bg);
+    const wrap=new P.Container(),mk=new P.Graphics();
+    mk.moveTo(sl+1,2).lineTo(w-2,2).lineTo(w-sl-1,h-2).lineTo(2,h-2).closePath().fill(0xffffff);
+    wrap.mask=mk;f.addChild(mk);f.addChild(wrap);
+    portrait(wrap,await tex(img||''),{x:2,y:2,w:w-4,h:h-4},name||'?');
+    if(dimHex!=null){const dm=new P.Graphics();dm.moveTo(sl,0).lineTo(w,0).lineTo(w-sl,h).lineTo(0,h).closePath().fill({color:dimHex,alpha:.58});wrap.addChild(dm);}
+    const fr=new P.Graphics();
+    fr.moveTo(sl,0).lineTo(w,0).lineTo(w-sl,h).lineTo(0,h).closePath().stroke({color:edgeCol,width:big?2.8:1.9});
+    fr.moveTo(sl,0).lineTo(sl+Math.round(w*.44),0).lineTo(sl+Math.round(w*.34),4.5).lineTo(sl-2,4.5).closePath().fill({color:mainCol,alpha:1});
+    fr.moveTo(w-sl-Math.round(w*.46),h-3.5).lineTo(w-sl,h-3.5).lineTo(w-sl-1,h).lineTo(w-sl-Math.round(w*.48),h).closePath().fill({color:0xffffff,alpha:big?1:.78});
+    f.addChild(fr);
+  };
   if(inRes){
     const nextReady=od.queue.find(q=>q.status==='ready'||q.status==='processing'||q.status==='blocked');
     for(const q of od.queue){
       const ref=typeof plBtFind==='function'?plBtFind(q.actor,M):null;
       const big=!!(nextReady&&q.id===nextReady.id),pt=big?a.fbig:a.f1,w=big?bw:fw,h=w*pt.h/pt.w,f=new P.Container();
       f.x=x;f.y=big?-6:(bw*a.fbig.h/a.fbig.w-h)/2;
-      portrait(f,await tex(ref?.img||''),win(pt,w,0),q.name||ref?.name||'?');
       const done=q.status==='done',fail=!!q.failed||!!q.cancelled;
-      if(done||fail){const wb=win(pt,w,0);if(wb){const dm=new P.Graphics().rect(wb.x,wb.y,wb.w,wb.h).fill({color:fail?0x2a080c:0x041a10,alpha:.6});f.addChild(dm);}}
-      f.addChild(spr(pt,w));if(ref?.kind==='s'){f.children.at(-1).tint=0xffd0d0}
+      if(isP3){await p3Card(f,w,h,ref?.img,q.name||ref?.name,big,ref?.kind==='s',(done||fail)?(fail?0x2a080c:0x041a10):null,fail?0xf87171:done?0x4ade80:null);}
+      else{portrait(f,await tex(ref?.img||''),win(pt,w,0),q.name||ref?.name||'?');if(done||fail){const wb=win(pt,w,0);if(wb){const dm=new P.Graphics().rect(wb.x,wb.y,wb.w,wb.h).fill({color:fail?0x2a080c:0x041a10,alpha:.6});f.addChild(dm);}}f.addChild(spr(pt,w));if(ref?.kind==='s'){f.children.at(-1).tint=0xffd0d0}}
       if(done||fail){const stTxt=txt(fail?'✕':'✓',Math.max(14,Math.round(w*.28)),fail?'#f87171':'#4ade80',4,{fontStyle:'italic'});stTxt.anchor.set(.5);stTxt.x=w*.5;stTxt.y=h*.44;f.addChild(stTxt);}
       const isCtrl=!!window.__VP_oreBridge?.isEarlyControl?.(q);
       const badgeStr=isCtrl?'⚡제어':`${q.w}×${q.h}`;
@@ -26522,14 +26540,14 @@ async function queue(M,W,a){// declaration order, top; current turn is the big r
       const spdTag=txt(spdLabel,Math.max(10,Math.round(w*.165)),spdCol,3,{fontStyle:'italic'});spdTag.anchor.set(1,0);spdTag.x=w+6;spdTag.y=-6;f.addChild(spdTag);
       const actShort=String(q.label||'행동').slice(0,7);
       const al=txt(actShort,Math.max(10,Math.round(fw*.17)),big?'#ffd400':'#e2e8f0',3);al.anchor.set(.5,0);al.x=w*.5;al.y=h+2;f.addChild(al);
-      c.addChild(f);hit(qx+f.x,top+f.y,w,h+14,proxy(`#btFilm .fm[data-v="${CSS.escape(q.actor)}"]`),'resolve:'+q.id);x+=w+4;
+      c.addChild(f);hit(qx+f.x,top+f.y,w,h+14,proxy(`#btFilm .fm[data-v="${CSS.escape(q.actor)}"]`),'resolve:'+q.id);x+=w+(isP3?8:4);
     }
     c.x=qx;c.y=top;return c;
   }
   const qState=id=>{const od2=window.__VP_oreBridge?.getData?.(),ph=od2?.phase,rc=od2?.actors?.[id];if(ph==='declare')return rc?'ok':'';if(ph==='roll'){if(!rc?.rolled)return '';const ss=rc.roll?.sets||[],aa=(rc.actions||[]).filter(x=>!['wait','item','stand'].includes(x.type)),asg=aa.filter(x=>x.setIndex!=null&&x.setIndex>=0).length;return ss.length&&aa.length&&asg<Math.min(ss.length,aa.length)?'assigning':'ok';}return '';};
   const ordList=window.__VP_duxOrderList?window.__VP_duxOrderList(M):M.order;const valCnt=new Map();for(const o of ordList)valCnt.set(o.v,(valCnt.get(o.v)||0)+1);for(const o of ordList){const big=curTurn()===o.id,pt=big?a.fbig:a.f1,w=big?bw:fw,h=w*pt.h/pt.w,f=new P.Container();f.x=x;f.y=big?-6:(bw*a.fbig.h/a.fbig.w-h)/2;
-    portrait(f,await tex(o.img),win(pt,w,0),o.n);const qs=qState(o.id);if(qs){const wb=win(pt,w,0);if(wb){const dm=new P.Graphics().rect(wb.x,wb.y,wb.w,wb.h).fill({color:qs==='ok'?0x041a10:0x291804,alpha:.58});f.addChild(dm);}}f.addChild(spr(pt,w));if(!o.pc){f.children.at(-1).tint=0xffd0d0}else if(qs==='ok'){f.children.at(-1).tint=0x9ef0c8}else if(qs==='assigning'){f.children.at(-1).tint=0xfde68a}if(qs){const lbl=qs==='ok'?'✓ OK':'확정중',col=qs==='ok'?'#4ade80':'#fbbf24';const ok=txt(lbl,Math.max(11,Math.round(w*(qs==='ok'?.22:.2))),col,4,{fontStyle:'italic'});ok.anchor.set(.5);ok.x=w*.5;ok.y=h*.46;ok.rotation=-.16;f.addChild(ok);}
-    const sp=txt(String(o.v??''),Math.max(12,Math.round(w*.26)),'#fff',4);sp.anchor.set(.5,1);sp.x=w*.5;sp.y=h-2;f.addChild(sp);if((valCnt.get(o.v)||0)>1){const tb=txt('TIE',Math.max(11,Math.round(w*.21)),'#ffd400',4,{fontStyle:'italic'});tb.anchor.set(1,0);tb.x=w+6;tb.y=-7;tb.rotation=-.1;f.addChild(tb);hit(qx+f.x+w-26,top+f.y-10,34,20,()=>window.__VP_duxTieClick?.(o.id),'tie:'+o.id)}c.addChild(f);hit(qx+f.x,top+f.y,w,h,proxy(`#btFilm .fm[data-v="${CSS.escape(o.id)}"]`),'order:'+o.id);x+=w-4}
+    const qs=qState(o.id);if(isP3){await p3Card(f,w,h,o.img,o.n,big,!o.pc,qs?(qs==='ok'?0x041a10:0x291804):null,qs==='ok'?0x4ade80:qs==='assigning'?0xfbbf24:null);}else{portrait(f,await tex(o.img),win(pt,w,0),o.n);if(qs){const wb=win(pt,w,0);if(wb){const dm=new P.Graphics().rect(wb.x,wb.y,wb.w,wb.h).fill({color:qs==='ok'?0x041a10:0x291804,alpha:.58});f.addChild(dm);}}f.addChild(spr(pt,w));if(!o.pc){f.children.at(-1).tint=0xffd0d0}else if(qs==='ok'){f.children.at(-1).tint=0x9ef0c8}else if(qs==='assigning'){f.children.at(-1).tint=0xfde68a}}if(qs){const lbl=qs==='ok'?'✓ OK':'확정중',col=qs==='ok'?'#4ade80':'#fbbf24';const ok=txt(lbl,Math.max(11,Math.round(w*(qs==='ok'?.22:.2))),col,4,{fontStyle:'italic'});ok.anchor.set(.5);ok.x=w*.5;ok.y=h*.46;ok.rotation=-.16;f.addChild(ok);}
+    const sp=txt(String(o.v??''),Math.max(12,Math.round(w*.26)),'#fff',4);sp.anchor.set(.5,1);sp.x=w*.5;sp.y=h-2;f.addChild(sp);if((valCnt.get(o.v)||0)>1){const tb=txt('TIE',Math.max(11,Math.round(w*.21)),'#ffd400',4,{fontStyle:'italic'});tb.anchor.set(1,0);tb.x=w+6;tb.y=-7;tb.rotation=-.1;f.addChild(tb);hit(qx+f.x+w-26,top+f.y-10,34,20,()=>window.__VP_duxTieClick?.(o.id),'tie:'+o.id)}c.addChild(f);hit(qx+f.x,top+f.y,w,h,proxy(`#btFilm .fm[data-v="${CSS.escape(o.id)}"]`),'order:'+o.id);x+=w+(isP3?6:-4)}
   c.x=qx;c.y=top;return c}
 function menuItems(){const L=[],seen=new Set,add=(e,lab)=>{lab=(lab||e.textContent||'').replace(/\s+/g,' ').trim();if(!/[\w가-힣]/.test(lab))lab=(e.title||e.getAttribute('aria-label')||'').trim();if(!lab||seen.has(lab))return;seen.add(lab);L.push({e,lab})};
   document.querySelectorAll('#btTools button').forEach(e=>add(e));document.querySelectorAll('#plMini button').forEach(e=>add(e));
@@ -31941,24 +31959,34 @@ html #btStage .vp-ore-ribbon.rsx-rib-active{
 .rsx-om-card-warn{font:700 11px/1.35 sans-serif;color:#fca5a5;background:rgba(127,29,29,.45);border:1px solid rgba(248,113,113,.45);padding:4px 7px}
 .rsx-btn.gold{background:#ffd400;color:#0a0b10;border-color:#fff}
 
-/* 7. 1 MORE! Radial Action Wheel (#vpOmWheel) — Persona radial menu */
+/* 7. 1 MORE! Radial Action Wheel (#vpOmWheel) — exact visual parity with Declare Phase #vdUI */
 #vpOmWheel{
-  position:fixed;left:0;top:96px;bottom:86px;width:min(480px,46vw);z-index:55;
+  --om-vc:#0b1d38;--om-vt:#cfe9ff;--om-d1:#1c66b4;--om-d1t:#eaf6ff;--om-d2:#143f78;--om-d2t:#cfe9ff;
+  --om-on:#33b6ff;--om-ont:#031329;--om-hd:#bfe8ff;
+  position:fixed;left:0;top:104px;bottom:86px;width:min(420px,42vw);z-index:55;
   display:none;pointer-events:none;color:#fff;font-family:'Noto Sans KR',sans-serif;
+}
+html[data-theme="p5"] #vpOmWheel{
+  --om-vc:#8e8c88;--om-vt:#111;--om-d1:#ff8fa3;--om-d1t:#111;--om-d2:#f7f4ee;--om-d2t:#111;
+  --om-on:#d6001c;--om-ont:#fff;--om-hd:#fff;
+}
+html[data-theme="p4"] #vpOmWheel{
+  --om-vc:#25221a;--om-vt:#9c9370;--om-d1:#f2a900;--om-d1t:#111;--om-d2:#6b5a12;--om-d2t:#fff3b0;
+  --om-on:#ffd400;--om-ont:#111;--om-hd:#ffd400;
 }
 #vpOmWheel.on{display:block;animation:omWheelIn .26s cubic-bezier(.16,1,.3,1)}
 @keyframes omWheelIn{from{opacity:0;transform:translateX(-48px)}to{opacity:1;transform:translateX(0)}}
 #vpOmWheel .om-head{
-  position:absolute;left:28px;top:0;display:flex;align-items:center;gap:10px;
-  transform:rotate(-5deg);transform-origin:0 0;pointer-events:auto;
+  position:absolute;left:44px;top:0;display:flex;align-items:baseline;gap:10px;
+  transform:rotate(-6deg);transform-origin:0 0;pointer-events:auto;
 }
 #vpOmWheel .om-head b{
-  font:italic 900 32px/1 'Anton','Rajdhani','Noto Sans KR',sans-serif;
-  color:#ffd400;text-shadow:3px 3px 0 #000,-1px -1px 0 #000;letter-spacing:.03em;
+  font:italic 900 34px/1 var(--vd-disp,'Anton','Rajdhani',sans-serif);
+  color:var(--om-hd,#fff);text-shadow:3px 3px 0 #000;letter-spacing:.02em;
 }
 #vpOmWheel .om-head small{
-  padding:3px 8px;background:#0a0d16;border:1.5px solid #ffd400;color:#fff;
-  font:800 11px/1.1 sans-serif;transform:skewX(-8deg);
+  font:italic 800 11px/1 sans-serif;letter-spacing:.14em;opacity:.88;color:#ffd400;
+  text-shadow:1.5px 1.5px 0 #000;
 }
 #vpOmWheel .om-close{
   margin-left:6px;border:1.5px solid rgba(255,255,255,.7);background:rgba(10,13,22,.92);color:#fff;
@@ -31971,40 +31999,51 @@ html #btStage .vp-ore-ribbon.rsx-rib-active{
   overflow:visible;pointer-events:none;
 }
 #vpOmWheel .om-vc{
-  position:absolute;left:28px;top:50%;width:340px;min-height:60px;
-  padding:9px 20px 9px 56px;box-sizing:border-box;
+  position:absolute;left:24px;top:50%;width:316px;min-height:58px;
+  padding:8px 18px 8px 60px;box-sizing:border-box;
   transform-origin:0 50%;cursor:pointer;pointer-events:auto;
-  background:rgba(15,23,42,.92);color:#e2e8f0;
-  border:2px solid rgba(255,255,255,.35);border-left:6px solid var(--dux-acc,#33b6ff);
-  clip-path:polygon(0 6%,97% 0,100% 92%,3% 100%);
+  background:var(--om-vc);color:var(--om-vt);
+  border:0;clip-path:polygon(0 5%,97% 0,100% 93%,3% 100%);
   box-shadow:5px 5px 0 rgba(0,0,0,.78);
-  transition:transform .22s cubic-bezier(.18,.88,.28,1),opacity .18s,background-color .16s,border-color .16s;
+  transition:transform .2s cubic-bezier(.18,.88,.28,1),opacity .18s,background-color .16s,color .16s;
 }
-#vpOmWheel .om-vc.special{border-left-color:#ffd400}
+#vpOmWheel .om-vc[data-dist="1"]{background:var(--om-d1);color:var(--om-d1t)}
+#vpOmWheel .om-vc[data-dist="2"]{background:var(--om-d2);color:var(--om-d2t)}
 #vpOmWheel .om-vc.on{
-  background:var(--dux-acc,#33b6ff);color:var(--dux-acc-fg,#031329);
-  border-color:#fff;min-height:84px;z-index:8;
-  box-shadow:0 0 18px rgba(255,212,0,.45),7px 7px 0 rgba(0,0,0,.85);
+  background:var(--om-on)!important;color:var(--om-ont)!important;
+  min-height:86px;padding-top:11px;z-index:10;
+  box-shadow:7px 7px 0 rgba(0,0,0,.85);
 }
-#vpOmWheel .om-vc.special.on{background:#ffd400;color:#0a0b10}
-#vpOmWheel .om-vc.disabled{opacity:.38;filter:grayscale(.85);cursor:not-allowed}
+#vpOmWheel .om-vc.disabled{opacity:.38!important;filter:grayscale(.9);cursor:not-allowed}
 #vpOmWheel .om-vc-no{
   position:absolute;left:12px;top:50%;transform:translateY(-50%);
-  font:italic 900 28px/1 'Anton','Rajdhani',sans-serif;opacity:.88;
+  font:italic 900 31px/1 var(--vd-disp,'Anton','Rajdhani',sans-serif);
 }
-#vpOmWheel .om-vc-kind{display:block;font:italic 800 9.5px/1 sans-serif;letter-spacing:.14em;opacity:.78;text-transform:uppercase}
-#vpOmWheel .om-vc-t{display:block;margin-top:3px;font:900 20px/1.15 sans-serif;letter-spacing:-.01em}
-#vpOmWheel .om-vc.on .om-vc-t{font-size:25px}
-#vpOmWheel .om-vc-sub{display:block;margin-top:3px;font:700 11px/1.25 sans-serif;opacity:.86}
-#vpOmWheel .om-vc-warn{display:inline-block;margin-top:4px;padding:1px 6px;background:rgba(0,0,0,.45);color:#fca5a5;font:800 10.5px/1.2 sans-serif}
+#vpOmWheel .om-vc-kind{
+  position:absolute;left:60px;top:5px;
+  font:italic 800 10px/1 sans-serif;letter-spacing:.18em;opacity:.75;
+}
+#vpOmWheel .om-vc-t{
+  display:inline-block;margin-top:7px;font:900 20px/1.12 sans-serif;letter-spacing:.01em;
+}
+#vpOmWheel .om-vc.on .om-vc-t{font-size:26px}
+#vpOmWheel .om-vc-sub{
+  display:none;margin-top:4px;font:700 11.5px/1.25 sans-serif;opacity:.92;
+}
+#vpOmWheel .om-vc.on .om-vc-sub{display:block}
+#vpOmWheel .om-vc-warn{
+  display:inline-block;margin-top:3px;padding:1px 6px;
+  background:rgba(0,0,0,.65);color:#fca5a5;font:800 10.5px/1.2 sans-serif;
+}
 
 /* Step 2: Picking Target — collapse other cards & enlarge the selected action card on left */
 #vpOmWheel.picking .om-head{opacity:0;pointer-events:none}
 #vpOmWheel.picking .om-vc:not(.picked){opacity:0!important;transform:translateX(-120%)!important;pointer-events:none!important}
 #vpOmWheel.picking .om-vc.picked{
-  transform:translate(14px,-50%) scale(1.12) rotate(-3deg)!important;
+  transform:translate(16px,-50%) scale(1.14) rotate(-3deg)!important;
   opacity:1!important;z-index:12;
 }
+#vpOmWheel.picking .om-vc.picked .om-vc-sub{display:block}
 #vpOmWheel.picking .om-vc.picked::after{
   content:'↩ 클릭하여 행동 변경';display:block;margin-top:5px;
   font:800 10.5px/1.1 sans-serif;opacity:.8;
@@ -32281,6 +32320,15 @@ function omChoiceMeta(d,actor,a){
   };
 }
 
+function omCameraFocus(tid,zoom=1.28){
+  if(!tid||!window.__VPD?.want)return;
+  const r=typeof plBtFind==='function'?plBtFind(tid):null;
+  const p=r?.dep&&Array.isArray(r.pos)?[num(r.pos[0],.5),num(r.pos[1],.8)]:null;
+  if(!p)return;
+  const fy=Math.min(.68,Math.max(.35,p[1]-.04));
+  window.__VPD.want(p[0],fy,zoom,{prio:1,hold:600000,k:4.2});
+}
+
 function closeOneMoreFlow(restoreCam=true){
   if(!OM.open)return;
   OM.open=false;OM.actor='';OM.step='action';OM.choice=null;OM.target='';OM.targets=[];OM.setIdx=null;
@@ -32288,7 +32336,7 @@ function closeOneMoreFlow(restoreCam=true){
   document.getElementById('vpOmNav')?.classList.remove('on');
   document.getElementById('vpOmHud')?.classList.remove('on');
   document.querySelectorAll('#btToks .tk2.om-tgt-focus').forEach(el=>el.classList.remove('om-tgt-focus'));
-  if(restoreCam)try{window.__VP_camera?.home?.(2.5);}catch(_){}
+  if(restoreCam)try{window.__VPD?.home?.(2.4);}catch(_){}
   paintResolveBar();
 }
 
@@ -32315,7 +32363,7 @@ function openOneMoreFlow(actor){
   OM.idx=firstOk>=0?firstOk:0;
   clearResolveSpotlight();
   window.__VP_duxEnsureArrow?.();
-  try{window.__VP_camera?.focus?.(actor);}catch(_){}
+  omCameraFocus(actor,1.24);
   paintOneMoreFlow();
   paintResolveBar();
 }
@@ -32325,7 +32373,8 @@ function omFocusTarget(tid){
   if(tid){
     PL.sel=tid;
     if(typeof plDirty==='function')plDirty('battle');
-    try{window.__VP_camera?.focus?.(tid);}catch(_){}
+    if(typeof plPaint==='function')plPaint();
+    omCameraFocus(tid,1.34);
   }
 }
 
@@ -32381,19 +32430,19 @@ function paintOneMoreFlow(){
   if(OM.idx>=actions.length)OM.idx=0;
   const actorNm=actorLabel(OM.actor,M);
 
-  // Build radial wheel cards with Persona fan arc
+  // Build radial wheel cards matching Declare Phase (#vdUI) tight overlapping fan
   const cardsHtml=actions.map((a,i)=>{
     const meta=omChoiceMeta(d,OM.actor,a);
     const dist=i-OM.idx;
     const absD=Math.abs(dist);
-    const y=dist*64;
-    const x=Math.max(-36,-absD*absD*10);
-    const rot=dist*5.5;
-    const sc=dist===0?1.04:Math.max(.78,1-absD*.08);
-    const op=absD>4?0:Math.max(.32,1-absD*.18);
+    const y=dist*48;
+    const x=Math.max(-32,-absD*absD*9);
+    const rot=dist*4.8;
+    const sc=dist===0?1.04:Math.max(.8,1-absD*.07);
+    const op=absD>4?0:Math.max(.34,1-absD*.16);
     const isPicked=OM.step==='target'&&OM.choice?.key===a.key;
     const cls=`om-vc${meta.special?' special':''}${dist===0?' on':''}${meta.disabled?' disabled':''}${isPicked?' picked':''}`;
-    return `<div class="${cls}" data-om-idx="${i}" style="transform:translate(${x}px,calc(-50% + ${y}px)) rotate(${rot}deg) scale(${sc});opacity:${op};z-index:${10-absD}">`+
+    return `<div class="${cls}" data-om-idx="${i}" data-dist="${absD}" style="transform:translate(${x}px,calc(-50% + ${y}px)) rotate(${rot}deg) scale(${sc});opacity:${op};z-index:${10-absD}">`+
       `<span class="om-vc-no">${String(i+1).padStart(2,'0')}</span>`+
       `<span class="om-vc-kind">${esc(meta.kind)}</span>`+
       `<span class="om-vc-t">${esc(a.label)}</span>`+
@@ -32413,12 +32462,11 @@ function paintOneMoreFlow(){
     el.addEventListener('click',e=>{
       e.stopPropagation();
       if(OM.step==='target'){
-        // Click enlarged picked card → go back to action wheel
         OM.step='action';
         window.__VP_rsxActive=null;
         window.__VP_duxEnsureArrow?.();
         document.querySelectorAll('#btToks .tk2.om-tgt-focus').forEach(t=>t.classList.remove('om-tgt-focus'));
-        try{window.__VP_camera?.focus?.(OM.actor);}catch(_){}
+        omCameraFocus(OM.actor,1.24);
         paintOneMoreFlow();
         return;
       }
@@ -32462,7 +32510,7 @@ function paintOneMoreFlow(){
       window.__VP_rsxActive=null;
       window.__VP_duxEnsureArrow?.();
       document.querySelectorAll('#btToks .tk2.om-tgt-focus').forEach(t=>t.classList.remove('om-tgt-focus'));
-      try{window.__VP_camera?.focus?.(OM.actor);}catch(_){}
+      omCameraFocus(OM.actor,1.24);
       paintOneMoreFlow();
     });
     hud.querySelector('[data-om-commit]')?.addEventListener('click',async()=>{
@@ -32504,25 +32552,34 @@ addEventListener('keydown',e=>{
   }
 },true);
 
+// Hook battlefield token tap/click (window.__VPBattleTargetClick) so clicking ANY token during 1MORE selects & focuses it!
+const origOmTokClick=window.__VPBattleTargetClick;
+window.__VPBattleTargetClick=function(id){
+  if(OM.open&&OM.step==='target'&&id){
+    omFocusTarget(String(id));
+    paintOneMoreFlow();
+    return true;
+  }
+  return origOmTokClick?.apply(this,arguments);
+};
+
+let omDownOnUi=false;
+document.addEventListener('pointerdown',e=>{
+  omDownOnUi=!!e.target?.closest?.('.tk2,#vpOmWheel,#vpOmNav,#vpOmHud,#vpOtBar,#plOoc,#btTgt');
+},true);
+
 document.addEventListener('click',e=>{
   if(!OM.open||OM.step!=='target')return;
-  const tok=e.target?.closest?.('#btToks .tk2[data-tid]');
-  if(tok){
-    const tid=tok.dataset.tid;
-    e.preventDefault();e.stopPropagation();
-    omFocusTarget(tid);
-    paintOneMoreFlow();
-    return;
-  }
-  if(!e.target?.closest?.('#vpOmWheel,#vpOmNav,#vpOmHud,#vpOtBar,#plOoc,#btTgt')){
-    OM.step='action';
-    window.__VP_rsxActive=null;
-    window.__VP_duxEnsureArrow?.();
-    document.querySelectorAll('#btToks .tk2.om-tgt-focus').forEach(t=>t.classList.remove('om-tgt-focus'));
-    try{window.__VP_camera?.focus?.(OM.actor);}catch(_){}
-    paintOneMoreFlow();
-  }
-},true);
+  if(omDownOnUi)return;
+  if(!e.target?.closest?.('#btMap'))return;
+  if(e.target.closest('.tk2,#vpOmWheel,#vpOmNav,#vpOmHud,#vpOtBar,#plOoc,#btTgt'))return;
+  OM.step='action';
+  window.__VP_rsxActive=null;
+  window.__VP_duxEnsureArrow?.();
+  document.querySelectorAll('#btToks .tk2.om-tgt-focus').forEach(t=>t.classList.remove('om-tgt-focus'));
+  omCameraFocus(OM.actor,1.24);
+  paintOneMoreFlow();
+});
 
 A.oreBonusOpen=e=>{
   const actor=String(e?.dataset?.actor||B()?.ownActor?.()||'');

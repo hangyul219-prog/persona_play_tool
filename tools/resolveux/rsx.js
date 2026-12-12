@@ -133,6 +133,15 @@ function omChoiceMeta(d,actor,a){
   };
 }
 
+function omCameraFocus(tid,zoom=1.28){
+  if(!tid||!window.__VPD?.want)return;
+  const r=typeof plBtFind==='function'?plBtFind(tid):null;
+  const p=r?.dep&&Array.isArray(r.pos)?[num(r.pos[0],.5),num(r.pos[1],.8)]:null;
+  if(!p)return;
+  const fy=Math.min(.68,Math.max(.35,p[1]-.04));
+  window.__VPD.want(p[0],fy,zoom,{prio:1,hold:600000,k:4.2});
+}
+
 function closeOneMoreFlow(restoreCam=true){
   if(!OM.open)return;
   OM.open=false;OM.actor='';OM.step='action';OM.choice=null;OM.target='';OM.targets=[];OM.setIdx=null;
@@ -140,7 +149,7 @@ function closeOneMoreFlow(restoreCam=true){
   document.getElementById('vpOmNav')?.classList.remove('on');
   document.getElementById('vpOmHud')?.classList.remove('on');
   document.querySelectorAll('#btToks .tk2.om-tgt-focus').forEach(el=>el.classList.remove('om-tgt-focus'));
-  if(restoreCam)try{window.__VP_camera?.home?.(2.5);}catch(_){}
+  if(restoreCam)try{window.__VPD?.home?.(2.4);}catch(_){}
   paintResolveBar();
 }
 
@@ -167,7 +176,7 @@ function openOneMoreFlow(actor){
   OM.idx=firstOk>=0?firstOk:0;
   clearResolveSpotlight();
   window.__VP_duxEnsureArrow?.();
-  try{window.__VP_camera?.focus?.(actor);}catch(_){}
+  omCameraFocus(actor,1.24);
   paintOneMoreFlow();
   paintResolveBar();
 }
@@ -177,7 +186,8 @@ function omFocusTarget(tid){
   if(tid){
     PL.sel=tid;
     if(typeof plDirty==='function')plDirty('battle');
-    try{window.__VP_camera?.focus?.(tid);}catch(_){}
+    if(typeof plPaint==='function')plPaint();
+    omCameraFocus(tid,1.34);
   }
 }
 
@@ -233,19 +243,19 @@ function paintOneMoreFlow(){
   if(OM.idx>=actions.length)OM.idx=0;
   const actorNm=actorLabel(OM.actor,M);
 
-  // Build radial wheel cards with Persona fan arc
+  // Build radial wheel cards matching Declare Phase (#vdUI) tight overlapping fan
   const cardsHtml=actions.map((a,i)=>{
     const meta=omChoiceMeta(d,OM.actor,a);
     const dist=i-OM.idx;
     const absD=Math.abs(dist);
-    const y=dist*64;
-    const x=Math.max(-36,-absD*absD*10);
-    const rot=dist*5.5;
-    const sc=dist===0?1.04:Math.max(.78,1-absD*.08);
-    const op=absD>4?0:Math.max(.32,1-absD*.18);
+    const y=dist*48;
+    const x=Math.max(-32,-absD*absD*9);
+    const rot=dist*4.8;
+    const sc=dist===0?1.04:Math.max(.8,1-absD*.07);
+    const op=absD>4?0:Math.max(.34,1-absD*.16);
     const isPicked=OM.step==='target'&&OM.choice?.key===a.key;
     const cls=`om-vc${meta.special?' special':''}${dist===0?' on':''}${meta.disabled?' disabled':''}${isPicked?' picked':''}`;
-    return `<div class="${cls}" data-om-idx="${i}" style="transform:translate(${x}px,calc(-50% + ${y}px)) rotate(${rot}deg) scale(${sc});opacity:${op};z-index:${10-absD}">`+
+    return `<div class="${cls}" data-om-idx="${i}" data-dist="${absD}" style="transform:translate(${x}px,calc(-50% + ${y}px)) rotate(${rot}deg) scale(${sc});opacity:${op};z-index:${10-absD}">`+
       `<span class="om-vc-no">${String(i+1).padStart(2,'0')}</span>`+
       `<span class="om-vc-kind">${esc(meta.kind)}</span>`+
       `<span class="om-vc-t">${esc(a.label)}</span>`+
@@ -265,12 +275,11 @@ function paintOneMoreFlow(){
     el.addEventListener('click',e=>{
       e.stopPropagation();
       if(OM.step==='target'){
-        // Click enlarged picked card → go back to action wheel
         OM.step='action';
         window.__VP_rsxActive=null;
         window.__VP_duxEnsureArrow?.();
         document.querySelectorAll('#btToks .tk2.om-tgt-focus').forEach(t=>t.classList.remove('om-tgt-focus'));
-        try{window.__VP_camera?.focus?.(OM.actor);}catch(_){}
+        omCameraFocus(OM.actor,1.24);
         paintOneMoreFlow();
         return;
       }
@@ -314,7 +323,7 @@ function paintOneMoreFlow(){
       window.__VP_rsxActive=null;
       window.__VP_duxEnsureArrow?.();
       document.querySelectorAll('#btToks .tk2.om-tgt-focus').forEach(t=>t.classList.remove('om-tgt-focus'));
-      try{window.__VP_camera?.focus?.(OM.actor);}catch(_){}
+      omCameraFocus(OM.actor,1.24);
       paintOneMoreFlow();
     });
     hud.querySelector('[data-om-commit]')?.addEventListener('click',async()=>{
@@ -356,25 +365,34 @@ addEventListener('keydown',e=>{
   }
 },true);
 
+// Hook battlefield token tap/click (window.__VPBattleTargetClick) so clicking ANY token during 1MORE selects & focuses it!
+const origOmTokClick=window.__VPBattleTargetClick;
+window.__VPBattleTargetClick=function(id){
+  if(OM.open&&OM.step==='target'&&id){
+    omFocusTarget(String(id));
+    paintOneMoreFlow();
+    return true;
+  }
+  return origOmTokClick?.apply(this,arguments);
+};
+
+let omDownOnUi=false;
+document.addEventListener('pointerdown',e=>{
+  omDownOnUi=!!e.target?.closest?.('.tk2,#vpOmWheel,#vpOmNav,#vpOmHud,#vpOtBar,#plOoc,#btTgt');
+},true);
+
 document.addEventListener('click',e=>{
   if(!OM.open||OM.step!=='target')return;
-  const tok=e.target?.closest?.('#btToks .tk2[data-tid]');
-  if(tok){
-    const tid=tok.dataset.tid;
-    e.preventDefault();e.stopPropagation();
-    omFocusTarget(tid);
-    paintOneMoreFlow();
-    return;
-  }
-  if(!e.target?.closest?.('#vpOmWheel,#vpOmNav,#vpOmHud,#vpOtBar,#plOoc,#btTgt')){
-    OM.step='action';
-    window.__VP_rsxActive=null;
-    window.__VP_duxEnsureArrow?.();
-    document.querySelectorAll('#btToks .tk2.om-tgt-focus').forEach(t=>t.classList.remove('om-tgt-focus'));
-    try{window.__VP_camera?.focus?.(OM.actor);}catch(_){}
-    paintOneMoreFlow();
-  }
-},true);
+  if(omDownOnUi)return;
+  if(!e.target?.closest?.('#btMap'))return;
+  if(e.target.closest('.tk2,#vpOmWheel,#vpOmNav,#vpOmHud,#vpOtBar,#plOoc,#btTgt'))return;
+  OM.step='action';
+  window.__VP_rsxActive=null;
+  window.__VP_duxEnsureArrow?.();
+  document.querySelectorAll('#btToks .tk2.om-tgt-focus').forEach(t=>t.classList.remove('om-tgt-focus'));
+  omCameraFocus(OM.actor,1.24);
+  paintOneMoreFlow();
+});
 
 A.oreBonusOpen=e=>{
   const actor=String(e?.dataset?.actor||B()?.ownActor?.()||'');

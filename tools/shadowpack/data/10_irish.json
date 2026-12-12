@@ -1,9 +1,9 @@
 [
-{"name":"세타타(Setanta)","power":0,"arcana":"운명의 수레바퀴","ap":16,"greater":false,"parts":[
+{"name":"세탄타(Setanta)","power":0,"arcana":"운명의 수레바퀴","ap":16,"greater":false,"parts":[
  {"lo":1,"hi":5,"name":"어린 사냥개(Young Hound)","dice":7,"hp":10,"q":"방어(회피), 유용: 수호견(효과 강화 x1), 강인함 x2","brains":null},
  {"lo":6,"hi":10,"name":"수호의 창(Guard Spear)","dice":7,"hp":10,"q":"공격(물리, 관통, 고속 x1), 방어(가드), 반격 피해 x1, 강인함 x2","brains":null}],
  "desc":"켈트 신화의 용감한 청년입니다. 사나운 경비견을 물리친 뒤 스스로 그 개의 자리를 대신하겠다고 나서서 ‘쿨란의 사냥개’라는 별명을 얻었습니다.",
- "tactics":"수호견: 세타타가 아군 한 명을 지키게 되어, 폭 라운드 동안 그 대상에게 향하는 모든 피해를 세타타가 대신 받습니다.",
+ "tactics":"수호견: 세탄타가 아군 한 명을 지키게 되어, 폭 라운드 동안 그 대상에게 향하는 모든 피해를 세탄타가 대신 받습니다.",
  "res":"질풍","weak":"전격, 주원","fav":"훈련","extra":"원본 시트에 뇌(Brains)가 적힌 부위가 없어요.\n출처: Painty's Demon Compendium (제작: Painty)"},
 {"name":"듈라한(Dullahan)","power":0,"arcana":"여사제","ap":28,"greater":false,"parts":[
  {"lo":1,"hi":4,"name":"기수의 레이피어(Horsewoman's Rapier)","dice":7,"hp":6,"q":"공격(물리, 참격, 상태이상: 출혈 x2), 방어(가드, 효과 강화 x1), 유용: 사지 절단, 강인함 x1","brains":null},

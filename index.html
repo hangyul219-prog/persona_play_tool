@@ -8519,7 +8519,7 @@ window.__VPImpactV3={bind,applyOne,hitForChar,hitForShadow,acceptResult,adjustAw
    bind,getData:()=>ore.data,getPending:()=>ore.pending,getFocus:()=>ore.focus,setFocus:id=>{ore.focus=id;refresh()},
    getAppend:()=>!!ore.append,setAppend:v=>{ore.append=!!v;refresh()},
    currentDeclaration,declarationActor,canDeclare,declarationError,ownActor,isValidTarget,selectTarget,
-   traitData,actionEx,actorData,recordRoll,assign,noRoll,minimumPool,multiPenalty,entityCombat,refresh,isEarlyControl,defenseChoiceCapacity,
+   traitData,actionEx,actorData,recordRoll,assign,noRoll,minimumPool,multiPenalty,entityCombat,refresh,isEarlyControl,defenseChoiceCapacity,unusedRollSets,bonusActions,bonusTargets,commitBonus:async(u)=>{ore.bonusUI={actor:u.actor,key:u.key,target:u.target,set:u.set};await bonusCommit();return !ore.bonusUI;},
    spendAwesome:async(id)=>{
      const r=actorRef(id);if(!r)return false;
      if(r.kind==='s'){
@@ -31849,7 +31849,131 @@ html #btStage .vp-ore-ribbon.rsx-rib-active{
   font:italic 900 13.5px/1.2 sans-serif;color:#fef08a;
 }
 .rsx-om-card-why{font:700 11px/1.25 sans-serif;color:#e2e8f0}
+.rsx-om-card-warn{font:700 11px/1.35 sans-serif;color:#fca5a5;background:rgba(127,29,29,.45);border:1px solid rgba(248,113,113,.45);padding:4px 7px}
 .rsx-btn.gold{background:#ffd400;color:#0a0b10;border-color:#fff}
+
+/* 7. 1 MORE! Radial Action Wheel (#vpOmWheel) — Persona radial menu */
+#vpOmWheel{
+  position:fixed;left:0;top:96px;bottom:86px;width:min(480px,46vw);z-index:55;
+  display:none;pointer-events:none;color:#fff;font-family:'Noto Sans KR',sans-serif;
+}
+#vpOmWheel.on{display:block;animation:omWheelIn .26s cubic-bezier(.16,1,.3,1)}
+@keyframes omWheelIn{from{opacity:0;transform:translateX(-48px)}to{opacity:1;transform:translateX(0)}}
+#vpOmWheel .om-head{
+  position:absolute;left:28px;top:0;display:flex;align-items:center;gap:10px;
+  transform:rotate(-5deg);transform-origin:0 0;pointer-events:auto;
+}
+#vpOmWheel .om-head b{
+  font:italic 900 32px/1 'Anton','Rajdhani','Noto Sans KR',sans-serif;
+  color:#ffd400;text-shadow:3px 3px 0 #000,-1px -1px 0 #000;letter-spacing:.03em;
+}
+#vpOmWheel .om-head small{
+  padding:3px 8px;background:#0a0d16;border:1.5px solid #ffd400;color:#fff;
+  font:800 11px/1.1 sans-serif;transform:skewX(-8deg);
+}
+#vpOmWheel .om-close{
+  margin-left:6px;border:1.5px solid rgba(255,255,255,.7);background:rgba(10,13,22,.92);color:#fff;
+  padding:3px 9px;cursor:pointer;font:800 11px/1.1 sans-serif;transform:skewX(-8deg);
+}
+#vpOmWheel .om-close:hover{background:#ef4444;border-color:#fff}
+
+#vpOmWheel .om-cards{
+  position:absolute;left:0;right:-40px;top:52px;bottom:24px;
+  overflow:visible;pointer-events:none;
+}
+#vpOmWheel .om-vc{
+  position:absolute;left:28px;top:50%;width:340px;min-height:60px;
+  padding:9px 20px 9px 56px;box-sizing:border-box;
+  transform-origin:0 50%;cursor:pointer;pointer-events:auto;
+  background:rgba(15,23,42,.92);color:#e2e8f0;
+  border:2px solid rgba(255,255,255,.35);border-left:6px solid var(--dux-acc,#33b6ff);
+  clip-path:polygon(0 6%,97% 0,100% 92%,3% 100%);
+  box-shadow:5px 5px 0 rgba(0,0,0,.78);
+  transition:transform .22s cubic-bezier(.18,.88,.28,1),opacity .18s,background-color .16s,border-color .16s;
+}
+#vpOmWheel .om-vc.special{border-left-color:#ffd400}
+#vpOmWheel .om-vc.on{
+  background:var(--dux-acc,#33b6ff);color:var(--dux-acc-fg,#031329);
+  border-color:#fff;min-height:84px;z-index:8;
+  box-shadow:0 0 18px rgba(255,212,0,.45),7px 7px 0 rgba(0,0,0,.85);
+}
+#vpOmWheel .om-vc.special.on{background:#ffd400;color:#0a0b10}
+#vpOmWheel .om-vc.disabled{opacity:.38;filter:grayscale(.85);cursor:not-allowed}
+#vpOmWheel .om-vc-no{
+  position:absolute;left:12px;top:50%;transform:translateY(-50%);
+  font:italic 900 28px/1 'Anton','Rajdhani',sans-serif;opacity:.88;
+}
+#vpOmWheel .om-vc-kind{display:block;font:italic 800 9.5px/1 sans-serif;letter-spacing:.14em;opacity:.78;text-transform:uppercase}
+#vpOmWheel .om-vc-t{display:block;margin-top:3px;font:900 20px/1.15 sans-serif;letter-spacing:-.01em}
+#vpOmWheel .om-vc.on .om-vc-t{font-size:25px}
+#vpOmWheel .om-vc-sub{display:block;margin-top:3px;font:700 11px/1.25 sans-serif;opacity:.86}
+#vpOmWheel .om-vc-warn{display:inline-block;margin-top:4px;padding:1px 6px;background:rgba(0,0,0,.45);color:#fca5a5;font:800 10.5px/1.2 sans-serif}
+
+/* Step 2: Picking Target — collapse other cards & enlarge the selected action card on left */
+#vpOmWheel.picking .om-head{opacity:0;pointer-events:none}
+#vpOmWheel.picking .om-vc:not(.picked){opacity:0!important;transform:translateX(-120%)!important;pointer-events:none!important}
+#vpOmWheel.picking .om-vc.picked{
+  transform:translate(14px,-50%) scale(1.12) rotate(-3deg)!important;
+  opacity:1!important;z-index:12;
+}
+#vpOmWheel.picking .om-vc.picked::after{
+  content:'↩ 클릭하여 행동 변경';display:block;margin-top:5px;
+  font:800 10.5px/1.1 sans-serif;opacity:.8;
+}
+
+/* 8. 1 MORE! Target Switcher (#vpOmNav) & Set+Confirm HUD (#vpOmHud) */
+#vpOmNav{
+  position:fixed;bottom:22px;left:50%;transform:translateX(-50%);z-index:56;
+  display:none;align-items:center;gap:10px;
+  padding:7px 14px;background:rgba(6,10,18,.94);color:#fff;
+  border:2px solid #ffd400;box-shadow:4px 4px 0 rgba(0,0,0,.82);
+  font-family:'Noto Sans KR',sans-serif;
+  transition:left .22s ease-out;
+}
+body.ooc-open #vpOmNav{left:calc((100vw - var(--dux-ooc-w,0px)) / 2)}
+#vpOmNav.on{display:flex}
+#vpOmNav button{
+  border:1.5px solid #fff;background:#1e293b;color:#fff;
+  padding:5px 11px;cursor:pointer;font:900 12px/1.1 sans-serif;transform:skewX(-7deg);
+}
+#vpOmNav button:hover:not(:disabled){background:#ffd400;color:#111}
+#vpOmNav button:disabled{opacity:.38;cursor:not-allowed}
+#vpOmNav .om-nav-who{font:italic 900 14px/1.15 sans-serif;color:#ffe652;min-width:110px;text-align:center}
+
+#vpOmHud{
+  position:fixed;right:20px;bottom:20px;z-index:56;
+  width:min(360px,90vw);display:none;flex-direction:column;gap:8px;
+  padding:12px 14px;box-sizing:border-box;
+  background:rgba(7,10,18,.95);color:#fff;
+  border:2px solid #ffd400;border-right:6px solid #ffd400;
+  box-shadow:6px 6px 0 rgba(0,0,0,.85);
+  font-family:'Noto Sans KR',sans-serif;
+  transition:right .22s ease-out;
+}
+body.ooc-open #vpOmHud{right:calc(var(--dux-ooc-w,0px) + 18px)}
+#vpOmHud.on{display:flex}
+.om-hud-hd{display:flex;align-items:center;justify-content:space-between;font:italic 900 13px/1.2 sans-serif;color:#ffd400;border-bottom:1px solid rgba(255,212,0,.3);padding-bottom:5px}
+.om-hud-act{font:italic 900 17px/1.2 sans-serif;color:#fff}
+.om-hud-tgt{font:700 12px/1.25 sans-serif;color:#bae6fd}
+.om-sets{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}
+.om-set-btn{
+  border:1.5px solid rgba(255,255,255,.45);background:rgba(15,23,42,.92);color:#e2e8f0;
+  padding:5px 11px;cursor:pointer;transform:skewX(-8deg);
+  font:italic 900 14px/1.1 'Rajdhani','Noto Sans KR',sans-serif;
+  box-shadow:2px 2px 0 rgba(0,0,0,.7);transition:transform .12s,background-color .14s;
+}
+.om-set-btn:hover{transform:skewX(-8deg) translateY(-2px);border-color:#ffd400}
+.om-set-btn.on{background:#ffd400;color:#0a0b10;border-color:#fff;box-shadow:0 0 10px rgba(255,212,0,.6),2px 2px 0 #000}
+.om-set-btn.free{border-color:#38bdf8;color:#7dd3fc}
+.om-set-btn.free.on{background:#38bdf8;color:#031329;border-color:#fff}
+
+/* Rotating golden target reticle for 1MORE target selection */
+#btToks .tk2.om-tgt-focus{z-index:26!important;filter:brightness(1.16) drop-shadow(0 0 14px rgba(255,212,0,.9))!important}
+#btToks .tk2.om-tgt-focus::before{
+  content:'';position:absolute;inset:-14px;border:3px dashed #ffd400;border-radius:50%;
+  pointer-events:none;animation:omRetSpin 4s linear infinite;
+}
+@keyframes omRetSpin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
 </style><script id="vp-rsx-js">
 /* VELVET Resolve Phase UX — GM-paced step-by-step control, Early Control badges,
    and Shared Visual Gobble-Dice Tower Clash visible to all players in real time. */
@@ -31894,6 +32018,13 @@ function checkOneMoreTriggers(d,M){
   }
 }
 
+function oneMoreSetInfo(d,actor){
+  const bridge=B(),rec=d?.oneMore?.[actor];
+  const sets=bridge?.unusedRollSets?bridge.unusedRollSets(d,actor):[];
+  const free=!sets.length&&!rec?.freeUsed;
+  return {sets,free,canUse:sets.length>0||free};
+}
+
 function oneMorePanelHtml(d,M){
   if(!d?.oneMore)return '';
   const me=B()?.ownActor?.()||'',gm=plIsGM();
@@ -31903,15 +32034,291 @@ function oneMorePanelHtml(d,M){
     const nm=actorLabel(actor,M);
     const reasons=[...new Set(Object.values(rec.sources||{}).map(s=>s?.reason).filter(Boolean))].join(' · ');
     const canAct=gm||actor===me;
+    const {sets,free,canUse}=oneMoreSetInfo(d,actor);
+    const setSummary=sets.length
+      ?`미사용 세트 ${sets.map(s=>`${s.w}×${s.h}`).join(', ')}`
+      :(free?'무료 2×1 세트 사용 가능 (라운드당 1회)':'사용 가능한 세트 없음');
     return `<div class="rsx-om-card">`+
-      `<div class="rsx-om-card-hd"><span>⚡ ${esc(nm)} · 1 MORE! ×${num(rec.credits)}</span></div>`+
+      `<div class="rsx-om-card-hd"><span>⚡ ${esc(nm)} · 1 MORE! ×${num(rec.credits)}</span><small style="font-size:10.5px;color:#cbd5e1">${esc(setSummary)}</small></div>`+
       (reasons?`<div class="rsx-om-card-why">원인: ${esc(reasons)}</div>`:'')+
+      (!canUse?`<div class="rsx-om-card-warn">⚠ 미사용 세트와 무료 2×1 세트를 모두 소진해 추가 행동을 할 수 없어요.</div>`:'')+
       (canAct
-        ?`<div class="rsx-btns"><button type="button" class="rsx-btn gold" data-a="oreBonusOpen" data-actor="${esc(actor)}">⚡ 1MORE 행동 선택</button><button type="button" class="rsx-btn sec" data-a="oreBonusPass" data-actor="${esc(actor)}">넘기기</button></div>`
+        ?`<div class="rsx-btns">`+
+          `<button type="button" class="rsx-btn gold" data-a="oreBonusOpen" data-actor="${esc(actor)}" ${canUse?'':'disabled'}>⚡ 1MORE 행동 선택</button>`+
+          `<button type="button" class="rsx-btn sec" data-a="oreBonusPass" data-actor="${esc(actor)}">넘기기</button>`+
+        `</div>`
         :`<div class="rsx-wait">⏳ ${esc(nm)}이(가) 1MORE 행동을 선택 중…</div>`)+
     `</div>`;
   }).join('');
 }
+
+/* ---------- 1 MORE! Radial Wheel + Target + Set Flow ---------- */
+const OM={open:false,actor:'',step:'action',idx:0,choice:null,target:'',targets:[],setIdx:null};
+
+function omEligibleTargets(d,actor,choice){
+  const bridge=B();
+  if(!bridge?.bonusTargets||!choice)return [];
+  let list=bridge.bonusTargets(actor,choice.type)||[];
+  if(choice.type==='attack'){
+    const credit=d?.oneMore?.[actor];
+    const ban=credit?.lastTarget||credit?.victims?.at(-1);
+    if(ban)list=list.filter(t=>t!==ban);
+  }
+  return list;
+}
+
+function omChoiceMeta(d,actor,a){
+  const kindMap={down:'1MORE 전용',baton:'1MORE 전용',cure:'1MORE 전용',attack:'공격',guard:'방어',useful:'유용',heal:'치유',ailment:'상태이상'};
+  const descMap={
+    down:'1MORE 유발 대상에게 (폭−1) 경직 + 다운 부여',
+    baton:actor.startsWith('s_')?'자신에게 (폭−1) 어썸 부여':'아군 1명에게 (폭−1) 어썸 부여',
+    cure:'자신의 상태이상 정화'
+  };
+  const tgts=omEligibleTargets(d,actor,a);
+  let warn='';
+  if(!tgts.length){
+    if(a.type==='down')warn='다운 가능한 유발 대상 없음';
+    else if(a.type==='attack')warn='다른 공격 대상 없음 (같은 적 연속 불가)';
+    else if(a.type==='baton')warn='배턴 터치할 아군 없음';
+    else warn='선택 가능한 대상 없음';
+  }
+  const ex=B()?.actionEx?.(actor,a)||{};
+  const exTxt=Object.entries(ex).filter(([,v])=>v&&Number(v)!==0).map(([k,v])=>v===true?k:`${k} ${v}`).join(' · ');
+  return {
+    kind:kindMap[a.type]||a.type,
+    special:['down','baton','cure'].includes(a.type),
+    sub:descMap[a.type]||exTxt||'보유 특성 사용',
+    targets:tgts,
+    disabled:!tgts.length,
+    warn
+  };
+}
+
+function closeOneMoreFlow(restoreCam=true){
+  if(!OM.open)return;
+  OM.open=false;OM.actor='';OM.step='action';OM.choice=null;OM.target='';OM.targets=[];OM.setIdx=null;
+  document.getElementById('vpOmWheel')?.classList.remove('on','picking');
+  document.getElementById('vpOmNav')?.classList.remove('on');
+  document.getElementById('vpOmHud')?.classList.remove('on');
+  document.querySelectorAll('#btToks .tk2.om-tgt-focus').forEach(el=>el.classList.remove('om-tgt-focus'));
+  if(restoreCam)try{window.__VP_camera?.home?.(2.5);}catch(_){}
+  paintResolveBar();
+}
+
+function openOneMoreFlow(actor){
+  const d=oreData(),bridge=B();
+  if(!d||!['resolve','done'].includes(d.phase))return;
+  const me=bridge?.ownActor?.()||'',gm=plIsGM();
+  if(actor!==me&&!gm)return;
+  if(num(d.oneMore?.[actor]?.credits)<1)return;
+  const {sets,free,canUse}=oneMoreSetInfo(d,actor);
+  if(!canUse){
+    toast?.('사용 가능한 미사용 세트와 무료 2×1 세트를 모두 소진했어요.',1);
+    return;
+  }
+  OM.open=true;
+  OM.actor=actor;
+  OM.step='action';
+  OM.choice=null;
+  OM.target='';
+  OM.targets=[];
+  OM.setIdx=sets.length?sets[0].index:-3;
+  const actions=bridge?.bonusActions?.(actor)||[];
+  const firstOk=actions.findIndex(a=>!omChoiceMeta(d,actor,a).disabled);
+  OM.idx=firstOk>=0?firstOk:0;
+  try{window.__VP_camera?.focus?.(actor);}catch(_){}
+  paintOneMoreFlow();
+  paintResolveBar();
+}
+
+function omPickAction(idx){
+  const d=oreData(),bridge=B();
+  if(!OM.open||!d)return;
+  const actions=bridge?.bonusActions?.(OM.actor)||[];
+  const a=actions[idx];
+  if(!a)return;
+  const meta=omChoiceMeta(d,OM.actor,a);
+  if(meta.disabled){toast?.(meta.warn||'선택할 수 없는 행동이에요',1);return;}
+  OM.idx=idx;
+  OM.choice=a;
+  OM.targets=meta.targets;
+  OM.target=meta.targets[0]||'';
+  OM.step='target';
+  const {sets,free}=oneMoreSetInfo(d,OM.actor);
+  if(sets.length){
+    if(!sets.some(s=>s.index===OM.setIdx))OM.setIdx=sets[0].index;
+  }else if(free){
+    OM.setIdx=-3;
+  }else{
+    OM.setIdx=null;
+  }
+  if(OM.target)try{window.__VP_camera?.focus?.(OM.target);}catch(_){}
+  paintOneMoreFlow();
+}
+
+function omCycleTarget(delta){
+  if(!OM.open||OM.step!=='target'||!OM.targets.length)return;
+  const i=Math.max(0,OM.targets.indexOf(OM.target));
+  OM.target=OM.targets[(i+delta+OM.targets.length)%OM.targets.length];
+  try{window.__VP_camera?.focus?.(OM.target);}catch(_){}
+  paintOneMoreFlow();
+}
+
+function paintOneMoreFlow(){
+  const d=oreData(),bridge=B(),M=plBtModel();
+  let wheel=document.getElementById('vpOmWheel');
+  let nav=document.getElementById('vpOmNav');
+  let hud=document.getElementById('vpOmHud');
+  if(!OM.open||!d||!['resolve','done'].includes(d.phase)||num(d.oneMore?.[OM.actor]?.credits)<1){
+    if(OM.open)closeOneMoreFlow(false);
+    return;
+  }
+  const {sets,free,canUse}=oneMoreSetInfo(d,OM.actor);
+  if(!canUse){closeOneMoreFlow(true);return;}
+
+  if(!wheel){wheel=document.createElement('div');wheel.id='vpOmWheel';document.body.appendChild(wheel);}
+  if(!nav){nav=document.createElement('div');nav.id='vpOmNav';document.body.appendChild(nav);}
+  if(!hud){hud=document.createElement('div');hud.id='vpOmHud';document.body.appendChild(hud);}
+
+  const actions=bridge?.bonusActions?.(OM.actor)||[];
+  if(OM.idx>=actions.length)OM.idx=0;
+  const actorNm=actorLabel(OM.actor,M);
+
+  // Build radial wheel cards with Persona fan arc
+  const cardsHtml=actions.map((a,i)=>{
+    const meta=omChoiceMeta(d,OM.actor,a);
+    const dist=i-OM.idx;
+    const absD=Math.abs(dist);
+    const y=dist*64;
+    const x=Math.max(-36,-absD*absD*10);
+    const rot=dist*5.5;
+    const sc=dist===0?1.04:Math.max(.78,1-absD*.08);
+    const op=absD>4?0:Math.max(.32,1-absD*.18);
+    const isPicked=OM.step==='target'&&OM.choice?.key===a.key;
+    const cls=`om-vc${meta.special?' special':''}${dist===0?' on':''}${meta.disabled?' disabled':''}${isPicked?' picked':''}`;
+    return `<div class="${cls}" data-om-idx="${i}" style="transform:translate(${x}px,calc(-50% + ${y}px)) rotate(${rot}deg) scale(${sc});opacity:${op};z-index:${10-absD}">`+
+      `<span class="om-vc-no">${String(i+1).padStart(2,'0')}</span>`+
+      `<span class="om-vc-kind">${esc(meta.kind)}</span>`+
+      `<span class="om-vc-t">${esc(a.label)}</span>`+
+      `<span class="om-vc-sub">${esc(meta.sub)}</span>`+
+      (meta.warn?`<span class="om-vc-warn">✕ ${esc(meta.warn)}</span>`:'')+
+    `</div>`;
+  }).join('');
+
+  wheel.innerHTML=`<div class="om-head"><b>1 MORE!</b><small>${esc(actorNm)} 추가 행동</small><button type="button" class="om-close" data-om-cancel="1">✕ 닫기</button></div>`+
+    `<div class="om-cards">${cardsHtml}</div>`;
+  wheel.classList.add('on');
+  wheel.classList.toggle('picking',OM.step==='target');
+
+  wheel.querySelector('[data-om-cancel]')?.addEventListener('click',()=>closeOneMoreFlow(true));
+  wheel.querySelectorAll('.om-vc').forEach(el=>{
+    const idx=Number(el.dataset.omIdx);
+    el.addEventListener('mouseenter',()=>{
+      if(OM.step==='action'&&OM.idx!==idx){OM.idx=idx;paintOneMoreFlow();}
+    });
+    el.addEventListener('click',e=>{
+      e.stopPropagation();
+      if(OM.step==='target'){
+        // Click enlarged picked card → go back to action wheel
+        OM.step='action';
+        document.querySelectorAll('#btToks .tk2.om-tgt-focus').forEach(t=>t.classList.remove('om-tgt-focus'));
+        try{window.__VP_camera?.focus?.(OM.actor);}catch(_){}
+        paintOneMoreFlow();
+        return;
+      }
+      omPickAction(idx);
+    });
+  });
+
+  // Target reticle & bottom nav + bottom-right set/confirm HUD
+  document.querySelectorAll('#btToks .tk2.om-tgt-focus').forEach(t=>t.classList.remove('om-tgt-focus'));
+  if(OM.step==='target'&&OM.choice){
+    if(OM.target){
+      document.querySelector(`#btToks .tk2[data-tid="${CSS.escape(OM.target)}"]`)?.classList.add('om-tgt-focus');
+      window.__VP_rsxActive={actor:OM.actor,actionId:'',targets:[OM.target]};
+      window.__VP_duxEnsureArrow?.();
+    }
+    const tName=OM.target?actorLabel(OM.target,M):'대상 없음';
+    nav.innerHTML=`<button type="button" data-om-dir="-1" ${OM.targets.length<=1?'disabled':''}>◀ 이전 대상</button>`+
+      `<span class="om-nav-who">🎯 ${esc(tName)} (${OM.targets.indexOf(OM.target)+1}/${OM.targets.length})</span>`+
+      `<button type="button" data-om-dir="1" ${OM.targets.length<=1?'disabled':''}>다음 대상 ▶</button>`;
+    nav.classList.add('on');
+    nav.querySelectorAll('[data-om-dir]').forEach(b=>b.addEventListener('click',()=>omCycleTarget(Number(b.dataset.omDir))));
+
+    const setBtns=sets.length
+      ?sets.map(s=>`<button type="button" class="om-set-btn${OM.setIdx===s.index?' on':''}" data-om-set="${s.index}">${s.w}×${s.h}</button>`).join('')
+      :(free?`<button type="button" class="om-set-btn free${OM.setIdx===-3?' on':''}" data-om-set="-3">✨ 무료 2×1 세트</button>`:'');
+
+    hud.innerHTML=`<div class="om-hud-hd"><span>⚡ 1 MORE! 세트 & 확정</span><span>${sets.length?'미사용 세트 선택':'라운드 무료 1회'}</span></div>`+
+      `<div class="om-hud-act">${esc(actorNm)} · ${esc(OM.choice.label)}</div>`+
+      `<div class="om-hud-tgt">대상: <b>${esc(tName)}</b></div>`+
+      `<div class="om-sets">${setBtns}</div>`+
+      `<div class="rsx-btns">`+
+        `<button type="button" class="rsx-btn sec" data-om-back="1">← 행동 변경</button>`+
+        `<button type="button" class="rsx-btn gold" data-om-commit="1" ${OM.target&&OM.setIdx!=null?'':'disabled'}>⚡ 1MORE 확정</button>`+
+      `</div>`;
+    hud.classList.add('on');
+    hud.querySelectorAll('[data-om-set]').forEach(b=>b.addEventListener('click',()=>{OM.setIdx=Number(b.dataset.omSet);paintOneMoreFlow();}));
+    hud.querySelector('[data-om-back]')?.addEventListener('click',()=>{
+      OM.step='action';
+      document.querySelectorAll('#btToks .tk2.om-tgt-focus').forEach(t=>t.classList.remove('om-tgt-focus'));
+      try{window.__VP_camera?.focus?.(OM.actor);}catch(_){}
+      paintOneMoreFlow();
+    });
+    hud.querySelector('[data-om-commit]')?.addEventListener('click',async()=>{
+      const ok=await B()?.commitBonus?.({actor:OM.actor,key:OM.choice.key,target:OM.target,set:OM.setIdx});
+      if(ok)closeOneMoreFlow(true);
+    });
+  }else{
+    nav.classList.remove('on');
+    hud.classList.remove('on');
+  }
+}
+
+// Mouse wheel / keyboard / token click support while 1MORE radial wheel is open
+addEventListener('wheel',e=>{
+  if(!OM.open||OM.step!=='action')return;
+  if(!e.target?.closest?.('#vpOmWheel'))return;
+  e.preventDefault();
+  const actions=B()?.bonusActions?.(OM.actor)||[];
+  if(!actions.length)return;
+  OM.idx=(OM.idx+(e.deltaY>0?1:-1)+actions.length)%actions.length;
+  paintOneMoreFlow();
+},{passive:false});
+
+addEventListener('keydown',e=>{
+  if(!OM.open||e.target?.closest?.('input,textarea,select,[contenteditable]'))return;
+  if(e.key==='Escape'){e.preventDefault();closeOneMoreFlow(true);return;}
+  if(OM.step==='action'){
+    const actions=B()?.bonusActions?.(OM.actor)||[];
+    if(!actions.length)return;
+    if(e.key==='ArrowDown'||e.key==='s'){e.preventDefault();OM.idx=(OM.idx+1)%actions.length;paintOneMoreFlow();}
+    else if(e.key==='ArrowUp'||e.key==='w'){e.preventDefault();OM.idx=(OM.idx-1+actions.length)%actions.length;paintOneMoreFlow();}
+    else if(e.key==='Enter'){e.preventDefault();omPickAction(OM.idx);}
+  }else if(OM.step==='target'){
+    if(e.key==='ArrowLeft'||e.key==='a'){e.preventDefault();omCycleTarget(-1);}
+    else if(e.key==='ArrowRight'||e.key==='d'){e.preventDefault();omCycleTarget(1);}
+  }
+},true);
+
+document.addEventListener('click',e=>{
+  if(!OM.open||OM.step!=='target')return;
+  const tok=e.target?.closest?.('#btToks .tk2[data-tid]');
+  if(tok){
+    const tid=tok.dataset.tid;
+    if(OM.targets.includes(tid)){
+      e.preventDefault();e.stopPropagation();
+      OM.target=tid;
+      try{window.__VP_camera?.focus?.(tid);}catch(_){}
+      paintOneMoreFlow();
+    }
+  }
+},true);
+
+A.oreBonusOpen=e=>{
+  const actor=String(e?.dataset?.actor||B()?.ownActor?.()||'');
+  if(actor)openOneMoreFlow(actor);
+};
 
 function actorLabel(id,M){
   return plBtFind(id,M)?.name||id||'대상 없음';
@@ -31978,8 +32385,14 @@ function paintResolveSpotlight(cur,M){
 function paintResolveBar(){
   let bar=document.getElementById('vpRsxBar');
   if(!inResolve()&&!inDone()){
+    if(OM.open)closeOneMoreFlow(false);
     bar?.classList.remove('on');
     clearResolveSpotlight();
+    return;
+  }
+  if(OM.open){
+    bar?.classList.remove('on');
+    paintOneMoreFlow();
     return;
   }
   if(!bar){bar=document.createElement('div');bar.id='vpRsxBar';document.body.appendChild(bar);}

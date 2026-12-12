@@ -28444,13 +28444,58 @@ function createMemDB(){
       exists:()=>val!==null&&val!==undefined
     };
   }
-  function notify(changedPath){
+  function notify(changedPath,prevMap){
     const cp=normPath(changedPath);
     for(const L of [...listeners]){
-      if(L.ev!=='value')continue;
       const lp=L.path;
-      if(!lp||!cp||lp===cp||cp.startsWith(lp+'/')||lp.startsWith(cp+'/')){
-        try{L.fn(snap(lp))}catch(e){console.warn('memDB listener',lp,e)}
+      if(L.ev==='value'){
+        if(!lp||!cp||lp===cp||cp.startsWith(lp+'/')||lp.startsWith(cp+'/')){
+          try{L.fn(snap(lp))}catch(e){console.warn('memDB listener',lp,e)}
+        }
+      }else if(L.ev==='child_added'||L.ev==='child_changed'||L.ev==='child_removed'){
+        if(!cp||cp===lp||cp.startsWith(lp+'/')){
+          const curObj=getAt(lp);
+          const curKeys=curObj&&typeof curObj==='object'?Object.keys(curObj):[];
+          const prevKeys=prevMap&&typeof prevMap==='object'?Object.keys(prevMap):[];
+          if(L.ev==='child_added'){
+            for(const k of curKeys)if(!prevKeys.includes(k))try{L.fn(snap(lp?lp+'/'+k:k))}catch(e){console.warn('memDB child_added',e)}
+          }else if(L.ev==='child_changed'){
+            for(const k of curKeys)if(prevKeys.includes(k))try{L.fn(snap(lp?lp+'/'+k:k))}catch(e){console.warn('memDB child_changed',e)}
+          }else if(L.ev==='child_removed'){
+            for(const k of prevKeys)if(!curKeys.includes(k))try{L.fn({key:k,val:()=>prevMap[k],exists:()=>false})}catch(e){console.warn('memDB child_removed',e)}
+          }
+        }
+      }
+    }
+  }
+  function parentPath(p){const ps=parts(p);ps.pop();return ps.join('/')}
+  function capturePrev(p){
+    const map=new Map();
+    for(const L of listeners)if(L.ev!=='value'&&!map.has(L.path))map.set(L.path,getAt(L.path));
+    return map;
+  }
+  function notifyAll(p,prevByPath){
+    const cp=normPath(p);
+    for(const L of [...listeners]){
+      const lp=L.path;
+      if(L.ev==='value'){
+        if(!lp||!cp||lp===cp||cp.startsWith(lp+'/')||lp.startsWith(cp+'/')){
+          try{L.fn(snap(lp))}catch(e){console.warn('memDB listener',lp,e)}
+        }
+      }else if(L.ev==='child_added'||L.ev==='child_changed'||L.ev==='child_removed'){
+        if(!cp||cp===lp||cp.startsWith(lp+'/')){
+          const prevObj=prevByPath.get(lp);
+          const curObj=getAt(lp);
+          const curKeys=curObj&&typeof curObj==='object'?Object.keys(curObj):[];
+          const prevKeys=prevObj&&typeof prevObj==='object'?Object.keys(prevObj):[];
+          if(L.ev==='child_added'){
+            for(const k of curKeys)if(!prevKeys.includes(k))try{L.fn(snap(lp?lp+'/'+k:k))}catch(e){console.warn('memDB child_added',e)}
+          }else if(L.ev==='child_changed'){
+            for(const k of curKeys)if(prevKeys.includes(k)&&JSON.stringify(curObj[k])!==JSON.stringify(prevObj[k]))try{L.fn(snap(lp?lp+'/'+k:k))}catch(e){console.warn('memDB child_changed',e)}
+          }else if(L.ev==='child_removed'){
+            for(const k of prevKeys)if(!curKeys.includes(k))try{L.fn({key:k,val:()=>prevObj[k],exists:()=>false})}catch(e){console.warn('memDB child_removed',e)}
+          }
+        }
       }
     }
   }
@@ -28468,6 +28513,10 @@ function createMemDB(){
       on:(ev,fn)=>{
         listeners.push({path:p,ev,fn});
         if(ev==='value')queueMicrotask(()=>{try{fn(snap(p))}catch(e){console.warn('memDB init',p,e)}});
+        else if(ev==='child_added')queueMicrotask(()=>{
+          const obj=getAt(p);
+          if(obj&&typeof obj==='object')for(const k of Object.keys(obj)){try{fn(snap(p?p+'/'+k:k))}catch(e){console.warn('memDB init child',p,k,e)}}
+        });
         return fn;
       },
       off:(ev,fn)=>{
@@ -28476,15 +28525,16 @@ function createMemDB(){
           if(L.path===p&&(!ev||L.ev===ev)&&(!fn||L.fn===fn))listeners.splice(i,1);
         }
       },
-      set:val=>{setAt(p,val);notify(p);return Promise.resolve()},
+      set:val=>{const prev=capturePrev(p);setAt(p,val);notifyAll(p,prev);return Promise.resolve()},
       update:obj=>{
         if(obj&&typeof obj==='object'){
+          const prev=capturePrev(p);
           for(const [k,v] of Object.entries(obj))setAt(p?p+'/'+normPath(k):normPath(k),v);
-          notify(p);
+          notifyAll(p,prev);
         }
         return Promise.resolve();
       },
-      remove:()=>{setAt(p,null);notify(p);return Promise.resolve()},
+      remove:()=>{const prev=capturePrev(p);setAt(p,null);notifyAll(p,prev);return Promise.resolve()},
       push:val=>{
         const id='mem_'+(Date.now().toString(36))+'_'+(pushSeq++);
         const childRef=makeRef(p?p+'/'+id:id);
@@ -28502,8 +28552,9 @@ function createMemDB(){
           if(typeof onComplete==='function')queueMicrotask(()=>onComplete(null,false,res.snapshot));
           return Promise.resolve(res);
         }
+        const prev=capturePrev(p);
         setAt(p,next);
-        notify(p);
+        notifyAll(p,prev);
         const s=snap(p);
         const res={committed:true,snapshot:s};
         if(typeof onComplete==='function')queueMicrotask(()=>onComplete(null,true,s));
@@ -28663,6 +28714,8 @@ async function startOfflineTest(){
   for(const k of Object.keys(S.chars||{}))if(S.chars[k]?.room===room)delete S.chars[k];
   for(const k of Object.keys(S.remote||{}))if(S.remote[k]?.room===room)delete S.remote[k];
   S.chars[pcs[0].id]=pcs[0];
+  S.remote=S.remote||{};
+  S.remote[pcs[1].id]=pcs[1];
   S.cur=pcs[0].id;
   S.picker=false;
   S.gm={...(S.gm||{}),by:'offline_gm',round:1,shadows};
@@ -28685,7 +28738,7 @@ async function startOfflineTest(){
   // Seed in-memory Firebase RTDB with the exact same paths used in live rooms
   const ref=mem.ref;
   await ref.child('gm').set({by:'offline_gm',round:1,shadows});
-  await ref.child('play/gmId').set('offline_gm');
+  await ref.child('play/gm').set('offline_gm');
   for(const c of pcs)await ref.child('chars/'+c.id).set(c);
   await ref.child('play/tok').set({
     c_ot_makoto:{on:true,x:.32,y:.84,sz:1,view:'circle'},
@@ -28721,14 +28774,15 @@ async function startOfflineTest(){
   if(typeof PL.dirty?.add==='function')PL.dirty.add('all');
   if(typeof plPaint==='function')plPaint();
 
-  // Wait a tick for memDB initial 'value' callbacks, then start a real ORE round as GM and switch back to Player!
+  // Wait a tick for memDB initial 'value'/'child_added' callbacks, then start a real ORE round as GM and switch back to Player!
   setTimeout(async()=>{
-    PL.gmId='test_player'; // temporarily GM to call real A.oreBegin()
+    await ref.child('play/gm').set('test_player');
+    PL.gmId='test_player';
     if(typeof A?.oreBegin==='function'){
       await A.oreBegin();
     }
-    // Wait a tick for oreFlow transaction to settle, then switch to Player view so 마코토's turn pops!
-    setTimeout(()=>{
+    setTimeout(async()=>{
+      await ref.child('play/gm').set('offline_gm');
       PL.gmId='offline_gm';
       OT.role='player';
       S.cur='ot_makoto';
@@ -28736,18 +28790,20 @@ async function startOfflineTest(){
       if(typeof plPaint==='function')plPaint();
       ensureToolbar();
       toast?.('🧪 오프라인 전투 테스트 시작! 마코토(선언 4)의 차례예요.');
-    },260);
-  },180);
+    },280);
+  },220);
 }
 
-function toggleRole(){
+async function toggleRole(){
   if(!OT.active)return;
   if(OT.role==='player'){
     OT.role='gm';
+    await OT.db?.ref?.child('play/gm').set('test_player');
     PL.gmId='test_player';
     toast?.('👑 GM 시점으로 전환 (섀도 조작 · 동점 순서 조정 가능)');
   }else{
     OT.role='player';
+    await OT.db?.ref?.child('play/gm').set('offline_gm');
     PL.gmId='offline_gm';
     S.cur='ot_makoto';
     toast?.('🎮 플레이어 시점(마코토)으로 전환');
@@ -28760,11 +28816,14 @@ function toggleRole(){
 async function restartRound(){
   if(!OT.active)return;
   const prevRole=OT.role;
+  await OT.db?.ref?.child('play/gm').set('test_player');
   PL.gmId='test_player';
   await A?.oreBegin?.();
-  setTimeout(()=>{
+  setTimeout(async()=>{
     OT.role=prevRole;
-    PL.gmId=prevRole==='gm'?'test_player':'offline_gm';
+    const gmVal=prevRole==='gm'?'test_player':'offline_gm';
+    await OT.db?.ref?.child('play/gm').set(gmVal);
+    PL.gmId=gmVal;
     if(typeof plDirty==='function')plDirty('battle');
     if(typeof plPaint==='function')plPaint();
     ensureToolbar();

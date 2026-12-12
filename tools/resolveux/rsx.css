@@ -84,8 +84,84 @@ body.ooc-open #vpRsxClash{padding-right:calc(var(--dux-ooc-w,0px) + 24px)}
 .rsx-cl-badge{padding:3px 10px;background:#0284c7;color:#fff;font:italic 900 11.5px/1.2 sans-serif;transform:skewX(-10deg);white-space:nowrap}
 
 .rsx-cl-group{
-  display:flex;flex-direction:column;align-items:center;gap:22px;
-  width:min(860px,92vw);pointer-events:none;
+  display:flex;flex-direction:column;align-items:center;gap:24px;
+  width:min(920px,94vw);pointer-events:none;
+}
+.rsx-defs-row{
+  display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:28px;
+  pointer-events:none;
+}
+.rsx-tw-blk.gobbled{
+  background:rgba(15,23,42,.72);color:#64748b;border-color:rgba(148,163,184,.45);
+  opacity:.42;text-decoration:line-through;cursor:pointer;
+  transform:skewX(-12deg) translate(34px,-6px) rotate(14deg) scale(.86);
+  box-shadow:none;
+}
+.rsx-tw-blk.gobbled small{
+  position:absolute;right:-4px;top:-9px;padding:1px 5px;
+  background:#0284c7;color:#fff;font:800 9px/1 sans-serif;
+  text-decoration:none;transform:skewX(8deg);border:1px solid #fff;
+}
+.rsx-tw-blk.just-blasted{
+  animation:rsxBlkBlast .36s cubic-bezier(.16,1,.3,1);
+}
+@keyframes rsxBlkBlast{
+  0%{transform:skewX(-12deg) scale(1.22);background:#fff;color:#05070e;box-shadow:0 0 26px #38bdf8}
+  35%{transform:skewX(-12deg) translate(16px,-12px) rotate(6deg) scale(1.08);background:#38bdf8}
+  100%{transform:skewX(-12deg) translate(34px,-6px) rotate(14deg) scale(.86)}
+}
+.rsx-tower-card.just-hit{animation:rsxTowerRecoil .26s ease-out}
+@keyframes rsxTowerRecoil{
+  0%{transform:translate(0,0)}
+  25%{transform:translate(-7px,-4px) rotate(-2deg)}
+  60%{transform:translate(5px,2px) rotate(1deg)}
+  100%{transform:translate(0,0)}
+}
+.rsx-broken-stamp{
+  position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-12deg);
+  padding:5px 16px;background:#16a34a;color:#fff;
+  border:2.5px solid #fff;box-shadow:4px 4px 0 #000;
+  font:italic 900 15px/1.1 sans-serif;white-space:nowrap;z-index:6;
+  pointer-events:none;
+  animation:rsxStampSlam .28s cubic-bezier(.16,1.35,.32,1);
+}
+@keyframes rsxStampSlam{
+  0%{opacity:0;transform:translate(-50%,-50%) rotate(-24deg) scale(2.1)}
+  100%{opacity:1;transform:translate(-50%,-50%) rotate(-12deg) scale(1)}
+}
+/* Gobble Die Projectile & Impact Shockwave FX */
+.rsx-fly-die{
+  position:fixed;z-index:80;pointer-events:none;
+  width:46px;height:46px;margin-left:-23px;margin-top:-23px;
+  display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(145deg,#ffd400,#38bdf8);color:#05070e;
+  clip-path:polygon(50% 2%,96% 32%,82% 96%,18% 96%,4% 32%);
+  font:italic 900 22px/1 'Rajdhani',sans-serif;
+  filter:drop-shadow(0 0 14px #38bdf8) drop-shadow(0 0 6px #fff);
+  will-change:transform,opacity;
+}
+.rsx-clash-ring{
+  position:fixed;z-index:79;pointer-events:none;
+  width:28px;height:28px;margin-left:-14px;margin-top:-14px;
+  border:4px solid #38bdf8;border-radius:50%;
+  box-shadow:0 0 18px #38bdf8,inset 0 0 10px #fff;
+  animation:rsxRingPop .36s cubic-bezier(.12,.88,.24,1) forwards;
+}
+@keyframes rsxRingPop{
+  0%{transform:scale(.4);opacity:1}
+  100%{transform:scale(3.6);opacity:0}
+}
+.rsx-clash-slash{
+  position:fixed;z-index:81;pointer-events:none;
+  width:150px;height:8px;margin-left:-75px;margin-top:-4px;
+  background:linear-gradient(90deg,transparent,#fff 30%,#38bdf8 70%,transparent);
+  transform:rotate(-22deg);
+  animation:rsxSlashPop .28s ease-out forwards;
+}
+@keyframes rsxSlashPop{
+  0%{transform:rotate(-22deg) scaleX(.2);opacity:1}
+  45%{transform:rotate(-22deg) scaleX(1.25);opacity:1}
+  100%{transform:rotate(-22deg) scaleX(1.55);opacity:0}
 }
 
 /* Floating Attack Towers (NO enclosing box!) */

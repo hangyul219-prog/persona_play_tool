@@ -535,7 +535,40 @@ function paintResolveBar(){
   bar.classList.add('on');
 }
 
-const CLASH={armedDef:'',armedSlot:0};
+const CLASH={armedDef:'',armedSlot:0,lastHitAttack:''};
+
+function playGobbleImpactFx(fromEl,toEl,dieVal){
+  try{window.__VPSfx?.('block');}catch(_){}
+  if(!toEl)return;
+  const tr=toEl.getBoundingClientRect();
+  const tx=tr.left+tr.width/2,ty=tr.top+tr.height/2;
+  const fr=fromEl?.getBoundingClientRect?.();
+  const sx=fr?fr.left+fr.width/2:tx;
+  const sy=fr?fr.top+fr.height/2:ty+140;
+
+  const fly=document.createElement('div');
+  fly.className='rsx-fly-die';
+  fly.textContent=String(dieVal||'');
+  fly.style.left=sx+'px';fly.style.top=sy+'px';
+  document.body.appendChild(fly);
+  const dx=tx-sx,dy=ty-sy;
+  const anim=fly.animate([
+    {transform:'translate(0,0) scale(1.15) rotate(0deg)',opacity:1},
+    {transform:`translate(${dx*.55}px,${dy*.55-26}px) scale(1.25) rotate(220deg)`,opacity:1,offset:.58},
+    {transform:`translate(${dx}px,${dy}px) scale(.85) rotate(420deg)`,opacity:.95}
+  ],{duration:210,easing:'cubic-bezier(.2,.85,.3,1)',fill:'forwards'});
+  anim.onfinish=()=>{
+    fly.remove();
+    const ring=document.createElement('div');
+    ring.className='rsx-clash-ring';
+    ring.style.left=tx+'px';ring.style.top=ty+'px';
+    const slash=document.createElement('div');
+    slash.className='rsx-clash-slash';
+    slash.style.left=tx+'px';slash.style.top=ty+'px';
+    document.body.append(ring,slash);
+    setTimeout(()=>{ring.remove();slash.remove();},400);
+  };
+}
 
 function paintSharedClash(){
   let box=document.getElementById('vpRsxClash');
@@ -550,7 +583,7 @@ function paintSharedClash(){
   });
 
   if(!defs.length&&!ctrls.length){
-    CLASH.armedDef='';
+    CLASH.armedDef='';CLASH.lastHitAttack='';
     box?.classList.remove('on');
     return;
   }
@@ -559,88 +592,131 @@ function paintSharedClash(){
 
   let html='';
 
-  /* 1. Frameless Direct-Manipulation Gobble-Dice Tower Clash (Click your die → Click enemy tower to blast!) */
+  /* 1. Unified Attack Towers + Multi-Defender Shared Gobble Dice Dock */
   if(defs.length){
-    const byDef=new Map();
+    // Gather unique defenders & their remaining gobble dice
+    const defList=[];
+    const defMap=new Map();
     for(const req of defs){
-      if(!byDef.has(req.defense))byDef.set(req.defense,[]);
-      byDef.get(req.defense).push(req);
+      if(!defMap.has(req.defense)){
+        const g=d.queue.find(x=>x.id===req.defense);
+        if(!g)continue;
+        const canEdit=gm||g.actor===me;
+        const totalW=Math.max(0,(num(bridge.actionEx?.(g.actor,g)?.['범위'])?g.rawW:g.w));
+        const alreadySpent=Object.values(g.spent||{}).reduce((s,v)=>s+num(v),0);
+        const myReqs=defs.filter(r=>r.defense===req.defense);
+        const chosenSum=myReqs.reduce((s,r)=>s+Math.max(0,num(g.defenseChoices?.[r.key],0)),0);
+        const availTotal=Math.max(0,totalW-alreadySpent);
+        const remain=Math.max(0,availTotal-chosenSum);
+        const info={g,canEdit,availTotal,remain,natH:g.naturalH??g.h};
+        defMap.set(req.defense,info);
+        defList.push(info);
+      }
     }
-    const allChosen=defs.every(p=>{
-      const g=d.queue.find(x=>x.id===p.defense);
-      return g?.defenseChoices?.[p.key]!=null;
-    });
 
-    const groupsHtml=[...byDef.entries()].map(([defId,reqs])=>{
-      const g=d.queue.find(x=>x.id===defId);if(!g)return '';
-      const canEdit=gm||g.actor===me;
-      const totalW=Math.max(0,(num(bridge.actionEx?.(g.actor,g)?.['범위'])?g.rawW:g.w));
-      const alreadySpent=Object.values(g.spent||{}).reduce((s,v)=>s+num(v),0);
-      const chosenSum=reqs.reduce((s,r)=>s+Math.max(0,num(g.defenseChoices?.[r.key],0)),0);
-      const availTotal=Math.max(0,totalW-alreadySpent);
-      const remain=Math.max(0,availTotal-chosenSum);
-      const natH=g.naturalH??g.h;
+    // Auto-arm first editable defender with remaining dice if none armed
+    const curArmed=defMap.get(CLASH.armedDef);
+    if(!curArmed||!curArmed.canEdit||curArmed.remain<=0){
+      const firstAvail=defList.find(x=>x.canEdit&&x.remain>0);
+      CLASH.armedDef=firstAvail?firstAvail.g.id:'';
+      CLASH.armedSlot=0;
+    }
+    const armedInfo=defMap.get(CLASH.armedDef)||null;
 
-      if(canEdit&&remain>0&&!CLASH.armedDef){CLASH.armedDef=defId;CLASH.armedSlot=0;}
-      if(CLASH.armedDef===defId&&remain<=0){CLASH.armedDef='';}
-      const isArmed=canEdit&&CLASH.armedDef===defId&&remain>0;
+    // Group by unique ATTACK + TARGET so overlapping defenses share ONE unified tower!
+    const atkGroups=new Map();
+    for(const req of defs){
+      const ak=`${req.attack}|${req.target}`;
+      if(!atkGroups.has(ak))atkGroups.set(ak,{attack:req.attack,target:req.target,reqs:[]});
+      atkGroups.get(ak).reqs.push(req);
+    }
 
-      const towersHtml=reqs.map(req=>{
-        const a=d.queue.find(x=>x.id===req.attack);if(!a)return '';
-        const val=g.defenseChoices?.[req.key];
-        const chosen=val==null?0:num(val,0);
-        const cap=bridge.defenseChoiceCapacity?bridge.defenseChoiceCapacity(d,g,a,req.target):availTotal;
-        const maxCan=Math.min(cap,a.w);
-        const remW=Math.max(0,a.w-chosen);
-        const isBroken=remW<=1&&chosen>0;
-        const perfCond=natH===10||(natH>=(a.naturalH??a.h)+3);
-        const canBlast=isArmed&&chosen<maxCan;
+    const towersHtml=[...atkGroups.values()].map(grp=>{
+      const a=d.queue.find(x=>x.id===grp.attack);if(!a)return '';
+      // Combine gobbles contributed by ALL overlapping defenders on this single attack tower!
+      const contrib=[];
+      let totalChosen=0;
+      for(const req of grp.reqs){
+        const info=defMap.get(req.defense);if(!info)continue;
+        const val=info.g.defenseChoices?.[req.key];
+        const c=val==null?0:num(val,0);
+        totalChosen+=c;
+        for(let k=0;k<c;k++)contrib.push({req,info,chosen:c});
+      }
+      const remW=Math.max(0,a.w-totalChosen);
+      const isBroken=remW<=1&&totalChosen>0;
+      const perfAny=grp.reqs.some(req=>{
+        const info=defMap.get(req.defense);
+        return info&&(info.natH===10||info.natH>=(a.naturalH??a.h)+3);
+      });
 
-        const blocks=Array.from({length:a.w},(_,bi)=>{
-          const isGob=bi>=remW;
-          if(canEdit){
-            const nextVal=isGob?Math.max(0,chosen-1):Math.min(maxCan,chosen+1);
-            const actAttr=isGob
-              ?`data-a="rsxGobStep" data-defense="${esc(g.id)}" data-attack="${esc(a.id)}" data-target="${esc(req.target)}" data-val="${nextVal}" title="클릭하여 상쇄 주사위 회수"`
-              :(canBlast?`data-a="rsxGobStep" data-defense="${esc(g.id)}" data-attack="${esc(a.id)}" data-target="${esc(req.target)}" data-val="${nextVal}" title="💥 클릭하여 이 주사위 날리기!"`:'');
-            return `<div class="rsx-tw-blk${isGob?' gobbled':''}" ${actAttr}>${a.h}</div>`;
-          }
-          return `<div class="rsx-tw-blk${isGob?' gobbled':''}">${a.h}</div>`;
-        }).join('');
+      // Check if the currently armed defender can hit this attack tower
+      const armedReq=armedInfo?grp.reqs.find(r=>r.defense===armedInfo.g.id):null;
+      const armedCur=armedReq?num(armedInfo.g.defenseChoices?.[armedReq.key],0):0;
+      const armedCap=armedReq?(bridge.defenseChoiceCapacity?bridge.defenseChoiceCapacity(d,armedInfo.g,a,grp.target):armedInfo.availTotal):0;
+      const canBlast=!!(armedReq&&armedInfo.canEdit&&armedInfo.remain>0&&remW>0&&armedCur<Math.min(armedCap,a.w));
 
-        return `<div class="rsx-tower-card${isBroken?' broken':''}">`+
-          `<div class="rsx-tw-plate"><b>${esc(a.name)} · ${esc(a.label)}</b><small>${a.w}×${a.h} → ${esc(actorLabel(req.target,M))}</small></div>`+
-          (perfCond?`<span class="rsx-perf-tag">✨ 완전 방어 가능 (1MORE!)</span>`:'')+
-          `<div class="rsx-tw-stack${canBlast?' armed-target':''}">${blocks}${isBroken?'<div class="rsx-broken-stamp">🛡 BREAK! 무효화</div>':''}</div>`+
-          `<div class="rsx-tw-foot">`+
-            `<span class="rsx-tw-rem">남은 폭 ${remW}×${a.h}</span>`+
-            (canEdit
-              ?`<button type="button" class="rsx-mini${val===0?' on':''}" data-a="rsxGobStep" data-defense="${esc(g.id)}" data-attack="${esc(a.id)}" data-target="${esc(req.target)}" data-val="0">넘기기</button>`
-              :`<span class="rsx-spec-note">${val==null?'⏳ 선택 중…':val===0?'넘김':`${val}개 상쇄`}</span>`)+
-          `</div>`+
-        `</div>`;
+      const blocks=Array.from({length:a.w},(_,bi)=>{
+        const isGob=bi>=remW;
+        if(isGob){
+          const owner=contrib[bi-remW];
+          const canRefund=!!(owner&&owner.info.canEdit);
+          const tag=defList.length>1&&owner?`<small>${esc((owner.info.g.name||'').slice(0,3))}</small>`:'';
+          const justHit=CLASH.lastHitAttack===grp.attack&&bi===remW?' just-blasted':'';
+          return `<div class="rsx-tw-blk gobbled${justHit}" ${canRefund?`data-a="rsxGobStep" data-defense="${esc(owner.req.defense)}" data-attack="${esc(a.id)}" data-target="${esc(grp.target)}" data-val="${Math.max(0,owner.chosen-1)}" title="클릭하여 ${esc(owner.info.g.name)} 상쇄 주사위 회수"`:''}>${a.h}${tag}</div>`;
+        }
+        return `<div class="rsx-tw-blk" ${canBlast?`data-a="rsxGobBlast" data-defense="${esc(armedReq.defense)}" data-attack="${esc(a.id)}" data-target="${esc(grp.target)}" data-val="${armedCur+1}" data-die="${armedInfo.g.h}" title="💥 클릭하여 ${esc(armedInfo.g.name)} 상쇄 주사위로 날리기!"`:''}>${a.h}</div>`;
       }).join('');
 
-      const gobbleChips=Array.from({length:availTotal},(_,i)=>{
-        const spent=i>=remain;
-        const armedHere=isArmed&&i===Math.min(CLASH.armedSlot,remain-1);
-        return `<button type="button" class="rsx-gdie${spent?' spent':''}${armedHere?' armed':''}" ${!spent&&canEdit?`data-a="rsxGobArm" data-defense="${esc(defId)}" data-slot="${i}"`:'disabled'} title="${spent?'사용됨':'클릭해 장전 후 상대 탑 클릭!'}">${g.h}</button>`;
-      }).join('');
+      // Check pass state for editable defenders on this tower
+      const passReq=armedReq||grp.reqs.find(r=>defMap.get(r.defense)?.canEdit);
+      const passVal=passReq?defMap.get(passReq.defense)?.g.defenseChoices?.[passReq.key]:null;
+      const anyEdit=grp.reqs.some(r=>defMap.get(r.defense)?.canEdit);
+      const justTowerHit=CLASH.lastHitAttack===grp.attack?' just-hit':'';
 
-      return `<div class="rsx-cl-group">`+
-        `<div class="rsx-towers">${towersHtml}</div>`+
-        `<div class="rsx-def-box">`+
-          `<div class="rsx-def-who">🛡 ${esc(g.name)} · ${esc(g.label)}<b>남은 상쇄 주사위 ${remain}/${availTotal}</b></div>`+
-          `<div class="rsx-gobbles">${gobbleChips}</div>`+
-          `<div class="rsx-rally-hint">${isArmed?'💥 주사위 장전됨 — 위 상대 탑을 클릭해 주사위를 날려버리세요! (날린 블록 클릭 시 회수)':'✦ 미사용 상쇄 주사위는 다음 라운드 재정비(+1d)로 이월'}</div>`+
+      return `<div class="rsx-tower-card${isBroken?' broken':''}${justTowerHit}" data-clash-atk="${esc(a.id)}">`+
+        `<div class="rsx-tw-plate"><b>${esc(a.name)} · ${esc(a.label)}</b><small>${a.w}×${a.h} → ${esc(actorLabel(grp.target,M))}</small></div>`+
+        (perfAny?`<span class="rsx-perf-tag">✨ 완전 방어 가능 (1MORE!)</span>`:'')+
+        `<div class="rsx-tw-stack${canBlast?' armed-target':''}">${blocks}${isBroken?'<div class="rsx-broken-stamp">🛡 BREAK! 무효화</div>':''}</div>`+
+        `<div class="rsx-tw-foot">`+
+          `<span class="rsx-tw-rem">남은 폭 ${remW}×${a.h}</span>`+
+          (anyEdit&&passReq
+            ?`<button type="button" class="rsx-mini${passVal===0&&totalChosen===0?' on':''}" data-a="rsxGobPassAll" data-attack="${esc(a.id)}" data-target="${esc(grp.target)}">넘기기</button>`
+            :`<span class="rsx-spec-note">${totalChosen>0?`${totalChosen}개 상쇄`:'⏳ 선택 중…'}</span>`)+
         `</div>`+
       `</div>`;
     }).join('');
 
-    html+=`<div class="rsx-cl-hd"><div><div class="rsx-cl-title">🛡 방어 상쇄 (Gobble Dice)</div><div class="rsx-cl-sub">아래 내 상쇄 주사위를 누르고, 상대 공격 탑을 클릭해 날려버리세요!</div></div><span class="rsx-cl-badge">${allChosen?'선택 완료':'직접 선택'}</span></div>`+
-      groupsHtml+
+    const defsRowHtml=defList.map(info=>{
+      const {g,canEdit,availTotal,remain}=info;
+      const isArmed=canEdit&&CLASH.armedDef===g.id&&remain>0;
+      const chips=Array.from({length:availTotal},(_,i)=>{
+        const spent=i>=remain;
+        const armedHere=isArmed&&i===Math.min(CLASH.armedSlot,remain-1);
+        return `<button type="button" class="rsx-gdie${spent?' spent':''}${armedHere?' armed':''}" ${!spent&&canEdit?`data-a="rsxGobArm" data-defense="${esc(g.id)}" data-slot="${i}"`:'disabled'} title="${spent?'사용됨':'클릭해 장전 후 위 상대 탑 클릭!'}">${g.h}</button>`;
+      }).join('');
+      return `<div class="rsx-def-box">`+
+        `<div class="rsx-def-who">🛡 ${esc(g.name)} · ${esc(g.label)}<b>남은 상쇄 ${remain}/${availTotal}</b></div>`+
+        `<div class="rsx-gobbles">${chips}</div>`+
+      `</div>`;
+    }).join('');
+
+    // Ready to confirm if every attack tower is either broken (<=1 left) OR has all defenders chosen
+    const readyToCommit=[...atkGroups.values()].every(grp=>{
+      const a=d.queue.find(x=>x.id===grp.attack);if(!a)return true;
+      const totalC=grp.reqs.reduce((s,r)=>s+Math.max(0,num(defMap.get(r.defense)?.g.defenseChoices?.[r.key],0)),0);
+      if(totalC>0&&a.w-totalC<=1)return true;
+      return grp.reqs.every(r=>defMap.get(r.defense)?.g.defenseChoices?.[r.key]!=null);
+    });
+
+    html+=`<div class="rsx-cl-hd"><div><div class="rsx-cl-title">🛡 방어 상쇄 (Gobble Dice)</div><div class="rsx-cl-sub">${defList.length>1?'방어 2개 이상 중첩 — 원하는 방어 주사위를 선택해 하나의 공격 탑에 나눠 투입하거나 아낄 수 있어요!':'아래 내 상쇄 주사위를 누르고, 위 상대 공격 탑을 클릭해 날려버리세요!'}</div></div><span class="rsx-cl-badge">${readyToCommit?'확정 가능':'직접 선택'}</span></div>`+
+      `<div class="rsx-cl-group">`+
+        `<div class="rsx-towers">${towersHtml}</div>`+
+        `<div class="rsx-defs-row">${defsRowHtml}</div>`+
+        `<div class="rsx-rally-hint">${armedInfo?`💥 ${esc(armedInfo.g.name)} 주사위 장전됨 — 위 공격 탑 블록을 클릭해 날려버리세요! (날린 블록 클릭 시 회수)`:'✦ 미사용 상쇄 주사위는 다음 라운드 재정비(+1d)로 이월'}</div>`+
+      `</div>`+
       `<div class="rsx-cl-foot">`+
-      (gm?`<button type="button" class="rsx-btn" data-a="oreAdvance" ${allChosen?'':'disabled'}>▶ 상쇄 확정 · 처리 진행</button>`:`<span class="rsx-spec-note">${allChosen?'선택 완료! GM 진행 대기 중…':'방어자가 상쇄 주사위를 배치 중…'}</span>`)+
+      (gm?`<button type="button" class="rsx-btn" data-a="rsxGobCommit" ${readyToCommit?'':'disabled'}>▶ 상쇄 확정 · 처리 진행</button>`:`<span class="rsx-spec-note">${readyToCommit?'선택 완료! GM 진행 대기 중…':'방어자가 상쇄 주사위를 배치 중…'}</span>`)+
       `</div>`;
   }
 
@@ -660,6 +736,10 @@ function paintSharedClash(){
 
   box.innerHTML=html;
   box.classList.add('on');
+  if(CLASH.lastHitAttack){
+    const hitId=CLASH.lastHitAttack;
+    setTimeout(()=>{if(CLASH.lastHitAttack===hitId)CLASH.lastHitAttack='';},360);
+  }
 }
 
 A.rsxGobArm=e=>{
@@ -667,6 +747,47 @@ A.rsxGobArm=e=>{
   CLASH.armedDef=e.dataset.defense||'';
   CLASH.armedSlot=Number(e.dataset.slot||0);
   paintSharedClash();
+};
+
+A.rsxGobBlast=async e=>{
+  if(!e?.dataset)return;
+  const fromEl=document.querySelector('#vpRsxClash .rsx-gdie.armed');
+  playGobbleImpactFx(fromEl,e,e.dataset.die);
+  CLASH.lastHitAttack=e.dataset.attack||'';
+  setTimeout(async()=>{
+    await A.oreDefenseChoice?.({
+      dataset:{defense:e.dataset.defense,attack:e.dataset.attack,target:e.dataset.target},
+      value:String(e.dataset.val)
+    });
+    paintSharedClash();
+    paintResolveBar();
+  },180);
+};
+
+A.rsxGobPassAll=async e=>{
+  if(!e?.dataset)return;
+  const d=oreData(),atk=e.dataset.attack,tgt=e.dataset.target,me=B()?.ownActor?.()||'',gm=plIsGM();
+  for(const req of (d?.pendingDefense||[])){
+    if(req.attack!==atk||req.target!==tgt)continue;
+    const g=d.queue?.find(x=>x.id===req.defense);
+    if(g&&(gm||g.actor===me)){
+      await A.oreDefenseChoice?.({dataset:{defense:req.defense,attack:atk,target:tgt},value:'0'});
+    }
+  }
+  paintSharedClash();
+  paintResolveBar();
+};
+
+A.rsxGobCommit=async()=>{
+  const d=oreData();
+  // Auto-fill 0 (save for Rally!) for any unchosen overlapping defender once the attack tower is already broken
+  for(const req of (d?.pendingDefense||[])){
+    const g=d.queue?.find(x=>x.id===req.defense);
+    if(g&&g.defenseChoices?.[req.key]==null){
+      await A.oreDefenseChoice?.({dataset:{defense:req.defense,attack:req.attack,target:req.target},value:'0'});
+    }
+  }
+  await A.oreAdvance?.();
 };
 
 A.rsxGobStep=async e=>{

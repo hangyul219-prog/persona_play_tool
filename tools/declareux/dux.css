@@ -61,13 +61,20 @@
   transform:translate(-72px,-50%) rotate(-3deg) scale(.97)!important;
 }
 
-/* Always hide legacy #vpOreDeclareArea and #vdUI .vd-roll during Declare phase
-   (and hide .vd-roll whenever no confirmed actions exist yet) */
+/* Always hide legacy #vpOreDeclareArea, #vdUI .vd-roll, bottom-left .vd-ore box, and redundant #btTgt during Declare phase */
 #btWrap.dux-declare-hud #vpOreDeclareArea,
 #btWrap.dux-declare-hud #vdUI .vd-roll,
+#btWrap.dux-declare-hud #vdUI .vd-ore,
+#btWrap.dux-declare-hud #btTgt,
 #btWrap.dux-hide-roll #vdUI .vd-roll{
   display:none!important;
 }
+#vdUI .vd-head .dux-close-wheel{
+  margin-left:8px;padding:3px 10px;border:1.5px solid #fff;cursor:pointer;
+  background:rgba(14,15,20,.92);color:#fff;font:800 11px/1.2 sans-serif;
+  box-shadow:2px 2px 0 #000;
+}
+#vdUI .vd-head .dux-close-wheel:hover{background:var(--dux-acc,#e60012);color:var(--dux-acc-fg,#fff)}
 
 /* Fallback DOM #btParty (when PixiJS HUD is off) also moves to top-right, straight vertical */
 #btWrap #btParty{

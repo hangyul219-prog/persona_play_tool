@@ -500,7 +500,25 @@ function renderBottomRightHud(wrap,M,actor){
 }
 
 /* ---------- 7. Left Tab, Camera Pill & #vdUI State ---------- */
+function syncCloseBtn(ui){
+  if(!ui)return;
+  const hd=ui.querySelector('.vd-head');if(!hd)return;
+  let btn=hd.querySelector('.dux-close-wheel');
+  const show=inOreDeclare()&&DUX.manualOpen&&DUX.stage!=='picking_target';
+  if(show){
+    if(!btn){
+      btn=document.createElement('button');btn.type='button';btn.className='dux-close-wheel';
+      btn.textContent='✕ 닫기';btn.title='행동 메뉴 닫기 (Esc)';
+      btn.addEventListener('click',e=>{e.stopPropagation();DUX.manualOpen=false;paintDuxOverlays();});
+      hd.appendChild(btn);
+    }
+  }else if(btn){
+    btn.remove();
+  }
+}
+
 function syncPickedCardClass(ui){
+  syncCloseBtn(ui);
   if(!ui)return;
   const items=window.__VP_dial?.items||[];
   const cards=[...ui.querySelectorAll('.vc')];
@@ -616,12 +634,28 @@ A.plActSel=function(e){
   return ret;
 };
 
+const origBtSel=A.plBtSel;
+A.plBtSel=function(e){
+  const ret=origBtSel?.apply(this,arguments);
+  const tid=String(e?.dataset?.v||'');
+  if(inOreDeclare()&&isDialOn()&&DUX.stage==='picking_action'&&!DUX.camUnlocked){
+    setTimeout(()=>focusCameraOn(tid||activeActorId(),1.26),30);
+  }
+  return ret;
+};
+
 const origTokClick=window.__VPBattleTargetClick;
 window.__VPBattleTargetClick=function(id){
   const ret=origTokClick?.apply(this,arguments);
-  if(inOreDeclare()&&isDialOn()&&DUX.stage==='picking_target'){
-    const idx=DUX.targetList.indexOf(String(id));
-    if(idx>=0){DUX.targetIdx=idx;applySelectedTarget(activeActorId(),true);}
+  const tid=String(id||'');
+  if(inOreDeclare()&&isDialOn()){
+    if(DUX.stage==='picking_target'){
+      const idx=DUX.targetList.indexOf(tid);
+      if(idx>=0){DUX.targetIdx=idx;applySelectedTarget(activeActorId(),true);}
+    }else if(DUX.stage==='picking_action'&&!DUX.camUnlocked&&tid){
+      // Smoothly move focus to clicked token (or back to own token) without letting vpd's short timeout drop focus
+      setTimeout(()=>focusCameraOn(tid,1.26),20);
+    }
   }
   return ret;
 };
@@ -729,6 +763,8 @@ addEventListener('keydown',e=>{
     if(e.key==='ArrowRight'){e.preventDefault();cycleTarget(1);return}
     if(e.key==='Enter'){e.preventDefault();A.duxConfirmTgt();return}
     if(e.key==='Escape'){e.preventDefault();A.duxBackAct();return}
+  }else if(e.key==='Escape'&&DUX.manualOpen){
+    e.preventDefault();DUX.manualOpen=false;paintDuxOverlays();return;
   }else if(e.key==='Escape'&&!DUX.camUnlocked&&DUX.camFocusId){
     e.preventDefault();releaseCamera(true);
   }

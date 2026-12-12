@@ -26496,7 +26496,7 @@ async function build(){const a=A(),M=PL.btM,k=UK(),W=innerWidth/k,Hh=innerHeight
   const root=new P.Container();root.scale.set(k);H.hits=[];
   root.addChild(await queue(M,W,a));
   const al=M.allies.filter(r=>r.dep);for(let i=0;i<al.length;i++)root.addChild(await plate(al[i],i,al.length,W,Hh,a));/* only party members on the field */
-  for(const f of M.foes)if(f.dep&&!f.dead&&(PL.sel===f.id||curTurn()===f.id)){const t=foeTag(f,a);t&&root.addChild(t)}
+  // foeTag suppressed during battle HUD (target info is shown cleanly in #vpDuxTargetHud)
   root.addChild(logLines(W,Hh));root.addChild(menu(W,Hh,a));
   if(my!==building){root.destroy({children:true});return}
   const st=H.hud.stage;st.removeChildren().forEach(c=>c.destroy({children:true}));st.addChild(root);if(!H.born)H.born=performance.now()}
@@ -27375,13 +27375,20 @@ html:root #vgxCon .vgx-b.on{border-color:var(--vp-ui-accent,#e5001a)!important}
   transform:translate(-72px,-50%) rotate(-3deg) scale(.97)!important;
 }
 
-/* Always hide legacy #vpOreDeclareArea and #vdUI .vd-roll during Declare phase
-   (and hide .vd-roll whenever no confirmed actions exist yet) */
+/* Always hide legacy #vpOreDeclareArea, #vdUI .vd-roll, bottom-left .vd-ore box, and redundant #btTgt during Declare phase */
 #btWrap.dux-declare-hud #vpOreDeclareArea,
 #btWrap.dux-declare-hud #vdUI .vd-roll,
+#btWrap.dux-declare-hud #vdUI .vd-ore,
+#btWrap.dux-declare-hud #btTgt,
 #btWrap.dux-hide-roll #vdUI .vd-roll{
   display:none!important;
 }
+#vdUI .vd-head .dux-close-wheel{
+  margin-left:8px;padding:3px 10px;border:1.5px solid #fff;cursor:pointer;
+  background:rgba(14,15,20,.92);color:#fff;font:800 11px/1.2 sans-serif;
+  box-shadow:2px 2px 0 #000;
+}
+#vdUI .vd-head .dux-close-wheel:hover{background:var(--dux-acc,#e60012);color:var(--dux-acc-fg,#fff)}
 
 /* Fallback DOM #btParty (when PixiJS HUD is off) also moves to top-right, straight vertical */
 #btWrap #btParty{
@@ -28147,7 +28154,25 @@ function renderBottomRightHud(wrap,M,actor){
 }
 
 /* ---------- 7. Left Tab, Camera Pill & #vdUI State ---------- */
+function syncCloseBtn(ui){
+  if(!ui)return;
+  const hd=ui.querySelector('.vd-head');if(!hd)return;
+  let btn=hd.querySelector('.dux-close-wheel');
+  const show=inOreDeclare()&&DUX.manualOpen&&DUX.stage!=='picking_target';
+  if(show){
+    if(!btn){
+      btn=document.createElement('button');btn.type='button';btn.className='dux-close-wheel';
+      btn.textContent='✕ 닫기';btn.title='행동 메뉴 닫기 (Esc)';
+      btn.addEventListener('click',e=>{e.stopPropagation();DUX.manualOpen=false;paintDuxOverlays();});
+      hd.appendChild(btn);
+    }
+  }else if(btn){
+    btn.remove();
+  }
+}
+
 function syncPickedCardClass(ui){
+  syncCloseBtn(ui);
   if(!ui)return;
   const items=window.__VP_dial?.items||[];
   const cards=[...ui.querySelectorAll('.vc')];
@@ -28263,12 +28288,28 @@ A.plActSel=function(e){
   return ret;
 };
 
+const origBtSel=A.plBtSel;
+A.plBtSel=function(e){
+  const ret=origBtSel?.apply(this,arguments);
+  const tid=String(e?.dataset?.v||'');
+  if(inOreDeclare()&&isDialOn()&&DUX.stage==='picking_action'&&!DUX.camUnlocked){
+    setTimeout(()=>focusCameraOn(tid||activeActorId(),1.26),30);
+  }
+  return ret;
+};
+
 const origTokClick=window.__VPBattleTargetClick;
 window.__VPBattleTargetClick=function(id){
   const ret=origTokClick?.apply(this,arguments);
-  if(inOreDeclare()&&isDialOn()&&DUX.stage==='picking_target'){
-    const idx=DUX.targetList.indexOf(String(id));
-    if(idx>=0){DUX.targetIdx=idx;applySelectedTarget(activeActorId(),true);}
+  const tid=String(id||'');
+  if(inOreDeclare()&&isDialOn()){
+    if(DUX.stage==='picking_target'){
+      const idx=DUX.targetList.indexOf(tid);
+      if(idx>=0){DUX.targetIdx=idx;applySelectedTarget(activeActorId(),true);}
+    }else if(DUX.stage==='picking_action'&&!DUX.camUnlocked&&tid){
+      // Smoothly move focus to clicked token (or back to own token) without letting vpd's short timeout drop focus
+      setTimeout(()=>focusCameraOn(tid,1.26),20);
+    }
   }
   return ret;
 };
@@ -28376,6 +28417,8 @@ addEventListener('keydown',e=>{
     if(e.key==='ArrowRight'){e.preventDefault();cycleTarget(1);return}
     if(e.key==='Enter'){e.preventDefault();A.duxConfirmTgt();return}
     if(e.key==='Escape'){e.preventDefault();A.duxBackAct();return}
+  }else if(e.key==='Escape'&&DUX.manualOpen){
+    e.preventDefault();DUX.manualOpen=false;paintDuxOverlays();return;
   }else if(e.key==='Escape'&&!DUX.camUnlocked&&DUX.camFocusId){
     e.preventDefault();releaseCamera(true);
   }
@@ -28739,7 +28782,10 @@ async function startOfflineTest(){
   const ref=mem.ref;
   await ref.child('gm').set({by:'offline_gm',round:1,shadows});
   await ref.child('play/gm').set('offline_gm');
-  for(const c of pcs)await ref.child('chars/'+c.id).set(c);
+  for(const c of pcs){
+    await ref.child('chars/'+c.id).set(c);
+    await mem.makeRef('velvet/users/'+c.owner+'/chars/'+c.id).set(c);
+  }
   await ref.child('play/tok').set({
     c_ot_makoto:{on:true,x:.32,y:.84,sz:1,view:'circle'},
     c_ot_yukari:{on:true,x:.62,y:.86,sz:1,view:'circle'},

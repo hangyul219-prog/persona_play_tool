@@ -342,7 +342,10 @@ async function startOfflineTest(){
   const ref=mem.ref;
   await ref.child('gm').set({by:'offline_gm',round:1,shadows});
   await ref.child('play/gm').set('offline_gm');
-  for(const c of pcs)await ref.child('chars/'+c.id).set(c);
+  for(const c of pcs){
+    await ref.child('chars/'+c.id).set(c);
+    await mem.makeRef('velvet/users/'+c.owner+'/chars/'+c.id).set(c);
+  }
   await ref.child('play/tok').set({
     c_ot_makoto:{on:true,x:.32,y:.84,sz:1,view:'circle'},
     c_ot_yukari:{on:true,x:.62,y:.86,sz:1,view:'circle'},

@@ -4,10 +4,19 @@
    (대상 확정 ↔ 굴리기/선언 확정 + action stack + dice/-nd summary),
    and declare-order hover breakdown + Combat Zine p.5 tie-breaking. */
 
-/* 1. Radial Menu (#vdUI) fold, pop, and selected-card-peek states */
+/* 1. Radial Menu (#vdUI) — tucked further left so battlefield tokens stay uncovered */
 #btWrap.dux-active #vdUI{
+  left:-26px;
+  width:min(440px,36%);
   transition:translate .34s cubic-bezier(.18,.88,.24,1),opacity .24s ease;
 }
+#btWrap.dux-active #vdUI .vd-head{left:48px}
+#btWrap.dux-active #vdUI .vc{
+  left:48px;
+  width:320px;
+  padding:9px 74px 9px 56px;
+}
+#btWrap.dux-active #vdUI .vc.on .vc-t{font-size:24px}
 #btWrap.dux-active #vdUI.dux-folded{
   translate:-120% 0!important;
   opacity:0!important;
@@ -49,16 +58,16 @@
   pointer-events:none!important;
 }
 #btWrap.dux-active #vdUI.dux-picking-target .vc.dux-picked-card{
-  left:0!important;
+  left:48px!important;
   top:42%!important;
-  transform:translate(-96px,-50%) rotate(-4deg) scale(.94)!important;
+  transform:translate(0,-50%) rotate(-3deg) scale(1.12)!important;
   opacity:1!important;
   z-index:25!important;
   pointer-events:auto!important;
-  box-shadow:6px 6px 0 rgba(0,0,0,.75);
+  box-shadow:8px 8px 0 rgba(0,0,0,.8);
 }
 #btWrap.dux-active #vdUI.dux-picking-target .vc.dux-picked-card:hover{
-  transform:translate(-72px,-50%) rotate(-3deg) scale(.97)!important;
+  transform:translate(6px,-50%) rotate(-2deg) scale(1.15)!important;
 }
 
 /* Always hide legacy #vpOreDeclareArea, #vdUI .vd-roll, bottom-left .vd-ore box,

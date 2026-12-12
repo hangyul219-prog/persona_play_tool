@@ -188,14 +188,16 @@ function tokenPos(id){
   const r=id&&plBtFind(id);
   return r?.dep&&Array.isArray(r.pos)?[num(r.pos[0],.5),num(r.pos[1],.8)]:null;
 }
-function focusCameraOn(id,zoom=1.28,force=false){
+function focusCameraOn(id,zoom=1.18,force=false){
   if(!id)return;
   if(DUX.camUnlocked&&!force)return;
   const run=()=>{
     const p=tokenPos(id);
     if(!p||!window.__VPD?.want)return;
     DUX.camFocusId=id;
-    window.__VPD.want(p[0],p[1]-.03,zoom,{prio:1,hold:600000,k:4.5});
+    // Keep vertical focus framed cleanly so bottom-row tokens stay unclipped
+    const fy=Math.min(.68,Math.max(.35,p[1]-.04));
+    window.__VPD.want(p[0],fy,zoom,{prio:1,hold:600000,k:4.2});
   };
   run();
   requestAnimationFrame(run);
@@ -206,6 +208,12 @@ function releaseCamera(manual=false){
   if(window.__VPD?.home){window.__VPD.home(2.4);}
   paintDuxOverlays();
 }
+window.__VP_duxBgUnlock=()=>{
+  if(!inOreDeclare())return;
+  DUX.camUnlocked=true;
+  DUX.camFocusId='';
+  paintDuxOverlays();
+};
 function toggleCameraLock(){
   if(DUX.camUnlocked){
     DUX.camUnlocked=false;
@@ -318,7 +326,7 @@ function applySelectedTarget(actor,moveCam=true){
   B()?.selectTarget?.(tid);
   PL.sel=tid;
   applyTargetTokenHighlight(tid);
-  if(moveCam)focusCameraOn(tid,1.34);
+  if(moveCam)focusCameraOn(tid,1.22);
   paintDuxOverlays();
 }
 

@@ -287,6 +287,15 @@ function actionAreaInfo(actor,act){
   if(['heal','useful','guard','defense','ailment'].includes(act.type))return {rank,isAreaAttack:false,maxTargets:1+rank};
   return {rank:0,isAreaAttack:false,maxTargets:1};
 }
+function getActionTargetIds(actor,a){
+  if(!a)return [];
+  const ai=actionAreaInfo(actor,a);
+  if(ai.isAreaAttack){
+    return Array.isArray(a.targets)&&a.targets.length?a.targets:buildTargetList(actor,a.type);
+  }
+  if(Array.isArray(a.targets)&&a.targets.length)return a.targets;
+  return a.target?[a.target]:[];
+}
 function formatActionTargets(actor,a,M){
   const ai=actionAreaInfo(actor,a);
   if(ai.isAreaAttack){
@@ -631,8 +640,9 @@ function renderBottomRightHud(wrap,M,actor){
     ?`<div class="dux-qbox"><div class="dux-qhd"><span>확정된 행동 (${confirmed.length})</span><small>${confirmed.length>1?`복수 행동 −${Math.max(0,confirmed.filter(a=>a.type!=='wait').length-1)}d`:'클릭 시 대상 수정'}</small></div>`+
       `<div class="dux-qlist">${confirmed.map((a,i)=>{
         const tName=formatActionTargets(actor,a,M);
+        const tIds=getActionTargetIds(actor,a).join(',');
         const isEd=DUX.stage==='picking_target'&&DUX.editIdx===i;
-        return `<div class="dux-qitem${isEd?' editing':''}" data-a="duxEditAct" data-i="${i}" data-target="${esc(a.target||'')}" title="클릭하여 대상 수정"><div><b>${i+1}. ${esc(a.label)}</b> <span>→ ${esc(tName)}</span></div><button type="button" class="dux-qdel" data-a="duxDelAct" data-i="${i}" title="행동 삭제">✕</button></div>`;
+        return `<div class="dux-qitem${isEd?' editing':''}" data-a="duxEditAct" data-i="${i}" data-target="${esc(a.target||'')}" data-targets="${esc(tIds)}" title="클릭하여 대상 수정"><div><b>${i+1}. ${esc(a.label)}</b> <span>→ ${esc(tName)}</span></div><button type="button" class="dux-qdel" data-a="duxDelAct" data-i="${i}" title="행동 삭제">✕</button></div>`;
       }).join('')}</div></div>`
     :'';
 
@@ -1171,7 +1181,10 @@ document.addEventListener('pointerover',e=>{
   }
   if(!inOreDeclare()||DUX.stage==='picking_target')return;
   const item=e.target?.closest?.('#vpDuxBrHud .dux-qitem');
-  if(item&&item.dataset.target)applyTargetTokenHighlight(item.dataset.target);
+  if(item){
+    const ids=(item.dataset.targets||item.dataset.target||'').split(',').map(s=>s.trim()).filter(Boolean);
+    if(ids.length)applyTargetTokenHighlight(ids,ids.length>1?ids:[]);
+  }
 },true);
 document.addEventListener('pointerout',e=>{
   const doneItem=e.target?.closest?.('#vpDuxBrHud .dux-done-item');

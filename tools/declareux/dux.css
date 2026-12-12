@@ -129,27 +129,47 @@ body.ooc-open #btWrap #btParty{
   right:min(378px,calc(88vw + 14px))!important;
 }
 
-/* 2. Target Token Highlight: sleek rotating circular Persona lock-on reticle (no double square box!) */
+/* 2. Target Token Highlight: hides static .rt focus brackets so only ONE unified lock-on indicator shows.
+   - Circle tokens: sleek rotating circular Persona lock-on reticle
+   - Standing figure tokens (.figure): sharp 4-corner tactical lock-on brackets (zero oval distortion!) */
 #btToks .tk2.dux-tgt-focus{
   z-index:28!important;
   outline:none!important;
   box-shadow:none!important;
-  filter:drop-shadow(0 0 16px var(--dux-acc,#ff2a43)) saturate(1.28) brightness(1.1);
+  filter:drop-shadow(0 0 16px var(--dux-acc,#ff2a43)) saturate(1.25) brightness(1.08);
   transition:filter .2s ease;
 }
+#btToks .tk2.dux-tgt-focus > .rt,
 #btToks .tk2.dux-tgt-focus .tk2-ring,
 #btToks .tk2.dux-tgt-focus .tk2-sel{
-  opacity:0!important;
+  display:none!important;
 }
-#btToks .tk2.dux-tgt-focus::before{
+#btToks .tk2.dux-tgt-focus:not(.figure)::before{
   content:"";
   position:absolute;
-  inset:-15px;
+  inset:-14px;
   border-radius:50%;
   border:3px dashed var(--dux-acc,#ff2a43);
-  box-shadow:0 0 0 2px rgba(255,255,255,.78),inset 0 0 18px rgba(255,42,67,.28),0 0 20px var(--dux-acc,#ff2a43);
+  box-shadow:0 0 0 2px rgba(255,255,255,.78),inset 0 0 16px rgba(255,42,67,.25),0 0 18px var(--dux-acc,#ff2a43);
   pointer-events:none;
   animation:duxReticleSpin 7s linear infinite;
+}
+#btToks .tk2.dux-tgt-focus.figure::before{
+  content:"";
+  position:absolute;
+  inset:-10px -12px;
+  pointer-events:none;
+  background:
+    linear-gradient(var(--dux-acc,#ff2a43),var(--dux-acc,#ff2a43)) top left / 22px 3px no-repeat,
+    linear-gradient(var(--dux-acc,#ff2a43),var(--dux-acc,#ff2a43)) top left / 3px 22px no-repeat,
+    linear-gradient(var(--dux-acc,#ff2a43),var(--dux-acc,#ff2a43)) top right / 22px 3px no-repeat,
+    linear-gradient(var(--dux-acc,#ff2a43),var(--dux-acc,#ff2a43)) top right / 3px 22px no-repeat,
+    linear-gradient(var(--dux-acc,#ff2a43),var(--dux-acc,#ff2a43)) bottom left / 22px 3px no-repeat,
+    linear-gradient(var(--dux-acc,#ff2a43),var(--dux-acc,#ff2a43)) bottom left / 3px 22px no-repeat,
+    linear-gradient(var(--dux-acc,#ff2a43),var(--dux-acc,#ff2a43)) bottom right / 22px 3px no-repeat,
+    linear-gradient(var(--dux-acc,#ff2a43),var(--dux-acc,#ff2a43)) bottom right / 3px 22px no-repeat;
+  filter:drop-shadow(0 0 6px var(--dux-acc,#ff2a43));
+  animation:duxBracketBreath 1.2s ease-in-out infinite alternate;
 }
 #btToks .tk2.dux-tgt-focus::after{
   content:"▼ LOCK ON";
@@ -165,6 +185,10 @@ body.ooc-open #btWrap #btParty{
 @keyframes duxReticleSpin{
   from{transform:rotate(0deg)}
   to{transform:rotate(360deg)}
+}
+@keyframes duxBracketBreath{
+  from{transform:scale(1);opacity:1}
+  to{transform:scale(1.05);opacity:.78}
 }
 
 /* 3. Collapsed left-edge tab when radial menu is hidden (not your turn) */

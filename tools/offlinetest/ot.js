@@ -253,14 +253,19 @@ function ensureToolbar(){
   if(!bar){
     bar=document.createElement('div');
     bar.id='vpOtBar';
-    bar.style.cssText='position:fixed;top:6px;left:50%;translate:-50% 0;z-index:9998;display:flex;align-items:center;gap:6px;padding:4px 10px;background:rgba(12,13,18,.92);border:1.5px solid #ffd400;box-shadow:3px 3px 0 rgba(0,0,0,.7);color:#fff;font:700 11.5px/1.2 sans-serif;';
+    bar.style.cssText='position:fixed;top:6px;left:50%;translate:-50% 0;z-index:9998;display:flex;align-items:center;gap:5px;padding:4px 10px;background:rgba(12,13,18,.92);border:1.5px solid #ffd400;box-shadow:3px 3px 0 rgba(0,0,0,.7);color:#fff;font:700 11.5px/1.2 sans-serif;';
     document.body.appendChild(bar);
   }
-  const roleLbl=OT.role==='gm'?'👑 GM 시점 (섀도 조작)':'🎮 플레이어 시점 (마코토)';
+  const btnStyle=on=>on
+    ?'border:1.5px solid #fff;background:#ffd400;color:#0a0b10;padding:3px 8px;cursor:pointer;font:900 11px sans-serif'
+    :'border:1px solid rgba(255,255,255,.45);background:#1e293b;color:#e2e8f0;padding:3px 8px;cursor:pointer;font:700 11px sans-serif';
+  const cur=OT.role==='gm'?'gm':(OT.pcId||'ot_makoto');
   bar.innerHTML=`<span style="color:#ffd400">🧪 오프라인 테스트</span>`+
-    `<button type="button" id="otRoleBtn" style="border:1px solid #fff;background:#1e293b;color:#fff;padding:3px 8px;cursor:pointer;font:700 11px sans-serif">${roleLbl} ⇄</button>`+
-    `<button type="button" id="otResetBtn" style="border:1px solid #ff4d5e;background:#7f1d1d;color:#fff;padding:3px 8px;cursor:pointer;font:700 11px sans-serif">↻ 라운드 다시 시작</button>`;
-  bar.querySelector('#otRoleBtn').onclick=toggleRole;
+    `<button type="button" data-ot-who="ot_makoto" style="${btnStyle(cur==='ot_makoto')}">🎮 마코토</button>`+
+    `<button type="button" data-ot-who="ot_yukari" style="${btnStyle(cur==='ot_yukari')}">🎮 유카리</button>`+
+    `<button type="button" data-ot-who="gm" style="${btnStyle(cur==='gm')}">👑 GM</button>`+
+    `<button type="button" id="otResetBtn" style="border:1px solid #ff4d5e;background:#7f1d1d;color:#fff;padding:3px 8px;cursor:pointer;font:700 11px sans-serif">↻ 리셋</button>`;
+  bar.querySelectorAll('[data-ot-who]').forEach(b=>{b.onclick=()=>void switchView(b.dataset.otWho)});
   bar.querySelector('#otResetBtn').onclick=()=>void restartRound();
 }
 
@@ -286,6 +291,8 @@ async function startOfflineTest(){
   const mem=createMemDB();
   OT.db=mem;
   const pcs=buildSamplePCs(room);
+  OT.pcs=pcs;
+  OT.pcId=pcs[0].id;
   const shadows=buildSampleShadows();
 
   // Populate real S.chars (own PC only) & clear stale test entries
@@ -376,39 +383,50 @@ async function startOfflineTest(){
   },220);
 }
 
-async function toggleRole(){
+async function switchView(who){
   if(!OT.active)return;
-  if(OT.role==='player'){
+  const pcs=OT.pcs||[];
+  const room=OT.room;
+  if(who==='gm'){
     OT.role='gm';
+    S.settings.userId='test_player';
     await OT.db?.ref?.child('play/gm').set('test_player');
     PL.gmId='test_player';
     toast?.('👑 GM 시점으로 전환 (섀도 조작 · 동점 순서 조정 가능)');
   }else{
+    const targetPc=pcs.find(c=>c.id===who)||pcs[0];
+    if(!targetPc)return;
     OT.role='player';
+    OT.pcId=targetPc.id;
+    S.settings.userId=targetPc.owner;
+    for(const k of Object.keys(S.chars||{}))if(S.chars[k]?.room===room)delete S.chars[k];
+    for(const k of Object.keys(S.remote||{}))if(S.remote[k]?.room===room)delete S.remote[k];
+    S.remote=S.remote||{};
+    for(const c of pcs){
+      if(c.id===targetPc.id)S.chars[c.id]=c;
+      else S.remote[c.id]=c;
+    }
+    S.cur=targetPc.id;
     await OT.db?.ref?.child('play/gm').set('offline_gm');
     PL.gmId='offline_gm';
-    S.cur='ot_makoto';
-    toast?.('🎮 플레이어 시점(마코토)으로 전환');
+    PL.sel='';
+    window.__VP_oreBridge?.setFocus?.('');
+    toast?.(`🎮 ${targetPc.info?.name||targetPc.id} 시점으로 전환했어요`);
   }
-  if(typeof plDirty==='function')plDirty('battle');
+  if(typeof plDirty==='function')plDirty('all');
   if(typeof plPaint==='function')plPaint();
   ensureToolbar();
 }
 
 async function restartRound(){
   if(!OT.active)return;
-  const prevRole=OT.role;
+  const prevWho=OT.role==='gm'?'gm':(OT.pcId||'ot_makoto');
+  S.settings.userId='test_player';
   await OT.db?.ref?.child('play/gm').set('test_player');
   PL.gmId='test_player';
   await A?.oreBegin?.();
   setTimeout(async()=>{
-    OT.role=prevRole;
-    const gmVal=prevRole==='gm'?'test_player':'offline_gm';
-    await OT.db?.ref?.child('play/gm').set(gmVal);
-    PL.gmId=gmVal;
-    if(typeof plDirty==='function')plDirty('battle');
-    if(typeof plPaint==='function')plPaint();
-    ensureToolbar();
+    await switchView(prevWho);
     toast?.('↻ 라운드 1 선언 단계로 초기화했어요');
   },220);
 }

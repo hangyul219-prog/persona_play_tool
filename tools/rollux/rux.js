@@ -10,6 +10,8 @@ const RUX={
   gmActor:'',
   stashes:{},     // actorId -> { epoch, round, phase:'tossing'|'sorted', dice:[{id,val,x,y,rot,awMod}], awSel:-1 }
   selSet:-1,      // currently selected set index for click-to-assign
+  folded:false,   // tray folded out of the way (auto-folds on assignment complete, or manual toggle)
+  autoFoldKey:'', // prevents re-auto-folding if user manually re-opened tray
   lastSig:'',
   looseRaf:0
 };
@@ -68,15 +70,15 @@ function getStash(actor){
   return st;
 }
 
-/* Compute clean ascending-sorted coordinates inside the 2D flat tray */
+/* Compute clean ascending-sorted coordinates inside the compact 2D flat tray */
 function sortedSlotPos(i,n,W,H){
   const cols=Math.min(n,n<=5?n:5);
   const rows=Math.ceil(n/cols);
   const r=Math.floor(i/cols),c=i%cols;
   const inRow=r===rows-1?(n-r*cols):cols;
-  const stepX=Math.min(60,(W-44)/Math.max(1,inRow));
+  const stepX=Math.min(54,(W-40)/Math.max(1,inRow));
   const startX=(W-(inRow-1)*stepX)/2;
-  const stepY=rows>1?Math.min(58,(H-44)/rows):0;
+  const stepY=rows>1?Math.min(48,(H-34)/rows):0;
   const startY=rows>1?(H-(rows-1)*stepY)/2:H/2;
   return {x:startX+c*stepX,y:startY+r*stepY};
 }
@@ -273,6 +275,30 @@ function paintGmBar(){
   bar.classList.add('on');
 }
 
+function isActorAssignDone(actor){
+  const rec=B()?.actorData?.(actor);
+  if(!rec?.rolled)return false;
+  const sets=rec.roll?.sets||[];
+  const acts=(rec.actions||[]).filter(a=>!['wait','item','stand'].includes(a.type));
+  if(!sets.length||!acts.length)return true;
+  const assignedCnt=acts.filter(a=>a.setIndex!=null&&a.setIndex>=0).length;
+  return assignedCnt>=Math.min(sets.length,acts.length);
+}
+
+function paintRollTab(actor){
+  let tab=document.getElementById('vpRuxTab');
+  if(!tab){
+    tab=document.createElement('button');tab.type='button';tab.id='vpRuxTab';tab.dataset.a='ruxToggleTray';
+    document.body.appendChild(tab);
+  }
+  if(!inRoll()||!RUX.folded){tab.classList.remove('on');return;}
+  const done=isActorAssignDone(actor);
+  tab.innerHTML=done
+    ?`<div><b>✓ 배정 완료</b><small>굴림 트레이 열기</small></div>`
+    :`<div><b>🎲 굴림 트레이</b><small>클릭해서 열기</small></div>`;
+  tab.classList.add('on');
+}
+
 function paintRollTray(force=false){
   document.body.classList.toggle('rux-hide-wheel',inPostDeclare());
   paintLooseDiceUnderTokens();
@@ -280,14 +306,18 @@ function paintRollTray(force=false){
 
   let tray=document.getElementById('vpRuxTray');
   if(!inRoll()){
-    tray?.classList.remove('on');
+    tray?.classList.remove('on','folded');
+    document.getElementById('vpRuxTab')?.classList.remove('on');
+    RUX.folded=false;RUX.autoFoldKey='';
     return;
   }
   if(!tray){tray=document.createElement('div');tray.id='vpRuxTray';document.body.appendChild(tray);}
   tray.classList.add('on');
+  tray.classList.toggle('folded',RUX.folded);
 
   const d=oreData(),bridge=B(),M=plBtModel();
   const actor=activeRollActor();
+  paintRollTab(actor);
   const rec=actor&&bridge?.actorData?.(actor);
   if(!actor||!rec){
     tray.innerHTML='<div class="rux-hd"><div class="rux-hd-who">굴림 단계</div></div><div class="rux-arena"><div class="rux-arena-empty">굴림할 선언 행동이 없어요.</div></div>';
@@ -385,11 +415,11 @@ function paintRollTray(force=false){
   // Update tray DOM while keeping .rux-arena element intact if same actor
   if(!arena||prevActor!==actor){
     tray.dataset.actor=actor;
-    tray.innerHTML=`<div class="rux-hd"><div><div class="rux-hd-who">${esc(nm)} · 굴림 트레이</div><div class="rux-hd-sub">${esc(poolDesc)}</div></div><span class="rux-aw-pill">✨ 어썸 ${aw}</span></div>`+
+    tray.innerHTML=`<div class="rux-hd"><div><div class="rux-hd-who">${esc(nm)} · 굴림</div><div class="rux-hd-sub">${esc(poolDesc)}</div></div><div class="rux-hd-r"><span class="rux-aw-pill">✨ 어썸 ${aw}</span><button type="button" class="rux-fold-btn" data-a="ruxToggleTray" title="트레이 접기">◀ 접기</button></div></div>`+
       gmTabs+`<div class="rux-arena"></div><div class="rux-dyn"></div>`;
     arena=tray.querySelector('.rux-arena');
   }else{
-    tray.querySelector('.rux-hd-who').textContent=`${nm} · 굴림 트레이`;
+    tray.querySelector('.rux-hd-who').textContent=`${nm} · 굴림`;
     tray.querySelector('.rux-hd-sub').textContent=poolDesc;
     tray.querySelector('.rux-aw-pill').textContent=`✨ 어썸 ${aw}`;
     const tabsEl=tray.querySelector('.rux-gm-tabs');
@@ -418,9 +448,13 @@ function paintRollTray(force=false){
 }
 
 /* Actions */
+A.ruxToggleTray=()=>{
+  RUX.folded=!RUX.folded;
+  paintRollTray(true);
+};
 A.ruxPickActor=e=>{
   const id=String(e?.dataset?.id||'');if(!id)return;
-  RUX.gmActor=id;RUX.selSet=-1;
+  RUX.gmActor=id;RUX.selSet=-1;RUX.folded=false;
   paintRollTray(true);
 };
 A.ruxRollNow=()=>{const a=activeRollActor();if(a)triggerRoll(a);};
@@ -444,6 +478,12 @@ A.ruxAssignAct=async e=>{
   await B()?.assign?.({dataset:{id:a,action:actId,slot:'0'},value:String(RUX.selSet)});
   paintRollTray(true);
   paintLooseDiceUnderTokens();
+  // Auto-fold tray smoothly once all sets/actions for this actor are assigned (for players)
+  const d=oreData(),fk=`${d?.epoch}:${d?.round}:${a}`;
+  if(!plIsGM()&&isActorAssignDone(a)&&RUX.autoFoldKey!==fk){
+    RUX.autoFoldKey=fk;
+    setTimeout(()=>{if(inRoll()&&isActorAssignDone(a)){RUX.folded=true;paintRollTray(true);}},460);
+  }
 };
 A.ruxUnassignAct=async e=>{
   const a=activeRollActor(),actId=String(e?.dataset?.action||'');

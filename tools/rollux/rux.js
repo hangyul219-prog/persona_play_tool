@@ -137,27 +137,60 @@ function triggerRoll(actor){
   const d=oreData(),pb=poolBreakdown(actor);
   if(!d||!pb.total)return;
   const arena=document.querySelector('#vpRuxTray .rux-arena');
-  const W=arena?.clientWidth||340,H=arena?.clientHeight||186;
-  const dice=Array.from({length:pb.total},(_,i)=>({
+  const W=arena?.clientWidth||310,H=arena?.clientHeight||126;
+  const finalVals=Array.from({length:pb.total},()=>1+Math.floor(Math.random()*10));
+  const dice=finalVals.map((fv,i)=>({
     id:i,
     val:1+Math.floor(Math.random()*10),
-    x:42+Math.random()*(W-84),
-    y:34+Math.random()*(H-68),
-    rot:Math.round((Math.random()*540-270)),
+    finalVal:fv,
+    x:48+Math.random()*(W-96),
+    y:28+Math.random()*(H-56),
+    rot:Math.round(Math.random()*720-360),
     phase:'tossing',
     awMod:false
   }));
-  RUX.stashes[actor]={epoch:d.epoch,round:d.round,phase:'tossing',dice,awSel:-1};
+  const st={epoch:d.epoch,round:d.round,phase:'tossing',dice,awSel:-1};
+  RUX.stashes[actor]=st;
   try{window.__VPSfx?.('dice')}catch(_){}
   paintRollTray(true);
-  // After toss lands, smoothly glide into ascending sorted order!
+
+  // Rapid face tumbling while dice roll across the flat tray (~900ms)
+  const tumbleIv=setInterval(()=>{
+    if(getStash(actor)!==st||st.phase!=='tossing'){clearInterval(tumbleIv);return;}
+    for(const die of st.dice)die.val=1+Math.floor(Math.random()*10);
+    const ar=document.querySelector('#vpRuxTray .rux-arena');
+    if(ar)renderArenaDice(ar,st.dice,0,-1,false);
+  },90);
+
+  // Second bounce / skid at 380ms for realistic rolling momentum
   setTimeout(()=>{
-    const st=getStash(actor);
-    if(!st)return;
+    if(getStash(actor)!==st)return;
+    const ar=document.querySelector('#vpRuxTray .rux-arena');
+    const w2=ar?.clientWidth||W,h2=ar?.clientHeight||H;
+    for(const die of st.dice){
+      die.x=Math.max(26,Math.min(w2-26,die.x+(Math.random()*90-45)));
+      die.y=Math.max(24,Math.min(h2-24,die.y+(Math.random()*54-27)));
+      die.rot+=Math.round(Math.random()*320-160);
+    }
+    if(ar)renderArenaDice(ar,st.dice,0,-1,false);
+  },380);
+
+  // Land on true rolled faces at 880ms
+  setTimeout(()=>{
+    clearInterval(tumbleIv);
+    if(getStash(actor)!==st)return;
+    for(const die of st.dice)die.val=die.finalVal;
+    const ar=document.querySelector('#vpRuxTray .rux-arena');
+    if(ar)renderArenaDice(ar,st.dice,0,-1,false);
+  },880);
+
+  // Glide smoothly into ascending sorted order at 1080ms!
+  setTimeout(()=>{
+    if(getStash(actor)!==st)return;
     st.phase='sorted';
     for(const die of st.dice)die.phase='sorted';
     paintRollTray(true);
-  },460);
+  },1080);
 }
 
 async function applyAwesomeToDie(actor,newVal){
@@ -173,6 +206,26 @@ async function applyAwesomeToDie(actor,newVal){
   try{window.__VPSfx?.('cursor')}catch(_){}
   toast?.(`✨ 어썸 적용! 주사위를 ${newVal}(으)로 낮췄어요`);
   paintRollTray(true);
+}
+
+let bannerTimer=0;
+function showRollBanner(who,label,diceVals,sets){
+  clearTimeout(bannerTimer);
+  document.getElementById('vpRuxBanner')?.remove();
+  const sorted=[...(diceVals||[])].sort((a,b)=>a-b);
+  const {sets:calcS,cnt}=calcSets(sorted);
+  const finalSets=Array.isArray(sets)&&sets.length?sets:calcS;
+  const resTxt=finalSets.length?finalSets.map(s=>`${s.w}×${s.h}`).join(' · '):'일치 없음';
+  const el=document.createElement('div');
+  el.id='vpRuxBanner';
+  el.innerHTML=`<div class="rux-bn-who"><b>${esc(who||'전투원')}</b><small>${esc(label||'굴림')} · ${sorted.length}d</small></div>`+
+    `<div class="rux-bn-dice">${sorted.map(v=>`<span class="rux-bn-die${cnt[v]>=2?' m':''}">${v}</span>`).join('')}</div>`+
+    `<div class="rux-bn-res">${esc(resTxt)}</div>`;
+  document.body.appendChild(el);
+  bannerTimer=setTimeout(()=>{
+    el.classList.add('out');
+    setTimeout(()=>el.remove(),260);
+  },2000);
 }
 
 async function commitRoll(actor){
@@ -193,19 +246,8 @@ async function commitRoll(actor){
   if(ok){
     delete RUX.stashes[actor];
     RUX.selSet=sets.length?0:-1;
-    // Also show compact top banner notification
-    try{
-      const nm=plBtFind(actor)?.name||actor;
-      if(typeof plPlayDice==='function'){
-        plPlayDice({
-          type:'dice',id:'rux_'+Date.now(),t:Date.now(),who:nm,
-          label:(rec.actions||[]).map(a=>a.label).join(' / ')||'굴림',
-          dice:rawVals,
-          matches:sets.map(s=>({...s,value:s.h})),
-          verdict:sets.length?sets.map(s=>`${s.w}×${s.h}`).join(', '):'일치 없음'
-        });
-      }
-    }catch(_){}
+    const nm=plBtFind(actor)?.name||actor;
+    showRollBanner(nm,(rec.actions||[]).map(a=>a.label).join(' / ')||'굴림',rawVals,sets);
     toast?.('✔ 굴림 확정! 이제 세트를 행동에 배정해 주세요.');
     paintRollTray(true);
     paintLooseDiceUnderTokens();
@@ -511,6 +553,18 @@ if(typeof origLayoutRib==='function'){
   };
 }
 addEventListener('resize',()=>paintLooseDiceUnderTokens());
+
+/* Route any legacy plPlayDice broadcast during Roll/Resolve through our clean non-blocking ribbon banner */
+if(typeof window.plPlayDice==='function'){
+  const origPlayDice=window.plPlayDice;
+  window.plPlayDice=function(pkt){
+    if(inPostDeclare()&&pkt&&Array.isArray(pkt.dice)){
+      showRollBanner(pkt.who||'전투원',pkt.label||'굴림',pkt.dice,pkt.matches||[]);
+      return;
+    }
+    return origPlayDice.apply(this,arguments);
+  };
+}
 
 window.__VP_rux=RUX;
 })();

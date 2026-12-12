@@ -142,7 +142,7 @@ function getD10Materials(THREE,hexColor,isSet,isSel,isAwMod){
     const tex=new THREE.CanvasTexture(cv);
     tex.colorSpace=THREE.SRGBColorSpace;
     tex.anisotropy=4;
-    mats.push(new THREE.MeshBasicMaterial({map:tex}));
+    mats.push(new THREE.MeshBasicMaterial({map:tex,side:THREE.DoubleSide}));
   }
   matCache.set(key,mats);
   return mats;
@@ -160,10 +160,10 @@ class ThreeDiceTray{
     this.W=arena.clientWidth||310;
     this.H=arena.clientHeight||148;
     const aspect=this.W/Math.max(1,this.H);
-    this.viewH=3.9;
+    this.viewH=3.5;
     this.viewW=this.viewH*aspect;
     this.cam=new THREE.PerspectiveCamera(34,aspect,0.1,60);
-    this.cam.position.set(0,0,8.2);
+    this.cam.position.set(0,0,7.2);
     this.cam.lookAt(0,0,0);
 
     this.renderer=new THREE.WebGLRenderer({alpha:true,antialias:true,powerPreference:'high-performance'});
@@ -251,12 +251,13 @@ class ThreeDiceTray{
     this.resize();
     const THREE=this.THREE;
     const n=diceArr.length;
-    const scale=n>7?0.58:n>5?0.64:0.74;
+    const scale=n>7?0.68:n>5?0.74:0.84;
     const halfW=this.viewW*0.54,halfH=this.viewH*0.35;
 
     this.bodies=diceArr.map((d,i)=>{
-      const mats=getD10Materials(THREE,'#38bdf8',false,false,false);
-      const mesh=this.makeDieMesh(scale,mats,false);
+      const col=SET_COLORS[i%SET_COLORS.length];
+      const mats=getD10Materials(THREE,col,true,false,false);
+      const mesh=this.makeDieMesh(scale,mats,true);
       // Launch from left wall with strong randomized 3D throw + spin!
       const sx=-halfW-0.5-(i%3)*0.35;
       const sy=(Math.random()-0.5)*halfH*1.3;
@@ -396,10 +397,12 @@ class ThreeDiceTray{
           }
         }
         this.renderOnce();
-        if(elapsed>=1.18){
-          this.mode='gliding';
-          this.glideEnd=now+580;
+        if(elapsed>=1.15){
+          this.mode='idle';
+          this.clearBodies();
+          this.arena?.classList.remove('rolling-3d');
           if(this.onSortedDone){const cb=this.onSortedDone;this.onSortedDone=null;cb();}
+          return;
         }
         this.raf=requestAnimationFrame(step);
         return;
@@ -483,11 +486,12 @@ function sortedSlotPos2D(i,n,W,H){
   return {x:startX+c*stepX,y:startY+r*stepY};
 }
 
-function renderArena2DFallback(arena,diceArr,awAvail,awSel,canAw){
+function renderArenaSpikyDice(arena,diceArr,awAvail,awSel,canAw){
   const W=arena.clientWidth||310,H=arena.clientHeight||148;
   const vals=diceArr.map(d=>d.val);
   const {sets,cnt}=calcSets(vals);
   const cMap=setColorMap(sets);
+  const art=typeof DICE_VALUE_ART!=='undefined'?DICE_VALUE_ART:'';
   const existing=new Map([...arena.querySelectorAll('.rux-die[data-did]')].map(el=>[el.dataset.did,el]));
   const alive=new Set();
   const sortedOrder=[...diceArr].sort((a,b)=>a.val-b.val||a.id-b.id);
@@ -496,9 +500,13 @@ function renderArena2DFallback(arena,diceArr,awAvail,awSel,canAw){
   for(const d of diceArr){
     const key=String(d.id);alive.add(key);
     let el=existing.get(key);
-    if(!el){el=document.createElement('div');el.className='rux-die';el.dataset.did=key;arena.appendChild(el);}
+    if(!el){
+      el=document.createElement('div');el.className='rux-die';el.dataset.did=key;
+      el.innerHTML=(art?`<img class="rux-die-art" src="${art}" alt="">`:'')+`<span class="rux-die-val"></span>`;
+      arena.appendChild(el);
+    }
     const isSet=cnt[d.val]>=2;
-    el.textContent=String(d.val);
+    el.querySelector('.rux-die-val').textContent=String(d.val);
     el.style.setProperty('--set-col',cMap.get(d.val)||'#38bdf8');
     el.classList.toggle('is-set',isSet);
     el.classList.toggle('is-loose',!isSet);
@@ -507,6 +515,7 @@ function renderArena2DFallback(arena,diceArr,awAvail,awSel,canAw){
     el.classList.toggle('aw-pickable',pickable);
     el.classList.toggle('aw-sel',pickable&&awSel===d.id);
     el.dataset.a=pickable?'ruxPickDie':'';
+    el.title=pickable?'클릭하여 어썸으로 눈금 낮추기':'';
     const pos=sortedSlotPos2D(rankMap.get(d.id)||0,diceArr.length,W,H);
     el.style.left=Math.round(pos.x)+'px';
     el.style.top=Math.round(pos.y)+'px';
@@ -552,6 +561,7 @@ async function triggerRoll(actor){
   const arena=document.querySelector('#vpRuxTray .rux-arena');
   const s3=arena?await ensure3DScene(arena):null;
   if(s3){
+    arena.classList.add('rolling-3d');
     s3.launchRoll(st.dice,()=>{
       if(getStash(actor)!==st)return;
       st.phase='sorted';
@@ -583,24 +593,24 @@ async function applyAwesomeToDie(actor,newVal){
   paintRollTray(true);
 }
 
-let bannerTimer=0;
-function showRollBanner(who,label,diceVals,sets){
-  clearTimeout(bannerTimer);
-  document.getElementById('vpRuxBanner')?.remove();
-  const sorted=[...(diceVals||[])].sort((a,b)=>a-b);
-  const {sets:calcS,cnt}=calcSets(sorted);
-  const finalSets=Array.isArray(sets)&&sets.length?sets:calcS;
-  const resTxt=finalSets.length?finalSets.map(s=>`${s.w}×${s.h}`).join(' · '):'일치 없음';
-  const el=document.createElement('div');
-  el.id='vpRuxBanner';
-  el.innerHTML=`<div class="rux-bn-who"><b>${esc(who||'전투원')}</b><small>${esc(label||'굴림')} · ${sorted.length}d</small></div>`+
-    `<div class="rux-bn-dice">${sorted.map(v=>`<span class="rux-bn-die${cnt[v]>=2?' m':''}">${v}</span>`).join('')}</div>`+
-    `<div class="rux-bn-res">${esc(resTxt)}</div>`;
-  document.body.appendChild(el);
-  bannerTimer=setTimeout(()=>{
-    el.classList.add('out');
-    setTimeout(()=>el.remove(),260);
-  },2000);
+let fxTrimTimer=0;
+function triggerCleanCutin(nm,label,rawVals,sets){
+  try{
+    if(typeof plPlayDice==='function'){
+      plPlayDice({
+        type:'dice',id:'rux_'+Date.now(),t:Date.now(),who:nm,
+        label:label||'굴림',
+        dice:rawVals,
+        matches:sets.map(s=>({...s,value:s.h})),
+        verdict:sets.length?sets.map(s=>`${s.w}×${s.h}`).join(' · '):'일치 없음'
+      });
+      clearTimeout(fxTrimTimer);
+      fxTrimTimer=setTimeout(()=>{
+        const fx=document.getElementById('pl-dice-fx');
+        if(fx)fx.remove();
+      },2400);
+    }
+  }catch(_){}
 }
 
 async function commitRoll(actor){
@@ -617,7 +627,7 @@ async function commitRoll(actor){
     delete RUX.stashes[actor];
     RUX.selSet=sets.length?0:-1;
     const nm=plBtFind(actor)?.name||actor;
-    showRollBanner(nm,(rec.actions||[]).map(a=>a.label).join(' / ')||'굴림',rawVals,sets);
+    triggerCleanCutin(nm,(rec.actions||[]).map(a=>a.label).join(' / ')||'굴림',rawVals,sets);
     toast?.('✔ 굴림 확정! 이제 세트를 행동에 배정해 주세요.');
     paintRollTray(true);
     paintLooseDiceUnderTokens();
@@ -815,8 +825,9 @@ function paintRollTray(force=false){
   const dyn=tray.querySelector('.rux-dyn');
   if(dyn)dyn.innerHTML=awHtml+ctrlHtml+assignHtml;
 
-  // Sync 3D (or 2D fallback) dice inside .rux-arena!
+  // Sync 3D rolling -> spiky starburst sorted dice inside .rux-arena!
   if(!rolled&&!st){
+    arena.classList.remove('rolling-3d');
     if(RUX.scene3d)RUX.scene3d.clearBodies();
     arena.querySelectorAll('.rux-die').forEach(el=>el.remove());
     if(!arena.querySelector('.rux-arena-empty')){
@@ -829,31 +840,19 @@ function paintRollTray(force=false){
   }else if(!rolled&&st){
     arena.querySelector('.rux-arena-empty')?.remove();
     if(st.phase==='sorted'){
-      if(RUX.scene3d&&RUX.scene3d.arena===arena){
-        RUX.scene3d.syncSorted(st.dice,st.awSel);
-      }else{
-        void ensure3DScene(arena).then(s3=>{
-          if(s3&&getStash(actor)===st&&st.phase==='sorted')s3.syncSorted(st.dice,st.awSel);
-          else if(!s3)renderArena2DFallback(arena,st.dice,aw,st.awSel,true);
-        });
-      }
+      arena.classList.remove('rolling-3d');
+      renderArenaSpikyDice(arena,st.dice,aw,st.awSel,true);
     }
   }else if(rolled){
+    arena.classList.remove('rolling-3d');
+    if(RUX.scene3d)RUX.scene3d.clearBodies();
     arena.querySelector('.rux-arena-empty')?.remove();
     const vals=rec.roll?.dice||[];
     if(vals.length){
       const diceObjs=vals.map((v,i)=>({id:i,val:v,phase:'sorted',awMod:false}));
-      if(RUX.scene3d&&RUX.scene3d.arena===arena){
-        if(prevActor!==actor)RUX.scene3d.clearBodies();
-        RUX.scene3d.syncSorted(diceObjs,-1);
-      }else{
-        void ensure3DScene(arena).then(s3=>{
-          if(s3)s3.syncSorted(diceObjs,-1);
-          else renderArena2DFallback(arena,diceObjs,0,-1,false);
-        });
-      }
+      renderArenaSpikyDice(arena,diceObjs,0,-1,false);
     }else{
-      if(RUX.scene3d)RUX.scene3d.clearBodies();
+      arena.querySelectorAll('.rux-die').forEach(el=>el.remove());
       if(!arena.querySelector('.rux-arena-empty')){
         const em=document.createElement('div');em.className='rux-arena-empty';
         em.innerHTML='<div>✔ 굴림 없는 행동으로 확정됨</div>';
@@ -919,14 +918,16 @@ if(typeof origLayoutRib==='function'){
 }
 addEventListener('resize',()=>{paintLooseDiceUnderTokens();RUX.scene3d?.resize();});
 
+/* Shorten auto-dismiss of original #pl-dice-fx cut-in during Roll/Resolve */
 if(typeof window.plPlayDice==='function'){
   const origPlayDice=window.plPlayDice;
   window.plPlayDice=function(pkt){
-    if(inPostDeclare()&&pkt&&Array.isArray(pkt.dice)){
-      showRollBanner(pkt.who||'전투원',pkt.label||'굴림',pkt.dice,pkt.matches||[]);
-      return;
+    const out=origPlayDice.apply(this,arguments);
+    if(inPostDeclare()){
+      clearTimeout(fxTrimTimer);
+      fxTrimTimer=setTimeout(()=>{document.getElementById('pl-dice-fx')?.remove();},2400);
     }
-    return origPlayDice.apply(this,arguments);
+    return out;
   };
 }
 

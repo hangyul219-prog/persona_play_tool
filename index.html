@@ -23573,7 +23573,7 @@ addEventListener('keydown',e=>{const ui=document.getElementById('vdUI');if(!ui?.
 const base=plBattlePaint;plBattlePaint=function(){const r=base.apply(this,arguments);try{paint()}catch(e){console.warn('vp-dial',e)}return r};
 // affinity table: its own close button back to the battle map (the old map/table switch sits under the top bar)
 const base2=plBattlePaint;plBattlePaint=function(){const r=base2.apply(this,arguments);try{const h=document.getElementById('plvBattle');if(PL.ui.bview==='table'&&h&&!h.querySelector(':scope>.aff-x'))h.insertAdjacentHTML('afterbegin','<button type="button" class="vp11-btn aff-x" data-a="plBtView" data-v="map" aria-label="상성표 닫기"><span>닫기</span></button>');if(h&&window.__VP_affc){if(PL.ui.bview==='table')__VP_affc.start(h);else __VP_affc.stop()}}catch(e){console.warn('aff close',e)}return r};
-VD.setOneMore=cfg=>{VD.om=cfg||null;VD.sig='';if(cfg){VD.f=Math.max(0,cfg.startIdx||0);VD.d={};}paint();};
+VD.setOneMore=cfg=>{const wasOm=!!VD.om;VD.om=cfg||null;if(!cfg){VD.sig='';VD.d={};}else if(!wasOm){VD.sig='';VD.f=Math.max(0,cfg.startIdx||0);VD.d={};VD.open='';}paint();};
 window.__VP_dial=VD;
 })();
 /* Creation wizard as a game screen: the 8 steps become the same tilted card stack as the battle action cards

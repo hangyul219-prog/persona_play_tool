@@ -742,6 +742,21 @@ function paintGmBar(){
   bar.classList.add('on');
 }
 
+function hasUnspentEnhance(actor,rec){
+  const bridge=B(),sets=rec?.roll?.sets||[];
+  for(const a of rec?.actions||[]){
+    if(a.setIndex==null||a.setIndex<0||!sets[a.setIndex])continue;
+    if(!['useful','guard','defense'].includes(a.type))continue;
+    const ex=bridge?.actionEx?.(actor,a)||{},eff=Math.max(0,num(ex['효과 강화'],0));
+    if(eff<=0)continue;
+    const areaG=['guard','defense'].includes(a.type)&&num(ex['범위'],0)>0;
+    const ew=areaG?0:Math.min(eff,Math.max(0,num(a.mods?.enhanceW,0)));
+    const eh=Math.min(eff-ew,Math.max(0,num(a.mods?.enhanceH,0)));
+    if(ew+eh<eff)return true;
+  }
+  return false;
+}
+
 function isActorAssignDone(actor){
   const rec=B()?.actorData?.(actor);
   if(!rec?.rolled)return false;
@@ -749,7 +764,9 @@ function isActorAssignDone(actor){
   const acts=(rec.actions||[]).filter(a=>!['wait','item','stand'].includes(a.type));
   if(!sets.length||!acts.length)return true;
   const assignedCnt=acts.filter(a=>a.setIndex!=null&&a.setIndex>=0).length;
-  return assignedCnt>=Math.min(sets.length,acts.length);
+  if(assignedCnt<Math.min(sets.length,acts.length))return false;
+  if(hasUnspentEnhance(actor,rec))return false;
+  return true;
 }
 
 function paintRollTab(actor){

@@ -410,8 +410,8 @@ html[data-theme="p4"]{--dux-acc:#ffd400;--dux-acc-fg:#111;--dux-bg:rgba(26,23,12
 
 /* 9. Z-stepped Declared Action Ribbons & Hover Crimson Target Arrow */
 html #btStage .vp-ore-declaration{
-  width:clamp(242px,16.5vw,282px)!important;
-  gap:4px!important;
+  width:clamp(264px,18vw,306px)!important;
+  gap:2px!important;
   z-index:12!important;
   pointer-events:none!important;
 }
@@ -422,7 +422,7 @@ html #btStage .vp-ore-declaration:has(.vp-ore-ribbon:hover){
 html #btStage .vp-ore-ribbon{
   pointer-events:auto!important;
   cursor:pointer;
-  min-height:62px!important;
+  min-height:74px!important;
   font-size:15px!important;
   transform:rotate(-2deg)!important;
   transform-origin:12% 50%;
@@ -443,26 +443,28 @@ html #btStage .vp-ore-ribbon:nth-child(2):hover{transform:rotate(-2deg) translat
 html #btStage .vp-ore-ribbon:nth-child(3):hover{transform:rotate(-2deg) translateX(16px) scale(1.045)!important}
 html #btStage .vp-ore-ribbon:nth-child(4):hover{transform:rotate(-2deg) translateX(24px) scale(1.045)!important}
 html #btStage .vp-ore-ribbon-copy{
-  min-height:62px!important;
+  min-height:74px!important;
   grid-template-columns:minmax(0,1fr) 31%!important;
-  padding:5px 5% 5px 18px!important;
+  padding:10px 6.5% 8px 26px!important;
   gap:4px!important;
   align-items:stretch!important;
 }
 html #btStage .vp-ore-ribbon-label{
   align-self:start;
-  padding-top:3px;
-  font-size:15px!important;
-  line-height:1.15!important;
+  padding-top:0;
+  font-size:14.5px!important;
+  line-height:1.12!important;
 }
 html #btStage .vp-ribbon-target{
   font-size:11px!important;
+  line-height:1.2!important;
   margin-top:2px!important;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
   opacity:.95;
 }
 html #btStage .vp-ore-ribbon-set{
   align-self:end;
-  padding-bottom:4px;
+  padding-bottom:6px;
   padding-left:4px;
 }
 html #btStage .vp-ore-ribbon-set small{font-size:9.5px!important}

@@ -8377,7 +8377,7 @@ window.__VPImpactV3={bind,applyOne,hitForChar,hitForShadow,acceptResult,adjustAw
  async function areaExclusion(el){if(!ready()||ore.data.phase!=='resolve'||!gm())return;const act=String(el.dataset.action||''),target=String(el.dataset.target||'');await txn(old=>{const q=old?.queue?.find(x=>x.id===act);if(!q||q.status!=='ready'||q.type!=='attack')return;q.excludedTargets||=[];q.excludedTargets=el.checked?q.excludedTargets.filter(t=>t!==target):[...new Set([...q.excludedTargets,target])];return old});}
 
  // Draw one ribbon per confirmed action, using only that action's assigned sets.
- const ribbonArt=`<svg class="vp-ore-ribbon-art" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 68" preserveAspectRatio="none" aria-hidden="true"><path d="M15 8 L218 5 L212 21 L298 18 L286 63 L191 67 L199 44 L8 46 L14 25 Z" fill="#060608"/><path d="M12 4 L214 1 L208 17 L294 14 L282 59 L187 63 L195 40 L4 42 L10 21 Z" fill="#fff"/><path class="vp-ribbon-fill" d="M15 8 L208 5 L196 36 L9 38 L14 22 Z"/><path d="M210 20 L289 18 L278 55 L192 59 Z" fill="#0b0d14"/><path d="M211 4 L216 4 L195 60 L190 60 Z" fill="#fff"/><path d="M16 14 L21 13 L16 30 L11 31 Z" fill="#fff"/></svg>`;
+ const ribbonArt=`<svg class="vp-ore-ribbon-art" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 310 76" preserveAspectRatio="none" aria-hidden="true"><path d="M17 11 L35 7 L220 7 L213 21 L295 21 L309 34 L298 68 L282 75 L193 75 L199 58 L27 58 L14 55 L6 34 Z" fill="#05070c"/><path d="M13 7 L31 3 L216 3 L209 17 L292 17 L306 30 L295 64 L279 71 L189 71 L195 54 L23 54 L10 51 L2 30 Z" fill="#fff"/><path d="M16 10 L32 6 L211 6 L205 20 L290 20 L302 31 L292 61 L278 68 L193 68 L199 51 L24 51 L13 48 L6 30 Z" fill="#0a0d16"/><path class="vp-ribbon-fill" d="M18 12 L33 8 L208 8 L195 49 L25 49 L15 46 L8 30 Z"/><path d="M33 8 L168 8 L156 20 L20 20 Z" fill="#fff" fill-opacity=".18"/><path d="M14 18 L18 17 L13 30 L17 42 L13 43 L9 30 Z" fill="#fff"/><path d="M208 21 L289 21 L300 31 L291 60 L277 66 L195 66 Z" fill="#0c101b"/><path d="M208 21 L289 21 L295 27 L206 27 Z" fill="#fff" fill-opacity=".14"/><path d="M209 4 L214 4 L193 70 L188 70 Z" fill="#fff"/><path class="vp-ribbon-fill" d="M282 65 L291 60 L296 46 L292 47 L288 57 L280 62 Z"/></svg>`;
  function tokenRibbonRows(id){
    const rec=actorData(id);if(!rec)return [];
    const actions=[...getActions(id)],queue=(ore.data.queue||[]).filter(q=>q.actor===id);
@@ -8405,7 +8405,7 @@ window.__VPImpactV3={bind,applyOne,hitForChar,hitForShadow,acceptResult,adjustAw
    }).filter(Boolean),positions=[];
    for(const {badge,tr,v,w,h} of metrics){
      const baseY=(v.top+v.bottom)/2-h/2,candidates=[];
-     for(const [side,x] of [['right',v.right+14],['left',v.left-w-14]])for(const shift of [0,-24,24,h+10,-h-10]){
+     for(const [side,x] of [['right',v.right+20],['left',v.left-w-20]])for(const shift of [0,-24,24,h+10,-h-10]){
        const left=clampRule(tr.left+x,sr.left+8,Math.max(sr.left+8,sr.right-w-8)),top=clampRule(tr.top+baseY+shift,sr.top+12,Math.max(sr.top+12,sr.bottom-h-12));
        const rect={left,top,right:left+w,bottom:top+h};
        const score=(hp?overlap(rect,hp)*5:0)+placed.reduce((s,p)=>s+overlap(rect,p)*3,0)+Math.abs(left-(tr.left+x))*2+Math.abs(shift)+(side==='left'?8:0);
@@ -27729,8 +27729,8 @@ html[data-theme="p4"]{--dux-acc:#ffd400;--dux-acc-fg:#111;--dux-bg:rgba(26,23,12
 
 /* 9. Z-stepped Declared Action Ribbons & Hover Crimson Target Arrow */
 html #btStage .vp-ore-declaration{
-  width:clamp(242px,16.5vw,282px)!important;
-  gap:4px!important;
+  width:clamp(264px,18vw,306px)!important;
+  gap:2px!important;
   z-index:12!important;
   pointer-events:none!important;
 }
@@ -27741,7 +27741,7 @@ html #btStage .vp-ore-declaration:has(.vp-ore-ribbon:hover){
 html #btStage .vp-ore-ribbon{
   pointer-events:auto!important;
   cursor:pointer;
-  min-height:62px!important;
+  min-height:74px!important;
   font-size:15px!important;
   transform:rotate(-2deg)!important;
   transform-origin:12% 50%;
@@ -27762,26 +27762,28 @@ html #btStage .vp-ore-ribbon:nth-child(2):hover{transform:rotate(-2deg) translat
 html #btStage .vp-ore-ribbon:nth-child(3):hover{transform:rotate(-2deg) translateX(16px) scale(1.045)!important}
 html #btStage .vp-ore-ribbon:nth-child(4):hover{transform:rotate(-2deg) translateX(24px) scale(1.045)!important}
 html #btStage .vp-ore-ribbon-copy{
-  min-height:62px!important;
+  min-height:74px!important;
   grid-template-columns:minmax(0,1fr) 31%!important;
-  padding:5px 5% 5px 18px!important;
+  padding:10px 6.5% 8px 26px!important;
   gap:4px!important;
   align-items:stretch!important;
 }
 html #btStage .vp-ore-ribbon-label{
   align-self:start;
-  padding-top:3px;
-  font-size:15px!important;
-  line-height:1.15!important;
+  padding-top:0;
+  font-size:14.5px!important;
+  line-height:1.12!important;
 }
 html #btStage .vp-ribbon-target{
   font-size:11px!important;
+  line-height:1.2!important;
   margin-top:2px!important;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
   opacity:.95;
 }
 html #btStage .vp-ore-ribbon-set{
   align-self:end;
-  padding-bottom:4px;
+  padding-bottom:6px;
   padding-left:4px;
 }
 html #btStage .vp-ore-ribbon-set small{font-size:9.5px!important}

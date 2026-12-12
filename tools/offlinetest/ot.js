@@ -91,7 +91,10 @@ function createMemDB(){
       push:val=>{
         const id='mem_'+(Date.now().toString(36))+'_'+(pushSeq++);
         const childRef=makeRef(p?p+'/'+id:id);
-        if(val!==undefined){childRef.set(val)}
+        const prom=val!==undefined?childRef.set(val).then(()=>childRef):Promise.resolve(childRef);
+        childRef.then=(ok,no)=>prom.then(ok,no);
+        childRef.catch=no=>prom.catch(no);
+        childRef.finally=fn=>prom.finally(fn);
         return childRef;
       },
       transaction:(fn,onComplete)=>{
@@ -233,14 +236,18 @@ async function startOfflineTest(){
   OT.active=true;
   OT.role='player';
 
-  // Hide any title/gate overlay if present
-  document.querySelectorAll('#vtGate,#titleGate,.vt-gate,.modal-bg.on').forEach(el=>{
-    el.classList.remove('on');if(el.id==='vtGate'||el.classList.contains('vt-gate'))el.style.display='none';
+  // Close VT title/intro/login overlay cleanly
+  try{window.VT?.close?.(true)}catch(_){}
+  document.querySelectorAll('.vt-root,#vt,#vtGate,#titleGate,.vt-gate,.modal-bg.on').forEach(el=>{
+    el.classList.remove('on');if(el.matches('.vt-root,#vt,#vtGate,.vt-gate')){el.hidden=true;el.style.display='none'}
   });
-  document.body.classList.remove('vt-title-on');
+  document.body.classList.remove('vt-title-on','vt-back');
+  document.documentElement.classList.remove('vt-boot');
+  try{sessionStorage.setItem('vt.in','1')}catch(_){}
 
   S.settings.userId='test_player';
   S.settings.room=room;
+  if(typeof S.tab==='string')S.tab='play';
   try{localStorage.setItem('vp.dial','1')}catch(_){}
 
   const mem=createMemDB();
@@ -272,6 +279,7 @@ async function startOfflineTest(){
   });
   await ref.child('play/combat').set({active:true,epoch:String(Date.now()),round:1});
   await ref.child('play/map').set({combat:true,name:'타르타로스 테스트 층'});
+  await ref.child('play/screen').set('battle');
 
   // Attach mock FB.ref and run real bindings!
   FB.ref=ref;
@@ -280,7 +288,9 @@ async function startOfflineTest(){
   PL.gmId='offline_gm';
   PL.gmBoard={by:'offline_gm',round:1,shadows};
   PL.map={...(PL.map||{}),combat:true,name:'타르타로스 테스트 층'};
+  PL.tab='battle';
 
+  if(typeof render==='function')render();
   if(typeof plBind==='function')plBind();
   window.__VP_oreBridge?.bind?.();
 

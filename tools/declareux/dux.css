@@ -270,10 +270,10 @@ body.ooc-open #btWrap #btParty{
   position:fixed;left:50%;bottom:22px;translate:-50% 0;z-index:50;
   display:none;align-items:center;gap:10px;
   pointer-events:auto;
-  transition:left .24s ease;
+  transition:left .22s ease-out;
 }
 body.ooc-open #vpDuxNavBar{
-  left:calc((100vw - min(360px,88vw)) / 2);
+  left:calc((100vw - var(--dux-ooc-w,0px)) / 2);
 }
 #vpDuxNavBar.on{display:flex}
 #vpDuxNavBar .dux-nav{
@@ -337,10 +337,10 @@ body.ooc-open #vpDuxNavBar{
   position:fixed;right:18px;bottom:22px;z-index:50;
   display:none;flex-direction:column;align-items:flex-end;gap:8px;
   width:min(300px,32vw);pointer-events:none;
-  transition:right .24s ease;
+  transition:right .22s ease-out;
 }
 body.ooc-open #vpDuxBrHud{
-  right:calc(min(360px,88vw) + 12px);
+  right:calc(var(--dux-ooc-w,0px) + 18px);
 }
 #vpDuxBrHud.on{display:flex}
 #vpDuxBrHud>*{pointer-events:auto}

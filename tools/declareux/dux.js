@@ -193,10 +193,20 @@ function focusCameraOn(id,zoom=1.18,force=false){
   run();
   requestAnimationFrame(run);
 }
+function syncOocInset(){
+  const open=document.body.classList.contains('ooc-open');
+  const el=open&&document.querySelector('#plOoc,.pl-ooc');
+  const w=el?Math.max(0,Math.ceil(el.getBoundingClientRect().width)):0;
+  document.documentElement.style.setProperty('--dux-ooc-w',w+'px');
+}
+function relayoutRibbonsLater(){
+  for(const ms of [80,220,450,800])setTimeout(()=>window.__VP_layoutTokenRibbons?.(),ms);
+}
 function releaseCamera(manual=false){
   if(manual)DUX.camUnlocked=true;
   DUX.camFocusId='';
   if(window.__VPD?.home){window.__VPD.home(2.4);}
+  relayoutRibbonsLater();
   paintDuxOverlays();
 }
 window.__VP_duxBgUnlock=()=>{
@@ -400,7 +410,8 @@ function positionTargetCardOverToken(){
   if(tok&&tok.isConnected){
     const wr=wrap.getBoundingClientRect(),tr=tok.getBoundingClientRect();
     const cw=hud.offsetWidth||348,ch=hud.offsetHeight||130;
-    const oocW=document.body.classList.contains('ooc-open')?Math.min(360,innerWidth*.88):0;
+    const oocEl=document.body.classList.contains('ooc-open')&&document.querySelector('#plOoc,.pl-ooc');
+    const oocW=oocEl?Math.max(0,innerWidth-oocEl.getBoundingClientRect().left):0;
     const maxRight=Math.max(cw+16,wr.width-oocW-12);
     const left=Math.max(12,Math.min(maxRight-cw,tr.left+tr.width/2-wr.left-cw/2));
     const top=Math.max(96,Math.min(wr.height-ch-92,tr.top-wr.top-ch-34));
@@ -802,9 +813,12 @@ A.duxCommitAll=async()=>{
   await A.oreDeclare?.();
   applyTargetTokenHighlight('');
   DUX.pickedKey='';
+  DUX.previewTarget='';
+  DUX.editIdx=-1;
   DUX.stage='idle';
   DUX.manualOpen=false;
   releaseCamera(false);
+  relayoutRibbonsLater();
   paintDuxOverlays();
 };
 
@@ -875,10 +889,14 @@ document.addEventListener('pointerout',e=>{
   if(item&&!item.contains(e.relatedTarget))applyTargetTokenHighlight('');
 },true);
 
-/* Redraw PixiJS HUD & overlays whenever chat drawer (body.ooc-open) toggles */
+/* Sync live chat drawer width (--dux-ooc-w) whenever body.ooc-open toggles or window resizes */
 new MutationObserver(()=>{
+  syncOocInset();
+  for(const ms of [50,150,300])setTimeout(syncOocInset,ms);
   if(typeof plDirty==='function'&&PL?.tab==='battle')plDirty('battle');
 }).observe(document.body,{attributes:true,attributeFilter:['class']});
+addEventListener('resize',()=>{syncOocInset();relayoutRibbonsLater()});
+syncOocInset();
 
 window.__VP_dux=DUX;
 })();

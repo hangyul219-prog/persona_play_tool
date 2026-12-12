@@ -8400,7 +8400,7 @@ window.__VPImpactV3={bind,applyOne,hitForChar,hitForShadow,acceptResult,adjustAw
    const overlap=(a,b)=>Math.max(0,Math.min(a.right,b.right)-Math.max(a.left,b.left))*Math.max(0,Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top));
    // Read geometry together before writing positions, avoiding repeated layout flushes.
    const metrics=[...stage.querySelectorAll('.vp-ore-declaration')].map(badge=>{
-     const token=badge._token||badge.parentElement;if(!token?.isConnected){badge.remove();return null;}return {badge,tr:token.getBoundingClientRect(),v:window.__VP_tokenVisualBounds?.(token)||{left:0,top:0,right:token.offsetWidth,bottom:token.offsetHeight},w:badge.offsetWidth,h:badge.offsetHeight};
+     const token=badge._token||badge.parentElement;if(!token?.isConnected){badge.remove();return null;}const tr=token.getBoundingClientRect(),rv=window.__VP_tokenVisualBounds?.(token)||{left:0,top:0,right:token.offsetWidth,bottom:token.offsetHeight},sx=tr.width/Math.max(1,token.offsetWidth),sy=tr.height/Math.max(1,token.offsetHeight);return {badge,tr,v:{left:rv.left*sx,top:rv.top*sy,right:rv.right*sx,bottom:rv.bottom*sy},w:badge.offsetWidth||270,h:badge.offsetHeight||64};
    }).filter(Boolean),positions=[];
    for(const {badge,tr,v,w,h} of metrics){
      const baseY=v.top+Math.min(38,(v.bottom-v.top)*.2),candidates=[];
@@ -17938,7 +17938,7 @@ A.rApply=function(){const post=R.post,c=typeof C==='function'?C():null;if(post?.
  function paint(idle){
    const L=layers();if(!L)return;const m=L.m,W=m.offsetWidth,H=m.offsetHeight,st=document.getElementById('btStage');
    if(idle){
-     if(CAM.on){CAM.on=false;for(const e of [...L.world,...L.bg,...(L.fg?[L.fg]:[])]){e.style.translate='';e.style.scale=''}if(L.fg)L.fg.style.opacity='';m.classList.remove('vpd-cam','vpd-dof');st?.classList.remove('vpd-cam');CAM.cur={X:0,Y:0,s:1};glue(W,H)}
+     if(CAM.on){CAM.on=false;for(const e of [...L.world,...L.bg,...(L.fg?[L.fg]:[])]){e.style.translate='';e.style.scale=''}if(L.fg)L.fg.style.opacity='';m.classList.remove('vpd-cam','vpd-dof');st?.classList.remove('vpd-cam');CAM.cur={X:0,Y:0,s:1};glue(W,H);window.__VP_layoutTokenRibbons?.()}
      return;
    }
    if(!W||!H)return;
@@ -26445,9 +26445,9 @@ const proxy=sel=>()=>{const e=$(sel);e&&e.click()};
 async function plate(r,i,n,W,Hh,a){// modern sleek Persona-style vector party stat card (top-right, straight vertical)
   const pw=Math.min(272,W*.195),ph=64,sk=10,c=new P.Container(),turn=curTurn()===r.id,pal=PAL[th()];
   const accHex=typeof pal.acc==='number'?pal.acc:0x33b6ff;
-  const oocOff=document.body.classList.contains('ooc-open')?(Math.min(360,innerWidth*.88)+34)/UK():0;
-  const topY=18/UK(),x=W-pw-14-oocOff-(turn?12:0),y=topY+i*(ph+8);
-  c.x=x;c.y=y;c.alpha=r.dep?1:.55;c.vbh={turn,bx:x,i};
+
+  const topY=18/UK(),baseX=W-pw-14-(turn?12:0),x=baseX-(H.oocCur||0),y=topY+i*(ph+8);
+  c.x=x;c.y=y;c.alpha=r.dep?1:.55;c.vbh={turn,bx:baseX,i};
   const bg=new P.Graphics();
   bg.moveTo(sk,0).lineTo(pw,0).lineTo(pw-sk,ph).lineTo(0,ph).closePath().fill({color:0x070d1a,alpha:.88}).stroke({color:turn?0xffffff:accHex,width:turn?2:1.2,alpha:turn?.95:.75});
   bg.moveTo(sk,0).lineTo(sk+5,0).lineTo(5,ph).lineTo(0,ph).closePath().fill({color:accHex,alpha:1});
@@ -26468,7 +26468,7 @@ async function plate(r,i,n,W,Hh,a){// modern sleek Persona-style vector party st
   c.addChild(pips);
   if(r.down){const l=txt('DOWN',14,pal.acc2||'#ff3b4e',4,{fontStyle:'italic'});l.anchor.set(1,1);l.x=bx+bw;l.y=ph-5;c.addChild(l)}
   if(!r.dep){const l=txt('대기',11,'#cbd5e1',3);l.anchor.set(1,1);l.x=bx+bw;l.y=ph-5;c.addChild(l)}
-  hit(x,y,pw,ph,proxy(`#btParty .hc[data-v="${CSS.escape(r.id)}"]`),'party:'+r.id);
+  hit(baseX,y,pw,ph,proxy(`#btParty .hc[data-v="${CSS.escape(r.id)}"]`),'party:'+r.id);
   return c}
 async function queue(M,W,a){// declaration order, top; current turn is the big red frame
   const qx=216,top=18/UK();// neatly beside the top-left date widget with clean breathing room (no tangent)
@@ -26503,18 +26503,19 @@ async function build(){const a=A(),M=PL.btM,k=UK(),W=innerWidth/k,Hh=innerHeight
   root.addChild(menu(W,Hh,a));
   if(my!==building){root.destroy({children:true});return}
   const st=H.hud.stage;st.removeChildren().forEach(c=>c.destroy({children:true}));st.addChild(root);if(!H.born)H.born=performance.now()}
-function sig(){const M=PL.btM,ord=window.__VP_duxOrderList?window.__VP_duxOrderList(M):M.order;return JSON.stringify([th(),innerWidth,innerHeight,UK(),document.body.classList.contains('ooc-open'),curTurn(),cutOn(),PL.sel,M.round,M.allies.map(r=>[r.id,r.name,r.img&&r.img.length,r.hp,r.aw,r.down,r.dep]),ord.map(o=>o.id),M.foes.map(f=>[f.id,f.dep,f.dead,f.hp,f.hpVis]),H.menu,combat()])}
+function sig(){const M=PL.btM,ord=window.__VP_duxOrderList?window.__VP_duxOrderList(M):M.order;return JSON.stringify([th(),innerWidth,innerHeight,UK(),curTurn(),cutOn(),PL.sel,M.round,M.allies.map(r=>[r.id,r.name,r.img&&r.img.length,r.hp,r.aw,r.down,r.dep]),ord.map(o=>o.id),M.foes.map(f=>[f.id,f.dep,f.dead,f.hp,f.hpVis]),H.menu,combat()])}
 function tick(){if(document.hidden){H.hud?.ticker?.stop();return}const want=active()&&!H.bad,t=performance.now();if(want)H.offT=0;else if(H.on&&!H.offT)H.offT=t;
   // a one-frame gap (battle view re-rendered, model rebuilt) must not switch the HUD off: the old DOM HUD would flash through
   const on=want||(H.on&&t-H.offT<500);if(on!==H.on){H.on=on;document.body.classList.toggle('vbh',on);H.hud.canvas.style.display=on?'':'none';if(!on)document.body.classList.remove('vbh-hand');if(!on){H.menu=false;H.born=0}H.sig='';H.sigT=0}
   document.body.classList.toggle('vbh-cb',on&&combat());if(combat()&&!H.cWas)H.cStart=+PL.map.combatAt||Date.now();H.cWas=combat();if(!on){H.hud?.ticker?.stop();return}
   if(PL.btM&&$('#btWrap')&&(H.sig===''||t-(H.sigT||0)>=120)){H.sigT=t;const s=sig();if(s!==H.sig){H.sig=s;build().catch(e=>{console.warn('vbh build',e);H.sig='';H.sigT=0})}}
   const now=performance.now(),k=ease((now-H.born)/600),root=H.hud.stage.children[0];if(!root)return;
-  for(const c of root.children){if(!c.vbh)continue;if(c.vbh.bx!=null){c.x=c.vbh.bx+(1-ease((now-H.born-c.vbh.i*70)/500))*420+(c.vbh.turn?Math.sin(now/260)*3:0)}if(c.vbh.rings){for(const rg of c.vbh.rings){const ph=((now/1500+rg.off)%1),sc=1-.82*ph;rg.g.scale.set(sc);rg.g.alpha=Math.sin(ph*Math.PI)*.9;}}}
+  const oocEl=document.querySelector('#plOoc,.pl-ooc'),oocRaw=oocEl?Math.max(0,innerWidth-oocEl.getBoundingClientRect().left):0;H.oocCur=oocRaw>0?(oocRaw+12)/UK():0;
+  for(const c of root.children){if(!c.vbh)continue;if(c.vbh.bx!=null){c.x=c.vbh.bx-(H.oocCur||0)+(1-ease((now-H.born-c.vbh.i*70)/500))*420+(c.vbh.turn?Math.sin(now/260)*3:0)}if(c.vbh.rings){for(const rg of c.vbh.rings){const ph=((now/1500+rg.off)%1),sc=1-.82*ph;rg.g.scale.set(sc);rg.g.alpha=Math.sin(ph*Math.PI)*.9;}}}
   root.alpha=k}
 
 /* ---------- input: the HUD canvas lets events through; we claim clicks that land on drawn parts ---------- */
-const inH=(h,x,y)=>x>=h.x&&x<=h.x+h.w&&y>=h.y&&y<=h.y+h.h;
+const inH=(h,x,y)=>{const hx=h.tag?.startsWith('party:')?h.x-(H.oocCur||0):h.x;return x>=hx&&x<=hx+h.w&&y>=h.y&&y<=h.y+h.h};
 const mine=(x,y)=>{if(!H.on)return null;const k=UK(),vx=x/k,vy=y/k;if(H.menu){const m=H.hits.find(h=>h.tag.startsWith('menu')&&inH(h,vx,vy));if(m)return m}// an open menu sits over the card stack
   let hit=null;for(let i=H.hits.length-1;i>=0;i--){const h=H.hits[i];if(inH(h,vx,vy)){hit=h;break}}if(!hit)return null;
   const e=document.elementFromPoint(x,y);if(e&&!(e===document.body||e.closest('#btWrap,.pl-main'))||e&&e.closest('#vdUI,#vtCmdTog,#btToks .tk2,.vp-ore-declare-area,#plOoc,#vpDuxBrHud,#vpDuxTargetHud,#vpDuxNavBar,#vpDuxCamBar,#vpDuxTab,#vpOtBar'))return null;
@@ -27587,10 +27588,10 @@ body.ooc-open #btWrap #btParty{
   position:fixed;left:50%;bottom:22px;translate:-50% 0;z-index:50;
   display:none;align-items:center;gap:10px;
   pointer-events:auto;
-  transition:left .24s ease;
+  transition:left .22s ease-out;
 }
 body.ooc-open #vpDuxNavBar{
-  left:calc((100vw - min(360px,88vw)) / 2);
+  left:calc((100vw - var(--dux-ooc-w,0px)) / 2);
 }
 #vpDuxNavBar.on{display:flex}
 #vpDuxNavBar .dux-nav{
@@ -27654,10 +27655,10 @@ body.ooc-open #vpDuxNavBar{
   position:fixed;right:18px;bottom:22px;z-index:50;
   display:none;flex-direction:column;align-items:flex-end;gap:8px;
   width:min(300px,32vw);pointer-events:none;
-  transition:right .24s ease;
+  transition:right .22s ease-out;
 }
 body.ooc-open #vpDuxBrHud{
-  right:calc(min(360px,88vw) + 12px);
+  right:calc(var(--dux-ooc-w,0px) + 18px);
 }
 #vpDuxBrHud.on{display:flex}
 #vpDuxBrHud>*{pointer-events:auto}
@@ -27927,10 +27928,20 @@ function focusCameraOn(id,zoom=1.18,force=false){
   run();
   requestAnimationFrame(run);
 }
+function syncOocInset(){
+  const open=document.body.classList.contains('ooc-open');
+  const el=open&&document.querySelector('#plOoc,.pl-ooc');
+  const w=el?Math.max(0,Math.ceil(el.getBoundingClientRect().width)):0;
+  document.documentElement.style.setProperty('--dux-ooc-w',w+'px');
+}
+function relayoutRibbonsLater(){
+  for(const ms of [80,220,450,800])setTimeout(()=>window.__VP_layoutTokenRibbons?.(),ms);
+}
 function releaseCamera(manual=false){
   if(manual)DUX.camUnlocked=true;
   DUX.camFocusId='';
   if(window.__VPD?.home){window.__VPD.home(2.4);}
+  relayoutRibbonsLater();
   paintDuxOverlays();
 }
 window.__VP_duxBgUnlock=()=>{
@@ -28134,7 +28145,8 @@ function positionTargetCardOverToken(){
   if(tok&&tok.isConnected){
     const wr=wrap.getBoundingClientRect(),tr=tok.getBoundingClientRect();
     const cw=hud.offsetWidth||348,ch=hud.offsetHeight||130;
-    const oocW=document.body.classList.contains('ooc-open')?Math.min(360,innerWidth*.88):0;
+    const oocEl=document.body.classList.contains('ooc-open')&&document.querySelector('#plOoc,.pl-ooc');
+    const oocW=oocEl?Math.max(0,innerWidth-oocEl.getBoundingClientRect().left):0;
     const maxRight=Math.max(cw+16,wr.width-oocW-12);
     const left=Math.max(12,Math.min(maxRight-cw,tr.left+tr.width/2-wr.left-cw/2));
     const top=Math.max(96,Math.min(wr.height-ch-92,tr.top-wr.top-ch-34));
@@ -28536,9 +28548,12 @@ A.duxCommitAll=async()=>{
   await A.oreDeclare?.();
   applyTargetTokenHighlight('');
   DUX.pickedKey='';
+  DUX.previewTarget='';
+  DUX.editIdx=-1;
   DUX.stage='idle';
   DUX.manualOpen=false;
   releaseCamera(false);
+  relayoutRibbonsLater();
   paintDuxOverlays();
 };
 
@@ -28609,10 +28624,14 @@ document.addEventListener('pointerout',e=>{
   if(item&&!item.contains(e.relatedTarget))applyTargetTokenHighlight('');
 },true);
 
-/* Redraw PixiJS HUD & overlays whenever chat drawer (body.ooc-open) toggles */
+/* Sync live chat drawer width (--dux-ooc-w) whenever body.ooc-open toggles or window resizes */
 new MutationObserver(()=>{
+  syncOocInset();
+  for(const ms of [50,150,300])setTimeout(syncOocInset,ms);
   if(typeof plDirty==='function'&&PL?.tab==='battle')plDirty('battle');
 }).observe(document.body,{attributes:true,attributeFilter:['class']});
+addEventListener('resize',()=>{syncOocInset();relayoutRibbonsLater()});
+syncOocInset();
 
 window.__VP_dux=DUX;
 })();

@@ -8519,7 +8519,7 @@ window.__VPImpactV3={bind,applyOne,hitForChar,hitForShadow,acceptResult,adjustAw
    bind,getData:()=>ore.data,getPending:()=>ore.pending,getFocus:()=>ore.focus,setFocus:id=>{ore.focus=id;refresh()},
    getAppend:()=>!!ore.append,setAppend:v=>{ore.append=!!v;refresh()},
    currentDeclaration,declarationActor,canDeclare,declarationError,ownActor,isValidTarget,selectTarget,
-   traitData,actionEx,actorData,recordRoll,assign,noRoll,minimumPool,multiPenalty,entityCombat,refresh,isEarlyControl,defenseChoiceCapacity,unusedRollSets,bonusActions,bonusTargets,commitBonus:async(u)=>{ore.bonusUI={actor:u.actor,key:u.key,target:u.target,set:u.set};await bonusCommit();return !ore.bonusUI;},
+   traitData,actionEx,actorData,recordRoll,assign,noRoll,minimumPool,multiPenalty,entityCombat,refresh,isEarlyControl,defenseChoiceCapacity,unusedRollSets,bonusActions,bonusTargets,backupCandidates,setWear,commitBonus:async(u)=>{ore.bonusUI={actor:u.actor,key:u.key,target:u.target,set:u.set};await bonusCommit();return !ore.bonusUI;},
    spendAwesome:async(id)=>{
      const r=actorRef(id);if(!r)return false;
      if(r.kind==='s'){
@@ -32779,16 +32779,37 @@ function paintResolveBar(){
   if(cur.oneMore)exTags.push('<span class="rsx-tag gold">⚡ 1MORE 즉발</span>');
   if(cur.status==='error')exTags.push(`<span class="rsx-tag" style="border-color:#f87171;color:#fecaca">⚠ ${esc(cur.error||'오류')}</span>`);
 
-  const pillCls=isCtrl?'rsx-pill ctrl':'rsx-pill';
-  const pillTxt=isCtrl?'⚡ 최우선 제어 (속도 무관)':`속도 ${cur.speed??cur.w} · ${cur.w}×${cur.h}`;
+  const pillCls=cur.status==='blocked'?'rsx-pill ctrl':isCtrl?'rsx-pill ctrl':'rsx-pill';
+  const pillTxt=cur.status==='blocked'?'🛡 방어에 막힘 · 보조 세트 선택':isCtrl?'⚡ 최우선 제어 (속도 무관)':`속도 ${cur.speed??cur.w} · ${cur.w}×${cur.h}`;
   const tName=cur.type==='attack'&&num(ex['범위'])>0?'적 전원':actorLabel(cur.target,M);
 
-  const btnHtml=gm
-    ?`<div class="rsx-btns">`+
-      (cur.status==='error'?`<button type="button" class="rsx-btn sec" data-a="oreRetry">↻ 재시도</button>`:'')+
-      `<button type="button" class="rsx-btn" data-a="oreAdvance" ${pendingDef||pendingCtrl?'disabled':''}>${pendingDef?'🛡 상쇄 선택 대기 중…':pendingCtrl?'⚡ 제어 어썸 대기 중…':'▶ 이 행동 처리 (다음)'}</button>`+
-    `</div>`
-    :`<div class="rsx-wait">${pendingDef?'🛡 방어 상쇄 주사위 선택 중…':pendingCtrl?'⚡ 제어 어썸 선택 중…':'⏳ GM이 다음 행동을 처리할 때까지 대기 중'}</div>`;
+  const me=bridge?.ownActor?.()||'';
+  let btnHtml='';
+  if(cur.status==='blocked'){
+    const canDecide=gm||cur.actor===me;
+    const cands=bridge?.backupCandidates?bridge.backupCandidates(d,cur,false):[];
+    const wearFn=bridge?.setWear||(()=>0);
+    if(canDecide){
+      const swapBtns=cands.map(s=>{
+        const wNow=s.w-wearFn(d,cur.actor,s.index);
+        return `<button type="button" class="rsx-btn gold" data-a="rsxBackupUse" data-action="${esc(cur.id)}" data-set="${s.index}">↻ ${wNow}×${s.h} 보조 세트</button>`;
+      }).join('');
+      btnHtml=`<div class="rsx-now-tgt" style="color:#fde68a;margin-top:2px">공격이 방어에 막혔어요. 남은 보조 세트로 재공격하거나 넘길 수 있어요.</div>`+
+        `<div class="rsx-btns" style="flex-wrap:wrap">`+
+          swapBtns+
+          `<button type="button" class="rsx-btn sec" data-a="rsxBackupPass" data-action="${esc(cur.id)}">⏭ 이 공격 넘기기</button>`+
+        `</div>`;
+    }else{
+      btnHtml=`<div class="rsx-wait">⏳ ${esc(cur.name||actorLabel(cur.actor,M))}이(가) 보조 세트 사용 여부를 결정 중…</div>`;
+    }
+  }else{
+    btnHtml=gm
+      ?`<div class="rsx-btns">`+
+        (cur.status==='error'?`<button type="button" class="rsx-btn sec" data-a="oreRetry">↻ 재시도</button>`:'')+
+        `<button type="button" class="rsx-btn" data-a="oreAdvance" ${pendingDef||pendingCtrl?'disabled':''}>${pendingDef?'🛡 상쇄 선택 대기 중…':pendingCtrl?'⚡ 제어 어썸 대기 중…':'▶ 이 행동 처리 (다음)'}</button>`+
+      `</div>`
+      :`<div class="rsx-wait">${pendingDef?'🛡 방어 상쇄 주사위 선택 중…':pendingCtrl?'⚡ 제어 어썸 선택 중…':'⏳ GM이 다음 행동을 처리할 때까지 대기 중'}</div>`;
+  }
 
   bar.innerHTML=omHtml+`<div class="rsx-hd"><span class="${pillCls}">${pillTxt}</span><span class="rsx-prog">${doneCnt+1} / ${q.length}번째 행동</span></div>`+
     `<div class="rsx-now"><div class="rsx-now-who">${esc(cur.name||actorLabel(cur.actor,M))} · ${esc(cur.label)}</div>`+
@@ -33060,6 +33081,19 @@ A.rsxGobStep=async e=>{
     value:String(e.dataset.val)
   });
   paintSharedClash();
+  paintResolveBar();
+};
+
+A.rsxBackupUse=async e=>{
+  if(!e?.dataset)return;
+  await A.oreBackup?.({dataset:{action:e.dataset.action},value:String(e.dataset.set)});
+  paintResolveBar();
+};
+
+A.rsxBackupPass=async e=>{
+  if(!e?.dataset)return;
+  await A.oreBackupPass?.({dataset:{action:e.dataset.action}});
+  if(plIsGM())await A.oreAdvance?.();
   paintResolveBar();
 };
 

@@ -553,6 +553,10 @@ async function restartRound(toRoll=true){
   S.settings.userId='test_player';
   await OT.db?.ref?.child('play/gm').set('test_player');
   PL.gmId='test_player';
+  // Bump combat epoch so A.oreBegin() always initializes a brand-new Round 1 in Declare phase
+  await OT.db?.ref?.child('play/combatImpacts').remove();
+  await OT.db?.ref?.child('play/oreRandom').remove();
+  await OT.db?.ref?.child('play/combat').set({active:true,epoch:String(Date.now())+'_'+Math.random().toString(36).slice(2,6),round:1});
   await A?.oreBegin?.();
   setTimeout(async()=>{
     if(toRoll)await seedRollPhasePreset(OT.db.ref);

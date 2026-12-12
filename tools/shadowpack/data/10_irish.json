@@ -1,0 +1,15 @@
+[
+{"name":"세타타(Setanta)","power":0,"arcana":"운명의 수레바퀴","ap":16,"greater":false,"parts":[
+ {"lo":1,"hi":5,"name":"어린 사냥개(Young Hound)","dice":7,"hp":10,"q":"방어(회피), 유용: 수호견(효과 강화 x1), 강인함 x2","brains":null},
+ {"lo":6,"hi":10,"name":"수호의 창(Guard Spear)","dice":7,"hp":10,"q":"공격(물리, 관통, 고속 x1), 방어(가드), 반격 피해 x1, 강인함 x2","brains":null}],
+ "desc":"켈트 신화의 용감한 청년입니다. 사나운 경비견을 물리친 뒤 스스로 그 개의 자리를 대신하겠다고 나서서 ‘쿨란의 사냥개’라는 별명을 얻었습니다.",
+ "tactics":"수호견: 세타타가 아군 한 명을 지키게 되어, 폭 라운드 동안 그 대상에게 향하는 모든 피해를 세타타가 대신 받습니다.",
+ "res":"질풍","weak":"전격, 주원","fav":"훈련","extra":"원본 시트에 뇌(Brains)가 적힌 부위가 없어요.\n출처: Painty's Demon Compendium (제작: Painty)"},
+{"name":"듈라한(Dullahan)","power":0,"arcana":"여사제","ap":28,"greater":false,"parts":[
+ {"lo":1,"hi":4,"name":"기수의 레이피어(Horsewoman's Rapier)","dice":7,"hp":6,"q":"공격(물리, 참격, 상태이상: 출혈 x2), 방어(가드, 효과 강화 x1), 유용: 사지 절단, 강인함 x1","brains":null},
+ {"lo":5,"hi":8,"name":"홀린 갑옷(Haunted Armor)","dice":7,"hp":6,"q":"방어(가드, 고속 x2, 효과 강화 x1), 공격(주원, 범위 x2, 위력 x1), 강인함 x2","brains":null},
+ {"lo":9,"hi":10,"name":"썩은 머리(Rotted Head)","dice":6,"hp":7,"q":"유용: 타룬다(범위 x3, 효과 강화 x1)","brains":4}],
+ "desc":"아일랜드 민담에 나오는 유령 같은 요정입니다. 그 모습을 보는 것은 죽음의 징조입니다. 머리 없는 말이 끄는 ‘코쉬타 바워’라는 마차를 타고 다니며, 곧 죽을 운명인 사람 앞에 멈춰 섭니다. 듈라한 자신도 머리가 없으며 보통 머리를 한쪽 팔에 끼고 다닙니다. 머리 없는 기사로 자주 그려지지만 원래 전설에서는 여성입니다.",
+ "tactics":"사지 절단은 물리 속성 치명적인 힘으로 작용합니다. 듈라한은 썩은 머리로 적의 공격을 약하게 만든 뒤 레이피어로 피를 봅니다.",
+ "res":"물리","weak":"전격","fav":"결투","extra":"출처: Painty's Demon Compendium (제작: brxmstone)"}
+]

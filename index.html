@@ -27765,14 +27765,22 @@ html #btStage .vp-ore-declaration[data-side="left"] .vp-ore-ribbon:nth-child(2){
 html #btStage .vp-ore-declaration[data-side="left"] .vp-ore-ribbon:nth-child(3){transform:rotate(-2deg) translateX(-6px)!important}
 html #btStage .vp-ore-declaration[data-side="left"] .vp-ore-ribbon:nth-child(4){transform:rotate(-5deg) translateX(-18px)!important}
 
-html #btStage .vp-ore-ribbon:hover{
+html #btStage .vp-ore-ribbon:hover,
+html #btStage .vp-ore-ribbon.dux-rib-hover-sim{
   transform:rotate(-5deg) translateX(6px) scale(1.06)!important;
   filter:drop-shadow(0 0 12px rgba(255,30,56,.85))!important;
   z-index:5;
 }
-html #btStage .vp-ore-ribbon:nth-child(2):hover{transform:rotate(-1.5deg) translateX(20px) scale(1.06)!important}
-html #btStage .vp-ore-ribbon:nth-child(3):hover{transform:rotate(2deg) translateX(12px) scale(1.06)!important}
-html #btStage .vp-ore-ribbon:nth-child(4):hover{transform:rotate(5deg) translateX(24px) scale(1.06)!important}
+html #btStage .vp-ore-ribbon:nth-child(2):hover,
+html #btStage .vp-ore-ribbon:nth-child(2).dux-rib-hover-sim{transform:rotate(-1.5deg) translateX(20px) scale(1.06)!important}
+html #btStage .vp-ore-ribbon:nth-child(3):hover,
+html #btStage .vp-ore-ribbon:nth-child(3).dux-rib-hover-sim{transform:rotate(2deg) translateX(12px) scale(1.06)!important}
+html #btStage .vp-ore-ribbon:nth-child(4):hover,
+html #btStage .vp-ore-ribbon:nth-child(4).dux-rib-hover-sim{transform:rotate(5deg) translateX(24px) scale(1.06)!important}
+html #btStage .vp-ore-declaration:has(.vp-ore-ribbon.dux-rib-hover-sim){
+  opacity:1!important;
+  z-index:22!important;
+}
 
 html #btStage .vp-ore-ribbon-copy{
   min-height:70px!important;
@@ -27881,6 +27889,60 @@ html #btStage .vp-ore-ribbon.dux-rib-focused{
   to{opacity:1;transform:skewX(-8deg) translateX(0) scale(1)}
 }
 
+/* 10. Action Skill Detail Popover (고속, 위력, 범위, 결함 등 상세 표시) */
+#vpDuxBrHud .dux-qitem.dux-done-item{cursor:pointer}
+#vpDuxBrHud .dux-qitem.dux-done-item.active{
+  background:rgba(255,255,255,.16);
+  border-left:3px solid var(--dux-acc,#33b6ff);
+  padding-left:8px;
+}
+#vpDuxActDetail{
+  position:fixed;right:20px;bottom:210px;z-index:84;
+  width:min(340px,90vw);box-sizing:border-box;
+  padding:12px 14px;
+  background:rgba(8,10,16,.96);color:#f1f5f9;
+  border:2px solid var(--dux-acc,#33b6ff);
+  border-left:5px solid var(--dux-acc,#33b6ff);
+  box-shadow:6px 6px 0 rgba(0,0,0,.82);
+  backdrop-filter:blur(8px);
+  font:600 12px/1.45 'Noto Sans KR',sans-serif;
+  animation:duxSlideUp .16s ease-out;
+  transition:right .22s ease-out;
+}
+body.ooc-open #vpDuxActDetail{right:calc(var(--dux-ooc-w,0px) + 18px)}
+#vpDuxActDetail .dux-ad-hd{
+  display:flex;align-items:flex-start;justify-content:space-between;gap:8px;
+  padding-bottom:7px;margin-bottom:8px;
+  border-bottom:1px solid rgba(255,255,255,.16);
+}
+#vpDuxActDetail .dux-ad-title{font:italic 900 17px/1.15 sans-serif;color:#fff}
+#vpDuxActDetail .dux-ad-sub{font:700 11px/1.25 sans-serif;color:#94a3b8;margin-top:2px}
+#vpDuxActDetail .dux-ad-x{
+  border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.08);color:#fff;
+  width:24px;height:24px;cursor:pointer;font:900 12px/1 sans-serif;flex:none;
+}
+#vpDuxActDetail .dux-ad-x:hover{background:#dc2626;border-color:#fff}
+#vpDuxActDetail .dux-ad-meta{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+#vpDuxActDetail .dux-ad-pill{
+  padding:2px 7px;font:800 11px/1.3 sans-serif;
+  background:rgba(255,255,255,.1);color:#e2e8f0;
+  border-left:2.5px solid var(--dux-acc,#33b6ff);
+}
+#vpDuxActDetail .dux-ad-tags{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:7px}
+#vpDuxActDetail .dux-ad-ex{
+  padding:2px 7px;font:800 11px/1.3 sans-serif;
+  background:rgba(56,189,248,.18);border:1px solid rgba(56,189,248,.55);color:#bae6fd;
+}
+#vpDuxActDetail .dux-ad-fl{
+  padding:2px 7px;font:800 11px/1.3 sans-serif;
+  background:rgba(248,113,113,.16);border:1px solid rgba(248,113,113,.5);color:#fecaca;
+}
+#vpDuxActDetail .dux-ad-note{
+  padding:6px 8px;background:rgba(255,255,255,.06);
+  color:#cbd5e1;font-size:11.5px;line-height:1.45;
+  border-left:2px solid rgba(255,255,255,.3);
+}
+
 #vpDuxHoverArrow{
   position:fixed;inset:0;width:100vw;height:100vh;
   pointer-events:none;z-index:47;overflow:visible;
@@ -27927,6 +27989,8 @@ const DEBUFF_KEYS=['라쿤다','스쿤다','타룬다'];
 const DUX={
   stage:'idle',          // 'idle' | 'picking_action' | 'picking_target'
   manualOpen:false,
+  tempFolded:false,
+  detailActionId:'',
   lastTurnKey:'',
   camUnlocked:false,
   camFocusId:'',
@@ -28425,11 +28489,14 @@ function renderBottomRightHud(wrap,M,actor){
   const confirmed=getConfirmedDrafts(actor);
   const allDrafts=getDraftActions(actor);
 
-  // Already declared -> show recall button
+  // Already declared -> show recall button (hover links to battlefield ribbon; click opens skill detail)
   const rec=actor&&bridge?.actorData?.(actor);
   if(inOreDeclare()&&isDialOn()&&rec&&(plIsGM()||actor===bridge.ownActor())&&DUX.stage==='idle'){
-    br.innerHTML=`<div class="dux-qbox"><div class="dux-qhd"><span>선언 완료</span><small>${esc(plBtFind(actor,M)?.name||actor)}</small></div>`+
-      `<div class="dux-qlist">${(rec.actions||[]).map((a,i)=>`<div class="dux-qitem"><div><b>${i+1}. ${esc(a.label)}</b> <span>${a.target?'→ '+esc(plBtFind(a.target,M)?.name||a.target):''}</span></div></div>`).join('')}</div></div>`+
+    br.innerHTML=`<div class="dux-qbox"><div class="dux-qhd"><span>선언 완료</span><small>${esc(plBtFind(actor,M)?.name||actor)} · 클릭 시 상세</small></div>`+
+      `<div class="dux-qlist">${(rec.actions||[]).map((a,i)=>{
+        const isAct=DUX.detailActionId&&DUX.detailActionId===a.id;
+        return `<div class="dux-qitem dux-done-item${isAct?' active':''}" data-a="duxShowDetail" data-actor="${esc(actor)}" data-action-id="${esc(a.id||'')}" data-idx="${i}" title="호버: 대상 화살표 · 클릭: 스킬 상세"><div><b>${i+1}. ${esc(a.label)}</b> <span>${a.target?'→ '+esc(plBtFind(a.target,M)?.name||a.target):''}</span></div></div>`;
+      }).join('')}</div></div>`+
       `<div class="dux-btns"><button type="button" class="dux-btn warn" data-a="duxRevoke">선언 취소 · 다시 선택</button></div>`;
     br.classList.add('on');return;
   }
@@ -28467,25 +28534,31 @@ function renderBottomRightHud(wrap,M,actor){
 }
 
 /* ---------- 7. Left Tab, Camera Pill & #vdUI State ---------- */
-function syncCloseBtn(ui){
+function syncCloseBtn(ui,shouldFold){
   if(!ui)return;
   const hd=ui.querySelector('.vd-head');if(!hd)return;
   let btn=hd.querySelector('.dux-close-wheel');
-  const show=inOreDeclare()&&DUX.manualOpen&&DUX.stage!=='picking_target';
+  const show=inOreDeclare()&&!shouldFold&&DUX.stage!=='picking_target';
   if(show){
     if(!btn){
       btn=document.createElement('button');btn.type='button';btn.className='dux-close-wheel';
-      btn.textContent='✕ 닫기';btn.title='행동 메뉴 닫기 (Esc)';
-      btn.addEventListener('click',e=>{e.stopPropagation();DUX.manualOpen=false;paintDuxOverlays();});
+      btn.addEventListener('click',e=>{
+        e.stopPropagation();
+        if(DUX.stage==='picking_action')DUX.tempFolded=true;
+        else DUX.manualOpen=false;
+        paintDuxOverlays();
+      });
       hd.appendChild(btn);
     }
+    btn.textContent=DUX.stage==='picking_action'?'◀ 잠시 접기':'✕ 닫기';
+    btn.title=DUX.stage==='picking_action'?'메뉴를 잠시 접어 뒤쪽 토큰을 조작해요 (Esc)':'행동 메뉴 닫기 (Esc)';
   }else if(btn){
     btn.remove();
   }
 }
 
-function syncPickedCardClass(ui){
-  syncCloseBtn(ui);
+function syncPickedCardClass(ui,shouldFold){
+  syncCloseBtn(ui,shouldFold);
   if(!ui)return;
   const items=window.__VP_dial?.items||[];
   const cards=[...ui.querySelectorAll('.vc')];
@@ -28553,6 +28626,7 @@ function paintDuxOverlays(){
   if(turnKey!==DUX.lastTurnKey){
     DUX.lastTurnKey=turnKey;
     DUX.manualOpen=false;
+    DUX.tempFolded=false;
     if(turnInfo.isMyTurn){
       if(plIsGM()&&turnInfo.actor.startsWith('s_')&&PL.sel!==turnInfo.actor){
         PL.sel=turnInfo.actor;
@@ -28573,11 +28647,11 @@ function paintDuxOverlays(){
 
   const actor=activeActorId();
   const isPickingTarget=DUX.stage==='picking_target';
-  const shouldFold=!isPickingTarget&&!(DUX.stage==='picking_action'||DUX.manualOpen);
+  const shouldFold=!isPickingTarget&&(DUX.stage==='picking_action'?DUX.tempFolded:!DUX.manualOpen);
   if(ui){
     ui.classList.toggle('dux-folded',shouldFold);
     ui.classList.toggle('dux-picking-target',isPickingTarget);
-    syncPickedCardClass(ui);
+    syncPickedCardClass(ui,shouldFold);
   }
   renderLeftTab(wrap,M,turnInfo,shouldFold);
   renderTargetHud(wrap,M,actor);
@@ -28699,6 +28773,7 @@ A.duxConfirmTgt=()=>{
   DUX.previewTarget='';
   DUX.editIdx=-1;
   DUX.stage='picking_action';
+  DUX.tempFolded=false;
   B()?.setAppend?.(true);
   const ui=document.getElementById('vdUI');
   if(ui){ui.classList.remove('dux-pop');void ui.offsetWidth;ui.classList.add('dux-pop');}
@@ -28717,6 +28792,7 @@ A.duxBackAct=()=>{
   DUX.previewTarget='';
   DUX.editIdx=-1;
   DUX.stage='picking_action';
+  DUX.tempFolded=false;
   focusCameraOn(actor,1.18);
   paintDuxOverlays();
 };
@@ -28762,17 +28838,79 @@ A.duxRevoke=async()=>{
   B()?.setAppend?.(false);
   DUX.pickedKey='';
   DUX.stage='picking_action';
+  DUX.tempFolded=false;
+  closeActionDetail();
   focusCameraOn(actor,1.26);
   paintDuxOverlays();
 };
 
 A.duxToggleMenu=()=>{
   const ui=document.getElementById('vdUI');
-  DUX.manualOpen=!DUX.manualOpen;
-  if(DUX.manualOpen&&ui){ui.classList.remove('dux-pop');void ui.offsetWidth;ui.classList.add('dux-pop');}
+  if(DUX.stage==='picking_action'){
+    DUX.tempFolded=!DUX.tempFolded;
+    if(!DUX.tempFolded&&ui){ui.classList.remove('dux-pop');void ui.offsetWidth;ui.classList.add('dux-pop');}
+  }else{
+    DUX.manualOpen=!DUX.manualOpen;
+    if(DUX.manualOpen&&ui){ui.classList.remove('dux-pop');void ui.offsetWidth;ui.classList.add('dux-pop');}
+  }
   paintDuxOverlays();
 };
 A.duxCamToggle=()=>toggleCameraLock();
+
+function closeActionDetail(){
+  DUX.detailActionId='';
+  document.getElementById('vpDuxActDetail')?.remove();
+  document.querySelectorAll('#vpDuxBrHud .dux-done-item.active').forEach(el=>el.classList.remove('active'));
+}
+function openActionDetail(actor,actionId,idx){
+  if(!actor)return;
+  const rec=B()?.actorData?.(actor);
+  const actions=rec?.actions||[];
+  const act=(actionId&&actions.find(a=>a.id===actionId))||(Number.isInteger(idx)&&actions[idx])||null;
+  if(!act){closeActionDetail();return;}
+  if(DUX.detailActionId&&DUX.detailActionId===act.id){closeActionDetail();return;}
+  DUX.detailActionId=act.id||String(idx);
+  const M=plBtModel();
+  const td=B()?.traitData?.(actor,act)||{};
+  const tr=td.trait||{};
+  const part=td.part||null;
+  const ex=B()?.actionEx?.(actor,act)||{};
+  const pex=part?.pex||td.partExtras||{};
+  const fl=tr.fl||part?.pfl||{};
+  const typeNames={attack:'공격',ailment:'상태이상',heal:'치유',useful:'유용 / 보조',guard:'방어',defense:'방어',analyze:'분석',negotiate:'교섭',escape:'도주',wait:'대기',item:'아이템'};
+  const kindStr=tr.type||typeNames[act.type]||act.type||'행동';
+  const elemStr=tr.elem||(act.type==='attack'?'물리':'');
+  const tName=act.target?(plBtFind(act.target,M)?.name||act.target):'대상 없음';
+  const pool=estimateActionPool(actor,act);
+  const pills=[];
+  pills.push(`<span class="dux-ad-pill">${esc(kindStr)}${elemStr?` · ${esc(elemStr)}`:''}</span>`);
+  if(part?.name)pills.push(`<span class="dux-ad-pill">부위: ${esc(part.name)}</span>`);
+  if(pool!=null)pills.push(`<span class="dux-ad-pill">주사위 풀 ${pool}d</span>`);
+  pills.push(`<span class="dux-ad-pill">대상: ${esc(tName)}</span>`);
+  if(tr.buff)pills.push(`<span class="dux-ad-pill">버프/디버프: ${esc(tr.buff)}</span>`);
+  if(tr.ail)pills.push(`<span class="dux-ad-pill">상태이상: ${esc(tr.ail)}</span>`);
+  const exEntries=[...Object.entries(ex),...Object.entries(pex)].filter(([,v])=>v&&Number(v)!==0&&v!==false);
+  const flEntries=Object.entries(fl).filter(([,v])=>v&&Number(v)!==0&&v!==false);
+  const tagsHtml=(exEntries.length||flEntries.length)
+    ?`<div class="dux-ad-tags">`+
+      exEntries.map(([k,v])=>`<span class="dux-ad-ex">✦ ${esc(k)}${v===true?'':` ${esc(v)}`}</span>`).join('')+
+      flEntries.map(([k,v])=>`<span class="dux-ad-fl">▾ ${esc(k)}${v===true?'':` ${esc(v)}`}</span>`).join('')+
+      `</div>`
+    :`<div class="dux-ad-tags"><span class="dux-ad-ex" style="opacity:.6">추가 특성(고속·위력·범위 등) 없음</span></div>`;
+  const note=tr.note||tr.desc||act.detail||'';
+  const noteHtml=note?`<div class="dux-ad-note">${esc(note)}</div>`:'';
+  let box=document.getElementById('vpDuxActDetail');
+  if(!box){box=document.createElement('div');box.id='vpDuxActDetail';document.body.appendChild(box);}
+  const br=document.getElementById('vpDuxBrHud');
+  if(br){const r=br.getBoundingClientRect();box.style.bottom=Math.max(120,Math.round(innerHeight-r.top+10))+'px';}
+  box.innerHTML=`<div class="dux-ad-hd"><div><div class="dux-ad-title">${esc(act.label||act.key||'행동')}</div><div class="dux-ad-sub">${esc(plBtFind(actor,M)?.name||actor)}의 선언 행동 상세</div></div><button type="button" class="dux-ad-x" data-a="duxCloseDetail" title="닫기">✕</button></div>`+
+    `<div class="dux-ad-meta">${pills.join('')}</div>${tagsHtml}${noteHtml}`;
+  document.querySelectorAll('#vpDuxBrHud .dux-done-item').forEach(el=>el.classList.toggle('active',el.dataset.actionId===DUX.detailActionId));
+}
+A.duxShowDetail=e=>{
+  openActionDetail(e?.dataset?.actor||activeActorId(),e?.dataset?.actionId||'',Number(e?.dataset?.idx));
+};
+A.duxCloseDetail=()=>closeActionDetail();
 
 addEventListener('keydown',e=>{
   if(!inOreDeclare()||!isDialOn()||e.isComposing)return;
@@ -28783,6 +28921,10 @@ addEventListener('keydown',e=>{
     if(e.key==='ArrowRight'){e.preventDefault();cycleTarget(1);return}
     if(e.key==='Enter'){e.preventDefault();A.duxConfirmTgt();return}
     if(e.key==='Escape'){e.preventDefault();A.duxBackAct();return}
+  }else if(e.key==='Escape'&&DUX.detailActionId){
+    e.preventDefault();closeActionDetail();return;
+  }else if(e.key==='Escape'&&DUX.stage==='picking_action'&&!DUX.tempFolded){
+    e.preventDefault();DUX.tempFolded=true;paintDuxOverlays();return;
   }else if(e.key==='Escape'&&DUX.manualOpen){
     e.preventDefault();DUX.manualOpen=false;paintDuxOverlays();return;
   }else if(e.key==='Escape'&&!DUX.camUnlocked&&DUX.camFocusId){
@@ -28811,16 +28953,48 @@ document.addEventListener('click',e=>{
   A.duxBackAct();
 });
 
-/* Hovering a confirmed action in the bottom-right stack shows the lock-on reticle on its target */
+/* Hovering a confirmed action in the bottom-right stack shows the lock-on reticle on its target (or simulates ribbon hover when declared) */
+let simHoverRib=null;
+function clearSimRibbonHover(){
+  if(simHoverRib){simHoverRib.classList.remove('dux-rib-hover-sim');if(hoverRib===simHoverRib)hoverRib=null;simHoverRib=null;ensureArrowLoop();}
+}
 document.addEventListener('pointerover',e=>{
+  const doneItem=e.target?.closest?.('#vpDuxBrHud .dux-done-item');
+  if(doneItem){
+    const aid=doneItem.dataset.actionId||'';
+    const rib=aid&&document.querySelector(`#btStage .vp-ore-ribbon[data-action-id="${CSS.escape(aid)}"]`);
+    if(simHoverRib&&simHoverRib!==rib)simHoverRib.classList.remove('dux-rib-hover-sim');
+    if(rib){
+      simHoverRib=rib;
+      rib.classList.add('dux-rib-hover-sim');
+      hoverRib=rib;
+      ensureArrowLoop();
+    }
+    return;
+  }
   if(!inOreDeclare()||DUX.stage==='picking_target')return;
   const item=e.target?.closest?.('#vpDuxBrHud .dux-qitem');
   if(item&&item.dataset.target)applyTargetTokenHighlight(item.dataset.target);
 },true);
 document.addEventListener('pointerout',e=>{
+  const doneItem=e.target?.closest?.('#vpDuxBrHud .dux-done-item');
+  if(doneItem&&!doneItem.contains(e.relatedTarget)){clearSimRibbonHover();return;}
   if(!inOreDeclare()||DUX.stage==='picking_target')return;
   const item=e.target?.closest?.('#vpDuxBrHud .dux-qitem');
   if(item&&!item.contains(e.relatedTarget))applyTargetTokenHighlight('');
+},true);
+
+/* Clicking a battlefield ribbon also opens its skill detail popover; clicking outside closes it */
+document.addEventListener('click',e=>{
+  const rib=e.target?.closest?.('#btStage .vp-ore-ribbon');
+  if(rib&&rib.dataset.actor&&rib.dataset.actionId){
+    e.stopPropagation();
+    openActionDetail(rib.dataset.actor,rib.dataset.actionId,-1);
+    return;
+  }
+  if(DUX.detailActionId&&!e.target?.closest?.('#vpDuxActDetail,#vpDuxBrHud .dux-done-item,#btStage .vp-ore-ribbon')){
+    closeActionDetail();
+  }
 },true);
 
 /* Hovering a declared action ribbon OR focusing a token draws vivid crimson arrows */

@@ -8511,6 +8511,32 @@ window.__VPImpactV3={bind,applyOne,hitForChar,hitForShadow,acceptResult,adjustAw
  A.oreForceRound=()=>{void forceNextRound()};A.oreDefenseChoice=e=>{void chooseDefense(e)};A.oreControlOpen=e=>controlOpen(e);A.oreControlDie=e=>{if(ore.controlUI){ore.controlUI.selected=+e.dataset.i;drawModal();}};A.oreControlValue=e=>controlValue(e);A.oreControlSet=e=>{if(ore.controlUI)ore.controlUI.set=+e.value;};A.oreControlCommit=()=>{void controlCommit()};A.oreControlPass=e=>{void controlPass(e)};A.oreBegin=()=>{void begin()};A.oreAppend=()=>{ore.append=!ore.append;refresh()};A.oreDeclare=()=>{void declare()};A.oreSimOpen=()=>simShow();A.oreSimClose=()=>{ore.simVisible=false;simRender()};A.oreSimPreview=()=>simPreviewDice(simActor());A.oreSimDie=e=>simSelectDie(+e.dataset.i);A.oreSimAw=e=>simAwChange(+e.dataset.v);A.oreSimChoice=e=>simChange(e);A.oreSimAdd=()=>{const id=simActor(),st=simState(id),c=simCandidates(id),chosen=simActions(id);if(!c.length||chosen.length>=5)return;st.plan=[...chosen.map(x=>x.key),c[0].key];ore.preview=null;simRender()};A.oreSimRemove=e=>{const id=simActor(),st=simState(id),chosen=simActions(id);if(chosen.length<2)return;st.plan=chosen.filter((x,i)=>i!==Number(e.dataset.i)).map(x=>x.key);ore.preview=null;simRender()};A.oreRollCommit=()=>{void confirmNativeRoll()};A.oreRevoke=()=>{void revokeDeclaration()};A.oreHealPart=e=>{void healPartChange(e)};A.oreHealSpend=e=>{void healSpentChange(e)};A.oreAreaTarget=e=>{void areaExclusion(e)};A.oreRetarget=e=>{void retargetAction(e)};A.oreAssign=e=>{void assign({dataset:{id:e.dataset.oreActor,action:e.dataset.oreAction,slot:e.dataset.slot||0},value:e.value})};A.oreNoRoll=()=>{void noRoll()};A.oreWait=()=>{void waitDeclare()};A.oreRetry=()=>{void retry()};A.oreAdvance=()=>{const p=ore.data?.phase;if(p==='resolve')void step();else void proceed()};
  const oldJoin=FB.join.bind(FB);FB.join=async function(...args){const result=await oldJoin(...args);bind();return result};const oldLeave=FB.leave.bind(FB);FB.leave=function(...args){unbind();return oldLeave(...args)};if(joined())bind();
  window.__VP_ORE_flowActive=()=>ready();window.__VP_oreMulti=id=>getActions(id).length;
+ window.__VP_oreBridge={
+   getData:()=>ore.data,getPending:()=>ore.pending,getFocus:()=>ore.focus,setFocus:id=>{ore.focus=id;refresh()},
+   getAppend:()=>!!ore.append,setAppend:v=>{ore.append=!!v;refresh()},
+   currentDeclaration,declarationActor,canDeclare,declarationError,ownActor,isValidTarget,selectTarget,
+   traitData,actionEx,actorData,
+   removeDraftAction:(id,idx)=>{const p=ore.pending[id];if(!p?.actions||idx<0||idx>=p.actions.length)return;p.actions.splice(idx,1);refresh();},
+   clearDraft:id=>{if(ore.pending[id]){ore.pending[id]={actions:[]};ore.append=false;refresh();}},
+   swapTieOrder:async(idA,idB)=>{
+     if(!ready()||ore.data.phase!=='declare')return false;
+     const ord=ore.data.order||[],iA=ord.findIndex(o=>o.id===idA),iB=ord.findIndex(o=>o.id===idB);
+     if(iA<0||iB<0||iA===iB)return false;
+     const oA=ord[iA],oB=ord[iB];
+     if(nint(oA.base)!==nint(oB.base))return false;
+     const bothPc=!!(oA.pc&&oB.pc);
+     if(!bothPc&&!gm()){say('섀도가 포함된 동점 순서는 GM만 조정할 수 있어 (Combat Zine p.5)',true);return false;}
+     const s=scopeNow();
+     const ok=await txn(cur=>{
+       if(!sameScope(s,cur)||!cur?.active||cur.phase!=='declare')return;
+       const list=[...(cur.order||[])],a=list.findIndex(o=>o.id===idA),b=list.findIndex(o=>o.id===idB);
+       if(a<0||b<0||nint(list[a].base)!==nint(list[b].base))return;
+       [list[a],list[b]]=[list[b],list[a]];cur.order=list;cur.declareIndex=declarationIndex(cur);bumpRevision(cur);return cur;
+     });
+     if(ok){await syncTopTurn(currentDeclaration(),ore.data.round);say('동점 선언 순서를 변경했어');}
+     return ok;
+   }
+ };
 
  A.oreBackupPass=e=>{void passBackup(e)};A.oreCancelAction=e=>{void cancelAction(e)};A.oreIntercept=e=>{void interceptConfig(e)};A.oreFlex=e=>{void flexChange(e)};A.oreBackup=e=>{void backupSet(e)};A.oreHealSlice=e=>{void healSlice(e)};A.oreHealCure=e=>{void healSlice(e,true)};A.oreSupportTarget=e=>{void supportTargetChange(e)};A.oreRuleConfig=e=>{void ruleConfig(e)};A.oreManualApprove=e=>{void manualApprove(e)};A.oreStaggerChoice=e=>{void staggerChoice(e)};A.oreRally=e=>{void rallyChange(e)};A.oreBonusOpen=bonusOpen;A.oreBonusPass=e=>{void bonusPass(e)};A.oreBonusCommit=()=>{void bonusCommit()};A.oreBonusConfig=e=>{if(ore.bonusUI){ore.bonusUI[e.dataset.k]=e.value;drawModal();}};A.oreFinishRound=()=>{void finishRound()};A.orePostAwesome=e=>{void postAwesomeOpen(e)};A.oreInit=()=>{void initializeBattle()};A.oreAllOut=()=>{void allOut()};A.oreExpert=e=>{if(!R.rolled)R.expertFace=e.value===''?null:clampRule(e.value,1,10);renderDock()};A.oreCalled=e=>{if(R.rolled)return;R.calledPart=e.value===''?null:Number(e.value);const a=getActions(ownActor()).find(a=>a.key===R._oreContext?.key),rs=targetRanges(a?.target||'');renderDock()};A.oreGmDie=e=>{if(ore.gmPreview&&!ore.gmPreview.busy){ore.gmPreview.selected=Number(e.dataset.i);drawModal();}};A.oreGmAw=e=>{void gmAwesome(e)};A.oreGmCommit=()=>{void gmCommit()};
  /* ORE_FOLLOWUP_ENGINE_BEGIN */
@@ -23450,7 +23476,7 @@ function lay(){const ui=VD.ui,cards=[...ui.querySelectorAll('.vc')],n=cards.leng
 function turn(dir){const n=VD.items.length;if(!dir||n<2)return;VD.f=((VD.f+dir)%n+n)%n;lay();try{window.__VPSfx?.('cursor')}catch(e){}}
 const orig=k=>[...(cmd()?.querySelectorAll('.act-btn')||[])].find(b=>b.dataset.k===k);
 function pick(i){const it=VD.items[i];if(!it)return;const b=orig(it.k);if(!b)return;
-  if(b.classList.contains('sel'))return cmd()?.querySelector('.cm-dice-main')?.click();// already chosen: roll
+  if(b.classList.contains('sel')&&window.__VP_oreBridge?.getData?.()?.phase!=='declare')return cmd()?.querySelector('.cm-dice-main')?.click();// already chosen: roll
   VD.ui.classList.remove('go');void VD.ui.offsetWidth;VD.ui.classList.add('go');b.click()}
 function paint(){const c=cmd(),wrap=document.getElementById('btWrap');if(!c||!wrap)return;
   let ui=document.getElementById('vdUI');
@@ -27282,4 +27308,931 @@ html[data-theme=p4] #vgxCon :is(input:not([type=checkbox]):not([type=radio]):not
 html:root #vgxCon .vgx-b.danger{border-color:#ff5d73!important;color:#ff9aa6!important}
 html:root #vgxCon .vgx-b.warn{border-color:#d9a23a!important}
 html:root #vgxCon .vgx-b.on{border-color:var(--vp-ui-accent,#e5001a)!important}
-</style><!--/su--></body> </html> 
+</style><!--/su--><style id="vp-dux-css">/* VELVET Declare UX — turn-aware radial menu, camera focus control,
+   target cycling HUD, bottom-right confirm & multi-action queue,
+   and declare-order calculation tooltip + Combat Zine p.5 tie-breaking. */
+
+/* 1. Radial Menu (#vdUI) fold/pop states */
+#btWrap.dux-active #vdUI{
+  transition:translate .34s cubic-bezier(.18,.88,.24,1),opacity .24s ease;
+}
+#btWrap.dux-active #vdUI.dux-folded{
+  translate:-118% 0!important;
+  opacity:0!important;
+  pointer-events:none!important;
+}
+#btWrap.dux-active #vdUI.dux-pop{
+  animation:duxPopIn .38s cubic-bezier(.16,.92,.26,1);
+}
+@keyframes duxPopIn{
+  0%{translate:-105% 0;opacity:0}
+  70%{translate:10px 0;opacity:1}
+  100%{translate:0 0;opacity:1}
+}
+/* Hide old left declare button when DUX bottom-right HUD is active in declare phase */
+#btWrap.dux-declare-hud #vpOreDeclareArea{
+  display:none!important;
+}
+/* Hide redundant vd-roll button during declare phase (rolling happens in roll phase) */
+#btWrap.dux-declare-hud #vdUI .vd-roll{
+  display:none!important;
+}
+
+/* 2. Collapsed left-edge tab when radial menu is tucked away */
+#vpDuxTab{
+  position:absolute;left:0;top:50%;translate:0 -50%;z-index:16;
+  display:none;align-items:center;gap:8px;
+  padding:10px 16px 10px 12px;border:0;cursor:pointer;
+  background:var(--dux-bg,rgba(14,14,18,.92));color:var(--dux-fg,#fff);
+  border-left:4px solid var(--dux-acc,#e60012);
+  box-shadow:4px 4px 0 rgba(0,0,0,.65);
+  clip-path:polygon(0 0,92% 0,100% 100%,0 100%);
+  font:800 12px/1.2 sans-serif;letter-spacing:.03em;
+  transition:transform .2s,background-color .2s;
+}
+#vpDuxTab:hover{transform:translateX(6px)}
+#vpDuxTab.on{display:flex}
+#vpDuxTab .dux-tab-dot{
+  width:8px;height:8px;border-radius:50%;background:var(--dux-acc,#e60012);
+  box-shadow:0 0 8px var(--dux-acc,#e60012);flex:none;
+}
+#vpDuxTab.waiting .dux-tab-dot{background:#888;box-shadow:none}
+#vpDuxTab small{display:block;font-size:10px;opacity:.72;font-weight:600}
+
+/* 3. Filmstrip Tie badge & custom hover tooltip */
+#btFilm .fm.dux-tie{outline:2px dashed var(--dux-acc,#ffd400);outline-offset:2px}
+#btFilm .fm .dux-tie-tag{
+  position:absolute;top:-7px;left:50%;translate:-50% 0;
+  padding:1px 4px;font:900 8px/1 sans-serif;letter-spacing:.06em;
+  background:var(--dux-acc,#e60012);color:var(--dux-acc-fg,#fff);
+  box-shadow:1px 1px 0 #000;pointer-events:none;white-space:nowrap;
+}
+#btFilm .fm .dux-tie-swap{
+  position:absolute;right:-6px;bottom:-6px;z-index:4;
+  width:18px;height:18px;padding:0;border:1px solid #fff;border-radius:50%;
+  background:#111;color:#fff;font:900 10px/16px sans-serif;cursor:pointer;
+  box-shadow:0 1px 4px rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;
+}
+#btFilm .fm .dux-tie-swap:hover{background:var(--dux-acc,#e60012);color:var(--dux-acc-fg,#fff);scale:1.12}
+
+#vpDuxOrderTip{
+  position:fixed;z-index:9999;pointer-events:none;
+  min-width:220px;max-width:320px;padding:10px 12px;
+  background:rgba(12,13,18,.96);color:#f4f4f6;
+  border:1.5px solid var(--dux-acc,#e60012);
+  box-shadow:5px 5px 0 rgba(0,0,0,.7);
+  font:500 12px/1.45 sans-serif;
+  opacity:0;transform:translateY(-4px);transition:opacity .12s,transform .12s;
+}
+#vpDuxOrderTip.on{opacity:1;transform:translateY(0)}
+#vpDuxOrderTip .dt-hd{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:5px;border-bottom:1px solid rgba(255,255,255,.15);padding-bottom:4px}
+#vpDuxOrderTip .dt-hd b{font-size:13px;font-weight:900;color:#fff}
+#vpDuxOrderTip .dt-hd span{font:italic 900 15px/1 sans-serif;color:var(--dux-acc,#ff3b4e)}
+#vpDuxOrderTip .dt-calc{font-family:ui-monospace,Consolas,monospace;font-size:11.5px;color:#e5e7eb;background:rgba(255,255,255,.07);padding:5px 7px;margin-bottom:5px}
+#vpDuxOrderTip .dt-rule{font-size:11px;color:#cbd5e1}
+#vpDuxOrderTip .dt-tie{margin-top:5px;padding:4px 6px;background:rgba(255,212,0,.14);border-left:3px solid #ffd400;font-size:11px;color:#fef08a}
+
+/* 4. Camera Focus Control Pill */
+#vpDuxCamBar{
+  position:absolute;top:92px;right:18px;z-index:18;
+  display:none;align-items:center;gap:6px;
+}
+#vpDuxCamBar.on{display:flex}
+#vpDuxCamBar button{
+  border:1.5px solid rgba(255,255,255,.28);background:rgba(12,13,18,.88);color:#fff;
+  padding:5px 11px;font:700 11.5px/1.2 sans-serif;cursor:pointer;
+  box-shadow:3px 3px 0 rgba(0,0,0,.55);display:flex;align-items:center;gap:5px;
+  transition:background-color .15s,border-color .15s,transform .12s;
+}
+#vpDuxCamBar button:hover{border-color:var(--dux-acc,#e60012);transform:translateY(-1px)}
+#vpDuxCamBar button.locked{border-color:var(--dux-acc,#e60012);background:rgba(24,14,18,.92)}
+
+/* 5. Target Selection Cycler & Info HUD (shown during picking_target) */
+#vpDuxTargetHud{
+  position:absolute;left:50%;bottom:calc(var(--vp-tools-height,96px) + 18px);
+  translate:-50% 0;z-index:18;
+  display:none;align-items:center;gap:12px;
+  max-width:min(680px,calc(100% - 340px));
+  pointer-events:auto;
+}
+#vpDuxTargetHud.on{display:flex;animation:duxSlideUp .22s ease-out}
+@keyframes duxSlideUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+
+#vpDuxTargetHud .dux-nav{
+  flex:none;width:44px;height:56px;border:2px solid #fff;cursor:pointer;
+  background:rgba(12,13,18,.92);color:#fff;font:900 22px/1 sans-serif;
+  box-shadow:4px 4px 0 rgba(0,0,0,.7);transform:skewX(-8deg);
+  display:flex;align-items:center;justify-content:center;
+  transition:background-color .15s,color .15s,scale .12s;
+}
+#vpDuxTargetHud .dux-nav:hover:not(:disabled){background:var(--dux-acc,#e60012);color:var(--dux-acc-fg,#fff);scale:1.06}
+#vpDuxTargetHud .dux-nav:disabled{opacity:.35;cursor:default}
+
+#vpDuxTargetHud .dux-tcard{
+  flex:1;min-width:280px;padding:12px 16px;
+  background:rgba(10,11,16,.93);color:#fff;
+  border:2px solid var(--dux-acc,#e60012);
+  box-shadow:6px 6px 0 rgba(0,0,0,.75);
+  backdrop-filter:blur(6px);
+}
+#vpDuxTargetHud .dux-tc-top{
+  display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:6px;
+}
+#vpDuxTargetHud .dux-tc-name{font:italic 900 20px/1.1 sans-serif;letter-spacing:.01em}
+#vpDuxTargetHud .dux-tc-sub{font-size:11px;opacity:.75;margin-left:6px}
+#vpDuxTargetHud .dux-tc-idx{font:800 11px/1 sans-serif;padding:3px 7px;background:rgba(255,255,255,.12);white-space:nowrap}
+
+#vpDuxTargetHud .dux-tc-match{
+  display:inline-flex;align-items:center;gap:5px;margin-bottom:7px;
+  padding:2px 8px;font:800 11.5px/1.3 sans-serif;
+  background:rgba(255,255,255,.1);border-left:3px solid #94a3b8;
+}
+#vpDuxTargetHud .dux-tc-match.weak{background:rgba(230,0,18,.28);border-color:#ff3b4e;color:#ffd0d5}
+#vpDuxTargetHud .dux-tc-match.res{background:rgba(56,189,248,.22);border-color:#38bdf8;color:#bae6fd}
+
+#vpDuxTargetHud .dux-hp-row{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+#vpDuxTargetHud .dux-hp-bar{flex:1;height:9px;background:rgba(255,255,255,.14);overflow:hidden;transform:skewX(-12deg)}
+#vpDuxTargetHud .dux-hp-fill{height:100%;background:linear-gradient(90deg,#22c55e,#86efac);transition:width .25s}
+#vpDuxTargetHud .dux-hp-fill.low{background:linear-gradient(90deg,#ef4444,#fb923c)}
+#vpDuxTargetHud .dux-hp-txt{font:800 11.5px/1 ui-monospace,Consolas,monospace;white-space:nowrap}
+#vpDuxTargetHud .dux-hp-hidden{font-size:11.5px;color:#94a3b8;margin-bottom:6px}
+
+#vpDuxTargetHud .dux-parts{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px}
+#vpDuxTargetHud .dux-part{
+  font-size:10.5px;padding:2px 6px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);
+}
+#vpDuxTargetHud .dux-part.broken{opacity:.45;text-decoration:line-through;border-color:rgba(239,68,68,.5)}
+
+#vpDuxTargetHud .dux-status{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px}
+#vpDuxTargetHud .dux-st{
+  font:800 10.5px/1.2 sans-serif;padding:2px 7px;border-radius:2px;
+  background:rgba(255,255,255,.12);color:#fff;
+}
+#vpDuxTargetHud .dux-st.down{background:#dc2626;color:#fff}
+#vpDuxTargetHud .dux-st.ail{background:#9333ea;color:#fff}
+#vpDuxTargetHud .dux-st.buff{background:#0284c7;color:#fff}
+#vpDuxTargetHud .dux-st.debuff{background:#d97706;color:#111}
+
+#vpDuxTargetHud .dux-affs{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+#vpDuxTargetHud .dux-af{
+  display:inline-flex;align-items:center;gap:3px;padding:2px 6px;
+  font:800 10.5px/1.1 sans-serif;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);
+}
+#vpDuxTargetHud .dux-af.weak{background:rgba(230,0,18,.3);border-color:#ff3b4e;color:#ffd4d8}
+#vpDuxTargetHud .dux-af.res{background:rgba(56,189,248,.22);border-color:#38bdf8;color:#bae6fd}
+#vpDuxTargetHud .dux-af.unk{opacity:.55}
+#vpDuxTargetHud .dux-af.hit{outline:2px solid #ffd400;outline-offset:1px}
+#vpDuxTargetHud .dux-hint{margin-top:6px;font-size:10px;opacity:.62;letter-spacing:.03em}
+
+/* 6. Bottom-Right Confirm & Multi-Action Queue HUD */
+#vpDuxBrHud{
+  position:absolute;right:18px;bottom:calc(var(--vp-tools-height,96px) + 18px);z-index:19;
+  display:none;flex-direction:column;align-items:flex-end;gap:8px;
+  width:min(320px,36vw);pointer-events:none;
+}
+#vpDuxBrHud.on{display:flex}
+#vpDuxBrHud>*{pointer-events:auto}
+
+#vpDuxBrHud .dux-qbox{
+  width:100%;padding:10px 12px;
+  background:rgba(10,11,16,.93);color:#fff;
+  border-right:4px solid var(--dux-acc,#e60012);
+  box-shadow:5px 5px 0 rgba(0,0,0,.72);
+}
+#vpDuxBrHud .dux-qhd{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  font:900 11.5px/1.2 sans-serif;letter-spacing:.06em;margin-bottom:6px;
+  color:var(--dux-acc,#ff4d5e);
+}
+#vpDuxBrHud .dux-qhd small{color:#cbd5e1;font-weight:700}
+#vpDuxBrHud .dux-qlist{display:flex;flex-direction:column;gap:5px}
+#vpDuxBrHud .dux-qitem{
+  display:flex;align-items:center;justify-content:space-between;gap:6px;
+  padding:5px 8px;background:rgba(255,255,255,.08);font-size:12px;
+}
+#vpDuxBrHud .dux-qitem.pending{border-left:3px solid #ffd400;background:rgba(255,212,0,.12)}
+#vpDuxBrHud .dux-qitem b{font-weight:800}
+#vpDuxBrHud .dux-qitem span{font-size:11px;color:#cbd5e1}
+#vpDuxBrHud .dux-qdel{
+  border:0;background:rgba(255,255,255,.12);color:#fff;width:20px;height:20px;
+  cursor:pointer;font:800 11px/20px sans-serif;flex:none;
+}
+#vpDuxBrHud .dux-qdel:hover{background:#dc2626}
+
+#vpDuxBrHud .dux-btns{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;width:100%}
+#vpDuxBrHud .dux-btn{
+  border:2px solid #fff;padding:10px 16px;cursor:pointer;
+  background:rgba(14,15,20,.94);color:#fff;
+  font:900 13px/1.15 sans-serif;letter-spacing:.03em;
+  box-shadow:4px 4px 0 rgba(0,0,0,.75);transform:skewX(-7deg);
+  transition:transform .14s,background-color .14s,color .14s;
+}
+#vpDuxBrHud .dux-btn:hover:not(:disabled){transform:skewX(-7deg) translateY(-2px)}
+#vpDuxBrHud .dux-btn:disabled{opacity:.4;cursor:not-allowed}
+#vpDuxBrHud .dux-btn.pri{
+  background:var(--dux-acc,#e60012);color:var(--dux-acc-fg,#fff);border-color:#fff;
+  padding:12px 22px;font-size:15px;
+}
+#vpDuxBrHud .dux-btn.pri small{display:block;font:italic 800 9px/1 sans-serif;letter-spacing:.22em;opacity:.85;margin-bottom:2px}
+#vpDuxBrHud .dux-btn.sec{background:rgba(28,31,42,.94);border-color:rgba(255,255,255,.55)}
+#vpDuxBrHud .dux-btn.warn{background:#2a1216;border-color:#f87171;color:#fecaca}
+
+/* Series themes */
+html[data-theme="p5"]{--dux-acc:#e60012;--dux-acc-fg:#fff;--dux-bg:rgba(12,12,16,.94)}
+html[data-theme="p3"]{--dux-acc:#33b6ff;--dux-acc-fg:#031329;--dux-bg:rgba(6,22,46,.94)}
+html[data-theme="p4"]{--dux-acc:#ffd400;--dux-acc-fg:#111;--dux-bg:rgba(26,23,12,.94)}
+
+@media (max-width:900px){
+  #vpDuxTargetHud{left:12px;right:12px;translate:0 0;max-width:none;bottom:calc(var(--vp-tools-height,96px) + 128px)}
+  #vpDuxBrHud{right:12px;width:calc(100% - 24px)}
+}
+@media (prefers-reduced-motion:reduce){
+  #btWrap.dux-active #vdUI,#vpDuxTargetHud{animation:none!important;transition:none!important}
+}
+</style><script id="vp-dux-js">/* VELVET Declare UX — turn-aware radial menu, camera focusing with manual unlock,
+   left/right target cycling with status/HP/affinity HUD, bottom-right confirm & multi-action queue,
+   and declare-order hover breakdown + Combat Zine p.5 tie-breaking. */
+(()=>{
+const esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const num=(v,d=0)=>{const n=Number(v);return Number.isFinite(n)?n:d};
+const NEEDS_TARGET=new Set(['attack','ailment','heal','useful','analyze','negotiate','guard','defense']);
+const BUFF_KEYS=['라쿠카쟈','스쿠카쟈','타루카쟈'];
+const DEBUFF_KEYS=['라쿤다','스쿤다','타룬다'];
+
+const DUX={
+  stage:'idle',          // 'idle' | 'picking_action' | 'picking_target' | 'reviewing'
+  manualOpen:false,
+  lastTurnKey:'',
+  camUnlocked:false,
+  camFocusId:'',
+  targetList:[],
+  targetIdx:0,
+  tipMeta:new Map(),
+  swapBusy:false
+};
+
+const B=()=>window.__VP_oreBridge||null;
+const oreData=()=>B()?.getData?.()||null;
+const inOreDeclare=()=>!!(window.__VP_ORE_flowActive?.()&&oreData()?.phase==='declare');
+const isDialOn=()=>{try{return localStorage.getItem('vp.dial')!=='0'}catch(_){return true}};
+
+/* ---------- 1. Declare Order Breakdown & Combat Zine p.5 Tie-Breaking ---------- */
+function orderBreakdown(o,M,tieInfo){
+  const r=plBtFind(o.id,M),gm=!!M?.gm;
+  const mod=num(o.modOrder,0);
+  const base=o.baseV!=null?o.baseV:(o.v-mod);
+  let calc='',rule='낮은 수치부터 먼저 선언 (Combat Zine p.5)';
+  if(r?.kind==='c'){
+    const c=r.c||{};
+    const kBase=num(c.stats?.['지식'],0);
+    const dmg=c.statDmg?.['지식']||{};
+    const ds=num(dmg.s,0),dx=num(dmg.x,0);
+    const kEff=Math.max(0,kBase-ds-dx);
+    const strat=num(c.skills?.['지략'],0);
+    const kPart=(ds||dx)?`지식 ${kEff} (기본 ${kBase}${ds?` − 쇼크 ${ds}`:''}${dx?` − 상흔 ${dx}`:''})`:`지식 ${kEff}`;
+    calc=`${kPart} + 지략 ${strat} = ${base}`;
+    if(mod)calc+=` ${mod>0?'+':'−'} 보정 ${Math.abs(mod)} → ${o.v}`;
+  }else if(r?.kind==='s'){
+    const parts=r.s?.parts||[];
+    const brainParts=parts.filter(p=>p.brains!=null);
+    if(gm){
+      if(brainParts.length){
+        const names=brainParts.map(p=>`${p.name||'부위'}(${p.brains}d)`).join(', ');
+        calc=`두뇌(Brains) 부위: ${names} → ${base}`;
+      }else{
+        const maxD=Math.max(0,...parts.map(p=>num(p.dice,0)));
+        calc=`두뇌 미지정 폴백: 최대 부위 ${maxD}d − 2 = ${base}`;
+      }
+    }else{
+      const scanned=typeof plSeenAll==='function'&&plSeenAll(r.s);
+      if(scanned&&brainParts.length){
+        const names=brainParts.map(p=>`${p.name||'부위'}(${p.brains}d)`).join(', ');
+        calc=`두뇌(Brains) 부위: ${names} → ${base}`;
+      }else{
+        calc=`두뇌(Brains) 부위 주사위 풀 = ${base}`;
+      }
+    }
+    if(mod)calc+=` ${mod>0?'+':'−'} 보정 ${Math.abs(mod)} → ${o.v}`;
+  }else{
+    calc=`선언 수치 = ${o.v}`;
+  }
+  let tieHtml='';
+  if(tieInfo&&tieInfo.ids.length>1){
+    if(tieInfo.allPc){
+      tieHtml=`⚡ 동점 (${tieInfo.ids.length}명 · 구사자 간): 플레이어들이 먼저 선언할 순서를 결정해요. (Combat Zine p.5)`;
+    }else{
+      tieHtml=`⚡ 동점 (${tieInfo.ids.length}명 · 섀도 포함): GM이 조우 위험도에 따라 순서를 결정해요. (Combat Zine p.5)`;
+    }
+  }
+  return {name:o.n||r?.name||o.id,v:o.v,calc,rule,tieHtml,tieInfo};
+}
+
+function getOrderedList(M){
+  const base=(M.order||[]).filter(o=>plBtFind(o.id,M)?.dep);
+  const d=oreData();
+  if(inOreDeclare()&&Array.isArray(d?.order)&&d.order.length){
+    const byId=new Map(base.map(o=>[o.id,o]));
+    const out=[];
+    for(const item of d.order){
+      const found=byId.get(item.id);
+      if(found){out.push(found);byId.delete(item.id)}
+    }
+    for(const rest of byId.values())out.push(rest);
+    return out;
+  }
+  return base;
+}
+
+function computeTieGroups(list){
+  const groups=new Map();
+  for(const o of list){
+    const k=String(o.v);
+    if(!groups.has(k))groups.set(k,{v:o.v,ids:[],allPc:true});
+    const g=groups.get(k);
+    g.ids.push(o.id);
+    if(!o.pc)g.allPc=false;
+  }
+  return groups;
+}
+
+function ensureTip(){
+  let el=document.getElementById('vpDuxOrderTip');
+  if(!el){el=document.createElement('div');el.id='vpDuxOrderTip';el.setAttribute('role','tooltip');document.body.appendChild(el)}
+  return el;
+}
+
+function showTip(fm){
+  const id=fm?.dataset?.v;if(!id)return;
+  const info=DUX.tipMeta.get(id);if(!info)return;
+  const tip=ensureTip();
+  tip.innerHTML=`<div class="dt-hd"><b>${esc(info.name)}</b><span>선언 ${esc(info.v)}</span></div>`+
+    `<div class="dt-calc">${esc(info.calc)}</div>`+
+    `<div class="dt-rule">${esc(info.rule)}</div>`+
+    (info.tieHtml?`<div class="dt-tie">${esc(info.tieHtml)}</div>`:'');
+  const r=fm.getBoundingClientRect();
+  tip.classList.add('on');
+  const tw=tip.offsetWidth||250,th=tip.offsetHeight||90;
+  let left=Math.max(8,Math.min(innerWidth-tw-8,r.left+r.width/2-tw/2));
+  let top=r.bottom+10;
+  if(top+th>innerHeight-8)top=Math.max(8,r.top-th-10);
+  tip.style.left=Math.round(left)+'px';
+  tip.style.top=Math.round(top)+'px';
+}
+function hideTip(){document.getElementById('vpDuxOrderTip')?.classList.remove('on')}
+
+/* Wrap plBtFilmHTML to respect ORE tie-swapped order, attach hover breakdown & tie controls */
+if(typeof plBtFilmHTML==='function'){
+  const origFilm=plBtFilmHTML;
+  plBtFilmHTML=function(M){
+    const ordered=getOrderedList(M);
+    const M2=inOreDeclare()?{...M,order:ordered}:M;
+    const html=origFilm.call(this,M2);
+    const tieGroups=computeTieGroups(ordered);
+    DUX.tipMeta.clear();
+    const gm=!!M.gm;
+    const tmp=document.createElement('div');
+    tmp.innerHTML=html;
+    tmp.querySelectorAll('.fm').forEach(el=>{
+      const id=el.dataset.v;
+      const o=ordered.find(x=>x.id===id);
+      if(!o)return;
+      const tg=tieGroups.get(String(o.v));
+      const meta=orderBreakdown(o,M,tg);
+      DUX.tipMeta.set(id,meta);
+      el.removeAttribute('title'); // replace delayed native title with instant custom tooltip
+      if(tg&&tg.ids.length>1){
+        el.classList.add('dux-tie');
+        const tag=document.createElement('span');
+        tag.className='dux-tie-tag';tag.textContent='TIE';
+        el.appendChild(tag);
+        const idxInTie=tg.ids.indexOf(id);
+        const canSwap=inOreDeclare()&&(tg.allPc||gm)&&idxInTie<tg.ids.length-1;
+        if(canSwap){
+          const nextId=tg.ids[idxInTie+1];
+          const btn=document.createElement('button');
+          btn.type='button';btn.className='dux-tie-swap';
+          btn.dataset.a='duxTieSwap';btn.dataset.a1=id;btn.dataset.a2=nextId;
+          btn.title='동점 순서 바꾸기 (Combat Zine p.5)';
+          btn.textContent='⇄';
+          el.appendChild(btn);
+        }
+      }
+    });
+    return tmp.innerHTML;
+  };
+}
+
+/* Hover listeners on #btFilm */
+document.addEventListener('pointerover',e=>{
+  const fm=e.target?.closest?.('#btFilm .fm');
+  if(fm)showTip(fm);
+},true);
+document.addEventListener('pointerout',e=>{
+  const fm=e.target?.closest?.('#btFilm .fm');
+  if(fm&&!fm.contains(e.relatedTarget))hideTip();
+},true);
+
+/* ---------- 2. Camera Focusing & Manual Unlock ---------- */
+function tokenPos(id){
+  const r=id&&plBtFind(id);
+  return r?.dep&&Array.isArray(r.pos)?[num(r.pos[0],.5),num(r.pos[1],.8)]:null;
+}
+function focusCameraOn(id,zoom=1.32,force=false){
+  if(!id)return;
+  if(DUX.camUnlocked&&!force)return;
+  const p=tokenPos(id);
+  if(!p||!window.__VPD?.want)return;
+  DUX.camFocusId=id;
+  window.__VPD.want(p[0],p[1]-.03,zoom,{prio:1,hold:600000,k:6});
+}
+function frameCameraOn(ids,force=false){
+  if(DUX.camUnlocked&&!force)return;
+  const valid=(ids||[]).filter(id=>!!tokenPos(id));
+  if(!valid.length||!window.__VPD?.frameIds)return;
+  DUX.camFocusId=valid[0];
+  window.__VPD.frameIds(valid,{prio:1,hold:600000,k:5,max:1.22});
+}
+function releaseCamera(manual=false){
+  if(manual)DUX.camUnlocked=true;
+  DUX.camFocusId='';
+  if(window.__VPD?.CAM){window.__VPD.CAM.prio=0;window.__VPD.home?.(5);}
+  paintDuxOverlays();
+}
+function toggleCameraLock(){
+  if(DUX.camUnlocked){
+    DUX.camUnlocked=false;
+    const tid=DUX.stage==='picking_target'?DUX.targetList[DUX.targetIdx]:activeActorId();
+    if(tid)focusCameraOn(tid,DUX.stage==='picking_target'?1.36:1.3,true);
+    toast?.('카메라 포커스 켜짐');
+  }else{
+    releaseCamera(true);
+    toast?.('카메라 포커스 해제 (자유 시점)');
+  }
+  paintDuxOverlays();
+}
+
+/* ---------- 3. Turn Detection & Active Actor ---------- */
+function activeTurnInfo(){
+  const bridge=B();
+  if(!bridge||!inOreDeclare())return {active:false,isMyTurn:false,actor:'',curId:'',tiedEligible:false};
+  const d=oreData(),gm=plIsGM(),myId=bridge.ownActor(),curId=bridge.currentDeclaration();
+  if(!curId)return {active:true,isMyTurn:false,actor:myId,curId:'',tiedEligible:false};
+  const ord=d.order||[];
+  const curEntry=ord.find(o=>o.id===curId);
+  const myEntry=ord.find(o=>o.id===myId);
+  const myDeclared=!!d.actors?.[myId];
+  // Combat Zine p.5: PCs tied with current declarer can choose who goes first
+  const tiedPcEligible=!!(myId&&!myDeclared&&curEntry&&myEntry&&curEntry.pc&&myEntry.pc&&num(curEntry.base)===num(myEntry.base)&&curId!==myId);
+  if(curId===myId&&bridge.canDeclare(myId)){
+    return {active:true,isMyTurn:true,actor:myId,curId,tiedEligible:false};
+  }
+  if(gm&&curId.startsWith('s_')&&bridge.canDeclare(curId)){
+    return {active:true,isMyTurn:true,actor:curId,curId,tiedEligible:false};
+  }
+  if(tiedPcEligible&&bridge.canDeclare(myId)){
+    return {active:true,isMyTurn:true,actor:myId,curId,tiedEligible:true};
+  }
+  return {active:true,isMyTurn:false,actor:gm&&PL.sel?.startsWith('s_')?PL.sel:myId,curId,tiedEligible:false};
+}
+
+function activeActorId(){
+  const bridge=B();
+  if(!bridge)return '';
+  const info=activeTurnInfo();
+  if(info.active&&info.isMyTurn)return info.actor;
+  return bridge.declarationActor?.()||bridge.ownActor?.()||'';
+}
+
+function getDraftActions(actor){
+  const bridge=B();
+  if(!bridge||!actor)return [];
+  return bridge.getPending?.()?.[actor]?.actions||[];
+}
+
+/* ---------- 4. Target List & Cycling ---------- */
+function buildTargetList(actor,type){
+  const bridge=B(),M=plBtModel();
+  if(!bridge||!M)return [];
+  const valid=(M.order||[])
+    .map(o=>o.id)
+    .filter(id=>plBtFind(id,M)?.dep&&bridge.isValidTarget(actor,id,type));
+  valid.sort((a,b)=>{
+    const pa=tokenPos(a)||[.5,.5],pb=tokenPos(b)||[.5,.5];
+    return pa[0]-pb[0]||pa[1]-pb[1];
+  });
+  return valid;
+}
+
+function enterTargetPicking(actor){
+  const actions=getDraftActions(actor);
+  const act=actions[actions.length-1];
+  if(!act){DUX.stage='picking_action';paintDuxOverlays();return;}
+  if(!NEEDS_TARGET.has(act.type)){
+    DUX.stage='reviewing';
+    paintDuxOverlays();
+    return;
+  }
+  const list=buildTargetList(actor,act.type);
+  if(!list.length){
+    toast?.('지정할 수 있는 유효한 대상이 없어',1);
+    DUX.stage='reviewing';
+    paintDuxOverlays();
+    return;
+  }
+  DUX.targetList=list;
+  let idx=act.target?list.indexOf(act.target):-1;
+  if(idx<0&&['guard','defense','heal'].includes(act.type))idx=list.indexOf(actor);
+  DUX.targetIdx=Math.max(0,idx);
+  DUX.stage='picking_target';
+  applySelectedTarget(actor,true);
+}
+
+function applySelectedTarget(actor,moveCam=true){
+  const tid=DUX.targetList[DUX.targetIdx];
+  if(!tid)return;
+  B()?.selectTarget?.(tid);
+  PL.sel=tid;
+  if(moveCam)focusCameraOn(tid,1.36);
+  paintDuxOverlays();
+}
+
+function cycleTarget(delta){
+  if(DUX.stage!=='picking_target'||!DUX.targetList.length)return;
+  const n=DUX.targetList.length;
+  DUX.targetIdx=((DUX.targetIdx+delta)%n+n)%n;
+  try{window.__VPSfx?.('cursor')}catch(_){}
+  applySelectedTarget(activeActorId(),true);
+}
+
+/* ---------- 5. Target Info HUD Rendering ---------- */
+function targetBuffBadges(r){
+  const out=[];
+  if(r.down)out.push('<span class="dux-st down">DOWN</span>');
+  if(r.ail)out.push(`<span class="dux-st ail">${esc(r.ail)}</span>`);
+  const buffs=r.kind==='s'?(r.s?.buffs||{}):(r.P?.buffs||r.c?.combat?.buffs||{});
+  for(const k of BUFF_KEYS)if(num(buffs[k])>0)out.push(`<span class="dux-st buff">${esc(k)} ×${num(buffs[k])}</span>`);
+  for(const k of DEBUFF_KEYS)if(num(buffs[k])>0)out.push(`<span class="dux-st debuff">${esc(k)} ×${num(buffs[k])}</span>`);
+  return out.join('');
+}
+
+function targetPartsHtml(r){
+  if(!r.hpVis)return '';
+  if(r.kind==='s'){
+    return (r.s?.parts||[]).map(p=>{
+      const cur=Math.max(0,num(p.hp)+num(p.over)-num(p.dmg));
+      const max=num(p.hp);
+      return `<span class="dux-part ${cur<=0?'broken':''}">${esc(p.name||'부위')} ${cur}/${max}</span>`;
+    }).join('');
+  }
+  if(r.kind==='c'&&r.P?.parts?.length){
+    return r.P.parts.map(p=>{
+      const cur=typeof partHP==='function'?partHP(r.P,p):Math.max(0,num(p.hp)-num(p.dmg));
+      const max=typeof partMaxHP==='function'?partMaxHP(r.P,p):num(p.hp);
+      return `<span class="dux-part ${cur<=0?'broken':''}">${esc(p.name||'부위')} ${cur}/${max}</span>`;
+    }).join('');
+  }
+  return '';
+}
+
+function targetAffHtml(r,M,actElem){
+  if(r.kind==='x')return '';
+  const gm=!!M.gm;
+  const elems=typeof ELEMENTS!=='undefined'?ELEMENTS.map(e=>e.k):['물리','화염','빙결','전격','질풍','염동','핵열','축복','주원'];
+  const base=typeof PL_BASE!=='undefined'?PL_BASE:elems.slice(0,7);
+  const shown=elems.filter(k=>base.includes(k)||r.aff?.[k]||k===actElem);
+  return shown.map(k=>{
+    const v=r.aff?.[k]||'';
+    const vis=r.kind!=='s'||(typeof plSeen==='function'&&plSeen(r.s,k));
+    const cls=vis?(v==='weak'?'weak':v==='res'?'res':''):(gm&&v?v+' unk':'unk');
+    const mark=vis?(v==='weak'?'약':v==='res'?'내':'－'):(gm&&v?(v==='weak'?'(약)':'(내)'):'?');
+    const hit=actElem&&k===actElem?' hit':'';
+    return `<span class="dux-af ${cls}${hit}" title="${esc(k)}">${esc(k)} <b>${mark}</b></span>`;
+  }).join('');
+}
+
+function actionElementOf(actor,act){
+  if(!act)return '';
+  const td=B()?.traitData?.(actor,act);
+  if(td?.trait?.elem)return td.trait.elem;
+  if(act.type==='attack')return '물리';
+  return '';
+}
+
+function renderTargetHud(wrap,M,actor){
+  let hud=document.getElementById('vpDuxTargetHud');
+  if(!hud){hud=document.createElement('div');hud.id='vpDuxTargetHud';wrap.appendChild(hud);}
+  if(DUX.stage!=='picking_target'||!DUX.targetList.length){
+    hud.classList.remove('on');if(hud.innerHTML)hud.innerHTML='';return;
+  }
+  const tid=DUX.targetList[DUX.targetIdx];
+  const r=plBtFind(tid,M);
+  if(!r){hud.classList.remove('on');return;}
+  const actions=getDraftActions(actor),act=actions[actions.length-1];
+  const actElem=actionElementOf(actor,act);
+  let matchHtml='';
+  if(actElem&&r.kind!=='x'){
+    const vis=r.kind!=='s'||(typeof plSeen==='function'&&plSeen(r.s,actElem));
+    const v=r.aff?.[actElem]||'';
+    if(vis&&v==='weak')matchHtml=`<div class="dux-tc-match weak">⚡ ${esc(actElem)} 상성: WEAK (약점 · 1MORE!)</div>`;
+    else if(vis&&v==='res')matchHtml=`<div class="dux-tc-match res">🛡 ${esc(actElem)} 상성: RES (내성 · 경직 무시)</div>`;
+    else if(vis)matchHtml=`<div class="dux-tc-match">• ${esc(actElem)} 상성: 통상</div>`;
+    else matchHtml=`<div class="dux-tc-match">? ${esc(actElem)} 상성: 미공개</div>`;
+  }
+  const [hpCur,hpMax]=r.hp||[0,0];
+  const pct=hpMax?Math.max(0,Math.min(100,Math.round(hpCur/hpMax*100))):0;
+  const hpHtml=r.hpVis
+    ?`<div class="dux-hp-row"><div class="dux-hp-bar"><div class="dux-hp-fill ${pct<=30?'low':''}" style="width:${pct}%"></div></div><span class="dux-hp-txt">HP ${hpCur} / ${hpMax}</span></div>`
+    :`<div class="dux-hp-hidden">HP 비공개 (분석으로 공개 가능)</div>`;
+  const parts=targetPartsHtml(r);
+  const status=targetBuffBadges(r);
+  const affs=targetAffHtml(r,M,actElem);
+  const multi=DUX.targetList.length>1;
+  hud.innerHTML=`<button type="button" class="dux-nav" data-a="duxTgtPrev" ${multi?'':'disabled'} title="이전 대상 (←)">◀</button>`+
+    `<div class="dux-tcard">`+
+      `<div class="dux-tc-top"><div><span class="dux-tc-name">${esc(r.name)}</span><span class="dux-tc-sub">${esc(r.sub||'')}</span></div>`+
+      `<span class="dux-tc-idx">${DUX.targetIdx+1} / ${DUX.targetList.length}</span></div>`+
+      matchHtml+hpHtml+
+      (parts?`<div class="dux-parts">${parts}</div>`:'')+
+      (status?`<div class="dux-status">${status}</div>`:'')+
+      (affs?`<div class="dux-affs">${affs}</div>`:'')+
+      `<div class="dux-hint">← / → 대상 변경 · Enter 대상 확정 · F 카메라 포커스 토글</div>`+
+    `</div>`+
+    `<button type="button" class="dux-nav" data-a="duxTgtNext" ${multi?'':'disabled'} title="다음 대상 (→)">▶</button>`;
+  hud.classList.add('on');
+}
+
+/* ---------- 6. Bottom-Right Confirm & Action Queue HUD ---------- */
+function renderBottomRightHud(wrap,M,actor,turnInfo){
+  let br=document.getElementById('vpDuxBrHud');
+  if(!br){br=document.createElement('div');br.id='vpDuxBrHud';wrap.appendChild(br);}
+  const bridge=B();
+  const canAct=inOreDeclare()&&isDialOn()&&actor&&bridge?.canDeclare?.(actor);
+  const show=canAct&&(DUX.stage==='picking_target'||DUX.stage==='reviewing'||(DUX.stage==='picking_action'&&getDraftActions(actor).length>0));
+  if(!show){
+    const rec=actor&&bridge?.actorData?.(actor);
+    if(inOreDeclare()&&isDialOn()&&rec&&(plIsGM()||actor===bridge.ownActor())){
+      br.innerHTML=`<div class="dux-qbox"><div class="dux-qhd"><span>선언 완료</span><small>${esc(plBtFind(actor,M)?.name||actor)}</small></div>`+
+        `<div class="dux-qlist">${(rec.actions||[]).map((a,i)=>`<div class="dux-qitem"><div><b>${i+1}. ${esc(a.label)}</b> <span>${a.target?'→ '+esc(plBtFind(a.target,M)?.name||a.target):''}</span></div></div>`).join('')}</div></div>`+
+        `<div class="dux-btns"><button type="button" class="dux-btn warn" data-a="duxRevoke">선언 취소 · 다시 선택</button></div>`;
+      br.classList.add('on');return;
+    }
+    br.classList.remove('on');if(br.innerHTML)br.innerHTML='';return;
+  }
+
+  const actions=getDraftActions(actor);
+  const nonWait=actions.filter(a=>a.type!=='wait').length;
+  const multiPen=Math.max(0,nonWait-1);
+  const listHtml=actions.map((a,i)=>{
+    const isPending=DUX.stage==='picking_target'&&i===actions.length-1;
+    const tName=a.target?(plBtFind(a.target,M)?.name||a.target):(NEEDS_TARGET.has(a.type)?'대상 선택 중…':'대상 없음');
+    return `<div class="dux-qitem ${isPending?'pending':''}"><div><b>${i+1}. ${esc(a.label)}</b> <span>→ ${esc(tName)}</span></div>`+
+      `<button type="button" class="dux-qdel" data-a="duxDelAct" data-i="${i}" title="이 행동 제거">✕</button></div>`;
+  }).join('');
+
+  let btns='';
+  if(DUX.stage==='picking_target'){
+    const last=actions[actions.length-1];
+    btns=`<button type="button" class="dux-btn sec" data-a="duxBackAct">← 행동 다시 고르기</button>`+
+      `<button type="button" class="dux-btn pri" data-a="duxConfirmTgt" ${last?.target?'':'disabled'}><small>CONFIRM TARGET</small>대상 확정</button>`;
+  }else if(DUX.stage==='reviewing'){
+    btns=`<button type="button" class="dux-btn sec" data-a="duxAddMore">＋ 추가 행동</button>`+
+      `<button type="button" class="dux-btn pri" data-a="duxCommitAll" ${actions.length?'':'disabled'}><small>DECLARE</small>선언 확정 (${actions.length})</button>`;
+  }else if(DUX.stage==='picking_action'&&actions.length>0){
+    btns=`<button type="button" class="dux-btn sec" data-a="duxCancelAdd">추가 취소</button>`;
+  }
+
+  br.innerHTML=(actions.length?`<div class="dux-qbox"><div class="dux-qhd"><span>선택된 행동 목록</span><small>${multiPen?`복수 행동 −${multiPen}d`:'단일 행동'}</small></div><div class="dux-qlist">${listHtml}</div></div>`:'')+
+    `<div class="dux-btns">${btns}</div>`;
+  br.classList.add('on');
+}
+
+/* ---------- 7. Left Tab & Camera Pill & #vdUI Visibility ---------- */
+function renderLeftTab(wrap,M,turnInfo,uiFolded){
+  let tab=document.getElementById('vpDuxTab');
+  if(!tab){tab=document.createElement('button');tab.type='button';tab.id='vpDuxTab';tab.dataset.a='duxToggleMenu';wrap.appendChild(tab);}
+  if(!inOreDeclare()||!isDialOn()||!uiFolded){tab.classList.remove('on');return;}
+  const curName=turnInfo.curId?(plBtFind(turnInfo.curId,M)?.name||turnInfo.curId):'';
+  const myRec=B()?.actorData?.(turnInfo.actor);
+  tab.className='on'+(turnInfo.isMyTurn?'':' waiting');
+  if(DUX.stage==='picking_target'){
+    tab.innerHTML='<span class="dux-tab-dot"></span><div><b>◀ 행동 메뉴</b><small>대상 지정 중</small></div>';
+  }else if(DUX.stage==='reviewing'){
+    tab.innerHTML='<span class="dux-tab-dot"></span><div><b>◀ 행동 메뉴</b><small>행동 목록 확인 중</small></div>';
+  }else if(myRec){
+    tab.innerHTML='<span class="dux-tab-dot"></span><div><b>✓ 선언 완료</b><small>메뉴 열기</small></div>';
+  }else if(turnInfo.isMyTurn){
+    tab.innerHTML='<span class="dux-tab-dot"></span><div><b>▶ 내 선언 차례!</b><small>행동 메뉴 열기</small></div>';
+  }else{
+    tab.innerHTML=`<span class="dux-tab-dot"></span><div><b>⏳ ${esc(curName||'대기 중')} 선언 중</b><small>차례 대기 · 클릭 시 열기</small></div>`;
+  }
+}
+
+function renderCamBar(wrap){
+  let bar=document.getElementById('vpDuxCamBar');
+  if(!bar){bar=document.createElement('div');bar.id='vpDuxCamBar';wrap.appendChild(bar);}
+  const show=inOreDeclare()&&(DUX.stage!=='idle'||!!DUX.camFocusId||DUX.camUnlocked);
+  if(!show){bar.classList.remove('on');return;}
+  bar.classList.add('on');
+  bar.innerHTML=DUX.camUnlocked
+    ?`<button type="button" data-a="duxCamToggle" title="현재 토큰으로 카메라 포커스 (F)">🎥 토큰 포커스 (F)</button>`
+    :`<button type="button" class="locked" data-a="duxCamToggle" title="카메라 포커스 해제 (F)">🎥 포커스 중 · 해제 (F)</button>`;
+}
+
+function paintDuxOverlays(){
+  const wrap=document.getElementById('btWrap'),ui=document.getElementById('vdUI');
+  if(!wrap)return;
+  const declareActive=inOreDeclare()&&isDialOn();
+  wrap.classList.toggle('dux-active',isDialOn()&&!!ui);
+  wrap.classList.toggle('dux-declare-hud',declareActive);
+
+  if(!declareActive){
+    ui?.classList.remove('dux-folded','dux-pop');
+    document.getElementById('vpDuxTab')?.classList.remove('on');
+    document.getElementById('vpDuxTargetHud')?.classList.remove('on');
+    document.getElementById('vpDuxBrHud')?.classList.remove('on');
+    document.getElementById('vpDuxCamBar')?.classList.remove('on');
+    DUX.stage='idle';DUX.manualOpen=false;DUX.lastTurnKey='';
+    return;
+  }
+
+  const M=plBtModel(),d=oreData(),turnInfo=activeTurnInfo();
+  const turnKey=`${d.epoch}:${d.round}:${turnInfo.curId}:${turnInfo.isMyTurn?1:0}`;
+
+  // Detect turn transition -> auto-pop radial menu & focus camera on own token!
+  if(turnKey!==DUX.lastTurnKey){
+    DUX.lastTurnKey=turnKey;
+    DUX.manualOpen=false;
+    if(turnInfo.isMyTurn){
+      // If GM's shadow turn, focus that shadow in ORE + PL.sel so #vdUI shows that shadow's actions
+      if(plIsGM()&&turnInfo.actor.startsWith('s_')&&PL.sel!==turnInfo.actor){
+        PL.sel=turnInfo.actor;
+        B()?.setFocus?.(turnInfo.actor);
+      }
+      DUX.camUnlocked=false;
+      const existingDraft=getDraftActions(turnInfo.actor);
+      DUX.stage=existingDraft.length?'reviewing':'picking_action';
+      if(ui&&DUX.stage==='picking_action'){
+        ui.classList.remove('dux-pop');void ui.offsetWidth;ui.classList.add('dux-pop');
+      }
+      focusCameraOn(turnInfo.actor,1.3,true);
+    }else{
+      DUX.stage='idle';
+      if(DUX.camFocusId)releaseCamera(false);
+    }
+  }
+
+  const actor=activeActorId();
+  const shouldShowWheel=(DUX.stage==='picking_action')||DUX.manualOpen;
+  if(ui){
+    ui.classList.toggle('dux-folded',!shouldShowWheel);
+  }
+  renderLeftTab(wrap,M,turnInfo,!shouldShowWheel);
+  renderTargetHud(wrap,M,actor);
+  renderBottomRightHud(wrap,M,actor,turnInfo);
+  renderCamBar(wrap);
+}
+
+/* ---------- 8. Hook plActSel, Token Clicks, plBattlePaint & Actions ---------- */
+const origActSel=A.plActSel;
+A.plActSel=function(e){
+  const wasDeclare=inOreDeclare()&&isDialOn();
+  const actorBefore=activeActorId();
+  const countBefore=getDraftActions(actorBefore).length;
+  const ret=origActSel.apply(this,arguments);
+  if(wasDeclare){
+    const actor=activeActorId()||actorBefore;
+    const actions=getDraftActions(actor);
+    if(actions.length>0&&(actions.length>=countBefore)){
+      DUX.manualOpen=false;
+      enterTargetPicking(actor);
+    }
+  }
+  return ret;
+};
+
+const origTokClick=window.__VPBattleTargetClick;
+window.__VPBattleTargetClick=function(id){
+  const ret=origTokClick?.apply(this,arguments);
+  if(inOreDeclare()&&isDialOn()&&DUX.stage==='picking_target'){
+    const idx=DUX.targetList.indexOf(String(id));
+    if(idx>=0){
+      DUX.targetIdx=idx;
+      applySelectedTarget(activeActorId(),true);
+    }
+  }
+  return ret;
+};
+
+if(typeof plBattlePaint==='function'){
+  const origPaint=plBattlePaint;
+  plBattlePaint=function(){
+    const r=origPaint.apply(this,arguments);
+    try{paintDuxOverlays()}catch(e){console.warn('vp-dux',e)}
+    return r;
+  };
+}
+
+/* Register DUX actions on global A */
+A.duxTieSwap=async e=>{
+  if(DUX.swapBusy)return;
+  const a1=e?.dataset?.a1,a2=e?.dataset?.a2;if(!a1||!a2)return;
+  DUX.swapBusy=true;
+  try{await B()?.swapTieOrder?.(a1,a2)}finally{DUX.swapBusy=false}
+};
+A.duxTgtPrev=()=>cycleTarget(-1);
+A.duxTgtNext=()=>cycleTarget(1);
+A.duxConfirmTgt=()=>{
+  const actor=activeActorId(),actions=getDraftActions(actor),last=actions[actions.length-1];
+  if(!last?.target)return toast?.('대상을 먼저 선택해 줘',1);
+  DUX.stage='reviewing';
+  frameCameraOn([actor,last.target]);
+  paintDuxOverlays();
+};
+A.duxBackAct=()=>{
+  const actor=activeActorId(),actions=getDraftActions(actor);
+  if(actions.length)B()?.removeDraftAction?.(actor,actions.length-1);
+  if(actions.length>1)B()?.setAppend?.(true);
+  DUX.stage='picking_action';
+  focusCameraOn(actor,1.3);
+  paintDuxOverlays();
+};
+A.duxAddMore=()=>{
+  const actor=activeActorId();
+  B()?.setAppend?.(true);
+  DUX.stage='picking_action';
+  focusCameraOn(actor,1.3);
+  paintDuxOverlays();
+};
+A.duxCancelAdd=()=>{
+  B()?.setAppend?.(false);
+  DUX.stage='reviewing';
+  paintDuxOverlays();
+};
+A.duxDelAct=e=>{
+  const actor=activeActorId(),idx=Number(e?.dataset?.i);
+  B()?.removeDraftAction?.(actor,idx);
+  const left=getDraftActions(actor);
+  if(!left.length){
+    B()?.setAppend?.(false);
+    DUX.stage='picking_action';
+    focusCameraOn(actor,1.3);
+  }else if(DUX.stage==='picking_target'){
+    DUX.stage='reviewing';
+  }
+  paintDuxOverlays();
+};
+A.duxCommitAll=async()=>{
+  await A.oreDeclare?.();
+  DUX.stage='idle';
+  DUX.manualOpen=false;
+  releaseCamera(false);
+  paintDuxOverlays();
+};
+A.duxRevoke=async()=>{
+  await A.oreRevoke?.();
+  const actor=activeActorId();
+  DUX.stage='picking_action';
+  focusCameraOn(actor,1.3);
+  paintDuxOverlays();
+};
+A.duxToggleMenu=()=>{
+  const ui=document.getElementById('vdUI');
+  if(DUX.stage==='picking_target'||DUX.stage==='reviewing'){
+    DUX.stage='picking_action';
+    focusCameraOn(activeActorId(),1.3);
+  }else{
+    DUX.manualOpen=!DUX.manualOpen;
+    if(DUX.manualOpen&&ui){ui.classList.remove('dux-pop');void ui.offsetWidth;ui.classList.add('dux-pop');}
+  }
+  paintDuxOverlays();
+};
+A.duxCamToggle=()=>toggleCameraLock();
+
+/* Keyboard navigation: ←/→ target cycle, Enter confirm, Esc back/unlock, F camera toggle */
+addEventListener('keydown',e=>{
+  if(!inOreDeclare()||!isDialOn()||e.isComposing)return;
+  if(e.target?.closest?.('input,textarea,select,[contenteditable]')||document.querySelector('.modal-bg.on,.modal.on'))return;
+  if(e.key==='f'||e.key==='F'){
+    e.preventDefault();toggleCameraLock();return;
+  }
+  if(DUX.stage==='picking_target'){
+    if(e.key==='ArrowLeft'){e.preventDefault();cycleTarget(-1);return}
+    if(e.key==='ArrowRight'){e.preventDefault();cycleTarget(1);return}
+    if(e.key==='Enter'){e.preventDefault();A.duxConfirmTgt();return}
+    if(e.key==='Escape'){e.preventDefault();A.duxBackAct();return}
+  }else if(e.key==='Escape'&&!DUX.camUnlocked&&DUX.camFocusId){
+    e.preventDefault();releaseCamera(true);
+  }
+},true);
+
+/* Double-clicking empty stage background unlocks camera smoothly */
+document.addEventListener('dblclick',e=>{
+  if(!inOreDeclare())return;
+  if(e.target?.closest?.('#btMap')&&!e.target.closest('.tk2')){
+    if(!DUX.camUnlocked&&DUX.camFocusId)releaseCamera(true);
+  }
+});
+
+window.__VP_dux=DUX;
+})();
+</script><!--/vp-dux--></body> </html> 

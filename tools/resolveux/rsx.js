@@ -165,6 +165,8 @@ function openOneMoreFlow(actor){
   const actions=bridge?.bonusActions?.(actor)||[];
   const firstOk=actions.findIndex(a=>!omChoiceMeta(d,actor,a).disabled);
   OM.idx=firstOk>=0?firstOk:0;
+  clearResolveSpotlight();
+  window.__VP_duxEnsureArrow?.();
   try{window.__VP_camera?.focus?.(actor);}catch(_){}
   paintOneMoreFlow();
   paintResolveBar();
@@ -252,14 +254,13 @@ function paintOneMoreFlow(){
   wheel.querySelector('[data-om-cancel]')?.addEventListener('click',()=>closeOneMoreFlow(true));
   wheel.querySelectorAll('.om-vc').forEach(el=>{
     const idx=Number(el.dataset.omIdx);
-    el.addEventListener('mouseenter',()=>{
-      if(OM.step==='action'&&OM.idx!==idx){OM.idx=idx;paintOneMoreFlow();}
-    });
     el.addEventListener('click',e=>{
       e.stopPropagation();
       if(OM.step==='target'){
         // Click enlarged picked card → go back to action wheel
         OM.step='action';
+        window.__VP_rsxActive=null;
+        window.__VP_duxEnsureArrow?.();
         document.querySelectorAll('#btToks .tk2.om-tgt-focus').forEach(t=>t.classList.remove('om-tgt-focus'));
         try{window.__VP_camera?.focus?.(OM.actor);}catch(_){}
         paintOneMoreFlow();
@@ -300,6 +301,8 @@ function paintOneMoreFlow(){
     hud.querySelectorAll('[data-om-set]').forEach(b=>b.addEventListener('click',()=>{OM.setIdx=Number(b.dataset.omSet);paintOneMoreFlow();}));
     hud.querySelector('[data-om-back]')?.addEventListener('click',()=>{
       OM.step='action';
+      window.__VP_rsxActive=null;
+      window.__VP_duxEnsureArrow?.();
       document.querySelectorAll('#btToks .tk2.om-tgt-focus').forEach(t=>t.classList.remove('om-tgt-focus'));
       try{window.__VP_camera?.focus?.(OM.actor);}catch(_){}
       paintOneMoreFlow();
@@ -309,6 +312,8 @@ function paintOneMoreFlow(){
       if(ok)closeOneMoreFlow(true);
     });
   }else{
+    clearResolveSpotlight();
+    window.__VP_duxEnsureArrow?.();
     nav.classList.remove('on');
     hud.classList.remove('on');
   }

@@ -21613,6 +21613,7 @@ window.VT_THEATER={"meta":{"cam":{"pos":[0.0,1.6,-0.0],"pitch":2.17,"vfov":63.5}
     river: { title: '강변 철교', url: 'assets/stage_river.json' }, gym: { title: '폐교 체육관', url: 'assets/stage_gym.json' },
     mall: { title: '폐점 쇼핑몰', url: 'assets/stage_mall.json' }, roof: { title: '학교 옥상', url: 'assets/stage_roof.json' } };
   window.VT_STAGES = STAGES;
+  const stageRevision = '?v=wire2'; // Keep the map and detail JSON in sync across deployments.
   let D = window.VT_THEATER, MT = D.meta, KEY = 'theater';
   const stageKey = () => { const k = PL.map?.stage3d; return STAGES[k] && !STAGES[k].bad ? k : 'theater' };
   // per-stage look: haze colour + fog density + exposure; the theatre keeps its own numbers
@@ -22227,7 +22228,7 @@ void main(){vec3 c=uEdgeAA?smoothEdges(vQ):texture(uHdr,vQ).rgb;
     R.textureLimit = profile.texture;
     const stale = () => stageKey() !== key || R.quality === 'off' || R.textureLimit !== profile.texture;
     try {
-      if (!st.data) st.data = await fetch(st.url).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json() });
+      if (!st.data) st.data = await fetch(st.url + stageRevision).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json() });
       D = st.data; MT = D.meta; KEY = key; R.stage = key;
       if (MT.screen) {
         try { S.card = (await imgTex('assets/midnight-mask.webp', { srgb:true })).t } catch { /* fall back to plain film */ }
@@ -22237,11 +22238,15 @@ void main(){vec3 c=uEdgeAA?smoothEdges(vQ):texture(uHdr,vQ).rgb;
       // Keep the original stage available when the optional detail pack is missing.
       if (!st.detail) {
         try {
-          const res = await fetch('assets/detail-' + key + '.json');
+          const res = await fetch('assets/detail-' + key + '.json' + stageRevision);
           st.detail = res.ok ? await res.json() : {};
         } catch { st.detail = {} }
       }
-      for (const [name, g] of Object.entries({ ...D.g, ...st.detail })) {  // one group at a time: spreads the texture uploads over frames
+      // Older clients require a texture for every D.g entry. Only wire-aware
+      // renderers should load this optional, shader-only batch.
+      const groups = { ...D.g, ...st.detail };
+      if (D.wire) groups.fenceWire = D.wire;
+      for (const [name, g] of Object.entries(groups)) {  // one group at a time: spreads the texture uploads over frames
         let t = name === 'fenceWire' ? S.white : null;
         if (g.gain) {
           try { t = (await imgTex(g.tex)).t } catch { continue }

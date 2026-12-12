@@ -8,10 +8,20 @@ const path = require('node:path');
   try {
     const page = await browser.newPage({ viewport: { width: 1920, height: 1080 }, reducedMotion: 'reduce' });
     const errors = [];
+    // Older clients blindly pass every base mesh's tex to Image.src.
+    const wired = ['street', 'station', 'river', 'roof'];
+    for (const key of wired) {
+      const stage = require('../assets/stage_' + key + '.json');
+      assert.ok(stage.wire?.n > 0, key);
+      for (const [name, mesh] of Object.entries(stage.g)) {
+        assert.ok(mesh.tex, key + '/' + name + ' needs a texture for legacy clients');
+      }
+    }
     page.on('pageerror', e => errors.push(e.message));
     await page.route('**/*', route => {
       const url = new URL(route.request().url());
       if (url.origin !== 'http://localhost') return route.abort();
+      if (url.pathname === '/undefined') errors.push('Missing stage texture URL');
       if (url.pathname === '/') return route.fulfill({ path: path.join(__dirname, '../index.html') });
       if (!/^\/assets\/[\w.-]+$/.test(url.pathname)) return route.abort();
       return route.fulfill({ path: path.join(__dirname, '..', url.pathname) });
@@ -43,6 +53,19 @@ const path = require('node:path');
         (k === 'off' ? !VT3D.on : VT3D.on && r.ready && r.stage === 'street');
     }, key, { timeout: 60000 });
     await settled('auto');
+    for (const key of [...wired, 'street']) {
+      await page.evaluate(k => { PL.map.stage3d = k; plPaint(); }, key);
+      await page.waitForFunction(k => {
+        const r = VT3D.R;
+        return VT_STAGES[k].bad || (VT3D.on && r.ready && !r.loading && !r.raf && r.stage === k);
+      }, key, { timeout: 60000 });
+      const state = await page.evaluate(k => {
+        const p = VT3D.probe();
+        return [!!VT_STAGES[k].bad, p.key, p.err, p.groups.filter(([n]) => n === 'fenceWire').length];
+      }, key);
+      assert.deepEqual(state, [false, key, 0, 1], key);
+      console.log('OK stage', key);
+    }
     await page.locator('[data-a=plSettings]:visible').first().click();
     await page.click('[data-a=plSetTab][data-v=etc]');
     const choices = page.locator('[data-a=vpBattleQuality]');

@@ -27533,7 +27533,7 @@ body.ooc-open #btWrap #btParty{
 
 /* 6. Target Selection Cycler & Info HUD (shown during picking_target) */
 #vpDuxTargetHud{
-  position:absolute;left:50%;bottom:26px;
+  position:absolute;left:50%;top:132px;bottom:auto;
   translate:-50% 0;z-index:49;
   display:none;align-items:center;gap:12px;
   pointer-events:auto;
@@ -27676,7 +27676,7 @@ html[data-theme="p3"]{--dux-acc:#33b6ff;--dux-acc-fg:#031329;--dux-bg:rgba(6,22,
 html[data-theme="p4"]{--dux-acc:#ffd400;--dux-acc-fg:#111;--dux-bg:rgba(26,23,12,.94)}
 
 @media (max-width:900px){
-  #vpDuxTargetHud{left:12px!important;right:12px;translate:0 0;max-width:none!important;bottom:148px}
+  #vpDuxTargetHud{left:12px!important;right:12px;top:116px;bottom:auto;translate:0 0;max-width:none!important}
   #vpDuxBrHud{right:12px!important;width:calc(100% - 24px)}
 }
 @media (prefers-reduced-motion:reduce){

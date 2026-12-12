@@ -8137,7 +8137,7 @@ window.__VPImpactV3={bind,applyOne,hitForChar,hitForShadow,acceptResult,adjustAw
      if(!sameScope(s))return;
      const d=ore.data,next=(d.queue||[]).find(a=>a.status==='ready');if(!next){await completeRound(d);return true;}
      const family=actionFamily(next),speed=next.chainSpeed??next.speed,height=next.chainHeight??next.h,priority=nint(next.priority);
-     const ids=new Set((d.queue||[]).filter(a=>a.status==='ready'&&isEarlyControl(a)===isEarlyControl(next)&&nint(a.priority)===priority&&((a.chainSpeed??a.speed)===speed&&(a.chainHeight??a.h)===height||actionFamily(a)===family)).map(a=>a.id));
+     const ids=new Set((d.queue||[]).filter(a=>a.status==='ready'&&(a.id===next.id||actionFamily(a)===family)).map(a=>a.id));
      for(const a of d.queue||[])if(a.status==='ready'&&a.sprayGroup&&ids.has(a.id))for(const b of d.queue)if(actionFamily(b)===actionFamily(a)&&b.status==='ready')ids.add(b.id);
      for(const a of d.queue||[])if(ids.has(a.id)&&!a.failed){const reason=actionRequiresGM(a);if(reason)return say(a.name+' · '+reason,true);}
      const controlWait=controlRequests(d,(d.queue||[]).filter(a=>ids.has(a.id)));if(controlWait.length){await txn(old=>{if(!sameScope(s,old))return;old.pendingControl=controlWait;return old;});return say('제어 어썸을 조정하거나 사용하지 않고 넘겨 줘');}
@@ -30187,11 +30187,11 @@ body.ooc-open #pl-dice-fx{
 }
 #pl-dice-fx .dx-wash{display:none!important}
 html.gx #pl-dice-fx .dx-cutin::before{
-  top:72px!important;
-  height:82px!important;
+  top:104px!important;
+  height:80px!important;
 }
 html.gx #pl-dice-fx .dx-cutin::after{
-  top:42px!important;
+  top:76px!important;
 }
 #pl-dice-fx .dx-cutin{
   background:transparent!important;

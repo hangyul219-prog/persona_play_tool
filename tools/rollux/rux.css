@@ -28,11 +28,11 @@ body.ooc-open #pl-dice-fx{
 }
 #pl-dice-fx .dx-wash{display:none!important}
 html.gx #pl-dice-fx .dx-cutin::before{
-  top:72px!important;
-  height:82px!important;
+  top:104px!important;
+  height:80px!important;
 }
 html.gx #pl-dice-fx .dx-cutin::after{
-  top:42px!important;
+  top:76px!important;
 }
 #pl-dice-fx .dx-cutin{
   background:transparent!important;

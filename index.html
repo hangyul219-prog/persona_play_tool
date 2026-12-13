@@ -7752,7 +7752,26 @@ window.__VPImpactV3={bind,applyOne,hitForChar,hitForShadow,acceptResult,adjustAw
  function minimumPool(id,actions=getActions(id)){const pools=actions.filter(a=>!a.oneMore).map(a=>poolForAction(id,a)).filter(n=>n!=null);return pools.length?Math.min(...pools):null;}
  function targetRanges(id){const r=actorRef(id);if(r?.kind==='s')return (r.s.parts||[]).map(p=>({lo:nint(p.lo),hi:nint(p.hi),name:p.name}));if(!r?.c)return [];if(defenderMode(id)==='human'){const stats=typeof STATS!=='undefined'?STATS:Object.keys(r.c.stats||{}).map((k,i)=>({k,lo:i*2+1,hi:i*2+2}));return stats.map(s=>({lo:s.lo,hi:s.hi,name:s.k}));}const P=PER(r.c);return P?ranges(P).map((v,i)=>({...v,name:P.parts?.[i]?.name||''})):[];}
  function oreAffinity(id,elem){const p=entityCombat(id),r=actorRef(id),k=(elOf(elem)||{k:elem}).k,aff=r?.kind==='s'?plAffS(r.s)||{}:r?.c&&defenderMode(id)!=='human'?(PER(r.c)?.aff||{}):{};return p.ailment==='저주성 약화'&&p.ailResElem===k?'':aff[k]||'';}
- function isValidTarget(actor,target,type){const a=actorRef(actor),b=actorRef(target);if(!a||!b)return false;const hostile=['attack','ailment','analyze','negotiate','down'].includes(type);if(hostile&&b.kind==='s'&&!shadowAlive(b.s))return false;return hostile?actor!==target&&sideOf(actor)!==sideOf(target):true;}
+ function usefulTargetScope(a){
+   const s=String(a?.label||a?.name||'').trim();
+   if(!s)return 'any';
+   if(/^제어(?:\s|[\[(（]|$)/.test(s))return 'self';
+   if(/^(?:분석|탐지)(?:\s|[\[(（]|$)|라쿤다|타룬다|스쿤다|^(?:강화\s*효과\s*해제|강화\s*해제|해제|데카쟈)(?:\s|[\[(（]|$)|데카쟈|강화\s*(?:효과\s*)?해제/.test(s))return 'enemy';
+   if(/타루카쟈|라쿠카쟈|스쿠카쟈|^(?:갱신|정화|데쿤다)(?:\s|[\[(（]|$)|데쿤다|정화|상태이상\s*(?:치료|회복|해제)/.test(s))return 'ally';
+   return 'any';
+ }
+ function isValidTarget(actor,target,type,action){
+   const a=actorRef(actor),b=actorRef(target);if(!a||!b)return false;
+   if(type==='useful'&&action){
+     const sc=usefulTargetScope(action);
+     if(sc==='self')return actor===target;
+     if(sc==='enemy')return actor!==target&&sideOf(actor)!==sideOf(target)&&!(b.kind==='s'&&!shadowAlive(b.s));
+     if(sc==='ally')return sideOf(actor)===sideOf(target);
+   }
+   const hostile=['attack','ailment','analyze','negotiate','down'].includes(type);
+   if(hostile&&b.kind==='s'&&!shadowAlive(b.s))return false;
+   return hostile?actor!==target&&sideOf(actor)!==sideOf(target):true;
+ }
  function declarationError(id){if(!ready()||ore.data.phase!=='declare')return '행동 선언 단계에서 선택해 줘';if(!id)return '내 캐릭터 또는 조작할 섀도를 선택해 줘';if(ore.confirming===id)return '선언을 저장하고 있어';const r=actorRef(id);if(r?.kind==='s'?!gm():r?.kind!=='c'||id!==ownActor()||r.c.owner!==ME())return '자신의 캐릭터 또는 GM이 선택한 섀도를 조작할 수 있어';if(!ore.data.order?.some(o=>o.id===id))return '이 전투원을 전투맵에 배치하고 참가 목록이 갱신될 때까지 기다려 줘';return '';}
  function canDeclare(id){return !declarationError(id);}
  async function rosterSettled(s=scopeNow()){
@@ -8374,7 +8393,7 @@ window.__VPImpactV3={bind,applyOne,hitForChar,hitForShadow,acceptResult,adjustAw
      if(['guard','defense'].includes(a.type))html+=`<label><input type="checkbox" data-action="${escOre(a.id)}" data-field="holdDefense" ${a.holdDefense?'checked':''} onchange="A.oreRuleConfig(this)"> 이 방어 세트를 자동 소모하지 않기</label>`;
      if(a.status==='blocked')html+=`<p>방어로 막혔어. 보조 세트를 사용하거나 남은 공격을 넘겨 줘.</p><button data-a="oreBackupPass" data-action="${escOre(a.id)}">이 공격 넘기기</button>`;
      if(['attack','guard','defense'].includes(a.type)&&!a.locked&&!a.sprayGroup){const candidates=backupCandidates(d,a,['guard','defense'].includes(a.type));html+=`<label>보조 세트로 교체 <select data-action="${escOre(a.id)}" onchange="A.oreBackup(this)"><option value="">선택</option>${candidates.map(s=>`<option value="${s.index}">${s.w-setWear(d,a.actor,s.index)}×${s.h}</option>`).join('')}</select></label>`;}
-     if(['attack','ailment','useful','heal','guard','defense','analyze','negotiate'].includes(a.type)&&!a.sprayGroup)html+=`<label>대상 ${ruleSelect(a,'target',model().order.map(o=>o.id).filter(id=>isValidTarget(a.actor,id,a.type)).map(id=>[id,actorName(id)]),a.target)}</label>`;
+     if(['attack','ailment','useful','heal','guard','defense','analyze','negotiate'].includes(a.type)&&!a.sprayGroup&&!isEarlyControl(a))html+=`<label>대상 ${ruleSelect(a,'target',model().order.map(o=>o.id).filter(id=>isValidTarget(a.actor,id,a.type,a)).map(id=>[id,actorName(id)]),a.target)}</label>`;
      if(nint(ex['범위'])&&['heal','useful','guard','defense','ailment'].includes(a.type))html+=`<div>범위 대상 ${model().order.filter(o=>sideOf(o.id)===sideOf(a.target||a.actor)).map(o=>`<label><input type="checkbox" data-action="${escOre(a.id)}" data-target="${escOre(o.id)}" ${supportTargets(a).includes(o.id)?'checked':''} onchange="A.oreSupportTarget(this)"> ${escOre(o.n)}</label>`).join('')}</div>`;
      if(a.type==='analyze'||['분석','탐지'].includes(oreTrait(a.actor,a).trait.name)){
        const opts=a.h<=3?[['weak','약점 1개'],['res','내성 1개'],['trait','특성 1개']]:a.h<=6?[['weak','모든 약점'],['res','모든 내성'],['trait','부위 1개 모든 특성']]:a.h<=9?[['aff','모든 약점·내성'],['gimmick','상급 섀도 기믹 1개']]:[['gimmick','모든 기믹(전체 분석)'],['aff','모든 약점·내성·특성']];
@@ -29372,17 +29391,21 @@ function syncDeclTurnToken(curId){
   }
 }
 
-function buildTargetList(actor,type){
+function buildTargetList(actor,type,act){
   const bridge=B(),M=plBtModel();
   if(!bridge||!M)return [];
   const valid=(M.order||[])
     .map(o=>o.id)
-    .filter(id=>plBtFind(id,M)?.dep&&bridge.isValidTarget(actor,id,type));
+    .filter(id=>plBtFind(id,M)?.dep&&bridge.isValidTarget(actor,id,type,act));
   valid.sort((a,b)=>{
     const pa=tokenPos(a)||[.5,.5],pb=tokenPos(b)||[.5,.5];
     return pa[0]-pb[0]||pa[1]-pb[1];
   });
   return valid;
+}
+
+function isSelfOnlyAction(act){
+  return act?.type==='useful'&&/^제어(?:\s|[\[(（]|$)/.test(String(act.label||act.name||'').trim());
 }
 
 function enterTargetPicking(actor,editIdx=-1){
@@ -29391,14 +29414,15 @@ function enterTargetPicking(actor,editIdx=-1){
   const act=editIdx>=0&&editIdx<actions.length?actions[editIdx]:actions[actions.length-1];
   if(!act){DUX.stage='picking_action';DUX.pickedKey='';DUX.editIdx=-1;paintDuxOverlays();return;}
   DUX.pickedKey=act.key||'';
-  if(!NEEDS_TARGET.has(act.type)){
+  if(!NEEDS_TARGET.has(act.type)||isSelfOnlyAction(act)){
+    if(isSelfOnlyAction(act)){act.target=actor;delete act.targets;B()?.selectTarget?.(actor);}
     B()?.setAppend?.(true);
     DUX.stage='picking_action';
     DUX.pickedKey='';DUX.editIdx=-1;
     paintDuxOverlays();
     return;
   }
-  const list=buildTargetList(actor,act.type);
+  const list=buildTargetList(actor,act.type,act);
   if(!list.length){
     toast?.('지정할 수 있는 유효한 대상이 없어',1);
     B()?.setAppend?.(true);
@@ -29410,7 +29434,7 @@ function enterTargetPicking(actor,editIdx=-1){
   DUX.targetList=list;
   const ai=actionAreaInfo(actor,act);
   let idx=act.target?list.indexOf(act.target):-1;
-  if(idx<0&&['guard','defense','heal'].includes(act.type))idx=list.indexOf(actor);
+  if(idx<0&&(['guard','defense','heal'].includes(act.type)||list.includes(actor)))idx=list.indexOf(actor);
   DUX.targetIdx=Math.max(0,idx);
   if(ai.isAreaAttack){
     DUX.pickedTargets=[...list];

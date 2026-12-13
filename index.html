@@ -26744,8 +26744,8 @@ async function plate(r,i,n,W,Hh,a,yPos){// 3-theme bespoke frame-breaking Party 
     bg.moveTo(-16,ph-22).lineTo(44,ph-14).lineTo(46,ph-4).lineTo(-12,ph+1).closePath().fill({color:0xe0001e,alpha:1});
     ditherDots(bg,-16,0,50,ph-16,0xffffff,.16,6,-1);
 
-    nameCol='#ffffff';nameStroke=0;partCol='#f8fafc';partStroke=0;valCol='#34f5c5';awCol='#ffffff';
-    hpBaseCol=0x34f5c5;awPipCol=0xff2e93;
+    nameCol='#ffffff';nameStroke=0;partCol='#f8fafc';partStroke=0;valCol='#34f5c5';awCol='#ffe600';
+    hpBaseCol=0x34f5c5;awPipCol=0xffe600;
   }
   c.addChild(bg);
 
@@ -26769,12 +26769,14 @@ async function plate(r,i,n,W,Hh,a,yPos){// 3-theme bespoke frame-breaking Party 
   const aw=cl(r.aw||0,0,5);
   const pips=new P.Graphics();
   for(let k2=0;k2<5;k2++){
-    const dx=bx+bw-4-(4-k2)*11,dy=T==='p5'?9:13,rr=3.9;
+    const dx=bx+bw-4-(4-k2)*11,dy=T==='p5'?9:13,rr=T==='p5'?4.3:3.9;
+    const filled=k2<aw;
     pips.moveTo(dx,dy-rr).lineTo(dx+rr,dy).lineTo(dx,dy+rr).lineTo(dx-rr,dy).closePath()
-      .fill({color:k2<aw?awPipCol:barTrackCol,alpha:k2<aw?1:.24});
+      .fill({color:filled?awPipCol:(T==='p5'?0x0a0a0c:barTrackCol),alpha:filled?1:(T==='p5'?.52:.24)});
+    if(T==='p5')pips.stroke({color:filled?0x0a0a0c:0xffffff,width:filled?1.5:.9,alpha:filled?1:.45});
   }
   c.addChild(pips);
-  const awLbl=txt(`AW${aw}`,10,awCol,nameStroke?2.5:0,{fontStyle:'italic',fontWeight:'900'});
+  const awLbl=txt(`AW${aw}`,10,awCol,T==='p5'?2.8:(nameStroke?2.5:0),{fontStyle:'italic',fontWeight:'900'});
   awLbl.anchor.set(1,0);awLbl.x=bx+bw-58;awLbl.y=T==='p5'?3:7;c.addChild(awLbl);
 
   const bar=new P.Graphics();
@@ -28661,6 +28663,13 @@ body.ooc-open #vpDuxBrHud{
 #vpDuxBrHud .dux-qitem.pending{border-left:3px solid #ffd400;background:rgba(255,212,0,.14)}
 #vpDuxBrHud .dux-qitem.just-added{animation:duxJustAdded .65s cubic-bezier(.16,1,.3,1) both}
 @keyframes duxJustAdded{0%{transform:translateX(18px) scale(1.04);background:rgba(56,189,248,.48);border-left-color:#7dd3fc;box-shadow:0 0 14px rgba(56,189,248,.65)}100%{transform:none}}
+#vdUI .vc:active{filter:brightness(1.22);translate:8px 0!important;transition:translate 60ms ease,filter 60ms ease}
+#vdUI .vc.vc-hit{animation:vdVcHit .38s cubic-bezier(.16,1,.3,1) both}
+@keyframes vdVcHit{
+  0%{filter:brightness(1.85) contrast(1.1);box-shadow:0 0 0 3px #fff,0 0 22px rgba(255,255,255,.85)}
+  35%{translate:16px 0;filter:brightness(1.35);box-shadow:0 0 0 2px #fff,0 0 14px rgba(56,189,248,.7)}
+  100%{translate:0 0;filter:none;box-shadow:none}
+}
 .dux-self-pop{position:absolute;left:50%;top:-12px;transform:translate(-50%,-100%);padding:3px 9px;background:rgba(8,14,28,.94);color:#7dd3fc;border:1.5px solid #38bdf8;box-shadow:0 0 12px rgba(56,189,248,.65),0 3px 8px rgba(0,0,0,.75);font-size:11.5px;font-weight:900;white-space:nowrap;pointer-events:none;z-index:20;animation:duxSelfPop .95s cubic-bezier(.16,1,.3,1) forwards}
 @keyframes duxSelfPop{0%{opacity:0;transform:translate(-50%,-40%) scale(.82)}18%{opacity:1;transform:translate(-50%,-110%) scale(1.06)}75%{opacity:1;transform:translate(-50%,-135%) scale(1)}100%{opacity:0;transform:translate(-50%,-165%) scale(.96)}}
 #vpDuxBrHud .dux-qitem b{font-weight:800}
@@ -29427,8 +29436,12 @@ function enterTargetPicking(actor,editIdx=-1){
     paintDuxOverlays();
     if(selfAct||!NEEDS_TARGET.has(act.type)){
       const lbl=String(act.label||act.name||'행동');
-      try{if(typeof toast==='function')toast(`${selfAct?'⚡ ':''}${lbl} 추가됨${selfAct?' (자신에게 적용)':''}`);}catch(_){}
       requestAnimationFrame(()=>{
+        const vc=document.querySelector('#vdUI .vc.on');
+        if(vc){
+          vc.classList.remove('vc-hit');void vc.offsetWidth;vc.classList.add('vc-hit');
+          setTimeout(()=>vc.classList.remove('vc-hit'),420);
+        }
         const items=document.querySelectorAll('#vpDuxBrHud .dux-qitem');
         const lastEl=items[items.length-1];
         if(lastEl){lastEl.classList.remove('just-added');void lastEl.offsetWidth;lastEl.classList.add('just-added');}

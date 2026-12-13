@@ -14577,9 +14577,11 @@ html.gx .aff-sides .aff-row:hover{transform:translateX(2px)}
   const out=prior.apply(this,arguments);if(!out)return out;
   let body=String(out.body||'');
   const button=`<button class="btn sm ${PL.setTab==='cuts'?'pri':''}" data-a="plSetTab" data-v="cuts">총공격 내 컷</button>`;
+  const end=body.indexOf('</div>');
+  const head=body.slice(0,end+6).replace(/(<button[^>]*data-a="plSetTab" data-v="etc"[^>]*>)/,button+'$1');
   if(PL.setTab==='cuts'){
-   const end=body.indexOf('</div>');body=body.slice(0,end)+button+body.slice(end,end+6)+ui();
-  }else body=body.replace(/(<button[^>]*data-a="plSetTab" data-v="etc"[^>]*>)/,button+'$1');
+   body=head+ui();
+  }else body=head+body.slice(end+6);
   return {...out,body};
  };
  async function save(c){
@@ -26569,7 +26571,7 @@ function menuItems(){const L=[],click=s=>{const b=document.querySelector(s);if(b
 function menu(W,Hh,a){const c=new P.Container(),T=th(),isP3=T==='p3';
   if(isP3){
     // Persona 3 Reload Battle Command style: gradient sky-cyan->cobalt circle + glowing sweeping arc + bold white italic MENU
-    const rad=26,cx=42,cy=Hh-42,b=new P.Container(),arcC=new P.Container(),g=new P.Graphics(),ag=new P.Graphics();
+    const rad=26,cx=62,cy=Hh-58,b=new P.Container(),arcC=new P.Container(),g=new P.Graphics(),ag=new P.Graphics();
     b.x=cx;b.y=cy;
     // Outer translucent cobalt halo + crisp sweeping crescent arc (rotates & expands on hover!)
     ag.arc(-2,0,rad+10,Math.PI*.58,Math.PI*1.82).stroke({color:0x22c1ff,width:10,alpha:.22,cap:'round'});
@@ -26619,7 +26621,7 @@ function menu(W,Hh,a){const c=new P.Container(),T=th(),isP3=T==='p3';
   }
   if(T==='p4'){
     // Persona 4 Golden / Revival: Rotary TV Channel Dial + Concentric Broadcast Rings + Tactile Knob!
-    const rad=28,cx=46,cy=Hh-46,b=new P.Container(),dialC=new P.Container(),knobC=new P.Container();
+    const rad=28,cx=64,cy=Hh-60,b=new P.Container(),dialC=new P.Container(),knobC=new P.Container();
     b.x=cx;b.y=cy;
     // Outer concentric TV broadcast rings (yellow, orange, white/red)
     const rg=new P.Graphics();
@@ -26681,7 +26683,7 @@ function menu(W,Hh,a){const c=new P.Container(),T=th(),isP3=T==='p3';
     return c;
   }
   // Persona 5 Royal: Hard Drop Shadow + Stark White Cutout Rim + Halftone Dithered Crimson Starburst & Comic Blades!
-  const rad=28,cx=46,cy=Hh-44,b=new P.Container(),starC=new P.Container(),g=new P.Graphics(),sg=new P.Graphics();
+  const rad=28,cx=66,cy=Hh-60,b=new P.Container(),starC=new P.Container(),g=new P.Graphics(),sg=new P.Graphics();
   b.x=cx;b.y=cy;
   // Jagged crimson comic starburst with hard black shadow + stark white outer edge + halftone dithering dots!
   const pts=[],ptsSh=[];

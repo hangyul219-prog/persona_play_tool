@@ -9507,7 +9507,7 @@ window.__VPImpactV3={bind,applyOne,hitForChar,hitForShadow,acceptResult,adjustAw
  const FLOWER_SVG=(fill,stroke)=>`<svg viewBox="0 0 100 100" aria-hidden="true">${[0,60,120,180,240,300].map(a=>`<ellipse cx="50" cy="24" rx="14" ry="22" fill="${fill}" stroke="${stroke}" stroke-width="3.5" transform="rotate(${a} 50 50)"/>`).join('')}<circle cx="50" cy="50" r="14" fill="${stroke}"/></svg>`;
  const RAYS=[-162,-132,-98,-58,-22,16,52,92,128,158].map((a,i)=>`<i class="p4-ray" style="--a:${a}deg;--d:${i*18}ms"></i>`).join('');
 
- /* 1. P4 Phase Banner — Radial Rainbow Prism Beams + Concentric Shockwave Ripples (파장) + Vertical TV Color-Bar Curtain */
+ /* 1. P4 Phase Banner — Sleek TV Broadcast Cue (refined 2-ring signal wave + tapered diagonal ribbon + subtle color-bar accent) */
  let p4PhaseT=0;
  function playP4PhaseBanner(kind,round){
    clearTimeout(p4PhaseT);
@@ -9518,16 +9518,18 @@ window.__VPImpactV3={bind,applyOne,hitForChar,hitForShadow,acceptResult,adjustAw
    const el=document.createElement('div');
    el.id='vpP4PhaseFx';
    el.innerHTML=`
-     <div class="p4p-rays">${RAYS}</div>
-     <div class="p4p-rings"><i class="r1"></i><i class="r2"></i><i class="r3"></i></div>
-     <div class="p4p-curtain"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+     <div class="p4p-rings"><i class="r1"></i><i class="r2"></i></div>
+     <div class="p4p-ribbon">
+       <i class="rb-y"></i><i class="rb-b"></i><i class="rb-k"></i>
+     </div>
      <div class="p4p-stage">
        <div class="p4p-ch">${escB(sub)}</div>
        <div class="p4p-title">${escB(title)}</div>
-       <i class="p4-sp sp1">✦</i><i class="p4-sp sp2">★</i><i class="p4-sp sp3">✦</i>
+       <div class="p4p-bars"><i></i><i></i><i></i><i></i><i></i></div>
+       <i class="p4-sp sp1">✦</i><i class="p4-sp sp2">★</i>
      </div>`;
    document.body.appendChild(el);
-   p4PhaseT=setTimeout(()=>el.remove(),1280);
+   p4PhaseT=setTimeout(()=>el.remove(),1220);
  }
  window.__VP_p4PhaseBanner=playP4PhaseBanner;
 
@@ -9615,54 +9617,48 @@ window.__VPImpactV3={bind,applyOne,hitForChar,hitForShadow,acceptResult,adjustAw
    .p4-sp.sp3{right:14%;bottom:-32px;font-size:32px;color:#00d8ff;animation-delay:150ms}
    @keyframes p4Sp{0%{opacity:0;scale:0;rotate:-45deg}26%{opacity:1;scale:1.25;rotate:12deg}74%{opacity:1;scale:1;rotate:22deg}100%{opacity:0;scale:0;rotate:70deg}}
 
-   /* ===== 1. P4 PHASE BANNER: RADIAL RAINBOW BEAMS + SHOCKWAVE RINGS + TV COLOR CURTAIN ===== */
+   /* ===== 1. P4 PHASE BANNER: SLEEK TV SIGNAL WAVE + TAPERED BROADCAST RIBBON ===== */
    #vpP4PhaseFx{position:fixed;inset:0;z-index:2147482600;pointer-events:none;overflow:hidden;font-family:'Black Han Sans','Noto Sans KR',sans-serif}
-   #vpP4PhaseFx .p4p-rays{position:absolute;left:50%;top:50%;width:0;height:0}
-   #vpP4PhaseFx .p4-ray{position:absolute;left:0;top:-16px;width:90vmax;height:32px;transform-origin:0 50%;transform:rotate(var(--a));background:linear-gradient(180deg,#ff1e56 0%,#ff8c00 22%,#ffe600 45%,#ffffff 52%,#2ee856 76%,#00d8ff 100%);border-top:2px solid #111;border-bottom:2px solid #111;opacity:0;animation:p4Ray 1.22s cubic-bezier(.14,1,.28,1) var(--d) forwards}
    #vpP4PhaseFx .p4p-rings{position:absolute;left:50%;top:50%;width:0;height:0}
-   #vpP4PhaseFx .p4p-rings i{position:absolute;left:50%;top:50%;width:160px;height:160px;margin:-80px 0 0 -80px;border-radius:50%;border:10px solid #ffe600;box-shadow:0 0 0 3px #111,inset 0 0 0 3px #111;opacity:0;animation:p4Ring .95s cubic-bezier(.12,.9,.24,1) forwards}
-   #vpP4PhaseFx .p4p-rings .r2{border-color:#00d8ff;border-width:7px;animation-delay:85ms}
-   #vpP4PhaseFx .p4p-rings .r3{border-color:#ff2a78;border-width:5px;animation-delay:170ms}
-   #vpP4PhaseFx .p4p-curtain{position:absolute;right:4vw;top:-10vh;bottom:-10vh;display:flex;gap:0;transform:skewX(-12deg);opacity:0;animation:p4Curtain 1.24s cubic-bezier(.16,1,.3,1) forwards}
-   #vpP4PhaseFx .p4p-curtain i{display:block;width:16px;height:100%;border-left:2px solid #111}
-   #vpP4PhaseFx .p4p-curtain i:nth-child(1){background:#ffe600;width:24px}
-   #vpP4PhaseFx .p4p-curtain i:nth-child(2){background:#00d8ff}
-   #vpP4PhaseFx .p4p-curtain i:nth-child(3){background:#2ee856}
-   #vpP4PhaseFx .p4p-curtain i:nth-child(4){background:#ff2a78;width:20px}
-   #vpP4PhaseFx .p4p-curtain i:nth-child(5){background:#ff7a00}
-   #vpP4PhaseFx .p4p-curtain i:nth-child(6){background:#111114;width:22px}
-   #vpP4PhaseFx .p4p-curtain i:nth-child(7){background:#ffffff;width:12px}
-   #vpP4PhaseFx .p4p-stage{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-4.5deg) skewX(-8deg);text-align:center;z-index:5;animation:p4PhaseCopy 1.24s cubic-bezier(.16,1,.3,1) forwards}
-   #vpP4PhaseFx .p4p-ch{display:inline-block;padding:5px 22px;margin-bottom:8px;background:#111;color:#ffe600;border:3.5px solid #ffe600;box-shadow:-5px -3px 0 #ff2a78,5px 4px 0 #00d8ff;font-family:'Anton','Rajdhani',sans-serif;font-size:19px;letter-spacing:.28em}
-   #vpP4PhaseFx .p4p-title{font-size:clamp(80px,11.8vw,156px);line-height:.94;font-weight:900;color:#ffffff;white-space:nowrap;letter-spacing:.03em;-webkit-text-stroke:6px #111;paint-order:stroke fill;text-shadow:-6px -4px 0 #ff2a78,6px 5px 0 #00d8ff,12px 12px 0 #111}
-   @keyframes p4Ray{
-     0%{opacity:0;transform:rotate(var(--a)) scaleX(.02) scaleY(1.3)}
-     14%{opacity:.95;transform:rotate(var(--a)) scaleX(1) scaleY(1)}
-     76%{opacity:.85;transform:rotate(var(--a)) scaleX(1.06) scaleY(.92)}
-     100%{opacity:0;transform:rotate(var(--a)) translateX(35vmax) scaleX(.3) scaleY(.2)}
-   }
+   #vpP4PhaseFx .p4p-rings i{position:absolute;left:50%;top:50%;width:140px;height:140px;margin:-70px 0 0 -70px;border-radius:50%;border:6px solid rgba(255,230,0,.85);box-shadow:0 0 0 2px rgba(17,17,20,.65);opacity:0;animation:p4Ring .86s cubic-bezier(.14,.9,.24,1) forwards}
+   #vpP4PhaseFx .p4p-rings .r2{border-color:rgba(0,216,255,.75);border-width:4px;animation-delay:90ms}
+   #vpP4PhaseFx .p4p-ribbon{position:absolute;inset:0}
+   #vpP4PhaseFx .p4p-ribbon i{position:absolute;left:-8vw;right:-8vw;transform:rotate(-4.5deg);opacity:0;clip-path:polygon(7% 0,100% 0,93% 100%,0 100%);-webkit-mask-image:linear-gradient(90deg,transparent 0%,#000 12%,#000 88%,transparent 100%);mask-image:linear-gradient(90deg,transparent 0%,#000 12%,#000 88%,transparent 100%);animation:p4PhaseRib 1.18s cubic-bezier(.16,1,.3,1) forwards}
+   #vpP4PhaseFx .p4p-ribbon .rb-y{top:42vh;height:126px;background:linear-gradient(90deg,transparent,#ffe600 18%,#ffd000 82%,transparent)}
+   #vpP4PhaseFx .p4p-ribbon .rb-b{top:39.5vh;height:16px;background:linear-gradient(90deg,transparent,#00d8ff 24%,#ff2a78 76%,transparent);animation-delay:30ms}
+   #vpP4PhaseFx .p4p-ribbon .rb-k{top:44vh;height:86px;background:linear-gradient(90deg,transparent,rgba(17,17,20,.92) 20%,rgba(17,17,20,.92) 80%,transparent);animation-delay:42ms}
+   #vpP4PhaseFx .p4p-stage{position:absolute;left:50%;top:49%;transform:translate(-50%,-50%) rotate(-4.5deg) skewX(-8deg);text-align:center;z-index:5;animation:p4PhaseCopy 1.18s cubic-bezier(.16,1,.3,1) forwards}
+   #vpP4PhaseFx .p4p-ch{display:inline-block;padding:4px 20px;margin-bottom:8px;background:#111;color:#ffe600;border:3px solid #ffe600;box-shadow:-4px -2px 0 #ff2a78,4px 3px 0 #00d8ff;font-family:'Anton','Rajdhani',sans-serif;font-size:18px;letter-spacing:.26em}
+   #vpP4PhaseFx .p4p-title{font-size:clamp(76px,11.2vw,148px);line-height:.94;font-weight:900;color:#ffffff;white-space:nowrap;letter-spacing:.03em;-webkit-text-stroke:5px #111;paint-order:stroke fill;text-shadow:-5px -3px 0 #ff2a78,5px 4px 0 #00d8ff,9px 9px 0 #111}
+   #vpP4PhaseFx .p4p-bars{display:inline-flex;gap:6px;margin-top:10px}
+   #vpP4PhaseFx .p4p-bars i{display:block;width:36px;height:8px;border:2px solid #111}
+   #vpP4PhaseFx .p4p-bars i:nth-child(1){background:#ffe600}
+   #vpP4PhaseFx .p4p-bars i:nth-child(2){background:#00d8ff}
+   #vpP4PhaseFx .p4p-bars i:nth-child(3){background:#2ee856}
+   #vpP4PhaseFx .p4p-bars i:nth-child(4){background:#ff2a78}
+   #vpP4PhaseFx .p4p-bars i:nth-child(5){background:#ffffff}
    @keyframes p4Ring{
      0%{opacity:0;transform:scale(.15)}
-     18%{opacity:.95;transform:scale(1.6)}
-     100%{opacity:0;transform:scale(7.2)}
+     18%{opacity:.9;transform:scale(1.5)}
+     100%{opacity:0;transform:scale(6.2)}
    }
-   @keyframes p4Curtain{
-     0%{opacity:0;transform:skewX(-12deg) translateY(-100%)}
-     16%{opacity:.92;transform:skewX(-12deg) translateY(0)}
-     82%{opacity:.88;transform:skewX(-12deg) translateY(0)}
-     100%{opacity:0;transform:skewX(-12deg) translateY(100%)}
+   @keyframes p4PhaseRib{
+     0%{opacity:0;transform:rotate(-4.5deg) translateX(-45vw) scaleX(.4)}
+     16%{opacity:1;transform:rotate(-4.5deg) translateX(0) scaleX(1)}
+     82%{opacity:1;transform:rotate(-4.5deg) translateX(0) scaleX(1)}
+     100%{opacity:0;transform:rotate(-4.5deg) translateX(48vw) scaleX(.5)}
    }
    @keyframes p4PhaseCopy{
-     0%{opacity:0;transform:translate(-50%,-50%) rotate(-4.5deg) skewX(-8deg) scale(1.65)}
-     15%{opacity:1;transform:translate(-50%,-50%) rotate(-4.5deg) skewX(-8deg) scale(.97)}
-     22%{transform:translate(-50%,-50%) rotate(-4.5deg) skewX(-8deg) scale(1)}
-     84%{opacity:1;transform:translate(-50%,-50%) rotate(-4.5deg) skewX(-8deg) scale(1)}
-     100%{opacity:0;transform:translate(-18%,-50%) rotate(-4.5deg) skewX(-8deg) scale(1.18)}
+     0%{opacity:0;transform:translate(-50%,-50%) rotate(-4.5deg) skewX(-8deg) scale(1.45)}
+     16%{opacity:1;transform:translate(-50%,-50%) rotate(-4.5deg) skewX(-8deg) scale(.98)}
+     24%{transform:translate(-50%,-50%) rotate(-4.5deg) skewX(-8deg) scale(1)}
+     82%{opacity:1;transform:translate(-50%,-50%) rotate(-4.5deg) skewX(-8deg) scale(1)}
+     100%{opacity:0;transform:translate(-24%,-50%) rotate(-4.5deg) skewX(-8deg) scale(1.12)}
    }
 
    /* ===== 2. P4 TURN BANNER: SUN-YELLOW & SKY-BLUE SLASH + SPINNING POP-ART FLOWERS ===== */
    #vpP4TurnFx{position:fixed;inset:0;z-index:2147482500;pointer-events:none;overflow:hidden;font-family:'Black Han Sans','Noto Sans KR',sans-serif}
-   #vpP4TurnFx .p4t-slash{position:absolute;left:-14vw;right:-14vw;transform:rotate(-8deg);opacity:0;animation:p4Slash 1.22s cubic-bezier(.16,1,.3,1) forwards}
+   #vpP4TurnFx .p4t-slash{position:absolute;left:-14vw;right:-14vw;transform:rotate(-8deg);opacity:0;clip-path:polygon(6% 0,100% 0,94% 100%,0 100%);-webkit-mask-image:linear-gradient(90deg,transparent 0%,#000 10%,#000 90%,transparent 100%);mask-image:linear-gradient(90deg,transparent 0%,#000 10%,#000 90%,transparent 100%);animation:p4Slash 1.22s cubic-bezier(.16,1,.3,1) forwards}
    #vpP4TurnFx .p4t-slash.s1{top:34vh;height:210px;background:linear-gradient(95deg,#ffe600 0%,#ffd000 54%,#26b7ff 54.4%,#00d8ff 100%);border-top:5px solid #111;border-bottom:5px solid #111;box-shadow:0 12px 0 rgba(17,17,20,.65)}
    #vpP4TurnFx .p4t-slash.s2{top:27vh;height:36px;background:#111114;animation-delay:28ms}
    #vpP4TurnFx .p4t-slash.s3{top:calc(34vh + 220px);height:26px;background:linear-gradient(90deg,#ff2a78,#ffe600,#2ee856,#00d8ff);border:3px solid #111;animation-delay:48ms}
@@ -9718,7 +9714,7 @@ window.__VPImpactV3={bind,applyOne,hitForChar,hitForShadow,acceptResult,adjustAw
    #vpP4AtkFx .p4a-rings i{position:absolute;left:50%;top:50%;width:150px;height:150px;margin:-75px 0 0 -75px;border-radius:50%;border:10px solid #ffe600;box-shadow:0 0 0 3px #111;opacity:0;animation:p4Ring .76s cubic-bezier(.12,.9,.24,1) forwards}
    #vpP4AtkFx .p4a-rings .r2{border-color:#ff2a78;border-width:7px;animation-delay:70ms}
    #vpP4AtkFx .p4a-streaks{position:absolute;inset:0}
-   #vpP4AtkFx .p4a-streaks i{position:absolute;left:-15vw;right:-15vw;transform:rotate(-11deg);border-top:3px solid #111;border-bottom:3px solid #111;opacity:0;animation:p4Streak var(--dur,940ms) cubic-bezier(.16,1,.3,1) forwards}
+   #vpP4AtkFx .p4a-streaks i{position:absolute;left:-15vw;right:-15vw;transform:rotate(-11deg);border-top:3px solid #111;border-bottom:3px solid #111;opacity:0;clip-path:polygon(4% 0,96% 0,100% 50%,96% 100%,4% 100%,0 50%);-webkit-mask-image:linear-gradient(90deg,transparent 0%,#000 10%,#000 90%,transparent 100%);mask-image:linear-gradient(90deg,transparent 0%,#000 10%,#000 90%,transparent 100%);animation:p4Streak var(--dur,940ms) cubic-bezier(.16,1,.3,1) forwards}
    #vpP4AtkFx .p4a-streaks .st1{top:34vh;height:126px;background:linear-gradient(90deg,#ff8c00,#ffe600 45%,#2ee856 78%,#00d8ff)}
    #vpP4AtkFx .p4a-streaks .st2{top:28vh;height:28px;background:#ff2a78;animation-delay:22ms}
    #vpP4AtkFx .p4a-streaks .st3{top:calc(34vh + 132px);height:24px;background:#00d8ff;animation-delay:42ms}

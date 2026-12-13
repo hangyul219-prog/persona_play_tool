@@ -659,7 +659,7 @@ html #btStage .vp-ore-ribbon.rsx-rib-active{
   transform:rotate(-22deg);pointer-events:none;
 }
 .p3-om-beam{
-  position:absolute;left:-25vw;right:-25vw;top:56%;height:7px;
+  position:absolute;left:-25vw;right:-25vw;top:44%;height:7px;
   background:linear-gradient(90deg,rgba(255,255,255,.1),#ffffff 18%,#d8f8ff 82%,rgba(255,255,255,.1));
   box-shadow:0 0 18px rgba(120,235,255,.95),0 0 36px rgba(12,92,255,.65);
   transform-origin:left center;
@@ -674,7 +674,7 @@ html #btStage .vp-ore-ribbon.rsx-rib-active{
   100%{transform:scaleX(1) scaleY(.1);opacity:0}
 }
 .p3-om-cross{
-  position:absolute;left:52%;top:56%;width:0;height:0;
+  position:absolute;left:56%;top:44%;width:0;height:0;
   animation:p3OmCross .56s cubic-bezier(.16,1,.3,1) forwards;
 }
 .p3-om-cross i,.p3-om-cross b{
@@ -698,11 +698,11 @@ html #btStage .vp-ore-ribbon.rsx-rib-active{
   will-change:transform,opacity;
 }
 @keyframes p3OmCluster{
-  0%,6%{transform:rotate(-22deg) translateX(-76vw);opacity:0;animation-timing-function:cubic-bezier(.08,.92,.22,1)}
+  0%,6%{transform:rotate(-22deg) translate(-72vw,16vh);opacity:0;animation-timing-function:cubic-bezier(.08,.92,.22,1)}
   12%{opacity:1}
-  34%{transform:rotate(-22deg) translateX(10vw);opacity:1;animation-timing-function:cubic-bezier(.22,.6,.36,1)}
-  78%{transform:rotate(-22deg) translateX(16vw);opacity:1;animation-timing-function:cubic-bezier(.72,0,.95,.2)}
-  100%{transform:rotate(-22deg) translateX(96vw);opacity:0}
+  34%{transform:rotate(-22deg) translate(16vw,-15vh);opacity:1;animation-timing-function:cubic-bezier(.22,.6,.36,1)}
+  78%{transform:rotate(-22deg) translate(21vw,-17vh);opacity:1;animation-timing-function:cubic-bezier(.72,0,.95,.2)}
+  100%{transform:rotate(-22deg) translate(98vw,-26vh);opacity:0}
 }
 .p3-tri{
   position:absolute;pointer-events:none;
@@ -710,29 +710,29 @@ html #btStage .vp-ore-ribbon.rsx-rib-active{
   transform-origin:center;
 }
 .p3-tri.t1{
-  width:92vmax;height:80vmax;left:10%;top:-12%;
+  width:84vmax;height:72vmax;left:16%;top:-24%;
   background:linear-gradient(145deg,rgba(12,72,255,.44),rgba(0,162,255,.22));
   animation:p3Tri1 1.32s forwards;
 }
 .p3-tri.t2{
-  width:78vmax;height:68vmax;left:30%;top:-22%;
+  width:72vmax;height:62vmax;left:34%;top:-34%;
   background:linear-gradient(160deg,rgba(0,210,255,.38),rgba(10,64,230,.24));
   mix-blend-mode:screen;
   animation:p3Tri2 1.32s forwards;
 }
 .p3-tri.t3{
-  width:86vmax;height:72vmax;left:22%;top:8%;
+  width:78vmax;height:64vmax;left:26%;top:-8%;
   background:linear-gradient(125deg,rgba(14,88,255,.42),rgba(0,130,255,.16));
   animation:p3Tri3 1.32s forwards;
 }
 .p3-tri.t4{
-  width:68vmax;height:58vmax;left:42%;top:4%;
+  width:64vmax;height:54vmax;left:44%;top:-12%;
   background:linear-gradient(170deg,rgba(110,242,255,.34),rgba(12,84,255,.14));
   mix-blend-mode:screen;
   animation:p3Tri4 1.32s forwards;
 }
 .p3-tri.t5{
-  width:74vmax;height:64vmax;left:2%;top:12%;
+  width:68vmax;height:58vmax;left:8%;top:-6%;
   background:linear-gradient(135deg,rgba(6,52,220,.38),rgba(0,194,255,.12));
   animation:p3Tri5 1.32s forwards;
 }

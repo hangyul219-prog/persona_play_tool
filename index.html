@@ -26245,6 +26245,7 @@ const th=()=>document.documentElement.dataset.theme||'p5',$=s=>document.querySel
 const FONT="'Black Han Sans','Noto Sans KR',sans-serif";
 const PAL={p5:{hp:0x6fe36b,aw:0xff2d55,acc:0xd6001c,acc2:'#ff1f3d',sub:'#ff1f3d'},p3:{hp:0x5be3c8,aw:0x3db8ff,acc:0x1f8fff,acc2:'#4fc3ff',sub:'#7fe0ff'},p4:{hp:0x9be35b,aw:0xffd400,acc:0xffd400,acc2:'#ffd400',sub:'#111'}};
 const cl=(v,a,b)=>Math.max(a,Math.min(b,v)),ease=k=>1-Math.pow(1-cl(k,0,1),3),inq=k=>cl(k,0,1)**3;
+const grad=(x0,y0,x1,y1,stops)=>new P.FillGradient({type:'linear',start:{x:x0,y:y0},end:{x:x1,y:y1},colorStops:stops.map(([offset,color])=>({offset,color})),textureSpace:'local'});
 const TX=new Map;// url → Promise<Texture>
 function tex(u){if(!u)return Promise.resolve(null);let t=TX.get(u);if(!t){t=new Promise(r=>{const i=new Image;i.crossOrigin='anonymous';i.onload=()=>{try{r(P.Texture.from(i))}catch(e){r(null)}};i.onerror=()=>{TX.delete(u);r(null)};i.src=u});TX.set(u,t)}return t}
 const A=()=>ART[th()];
@@ -26331,19 +26332,19 @@ async function queue(M,W,a){// Theme-bespoke frame-breaking turn-order strip (P3
   /* ---- 1. Theme-matched ROUND emblem ---- */
   const R=new P.Container();
   if(T==='p3'){
-    // P3 Reload Logo style: flat electric cyan #14b4ff + stark white #ffffff diagonal-split block
+    // P3 Reload Logo style: luminous cyan->cobalt gradient + soft translucent white slab
     const bw3=88,bh3=56,sk3=10,g=new P.Graphics();
     R.y=railY-bh3*.5;
-    // Stark white base slab
-    g.moveTo(sk3,0).lineTo(bw3,0).lineTo(bw3-sk3,bh3).lineTo(0,bh3).closePath().fill({color:0xffffff,alpha:1});
-    // Vivid electric cyan left-diagonal wedge (RELOAD logo motif)
-    g.moveTo(sk3,0).lineTo(bw3*.54,0).lineTo(bw3*.38,bh3).lineTo(0,bh3).closePath().fill({color:0x14b4ff,alpha:1});
-    // Cobalt blue sharp underline accent
-    g.moveTo(0,bh3).lineTo(bw3-sk3,bh3).lineTo(bw3-sk3-3,bh3+4).lineTo(-3,bh3+4).closePath().fill({color:0x1248ff,alpha:1});
+    const gWhite=grad(0,0,1,1,[[0,'rgba(255,255,255,0.96)'],[0.7,'rgba(224,242,255,0.9)'],[1,'rgba(190,230,255,0.68)']]);
+    const gCyan=grad(0,0,1,1,[[0,'#42e3ff'],[0.55,'#14b4ff'],[1,'#1248ff']]);
+    const gSub=grad(0,0,1,0,[[0,'#1248ff'],[0.7,'#22c1ff'],[1,'rgba(34,193,255,0)']]);
+    g.moveTo(sk3,0).lineTo(bw3,0).lineTo(bw3-sk3,bh3).lineTo(0,bh3).closePath().fill(gWhite);
+    g.moveTo(sk3,0).lineTo(bw3*.54,0).lineTo(bw3*.38,bh3).lineTo(0,bh3).closePath().fill(gCyan);
+    g.moveTo(0,bh3).lineTo(bw3-sk3,bh3).lineTo(bw3-sk3-3,bh3+4).lineTo(-3,bh3+4).closePath().fill(gSub);
     R.addChild(g);
     const t1=txt('ROUND',10,'#ffffff',0,{fontFamily:"'Noto Sans KR',sans-serif",fontWeight:'900',fontStyle:'italic'});
     t1.anchor.set(.5);t1.x=bw3*.27;t1.y=bh3*.5;t1.rotation=-.12;R.addChild(t1);
-    const t2=txt(String(M.round).padStart(2,'0'),28,'#0a1428',0,{fontWeight:'900',fontStyle:'italic'});
+    const t2=txt(String(M.round).padStart(2,'0'),28,'#091730',0,{fontWeight:'900',fontStyle:'italic'});
     t2.anchor.set(.5);t2.x=bw3*.68;t2.y=bh3*.52;R.addChild(t2);
     x=bw3+20;
   }else if(T==='p4'){
@@ -26398,23 +26399,32 @@ async function queue(M,W,a){// Theme-bespoke frame-breaking turn-order strip (P3
   const buildCard=async(f,idx,w,h,img,name,big,isFoe,dimHex,stateHex,badgeTxt,badgeCol)=>{
     const g=new P.Graphics();
     if(T==='p3'){
-      // P3 Reload Party-List style: stark pitch-black slanted slab + diagonal electric cyan/cobalt/white slash (open top!)
+      // P3 Reload Party-List style: gradient cyan/cobalt/crimson diagonal wedge + right-fading dark ink slab (open top!)
       const barTop=Math.round(h*.3),sk=10;
-      const wedgeCol=stateHex||(isFoe?0xe6002e:big?0x1248ff:0x14b4ff);
-      const slabCol=dimHex!=null?dimHex:(big?0xffffff:0x000000);
-      // Main stark black (or stark white when active turn, like selected row in P3R!) slab
-      g.moveTo(sk,barTop).lineTo(w,barTop).lineTo(w-sk,h).lineTo(0,h).closePath().fill({color:slabCol,alpha:.96});
-      // Signature P3R diagonal color wedge slicing left side
-      g.moveTo(sk,barTop).lineTo(w*.56,barTop).lineTo(w*.28,h).lineTo(0,h).closePath().fill({color:wedgeCol,alpha:1});
-      // Thin cobalt accent bar under active card (no gradient, pure flat graphic!)
+      const gSlab=dimHex!=null
+        ?grad(0,0,1,0,[[0,'rgba(8,24,18,0.92)'],[0.75,'rgba(8,24,18,0.68)'],[1,'rgba(8,24,18,0.28)']])
+        :big
+          ?grad(0,0,1,0,[[0,'rgba(255,255,255,0.98)'],[0.72,'rgba(224,242,255,0.88)'],[1,'rgba(186,230,253,0.45)']])
+          :grad(0,0,1,0,[[0,'rgba(4,10,24,0.95)'],[0.7,'rgba(6,16,38,0.78)'],[1,'rgba(6,16,38,0.28)']]);
+      const gWedge=stateHex
+        ?grad(0,0,1,1,[[0,'#4ade80'],[1,'#059669']])
+        :isFoe
+          ?grad(0,0,1,1,[[0,'#ff335c'],[0.6,'#e0002e'],[1,'#7a0822']])
+          :big
+            ?grad(0,0,1,1,[[0,'#38e0ff'],[0.5,'#148bff'],[1,'#1248ff']])
+            :grad(0,0,1,1,[[0,'#38dcff'],[0.65,'#14a8ff'],[1,'#0d56e6']]);
+      g.moveTo(sk,barTop).lineTo(w,barTop).lineTo(w-sk,h).lineTo(0,h).closePath().fill(gSlab);
+      g.moveTo(sk,barTop).lineTo(w*.56,barTop).lineTo(w*.28,h).lineTo(0,h).closePath().fill(gWedge);
+      // Soft diagonal refraction highlight
+      g.moveTo(w*.56,barTop).lineTo(w*.62,barTop).lineTo(w*.34,h).lineTo(w*.28,h).closePath().fill({color:0xffffff,alpha:big?.5:.2});
       if(big){
-        g.moveTo(0,h).lineTo(w-sk,h).lineTo(w-sk-3,h+4).lineTo(-3,h+4).closePath().fill({color:0x14b4ff,alpha:1});
+        const gLine=grad(0,0,1,0,[[0,'#38e0ff'],[0.7,'#1248ff'],[1,'rgba(18,72,255,0)']]);
+        g.moveTo(0,h).lineTo(w-sk,h).lineTo(w-sk-3,h+4).lineTo(-3,h+4).closePath().fill(gLine);
       }
       f.addChild(g);
       await drawPortraitFree(f,img,name,w*.54,h-2,Math.min(w,h),isFoe,dimHex);
-      // Bold flat italic numeral breaking over bottom-left diagonal wedge (zero box!)
       if(badgeTxt!=null&&badgeTxt!==''){
-        const bt=txt(String(badgeTxt),Math.max(14,Math.round(w*.24)),badgeCol||(big?'#ffffff':'#ffffff'),3.5,{fontStyle:'italic'});
+        const bt=txt(String(badgeTxt),Math.max(14,Math.round(w*.24)),badgeCol||'#ffffff',3.5,{fontStyle:'italic'});
         bt.anchor.set(0,1);bt.x=2;bt.y=h+4;f.addChild(bt);
       }
     }else if(T==='p4'){
@@ -26541,47 +26551,70 @@ function menuItems(){const L=[],click=s=>{const b=document.querySelector(s);if(b
   return L}
 function menu(W,Hh,a){const c=new P.Container(),T=th(),isP3=T==='p3';
   if(isP3){
-    // Persona 3 Reload Battle Command style: flat sky-cyan circle + royal cobalt sweeping crescent arc + bold white italic MENU breaking out!
-    const rad=26,cx=42,cy=Hh-42,b=new P.Container(),g=new P.Graphics();
-    // Sweeping royal-cobalt outer crescent arc (Image 1 motif)
-    g.arc(cx-2,cy,rad+9,Math.PI*.62,Math.PI*1.78).stroke({color:0x1248ff,width:6.5,cap:'butt'});
-    // Solid flat sky-cyan command circle (zero gradient, zero border!)
-    g.circle(cx,cy,rad).fill({color:H.menu?0x1248ff:0x14b4ff,alpha:1});
-    // Crisp white inner accent slash
-    g.moveTo(cx-12,cy+14).lineTo(cx+18,cy+14).lineTo(cx+15,cy+17).lineTo(cx-15,cy+17).closePath().fill({color:0xffffff,alpha:.95});
+    // Persona 3 Reload Battle Command style: gradient sky-cyan->cobalt circle + glowing sweeping arc + bold white italic MENU
+    const rad=26,cx=42,cy=Hh-42,b=new P.Container(),arcC=new P.Container(),g=new P.Graphics(),ag=new P.Graphics();
+    b.x=cx;b.y=cy;
+    // Outer translucent cobalt halo + crisp sweeping crescent arc (rotates & expands on hover!)
+    ag.arc(-2,0,rad+10,Math.PI*.58,Math.PI*1.82).stroke({color:0x22c1ff,width:10,alpha:.22,cap:'round'});
+    ag.arc(-2,0,rad+9,Math.PI*.62,Math.PI*1.78).stroke({color:0x1248ff,width:6,alpha:.95,cap:'butt'});
+    arcC.addChild(ag);b.addChild(arcC);
+    // Luminous cyan->cobalt gradient circle
+    const gOrb=grad(0,0,1,1,H.menu?[[0,'#38dcff'],[0.5,'#1248ff'],[1,'#092166']]:[[0,'#5ce6ff'],[0.55,'#14b4ff'],[1,'#1248ff']]);
+    g.circle(0,0,rad).fill(gOrb);
+    // Soft upper gloss crescent
+    g.ellipse(-5,-10,14,7).fill({color:0xffffff,alpha:.22});
+    g.moveTo(-12,14).lineTo(18,14).lineTo(15,17).lineTo(-15,17).closePath().fill(grad(0,0,1,0,[[0,'rgba(255,255,255,0.95)'],[1,'rgba(255,255,255,0.1)']]));
     b.addChild(g);
-    // Bold stark-white italic MENU breaking past the right edge of the circle!
     const l=txt('MENU',19,'#ffffff',4,{fontStyle:'italic'});
-    l.anchor.set(0,.5);l.x=cx-16;l.y=cy-2;b.addChild(l);
+    l.anchor.set(0,.5);l.x=-16;l.y=-2;b.addChild(l);
+    b.vbh={menuBtn:true,theme:'p3',arc:arcC,bx:cx,by:cy};
     c.addChild(b);
-    hit(cx-rad-10,cy-rad-10,rad*2+46,rad*2+20,()=>{H.menu=!H.menu;H.sig=''},'menu');
+    hit(cx-rad-10,cy-rad-10,rad*2+46,rad*2+20,()=>{H.menu=!H.menu;H.menuAt=performance.now();H.menuClickAt=performance.now();H.sig='';try{window.__VPSfx?.('ui')}catch(_){}},'menu');
     if(H.menu){
-      // Persona 3 Reload Party-List style: stark pure-black horizontal slanted bars + flat cyan/cobalt diagonal split!
-      const L=menuItems(),iw=188,ih=34,step=38,sk=10;
+      const L=menuItems(),iw=196,ih=35,step=40,sk=10;
       L.forEach((it,k)=>{
-        const r=new P.Container(),rg=new P.Graphics();
-        r.x=18+k*3;r.y=cy-rad-20-(k+1)*step;
-        // Stark flat black bar
-        rg.moveTo(sk,0).lineTo(iw,0).lineTo(iw-sk,ih).lineTo(0,ih).closePath().fill({color:0x000000,alpha:.95});
-        // Flat cyan/cobalt diagonal wedge on left
-        rg.moveTo(sk,0).lineTo(54,0).lineTo(38,ih).lineTo(0,ih).closePath().fill({color:k%2===0?0x14b4ff:0x1248ff,alpha:1});
-        r.addChild(rg);
+        const r=new P.Container(),rg=new P.Graphics(),hl=new P.Graphics();
+        const bx0=18+k*3,by0=cy-rad-22-(k+1)*step;
+        r.x=bx0;r.y=by0;
+        // Right-fading deep ink bar
+        const gBar=grad(0,0,1,0,[[0,'rgba(2,8,20,0.95)'],[0.68,'rgba(4,14,34,0.82)'],[1,'rgba(4,14,34,0.16)']]);
+        rg.moveTo(sk,0).lineTo(iw,0).lineTo(iw-sk,ih).lineTo(0,ih).closePath().fill(gBar);
+        // Gradient cyan/cobalt diagonal left wedge
+        const gW=k%2===0
+          ?grad(0,0,1,1,[[0,'#42e3ff'],[1,'#0d74ff']])
+          :grad(0,0,1,1,[[0,'#24b4ff'],[1,'#1248ff']]);
+        rg.moveTo(sk,0).lineTo(54,0).lineTo(38,ih).lineTo(0,ih).closePath().fill(gW);
+        // Hover highlight sweep overlay (fades in smoothly in tick())
+        hl.moveTo(sk,0).lineTo(iw,0).lineTo(iw-sk,ih).lineTo(0,ih).closePath().fill(grad(0,0,1,0,[[0,'rgba(56,224,255,0.42)'],[0.65,'rgba(20,180,255,0.22)'],[1,'rgba(20,180,255,0)']]));
+        hl.moveTo(0,ih-2).lineTo(iw-sk,ih-2).lineTo(iw-sk-2,ih).lineTo(-2,ih).closePath().fill(grad(0,0,1,0,[[0,'#ffffff'],[0.7,'#38e0ff'],[1,'rgba(56,224,255,0)']]));
+        hl.alpha=0;
+        r.addChild(rg,hl);
         const en=txt(it.en||'',9.5,'#ffffff',0,{fontWeight:'900',fontStyle:'italic'});
         en.anchor.set(.5);en.x=25;en.y=ih*.5;en.rotation=-.18;r.addChild(en);
         const t=txt(it.lab,14,'#ffffff',0,{fontFamily:"'Noto Sans KR',sans-serif",fontWeight:'900',fontStyle:'italic'});
         t.anchor.set(0,.5);t.x=62;t.y=ih*.5;r.addChild(t);
         c.addChild(r);
-        r.vbh={k};
-        hit(r.x,r.y,iw,ih,()=>{H.menu=false;H.sig='';it.fn?it.fn():it.e.click()},'menu:'+it.lab);
+        r.vbh={menuItem:true,theme:'p3',k,bx:bx0,by:by0,tag:'menu:'+it.lab,hl};
+        hit(bx0,by0,iw+16,ih,()=>{H.menu=false;H.menuClickAt=performance.now();H.sig='';try{window.__VPSfx?.('ui')}catch(_){};it.fn?it.fn():it.e.click()},'menu:'+it.lab);
       });
     }
     return c;
   }
-  const d=86,b=new P.Container();b.addChild(spr(a.circle,d));const l=txt('MENU',d*.2,'#fff',3);l.anchor.set(.5);l.x=d/2;l.y=d*a.circle.h/a.circle.w/2;b.addChild(l);
-  b.x=14;b.y=Hh-d-14;c.addChild(b);hit(b.x,b.y,d,d,()=>{H.menu=!H.menu;H.sig=''},'menu');
+  // P4 Golden & P5 Royal interactive MENU button + animated hover/click items
+  const d=86,b=new P.Container(),sOrb=spr(a.circle,d);
+  sOrb.anchor.set(.5);sOrb.x=0;sOrb.y=0;b.addChild(sOrb);
+  const l=txt('MENU',d*.2,'#fff',3);l.anchor.set(.5);l.x=0;l.y=0;b.addChild(l);
+  b.x=14+d*.5;b.y=Hh-d-14+d*.5;
+  b.vbh={menuBtn:true,theme:T,bx:b.x,by:b.y};
+  c.addChild(b);
+  hit(14,Hh-d-14,d,d,()=>{H.menu=!H.menu;H.menuAt=performance.now();H.menuClickAt=performance.now();H.sig='';try{window.__VPSfx?.('ui')}catch(_){}},'menu');
   if(H.menu){const L=menuItems(),w=230,h=w*a.ribbon.h/a.ribbon.w,step=h*.62,per=Math.max(1,Math.floor((Hh-d-150)/step));
-    L.forEach((it,k)=>{const r=new P.Container(),col=Math.floor(k/per);r.x=24+col*(w-10);r.y=Hh-d-30-(k%per+1)*step;r.addChild(spr(a.ribbon,w));const t=txt(it.lab,h*.3,'#fff',4);t.x=w*.14;t.y=h*.3;r.addChild(t);c.addChild(r);
-      r.vbh={k};hit(r.x,r.y+h*.15,w,step,()=>{H.menu=false;H.sig='';it.fn?it.fn():it.e.click()},'menu:'+it.lab)})}
+    L.forEach((it,k)=>{const r=new P.Container(),col=Math.floor(k/per),bx0=24+col*(w-10),by0=Hh-d-30-(k%per+1)*step;
+      r.x=bx0;r.y=by0;r.addChild(spr(a.ribbon,w));
+      const hl=new P.Graphics().rect(8,h*.16,w-16,h*.64).fill({color:T==='p4'?0xffd400:0xe0001e,alpha:.22});hl.alpha=0;r.addChild(hl);
+      const t=txt(it.lab,h*.3,'#fff',4);t.x=w*.14;t.y=h*.3;r.addChild(t);c.addChild(r);
+      r.vbh={menuItem:true,theme:T,k,bx:bx0,by:by0,tag:'menu:'+it.lab,hl};
+      hit(bx0,by0+h*.15,w+18,step,()=>{H.menu=false;H.menuClickAt=performance.now();H.sig='';try{window.__VPSfx?.('ui')}catch(_){};it.fn?it.fn():it.e.click()},'menu:'+it.lab)})}
   return c}
 
 /* ---------- HUD build / per-frame ---------- */
@@ -26606,6 +26639,39 @@ function tick(){if(document.hidden){H.hud?.ticker?.stop();return}const want=acti
   const now=performance.now(),k=ease((now-H.born)/600),root=H.hud.stage.children[0];if(!root)return;
   const oocEl=document.querySelector('#plOoc,.pl-ooc'),oocRaw=oocEl?Math.max(0,innerWidth-oocEl.getBoundingClientRect().left):0;H.oocCur=oocRaw>0?(oocRaw+12)/UK():0;
   for(const c of root.children){if(!c.vbh)continue;if(c.vbh.bx!=null){c.x=c.vbh.bx-(H.oocCur||0)+(1-ease((now-H.born-c.vbh.i*70)/500))*420+(c.vbh.turn?Math.sin(now/260)*3:0)}if(c.vbh.rings){for(const rg of c.vbh.rings){const ph=((now/1500+rg.off)%1),sc=1-.82*ph;rg.g.scale.set(sc);rg.g.alpha=Math.sin(ph*Math.PI)*.9;}}}
+  const mRoot=root.children[root.children.length-1];
+  if(mRoot&&mRoot.children){
+    for(const mc of mRoot.children){
+      const v=mc.vbh;if(!v)continue;
+      if(v.menuBtn){
+        const hov=H.hoverTag==='menu';
+        const clickK=H.menuClickAt?Math.max(0,1-(now-H.menuClickAt)/180):0;
+        const clickDip=clickK>0?-Math.sin(clickK*Math.PI)*.12:0;
+        const tgtS=(hov?(v.theme==='p5'?1.13:v.theme==='p4'?1.11:1.08):1)+clickDip;
+        mc.scale.x+=(tgtS-mc.scale.x)*.22;mc.scale.y=mc.scale.x;
+        const tgtRot=hov?(v.theme==='p5'?-.14:v.theme==='p4'?-.09:0):0;
+        mc.rotation+=(tgtRot-mc.rotation)*.2;
+        if(v.arc){
+          const aRot=(H.menu?.55:0)+(hov?Math.sin(now/280)*.14+.22:Math.sin(now/1100)*.06);
+          v.arc.rotation+=(aRot-v.arc.rotation)*.16;
+          const aSc=hov||H.menu?1.08:1;
+          v.arc.scale.x+=(aSc-v.arc.scale.x)*.18;v.arc.scale.y=v.arc.scale.x;
+        }
+      }else if(v.menuItem){
+        const ent=ease((now-(H.menuAt||now)-v.k*36)/200);
+        const hov=H.hoverTag===v.tag;
+        const slideX=hov?(v.theme==='p5'?18:v.theme==='p4'?12:15):0;
+        const tgtX=v.bx-(1-ent)*34+slideX;
+        mc.x+=(tgtX-mc.x)*.26;
+        mc.alpha=ent;
+        const tgtS=hov?(v.theme==='p5'?1.07:v.theme==='p4'?1.06:1.04):1;
+        mc.scale.x+=(tgtS-mc.scale.x)*.24;mc.scale.y=mc.scale.x;
+        const tgtRot=hov?(v.theme==='p5'?(v.k%2===0?-.065:.045):v.theme==='p4'?-.04:0):0;
+        mc.rotation+=(tgtRot-mc.rotation)*.22;
+        if(v.hl){const tgtA=hov?1:0;v.hl.alpha+=(tgtA-v.hl.alpha)*.25;}
+      }
+    }
+  }
   root.alpha=k}
 
 /* ---------- input: the HUD canvas lets events through; we claim clicks that land on drawn parts ---------- */
@@ -26617,7 +26683,7 @@ const mine=(x,y)=>{if(!H.on)return null;const k=UK(),vx=x/k,vy=y/k;if(H.menu){co
 addEventListener('click',e=>{const h=mine(e.clientX,e.clientY);if(h){e.stopPropagation();e.preventDefault();h.fn()}else if(H.menu&&H.on){H.menu=false;H.sig=''}},true);
 addEventListener('pointerdown',e=>{if(mine(e.clientX,e.clientY))e.stopPropagation()},true);
 let pmRaf=0,pmX=0,pmY=0;
-addEventListener('pointermove',e=>{if(!H.on)return;pmX=e.clientX;pmY=e.clientY;if(!pmRaf)pmRaf=requestAnimationFrame(()=>{pmRaf=0;if(!H.on)return;const h=mine(pmX,pmY);document.body.classList.toggle('vbh-hand',!!h);window.__VP_duxHoverOrder?.(h&&(h.tag?.startsWith('order:')?h.tag.slice(6):h.tag?.startsWith('resolve:')?h.tag:''),pmX,pmY)})},{passive:true});
+addEventListener('pointermove',e=>{if(!H.on)return;pmX=e.clientX;pmY=e.clientY;if(!pmRaf)pmRaf=requestAnimationFrame(()=>{pmRaf=0;if(!H.on)return;const h=mine(pmX,pmY);H.hoverTag=h?h.tag:'';document.body.classList.toggle('vbh-hand',!!h);window.__VP_duxHoverOrder?.(h&&(h.tag?.startsWith('order:')?h.tag.slice(6):h.tag?.startsWith('resolve:')?h.tag:''),pmX,pmY)})},{passive:true});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&H.menu){H.menu=false;H.sig=''}});
 
 /* ---------- FX: turn cut-in, RESULT ---------- */

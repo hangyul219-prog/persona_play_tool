@@ -18,24 +18,24 @@ let omFxTimer=0,omWaitTimer=0;
 function buildP4OneMoreHtml(actorName,reason){
   const starSvg=`<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 0L15.2 8.8L24 12L15.2 15.2L12 24L8.8 15.2L0 12L8.8 8.8Z"/></svg>`;
   const sparkles=[
-    {x:'22%',y:'38%',s:36,c:'#fff200',d:'.32s'},
-    {x:'51%',y:'27%',s:48,c:'#fff200',d:'.26s'},
-    {x:'73%',y:'52%',s:42,c:'#fff200',d:'.38s'},
-    {x:'43%',y:'58%',s:26,c:'#ffffff',d:'.44s'},
-    {x:'64%',y:'22%',s:28,c:'#ff70d9',d:'.48s'},
-    {x:'82%',y:'34%',s:34,c:'#ffffff',d:'.40s'},
-    {x:'16%',y:'62%',s:24,c:'#ffb700',d:'.36s'}
+    {x:'20%',y:'36%',s:50,c:'#fff200',d:'.20s'},
+    {x:'50%',y:'24%',s:68,c:'#fff200',d:'.16s'},
+    {x:'74%',y:'52%',s:58,c:'#fff200',d:'.24s'},
+    {x:'42%',y:'60%',s:36,c:'#ffffff',d:'.28s'},
+    {x:'65%',y:'20%',s:40,c:'#ff70d9',d:'.30s'},
+    {x:'84%',y:'32%',s:46,c:'#ffffff',d:'.25s'},
+    {x:'14%',y:'64%',s:34,c:'#ffb700',d:'.22s'}
   ].map(sp=>`<i class="p4-om-star" style="left:${sp.x};top:${sp.y};width:${sp.s}px;height:${sp.s}px;color:${sp.c};animation-delay:${sp.d}">${starSvg}</i>`).join('');
   const confCols=['#22ff44','#00e5ff','#ff4dc4','#ffe000','#ff9500','#84ff00'];
-  const confetti=Array.from({length:16},(_,i)=>{
+  const confetti=Array.from({length:18},(_,i)=>{
     const col=confCols[i%confCols.length];
-    const x=16+((i*5.1)%68);
-    const y=26+((i*17)%44);
-    const dx=((i%2?1:-1)*(45+(i*19)%95));
-    const dy=(-55-((i*23)%75))+(i%3===0?115:0);
-    const rot=((i%2?1:-1)*(110+(i*37)%180));
-    const w=10+(i%3)*5,h=12+(i%2)*8;
-    const dl=(0.24+(i%6)*0.055).toFixed(2);
+    const x=14+((i*4.8)%72);
+    const y=24+((i*17)%48);
+    const dx=((i%2?1:-1)*(65+(i*23)%125));
+    const dy=(-75-((i*27)%95))+(i%3===0?155:0);
+    const rot=((i%2?1:-1)*(120+(i*37)%180));
+    const w=14+(i%3)*6,h=16+(i%2)*10;
+    const dl=(0.16+(i%6)*0.036).toFixed(2);
     return `<i class="p4-om-conf" style="left:${x.toFixed(1)}%;top:${y.toFixed(1)}%;width:${w}px;height:${h}px;background:${col};--cx:${dx}px;--cy:${dy}px;--cr:${rot}deg;animation-delay:${dl}s"></i>`;
   }).join('');
   return `<div class="p4-om-wrap">`+
@@ -80,7 +80,7 @@ function triggerOneMoreCutIn(actorName,reason){
     el.innerHTML=buildP4OneMoreHtml(actorName,reason);
     document.body.appendChild(el);
     try{window.__VPSfx?.('stamp')}catch(_){}
-    omFxTimer=setTimeout(()=>el.remove(),1720);
+    omFxTimer=setTimeout(()=>el.remove(),1220);
     return;
   }
   el.innerHTML=`<div class="rsx-om-band">`+

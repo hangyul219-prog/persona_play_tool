@@ -69,6 +69,27 @@ function buildP4OneMoreHtml(actorName,reason){
   `</div>`;
 }
 
+function buildP3OneMoreHtml(actorName,reason){
+  return `<div class="p3-om-wrap">`+
+    `<div class="p3-om-beam-wrap">`+
+      `<span class="p3-om-beam"></span>`+
+      `<span class="p3-om-cross"><i></i><b></b></span>`+
+    `</div>`+
+    `<div class="p3-om-cluster">`+
+      `<span class="p3-tri t1"></span>`+
+      `<span class="p3-tri t2"></span>`+
+      `<span class="p3-tri t3"></span>`+
+      `<span class="p3-tri t4"></span>`+
+      `<span class="p3-tri t5"></span>`+
+      `<div class="p3-om-word">`+
+        `<div class="p3-om-main"><span class="p3-w1">1</span><span class="p3-wmore">MORE</span></div>`+
+        `<div class="p3-om-reflect" aria-hidden="true"><span class="p3-w1">1</span><span class="p3-wmore">MORE</span></div>`+
+      `</div>`+
+      `<div class="p3-om-meta"><span class="p3-om-who">${esc(actorName)}</span><span class="p3-om-rsn">${esc(reason||'추가 행동 획득')}</span></div>`+
+    `</div>`+
+  `</div>`;
+}
+
 function triggerOneMoreCutIn(actorName,reason){
   clearTimeout(omFxTimer);
   document.getElementById('vpRsxOneMoreFx')?.remove();
@@ -81,6 +102,14 @@ function triggerOneMoreCutIn(actorName,reason){
     document.body.appendChild(el);
     try{window.__VPSfx?.('stamp')}catch(_){}
     omFxTimer=setTimeout(()=>el.remove(),1280);
+    return;
+  }
+  if(theme==='p3'){
+    el.className='om-p3';
+    el.innerHTML=buildP3OneMoreHtml(actorName,reason);
+    document.body.appendChild(el);
+    try{window.__VPSfx?.('stamp')}catch(_){}
+    omFxTimer=setTimeout(()=>el.remove(),1360);
     return;
   }
   el.innerHTML=`<div class="rsx-om-band">`+

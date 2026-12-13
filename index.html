@@ -33012,6 +33012,192 @@ html #btStage .vp-ore-ribbon.rsx-rib-active{
   100%{opacity:0;transform:translate(var(--cx),var(--cy)) rotate(var(--cr)) scale(.85)}
 }
 
+/* 5C. Persona 3 Reload Bespoke 1 MORE! Kinetic Cut-In (#vpRsxOneMoreFx.om-p3) */
+#vpRsxOneMoreFx.om-p3::before{display:none}
+.p3-om-wrap{
+  position:relative;width:100vw;height:100vh;
+  display:flex;align-items:center;justify-content:center;
+  overflow:hidden;pointer-events:none;
+}
+.p3-om-beam-wrap{
+  position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  transform:rotate(-22deg);pointer-events:none;
+}
+.p3-om-beam{
+  position:absolute;left:-25vw;right:-25vw;top:56%;height:7px;
+  background:linear-gradient(90deg,rgba(255,255,255,.1),#ffffff 18%,#d8f8ff 82%,rgba(255,255,255,.1));
+  box-shadow:0 0 18px rgba(120,235,255,.95),0 0 36px rgba(12,92,255,.65);
+  transform-origin:left center;
+  animation:p3OmBeam 1.32s forwards;
+}
+@keyframes p3OmBeam{
+  0%{transform:scaleX(0) scaleY(1);opacity:0}
+  4%{opacity:1}
+  14%{transform:scaleX(1) scaleY(1.85);opacity:1}
+  26%{transform:scaleX(1) scaleY(.55);opacity:.92}
+  72%{transform:scaleX(1) scaleY(.35);opacity:.78}
+  100%{transform:scaleX(1) scaleY(.1);opacity:0}
+}
+.p3-om-cross{
+  position:absolute;left:52%;top:56%;width:0;height:0;
+  animation:p3OmCross .56s cubic-bezier(.16,1,.3,1) forwards;
+}
+.p3-om-cross i,.p3-om-cross b{
+  position:absolute;left:50%;top:50%;display:block;border-radius:999px;
+  background:linear-gradient(90deg,transparent,#7ceeff 30%,#ffffff 50%,#7ceeff 70%,transparent);
+  box-shadow:0 0 22px #00e5ff,0 0 42px rgba(255,255,255,.85);
+}
+.p3-om-cross i{width:420px;height:6px;margin-left:-210px;margin-top:-3px}
+.p3-om-cross b{width:6px;height:300px;margin-left:-3px;margin-top:-150px;background:linear-gradient(180deg,transparent,#7ceeff 30%,#ffffff 50%,#7ceeff 70%,transparent)}
+@keyframes p3OmCross{
+  0%{transform:scale(.08) rotate(-26deg);opacity:0}
+  22%{transform:scale(1.18) rotate(2deg);opacity:1}
+  58%{transform:scale(.95) rotate(18deg);opacity:.85}
+  100%{transform:scale(.15) rotate(36deg);opacity:0}
+}
+.p3-om-cluster{
+  position:relative;width:min(1180px,96vw);height:560px;
+  display:flex;align-items:center;justify-content:center;
+  transform:rotate(-22deg);
+  animation:p3OmCluster 1.32s forwards;
+  will-change:transform,opacity;
+}
+@keyframes p3OmCluster{
+  0%,6%{transform:rotate(-22deg) translateX(-76vw);opacity:0;animation-timing-function:cubic-bezier(.08,.92,.22,1)}
+  12%{opacity:1}
+  34%{transform:rotate(-22deg) translateX(10vw);opacity:1;animation-timing-function:cubic-bezier(.22,.6,.36,1)}
+  78%{transform:rotate(-22deg) translateX(16vw);opacity:1;animation-timing-function:cubic-bezier(.72,0,.95,.2)}
+  100%{transform:rotate(-22deg) translateX(96vw);opacity:0}
+}
+.p3-tri{
+  position:absolute;pointer-events:none;
+  clip-path:polygon(50% 0%,100% 100%,0% 100%);
+  transform-origin:center;
+}
+.p3-tri.t1{
+  width:560px;height:480px;left:18%;top:8%;
+  background:linear-gradient(145deg,rgba(12,72,255,.82),rgba(0,162,255,.46));
+  animation:p3Tri1 1.32s forwards;
+}
+.p3-tri.t2{
+  width:460px;height:400px;left:36%;top:2%;
+  background:linear-gradient(160deg,rgba(0,210,255,.68),rgba(10,64,230,.52));
+  mix-blend-mode:screen;
+  animation:p3Tri2 1.32s forwards;
+}
+.p3-tri.t3{
+  width:520px;height:430px;left:28%;top:22%;
+  background:linear-gradient(125deg,rgba(14,88,255,.76),rgba(0,130,255,.32));
+  animation:p3Tri3 1.32s forwards;
+}
+.p3-tri.t4{
+  width:380px;height:330px;left:46%;top:18%;
+  background:linear-gradient(170deg,rgba(110,242,255,.55),rgba(12,84,255,.28));
+  mix-blend-mode:screen;
+  animation:p3Tri4 1.32s forwards;
+}
+.p3-tri.t5{
+  width:420px;height:360px;left:12%;top:24%;
+  background:linear-gradient(135deg,rgba(6,52,220,.72),rgba(0,194,255,.22));
+  animation:p3Tri5 1.32s forwards;
+}
+@keyframes p3Tri1{
+  0%{transform:rotate(-28deg) scale(.62) translate(-120px,40px);opacity:0}
+  26%{transform:rotate(-11deg) scale(1.04) translate(0,0);opacity:.92}
+  78%{transform:rotate(-6deg) scale(1.08) translate(18px,-8px);opacity:.88}
+  100%{transform:rotate(8deg) scale(.92) translate(160px,-14px);opacity:0}
+}
+@keyframes p3Tri2{
+  0%{transform:rotate(36deg) scale(.55) translate(-90px,-60px);opacity:0}
+  28%{transform:rotate(19deg) scale(1.02) translate(0,0);opacity:.85}
+  78%{transform:rotate(25deg) scale(1.08) translate(22px,6px);opacity:.8}
+  100%{transform:rotate(42deg) scale(.86) translate(190px,22px);opacity:0}
+}
+@keyframes p3Tri3{
+  0%{transform:rotate(-44deg) scale(.58) translate(-140px,20px);opacity:0}
+  30%{transform:rotate(-26deg) scale(1) translate(0,0);opacity:.88}
+  78%{transform:rotate(-21deg) scale(1.06) translate(14px,10px);opacity:.82}
+  100%{transform:rotate(-8deg) scale(.85) translate(140px,26px);opacity:0}
+}
+@keyframes p3Tri4{
+  0%{transform:rotate(12deg) scale(.5) translate(-80px,50px);opacity:0}
+  32%{transform:rotate(-4deg) scale(1.05) translate(0,0);opacity:.8}
+  78%{transform:rotate(4deg) scale(1.1) translate(26px,-10px);opacity:.74}
+  100%{transform:rotate(22deg) scale(.82) translate(180px,-22px);opacity:0}
+}
+@keyframes p3Tri5{
+  0%{transform:rotate(48deg) scale(.55) translate(-160px,-30px);opacity:0}
+  28%{transform:rotate(32deg) scale(.96) translate(0,0);opacity:.78}
+  78%{transform:rotate(38deg) scale(1.02) translate(12px,14px);opacity:.72}
+  100%{transform:rotate(54deg) scale(.78) translate(130px,30px);opacity:0}
+}
+.p3-om-word{
+  position:relative;z-index:5;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  margin-top:16px;
+}
+.p3-om-main{
+  display:flex;align-items:baseline;gap:6px;
+  color:#ffffff;
+  text-shadow:0 0 24px rgba(110,238,255,.85),0 0 48px rgba(12,84,255,.65),4px 6px 0 rgba(4,16,58,.45);
+  transform-origin:center;
+  animation:p3OmWordThin 1.32s forwards;
+}
+.p3-w1{
+  font:italic 900 clamp(140px,15vw,210px)/.82 'Anton','Impact','Noto Sans KR',sans-serif;
+  letter-spacing:-.04em;
+  display:inline-block;transform:skewX(-10deg) translateY(8px);
+}
+.p3-wmore{
+  font:italic 900 clamp(84px,9.2vw,132px)/.88 'Anton','Impact','Noto Sans KR',sans-serif;
+  letter-spacing:.02em;
+  display:inline-block;transform:skewX(-10deg);
+}
+@keyframes p3OmWordThin{
+  0%,8%{opacity:0;transform:scale(.78) skewX(-16deg)}
+  24%{opacity:1;transform:scale(1.04) skewX(-4deg)}
+  34%{opacity:1;transform:scale(1) skewX(0deg)}
+  76%{opacity:1;transform:scale(1) skewX(0deg)}
+  89%{opacity:.95;transform:scaleX(1.26) scaleY(.22) skewX(-24deg)}
+  100%{opacity:0;transform:scaleX(1.55) scaleY(.06) skewX(-34deg) translateX(180px)}
+}
+.p3-om-reflect{
+  display:flex;align-items:baseline;gap:6px;
+  margin-top:-26px;
+  color:rgba(155,242,255,.68);
+  filter:blur(1.4px);
+  -webkit-mask-image:linear-gradient(180deg,rgba(0,0,0,.62) 0%,rgba(0,0,0,.18) 60%,transparent 100%);
+  mask-image:linear-gradient(180deg,rgba(0,0,0,.62) 0%,rgba(0,0,0,.18) 60%,transparent 100%);
+  transform-origin:top center;
+  animation:p3OmReflect 1.32s forwards;
+}
+@keyframes p3OmReflect{
+  0%,14%{opacity:0;transform:scaleY(-.56) skewX(20deg) translateY(-10px)}
+  32%{opacity:.62;transform:scaleY(-.64) skewX(18deg) translateY(0)}
+  56%{opacity:.46;transform:scaleY(-.60) skewX(24deg) translateY(3px)}
+  78%{opacity:.54;transform:scaleY(-.62) skewX(16deg) translateY(0)}
+  92%{opacity:.18;transform:scaleY(-.14) scaleX(1.3) skewX(30deg)}
+  100%{opacity:0;transform:scaleY(-.04) scaleX(1.5) skewX(36deg)}
+}
+.p3-om-meta{
+  position:absolute;bottom:76px;left:50%;transform:translateX(-50%) skewX(-12deg);
+  z-index:6;display:inline-flex;align-items:center;gap:12px;
+  padding:6px 20px;
+  background:linear-gradient(95deg,rgba(6,22,74,.84),rgba(12,68,180,.62));
+  border-top:2px solid #7cf6ff;border-bottom:2px solid #ff1e8a;
+  box-shadow:0 6px 22px rgba(0,180,255,.4);
+  backdrop-filter:blur(4px);
+  opacity:0;animation:p3OmMeta 1.32s forwards;
+}
+.p3-om-who{font:italic 900 18px/1.1 'Noto Sans KR',sans-serif;color:#7cf6ff;text-shadow:0 0 10px rgba(0,229,255,.7)}
+.p3-om-rsn{font:800 15px/1.1 'Noto Sans KR',sans-serif;color:#fff;padding-left:12px;border-left:2px solid rgba(124,246,255,.5)}
+@keyframes p3OmMeta{
+  0%,18%{opacity:0;transform:translateX(-50%) skewX(-12deg) translateY(10px)}
+  30%{opacity:1;transform:translateX(-50%) skewX(-12deg) translateY(0)}
+  78%{opacity:1;transform:translateX(-50%) skewX(-12deg) translateY(0)}
+  100%{opacity:0;transform:translateX(-50%) skewX(-12deg) translateY(-8px)}
+}
+
 /* 6. 1 MORE! Action Card inside Resolve Bar */
 .rsx-om-card{
   display:flex;flex-direction:column;gap:6px;
@@ -33579,6 +33765,27 @@ function buildP4OneMoreHtml(actorName,reason){
   `</div>`;
 }
 
+function buildP3OneMoreHtml(actorName,reason){
+  return `<div class="p3-om-wrap">`+
+    `<div class="p3-om-beam-wrap">`+
+      `<span class="p3-om-beam"></span>`+
+      `<span class="p3-om-cross"><i></i><b></b></span>`+
+    `</div>`+
+    `<div class="p3-om-cluster">`+
+      `<span class="p3-tri t1"></span>`+
+      `<span class="p3-tri t2"></span>`+
+      `<span class="p3-tri t3"></span>`+
+      `<span class="p3-tri t4"></span>`+
+      `<span class="p3-tri t5"></span>`+
+      `<div class="p3-om-word">`+
+        `<div class="p3-om-main"><span class="p3-w1">1</span><span class="p3-wmore">MORE</span></div>`+
+        `<div class="p3-om-reflect" aria-hidden="true"><span class="p3-w1">1</span><span class="p3-wmore">MORE</span></div>`+
+      `</div>`+
+      `<div class="p3-om-meta"><span class="p3-om-who">${esc(actorName)}</span><span class="p3-om-rsn">${esc(reason||'추가 행동 획득')}</span></div>`+
+    `</div>`+
+  `</div>`;
+}
+
 function triggerOneMoreCutIn(actorName,reason){
   clearTimeout(omFxTimer);
   document.getElementById('vpRsxOneMoreFx')?.remove();
@@ -33591,6 +33798,14 @@ function triggerOneMoreCutIn(actorName,reason){
     document.body.appendChild(el);
     try{window.__VPSfx?.('stamp')}catch(_){}
     omFxTimer=setTimeout(()=>el.remove(),1280);
+    return;
+  }
+  if(theme==='p3'){
+    el.className='om-p3';
+    el.innerHTML=buildP3OneMoreHtml(actorName,reason);
+    document.body.appendChild(el);
+    try{window.__VPSfx?.('stamp')}catch(_){}
+    omFxTimer=setTimeout(()=>el.remove(),1360);
     return;
   }
   el.innerHTML=`<div class="rsx-om-band">`+

@@ -30812,17 +30812,21 @@ function buildSamplePCs(room){
   p1.parts=[
     {...mkPart('하프의 팔',3),id:'ot_m_p1',diceAdj:5,traits:[
       {id:'ot_m_t1',type:'공격',name:'아기',elem:'화염',ex:{위력:1,유연성:2}},
-      {id:'ot_m_t2',type:'유용',name:'타루카쟈',elem:'',ex:{'효과 강화':1,'항상 성공':1}}
+      {id:'ot_m_t2',type:'유용',name:'타루카쟈',elem:'',ex:{'효과 강화':1,'항상 성공':1}},
+      {id:'ot_m_t7',type:'유용',name:'제어(화염)',elem:'화염',ex:{'효과 강화':1}}
     ]},
     {...mkPart('강철 몸통',3),id:'ot_m_p2',diceAdj:4,traits:[
       {id:'ot_m_t3',type:'방어',name:'가드',elem:'',ex:{'효과 강화':2,'반격 피해':2}},
-      {id:'ot_m_t4',type:'공격',name:'돌격',elem:'물리',ex:{}}
+      {id:'ot_m_t4',type:'공격',name:'돌격',elem:'물리',ex:{}},
+      {id:'ot_m_t8',type:'유용',name:'강화 해제',elem:'',ex:{범위:1}}
     ]},
     {...mkPart('불꽃 망토',2),id:'ot_m_p3',diceAdj:4,traits:[
-      {id:'ot_m_t5',type:'공격',name:'마하라기',elem:'화염',ex:{범위:2}}
+      {id:'ot_m_t5',type:'공격',name:'마하라기',elem:'화염',ex:{범위:2}},
+      {id:'ot_m_t9',type:'유용',name:'라쿤다',elem:'',ex:{}}
     ]},
     {...mkPart('가면',2),id:'ot_m_p4',diceAdj:5,traits:[
-      {id:'ot_m_t6',type:'치유',name:'디아',elem:'',ex:{치유:2,'효과 강화':1}}
+      {id:'ot_m_t6',type:'치유',name:'디아',elem:'',ex:{치유:2,'효과 강화':1}},
+      {id:'ot_m_t10',type:'유용',name:'분석',elem:'',ex:{}}
     ]}
   ];
   c1.personas=[p1];c1.ap=0;
@@ -30839,13 +30843,16 @@ function buildSamplePCs(room){
   p2.aff={질풍:'res',전격:'weak'};p2.awesome=1;
   p2.parts=[
     {...mkPart('바람의 활',3),id:'ot_y_p1',diceAdj:2,pex:{'반격 피해':2},traits:[
-      {id:'ot_y_t1',type:'공격',name:'갈',elem:'질풍',ex:{고속:1}}
+      {id:'ot_y_t1',type:'공격',name:'갈',elem:'질풍',ex:{고속:1}},
+      {id:'ot_y_t5',type:'유용',name:'제어(질풍)',elem:'질풍',ex:{}}
     ]},
     {...mkPart('날개',3),id:'ot_y_p2',diceAdj:1,pex:{'반격 피해':2},traits:[
-      {id:'ot_y_t2',type:'방어',name:'바람 장막',elem:'',ex:{}}
+      {id:'ot_y_t2',type:'방어',name:'바람 장막',elem:'',ex:{}},
+      {id:'ot_y_t6',type:'유용',name:'상태이상 치료',elem:'',ex:{범위:1}}
     ]},
     {...mkPart('빛의 고리',2),id:'ot_y_p3',diceAdj:6,traits:[
-      {id:'ot_y_t3',type:'치유',name:'메디아',elem:'',ex:{치유:3,범위:1}}
+      {id:'ot_y_t3',type:'치유',name:'메디아',elem:'',ex:{치유:3,범위:1}},
+      {id:'ot_y_t7',type:'유용',name:'정화',elem:'',ex:{범위:1}}
     ]},
     {...mkPart('이오의 왕관',2),id:'ot_y_p4',diceAdj:3,traits:[
       {id:'ot_y_t4',type:'유용',name:'스쿠카쟈',elem:'',ex:{'항상 성공':1}}
@@ -30861,6 +30868,7 @@ function buildSampleShadows(){
     {
       id:'ot_sh_frost',name:'잭 프로스트',arcana:'마법사',ap:9,greater:false,awesome:0,
       weak:'화염',res:'빙결',fav:'농담',down:false,ailment:'',buffs:{라쿠카쟈:2},
+      extra:'기믹: 얼음 방벽 — 빙결 공격 성공 시 다음 피격 −1',
       parts:[
         {lo:1,hi:5,name:'얼음 몸통',dice:7,hp:5,dmg:1,over:0,q:'공격(빙결, 위력 x2, 고속 x1), 공격(화염, 고속 x1), 방어',brains:null},
         {lo:6,hi:10,name:'개구쟁이 얼굴',dice:6,hp:5,dmg:0,over:0,q:'유용: 라쿠카쟈',brains:5}

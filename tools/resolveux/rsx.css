@@ -546,12 +546,17 @@ body.ooc-open #vpOmHud{right:calc(var(--dux-ooc-w,0px) + 18px)}
   pointer-events:none;animation:omRetSpin 4s linear infinite;
 }
 #btToks .tk2.om-tgt-focus.figure::before{
-  content:'';position:absolute;left:50%;top:50%;
-  width:34px;height:34px;margin-left:-17px;margin-top:-17px;
-  border-radius:50%;border:2.5px dashed #ffd400;
-  background:radial-gradient(circle,#fff 0 3px,#ffd400 3.5px 5.5px,rgba(10,12,18,.28) 6px 100%);
-  box-shadow:0 0 0 2px rgba(0,0,0,.7),0 0 10px rgba(255,212,0,.85);
-  pointer-events:none;z-index:9;animation:omRetSpin 4s linear infinite;
+  content:'';position:absolute;inset:-8px -10px;pointer-events:none;
+  background:
+    linear-gradient(#ffd400,#ffd400) top left / 22px 3px no-repeat,
+    linear-gradient(#ffd400,#ffd400) top left / 3px 22px no-repeat,
+    linear-gradient(#ffd400,#ffd400) top right / 22px 3px no-repeat,
+    linear-gradient(#ffd400,#ffd400) top right / 3px 22px no-repeat,
+    linear-gradient(#ffd400,#ffd400) bottom left / 22px 3px no-repeat,
+    linear-gradient(#ffd400,#ffd400) bottom left / 3px 22px no-repeat,
+    linear-gradient(#ffd400,#ffd400) bottom right / 22px 3px no-repeat,
+    linear-gradient(#ffd400,#ffd400) bottom right / 3px 22px no-repeat;
+  filter:drop-shadow(0 0 6px #ffd400);
 }
 @keyframes omRetSpin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
 

@@ -2637,9 +2637,12 @@ body.ooc-open .pl-rollpop{right:min(380px,94vw)}
 .rt.tr{right:-26%;top:-26%;border-top-width:4px;border-right-width:4px;transform:skew(10deg)}
 .rt.bl{left:-26%;bottom:-36%;border-bottom-width:4px;border-left-width:4px;transform:skew(10deg)}
 .rt.br{right:-26%;bottom:-36%;border-bottom-width:4px;border-right-width:4px;transform:skew(-10deg)}
-.tk2.figure .rt{display:none!important}
-.tk2.figure.sel::after{display:block;content:"";position:absolute;left:50%;top:50%;inset:auto;width:28px;height:28px;margin-left:-14px;margin-top:-14px;border-radius:50%;border:2.5px solid #ff2a3d;background:radial-gradient(circle,#fff 0 2.5px,#ff2a3d 3px 5px,rgba(10,12,18,.22) 5.5px 100%);box-shadow:0 0 0 2px rgba(0,0,0,.72);animation:none;pointer-events:none;z-index:8}
-.tk2.figure.ally.sel::after{border-color:#fff;background:radial-gradient(circle,#fff 0 3px,rgba(255,255,255,.35) 3.5px 5.5px,rgba(10,12,18,.22) 6px 100%)}
+.tk2.figure .rt{width:20px;height:20px}
+.tk2.figure .rt.tl{left:-6px;top:-6px}
+.tk2.figure .rt.tr{right:-6px;top:-6px}
+.tk2.figure .rt.bl{left:-6px;bottom:-4px}
+.tk2.figure .rt.br{right:-6px;bottom:-4px}
+
 
 
 @keyframes rtPulse{to{opacity:.55;scale:1.08}}
@@ -28034,15 +28037,19 @@ body.ooc-open #btWrap #btParty{
 #btToks .tk2.dux-tgt-focus.figure::before{
   content:"";
   position:absolute;
-  left:50%;top:50%;
-  width:32px;height:32px;
-  margin-left:-16px;margin-top:-16px;
-  border-radius:50%;
-  border:2.5px solid var(--dux-acc,#ff2a43);
-  background:radial-gradient(circle,#fff 0 3px,var(--dux-acc,#ff2a43) 3.5px 5.5px,rgba(10,12,18,.28) 6px 100%);
-  box-shadow:0 0 0 2px rgba(0,0,0,.75),0 0 10px var(--dux-acc,#ff2a43);
-  pointer-events:none;z-index:9;
-  animation:duxBracketBreath 1.1s ease-in-out infinite alternate;
+  inset:-10px -12px;
+  pointer-events:none;
+  background:
+    linear-gradient(var(--dux-acc,#ff2a43),var(--dux-acc,#ff2a43)) top left / 22px 3px no-repeat,
+    linear-gradient(var(--dux-acc,#ff2a43),var(--dux-acc,#ff2a43)) top left / 3px 22px no-repeat,
+    linear-gradient(var(--dux-acc,#ff2a43),var(--dux-acc,#ff2a43)) top right / 22px 3px no-repeat,
+    linear-gradient(var(--dux-acc,#ff2a43),var(--dux-acc,#ff2a43)) top right / 3px 22px no-repeat,
+    linear-gradient(var(--dux-acc,#ff2a43),var(--dux-acc,#ff2a43)) bottom left / 22px 3px no-repeat,
+    linear-gradient(var(--dux-acc,#ff2a43),var(--dux-acc,#ff2a43)) bottom left / 3px 22px no-repeat,
+    linear-gradient(var(--dux-acc,#ff2a43),var(--dux-acc,#ff2a43)) bottom right / 22px 3px no-repeat,
+    linear-gradient(var(--dux-acc,#ff2a43),var(--dux-acc,#ff2a43)) bottom right / 3px 22px no-repeat;
+  filter:drop-shadow(0 0 6px var(--dux-acc,#ff2a43));
+  animation:duxBracketBreath 1.2s ease-in-out infinite alternate;
 }
 #btToks .tk2.dux-tgt-focus::after{
   content:"▼ LOCK ON";
@@ -32804,12 +32811,17 @@ body.ooc-open #vpOmHud{right:calc(var(--dux-ooc-w,0px) + 18px)}
   pointer-events:none;animation:omRetSpin 4s linear infinite;
 }
 #btToks .tk2.om-tgt-focus.figure::before{
-  content:'';position:absolute;left:50%;top:50%;
-  width:34px;height:34px;margin-left:-17px;margin-top:-17px;
-  border-radius:50%;border:2.5px dashed #ffd400;
-  background:radial-gradient(circle,#fff 0 3px,#ffd400 3.5px 5.5px,rgba(10,12,18,.28) 6px 100%);
-  box-shadow:0 0 0 2px rgba(0,0,0,.7),0 0 10px rgba(255,212,0,.85);
-  pointer-events:none;z-index:9;animation:omRetSpin 4s linear infinite;
+  content:'';position:absolute;inset:-8px -10px;pointer-events:none;
+  background:
+    linear-gradient(#ffd400,#ffd400) top left / 22px 3px no-repeat,
+    linear-gradient(#ffd400,#ffd400) top left / 3px 22px no-repeat,
+    linear-gradient(#ffd400,#ffd400) top right / 22px 3px no-repeat,
+    linear-gradient(#ffd400,#ffd400) top right / 3px 22px no-repeat,
+    linear-gradient(#ffd400,#ffd400) bottom left / 22px 3px no-repeat,
+    linear-gradient(#ffd400,#ffd400) bottom left / 3px 22px no-repeat,
+    linear-gradient(#ffd400,#ffd400) bottom right / 22px 3px no-repeat,
+    linear-gradient(#ffd400,#ffd400) bottom right / 3px 22px no-repeat;
+  filter:drop-shadow(0 0 6px #ffd400);
 }
 @keyframes omRetSpin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
 

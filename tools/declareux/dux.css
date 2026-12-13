@@ -178,15 +178,19 @@ body.ooc-open #btWrap #btParty{
 #btToks .tk2.dux-tgt-focus.figure::before{
   content:"";
   position:absolute;
-  left:50%;top:50%;
-  width:32px;height:32px;
-  margin-left:-16px;margin-top:-16px;
-  border-radius:50%;
-  border:2.5px solid var(--dux-acc,#ff2a43);
-  background:radial-gradient(circle,#fff 0 3px,var(--dux-acc,#ff2a43) 3.5px 5.5px,rgba(10,12,18,.28) 6px 100%);
-  box-shadow:0 0 0 2px rgba(0,0,0,.75),0 0 10px var(--dux-acc,#ff2a43);
-  pointer-events:none;z-index:9;
-  animation:duxBracketBreath 1.1s ease-in-out infinite alternate;
+  inset:-10px -12px;
+  pointer-events:none;
+  background:
+    linear-gradient(var(--dux-acc,#ff2a43),var(--dux-acc,#ff2a43)) top left / 22px 3px no-repeat,
+    linear-gradient(var(--dux-acc,#ff2a43),var(--dux-acc,#ff2a43)) top left / 3px 22px no-repeat,
+    linear-gradient(var(--dux-acc,#ff2a43),var(--dux-acc,#ff2a43)) top right / 22px 3px no-repeat,
+    linear-gradient(var(--dux-acc,#ff2a43),var(--dux-acc,#ff2a43)) top right / 3px 22px no-repeat,
+    linear-gradient(var(--dux-acc,#ff2a43),var(--dux-acc,#ff2a43)) bottom left / 22px 3px no-repeat,
+    linear-gradient(var(--dux-acc,#ff2a43),var(--dux-acc,#ff2a43)) bottom left / 3px 22px no-repeat,
+    linear-gradient(var(--dux-acc,#ff2a43),var(--dux-acc,#ff2a43)) bottom right / 22px 3px no-repeat,
+    linear-gradient(var(--dux-acc,#ff2a43),var(--dux-acc,#ff2a43)) bottom right / 3px 22px no-repeat;
+  filter:drop-shadow(0 0 6px var(--dux-acc,#ff2a43));
+  animation:duxBracketBreath 1.2s ease-in-out infinite alternate;
 }
 #btToks .tk2.dux-tgt-focus::after{
   content:"▼ LOCK ON";

@@ -6624,6 +6624,45 @@ function extraEffect(c,who,e){
     const detail=affected.length?affected.map(x=>x.after<=0?`${x.name} 해제`:`${x.name} ${x.before}→${x.after}`).join(' · '):'적용된 효과 없음';
     return {kind:'effect',name:`${label} · ${detail}`,refreshKind:isRefresh?'refresh':'revoke',cut,affected,dmg:0,changed:affected.length>0};
   }
+  if(e.kind==='oreBoostPower'){
+    const dice=Math.max(1,Math.floor(number(e.match?.w,2)));
+    obj.boostPower={dice,label:String(e.traitName||'위력 증강')};
+    return {kind:'effect',name:`위력 증강 (+${dice}d · 10d 초과 가능)`,boostDice:dice,dmg:0,changed:true};
+  }
+  if(e.kind==='oreImmobilize'){
+    const w=Math.max(1,Math.floor(number(e.match?.w,2))),rounds=Math.max(1,w-1);
+    obj.immobilize={w,rounds};
+    if(obj.uniqueMove)obj.uniqueMove=null;
+    return {kind:'effect',name:`이동 봉쇄 (방어 높이 −${w} · ${rounds}R)`,rounds,immW:w,dmg:0,changed:true};
+  }
+  if(e.kind==='oreInvis'){
+    const w=Math.max(1,Math.floor(number(e.match?.w,2))),h=Math.max(1,Math.floor(number(e.match?.h,1))),rounds=Math.max(1,w-1);
+    obj.invisible={w,h,rounds};
+    return {kind:'effect',name:`투명화 (${rounds}R · 기습 +1d)`,rounds,dmg:0,changed:true};
+  }
+  if(e.kind==='oreInduce'){
+    const w=Math.max(1,Math.floor(number(e.match?.w,2))),rounds=Math.max(1,w-1),mk=String(e.mentalKind||'혼란');
+    obj.mental={kind:mk,rounds,source:String(e.actor||'')};
+    return {kind:'effect',name:`유발(${mk}) · ${rounds}R`,mentalKind:mk,rounds,dmg:0,changed:true};
+  }
+  if(e.kind==='oreUniqueMove'){
+    if(obj.immobilize?.rounds>0)return {kind:'effect',name:'이동 봉쇄 중이라 특수 이동(굴착) 실패',dmg:0,changed:false};
+    const w=Math.max(1,Math.floor(number(e.match?.w,2))),h=Math.max(1,Math.floor(number(e.match?.h,1)));
+    obj.uniqueMove={w,h,rounds:2,label:String(e.traitName||'굴착')};
+    return {kind:'effect',name:`${obj.uniqueMove.label} 기동 (${w}×${h})`,dmg:0,changed:true};
+  }
+  if(e.kind==='oreSense'){
+    const w=Math.max(1,Math.floor(number(e.match?.w,2))),rounds=Math.max(1,w-1);
+    obj.senseMark={target:String(e.senseTarget||''),rounds,label:String(e.traitName||'특이 감각')};
+    return {kind:'effect',name:`${obj.senseMark.label} 포착 (+2d · ${rounds}R)`,rounds,dmg:0,changed:true};
+  }
+  if(e.kind==='oreSenseBreak'){
+    const w=Math.max(1,Math.floor(number(e.match?.w,2)));
+    if(!obj.invisible?.rounds)return {kind:'effect',name:'은폐 없음',dmg:0,changed:false};
+    if(w>=number(obj.invisible.w,2)){obj.invisible=null;return {kind:'effect',name:'특이 감각으로 투명화 간파·해제!',dmg:0,changed:true};}
+    obj.invisible.w=Math.max(1,number(obj.invisible.w)-w);
+    return {kind:'effect',name:`투명화 약화 (남은 폭 ${obj.invisible.w})`,dmg:0,changed:true};
+  }
   if(e.kind==='oreStand'){obj.down=false;obj.downRounds=0;if(who==='c'){c.combat||={};c.combat.down=false;c.combat.downRounds=0;}return {kind:'effect',name:'일어나기',dmg:0,changed:true};}
   if(e.kind==='oreDown'){if(who==='s'&&obj.greater){if(!e.bossDownApproved)throw Error('상급 섀도 다운 조건을 GM이 확인해야 해');if(obj._vpBossDownUsed)throw Error('상급 섀도는 한 전투에 한 번만 다운 가능해');obj._vpBossDownUsed=true;}
     obj.down=true;obj.downRounds=Math.max(1,number(e.match?.w)-1);if(who==='c'){c.combat||={};c.combat.down=true;c.combat.downRounds=obj.downRounds;}
@@ -6736,15 +6775,27 @@ function effect(c,who,e){
   }
   if(e.kind==='oreActionEnd'){
     const m=e.maintenance||{},keys=Object.keys(m.consume||{});consume(obj,keys,m.consume);
+    let extraChanged=false;
+    if(m.used&&!m.keepBoost&&obj.boostPower){obj.boostPower=null;extraChanged=true;}
+    if(m.used&&m.breakInvis&&obj.invisible){obj.invisible=null;extraChanged=true;}
     const index=number(m.partIndex,-1),pressure=m.used&&m.ailment==='압박'&&index>=0&&index<ps.length;
     const dmg=pressure?1:0,actual=dmg?takeDamage(c,who,index,dmg,dmg):0;
-    return {kind:'maintenance',dmg,actual,index,name:pressure?'압박':'행동 효과 정산',changed:keys.length>0||dmg>0};
+    return {kind:'maintenance',dmg,actual,index,name:pressure?'압박':'행동 효과 정산',changed:keys.length>0||dmg>0||extraChanged};
   }
   if(e.kind==='oreIncomingEnd'){consume(obj,Object.keys(e.maintenance?.consume||{}),e.maintenance?.consume);return {kind:'maintenance',name:'방어 효과 정산',dmg:0,changed:true};}
   if(e.kind==='oreActorEnd')return {kind:'maintenance',...dot(c,who,e),changed:true};
   if(e.kind==='oreRoundEnd'){
     const out=dot(c,who,e),round=tag(e);
-    if(obj._vpAilRound!==round){obj._vpAilRound=round;if(obj.ailment){obj.ailRounds=Math.max(0,number(obj.ailRounds)-1);if(!obj.ailRounds){obj.ailment='';obj.ailPart=0;obj.ailApplied='';obj.ailResElem='';}}}
+    if(obj._vpAilRound!==round){
+      obj._vpAilRound=round;
+      if(obj.ailment){obj.ailRounds=Math.max(0,number(obj.ailRounds)-1);if(!obj.ailRounds){obj.ailment='';obj.ailPart=0;obj.ailApplied='';obj.ailResElem='';}}
+      for(const tk of ['immobilize','invisible','mental','uniqueMove','senseMark']){
+        if(obj[tk]&&number(obj[tk].rounds)>0){
+          obj[tk].rounds=Math.max(0,number(obj[tk].rounds)-1);
+          if(obj[tk].rounds<=0)obj[tk]=null;
+        }
+      }
+    }
     if(obj._vpDownRound!==round){obj._vpDownRound=round;if(obj.down){obj.downRounds=Math.max(0,number(obj.downRounds)-1);if(!obj.downRounds)obj.down=false;if(who==='c'){c.combat||={};c.combat.down=obj.down;c.combat.downRounds=obj.downRounds;}}}return {kind:'maintenance',...out,name:out.name||'상태이상 지속 시간 정산',changed:true};
   }
   const text=String(e.key||'')+' '+String(e.traitName||'')+' '+String(e.ail||'');
@@ -6758,7 +6809,7 @@ function effect(c,who,e){
 }
 function capture(c,who,out){
   const obj=objFor(c,who);obj._vpCombatAt=Math.max(Date.now(),number(obj._vpCombatAt)+1,number(c.updated));
-  const combat={};for(const k of ['buffs','buffStamp','ailment','ailRounds','ailPart','ailApplied','ailAppliedRound','ailResElem','down','downRounds','awesome','battleAwesome','healsUsed','_vpBattleEpoch','_vpBattleEndEpoch','_vpHealUsed','shattered','_vpBossDownUsed','_vpDotRound','_vpAilRound','_vpDownRound','_vpCombatAt'])if(obj[k]!==undefined)combat[k]=obj[k];
+  const combat={};for(const k of ['buffs','buffStamp','ailment','ailRounds','ailPart','ailApplied','ailAppliedRound','ailResElem','down','downRounds','awesome','battleAwesome','healsUsed','boostPower','immobilize','invisible','mental','uniqueMove','senseMark','_vpBattleEpoch','_vpBattleEndEpoch','_vpHealUsed','shattered','_vpBossDownUsed','_vpDotRound','_vpAilRound','_vpDownRound','_vpCombatAt'])if(obj[k]!==undefined)combat[k]=obj[k];
   const health=who==='h'?{statDmg:c.statDmg||{},armorDmg:number(c.gear?.armorDmg)}:{parts:safeParts(obj.parts).map(p=>({id:p.id||'',dmg:number(p.dmg),over:number(p.over)})),...(who==='c'?{statDmg:c.statDmg||{}}:{})};return {...out,combat:JSON.parse(JSON.stringify(combat)),combatAt:obj._vpCombatAt,combatMode:who==='h'?'human':'persona',personaId:who==='c'?useP(c)?.id||'':'',personaIndex:who==='c'?number(c.ap):0,health,charUpdated:number(c.updated),charCombat:who==='c'?{down:!!c.combat?.down,downRounds:number(c.combat?.downRounds)}:null};
 }
 function acceptResult(target,result){
@@ -7752,9 +7803,31 @@ window.__VPImpactV3={bind,applyOne,hitForChar,hitForShadow,acceptResult,adjustAw
  function minimumPool(id,actions=getActions(id)){const pools=actions.filter(a=>!a.oneMore).map(a=>poolForAction(id,a)).filter(n=>n!=null);return pools.length?Math.min(...pools):null;}
  function targetRanges(id){const r=actorRef(id);if(r?.kind==='s')return (r.s.parts||[]).map(p=>({lo:nint(p.lo),hi:nint(p.hi),name:p.name}));if(!r?.c)return [];if(defenderMode(id)==='human'){const stats=typeof STATS!=='undefined'?STATS:Object.keys(r.c.stats||{}).map((k,i)=>({k,lo:i*2+1,hi:i*2+2}));return stats.map(s=>({lo:s.lo,hi:s.hi,name:s.k}));}const P=PER(r.c);return P?ranges(P).map((v,i)=>({...v,name:P.parts?.[i]?.name||''})):[];}
  function oreAffinity(id,elem){const p=entityCombat(id),r=actorRef(id),k=(elOf(elem)||{k:elem}).k,aff=r?.kind==='s'?plAffS(r.s)||{}:r?.c&&defenderMode(id)!=='human'?(PER(r.c)?.aff||{}):{};return p.ailment==='저주성 약화'&&p.ailResElem===k?'':aff[k]||'';}
+ function usefulKind(label){
+   const s=String(label||'').trim();
+   if(!s)return '';
+   if(/위력\s*증강|차지|컨센트레이트|전투의\s*함성|만트라/.test(s))return 'boost';
+   if(/이동\s*봉쇄|속박|구속/.test(s))return 'immobilize';
+   if(/투명화|은신|은폐/.test(s))return 'invis';
+   if(/^유발(?:\s|[\[(（]|$)|유발\s*[\[(（]|^(?:매혹|혼란|공포|격노)$/.test(s))return 'induce';
+   if(/굴착|특수\s*이동|벽\s*통과|수중\s*기동/.test(s))return 'move';
+   if(/특이\s*감각|심연의\s*응시|가치\s*판별/.test(s))return 'sense';
+   return '';
+ }
+ function induceKind(a,label){
+   const s=String(a?.mentalKind||label||'');
+   if(/매혹/.test(s))return '매혹';
+   if(/혼란/.test(s))return '혼란';
+   if(/공포/.test(s))return '공포';
+   if(/격노/.test(s))return '격노';
+   return '혼란';
+ }
  function usefulTargetScope(a){
    const s=String(a?.label||a?.name||'').trim();
    if(!s)return 'any';
+   const uk=usefulKind(s);
+   if(uk==='boost'||uk==='invis'||uk==='move')return 'self';
+   if(uk==='immobilize'||uk==='induce'||uk==='sense')return 'enemy';
    if(/^제어(?:\s|[\[(（]|$)/.test(s))return 'self';
    if(/^(?:분석|탐지)(?:\s|[\[(（]|$)|라쿤다|타룬다|스쿤다|^(?:강화\s*효과\s*해제|강화\s*해제|해제|데카쟈)(?:\s|[\[(（]|$)|데카쟈|강화\s*(?:효과\s*)?해제/.test(s))return 'enemy';
    if(/타루카쟈|라쿠카쟈|스쿠카쟈|^(?:갱신|정화|데쿤다)(?:\s|[\[(（]|$)|데쿤다|정화|상태이상\s*(?:치료|회복|해제)/.test(s))return 'ally';
@@ -7816,7 +7889,7 @@ window.__VPImpactV3={bind,applyOne,hitForChar,hitForShadow,acceptResult,adjustAw
  }
  function isCureUseful(label){const s=String(label||'').trim();return s==='상태이상 치료'||/상태이상\s*(?:치료|회복|해제)/.test(s);}
  function actionRequiresGM(a){if(a.type==='attack'&&!a.manualOnly&&nint(actionEx(a.actor,a)['범위'])>0){const victims=oreSideTargets(a.actor).filter(id=>!a.excludedTargets?.includes(id)),clash=(ore.data?.queue||[]).some(q=>q.id!==a.id&&q.type==='attack'&&q.status==='ready'&&q.speed===a.speed&&q.h===a.h&&nint(q.priority)===nint(a.priority)&&actionFamily(q)!==actionFamily(a)&&victims.some(id=>(q.target===id||nint(actionEx(q.actor,q)['범위'])>0&&sideOf(q.actor)!==sideOf(id))&&['라쿠카쟈','라쿤다'].some(k=>nint(entityCombat(id).buffs?.[k])>0)));if(clash)return '동시 범위 공격에서 방어 버프를 쓸 순서를 GM 우선 처리로 정하거나 전체 수동 판정해 줘';}if(a.manualApproved)return '';if(a.manualOnly)return '이 행동 전체를 GM이 수동 판정하고 결과를 직접 반영해 줘';if(a.type==='down'&&actorRef(a.target)?.s?.greater)return '상급 섀도의 고유 다운 조건이 충족되었는지 GM 확인이 필요해';const custom=[a.actor,a.target].map(actorRef).find(r=>r?.s?.greater&&(String(r.s.extra||'').trim()||(r.s.parts||[]).some(p=>/기믹/.test(p.q||''))));if(custom)return '상급 섀도 기믹의 조건·추가 효과는 GM이 확인해 줘. 기본 수치까지 직접 판정했다면 전체 수동 판정을 선택해 줘';const ex=actionEx(a.actor,a),special=Object.keys(ex).filter(k=>['연계','공유','연계 공격'].includes(k)&&nint(ex[k])>0);if(nint(ex['치명타'])>0&&nint(ex['범위'])>0)return '범위 치명타의 추가 피해 방식은 GM이 정하고 직접 반영해 줘';if(special.length)return special.join(' · ')+'의 연결 조건·추가 행동·굴림 보정은 GM이 정하고 직접 반영해 줘';const td=oreTrait(a.actor,a).trait;if(td.ail==='저주성 약화'&&!a.ailResElem)return '저주성 약화로 억제할 저항 속성을 선택해 줘';if(['item','negotiate','escape'].includes(a.type))return '장면에 맞는 성공·실패와 효과를 GM이 정해 줘';if(a.type==='useful'){
-   const t=oreTrait(a.actor,a).trait,label=String(t.name||a.label||''),known=isEarlyControl(a)||Object.keys(BUFFS).some(k=>label.includes(k))||['분석','탐지'].includes(label)||isCureUseful(label)||!!refreshRevokeKind(label);if(!known)return '이 유용 특성의 효과와 대상은 GM 판정이 필요해';
+   const t=oreTrait(a.actor,a).trait,label=String(t.name||a.label||''),known=isEarlyControl(a)||Object.keys(BUFFS).some(k=>label.includes(k))||['분석','탐지'].includes(label)||isCureUseful(label)||!!refreshRevokeKind(label)||!!usefulKind(label);if(!known)return '이 유용 특성의 효과와 대상은 GM 판정이 필요해';
  }return '';}
  function currentControlActor(){return gm()&&ore.focus?.startsWith('s_')?ore.focus:actorForSelection();}
  function registerAuditAPI(){window.__VP_oreScope=scopeNow;window.__VP_oreScopeValid=s=>sameScope(s)&&ore.data?.phase==='roll';window.__VP_oreRequiredMulti=id=>multiPenalty(id);window.__VP_oreMinimumPool=id=>minimumPool(id);window.__VP_orePool=(id,a)=>poolForAction(id,a);window.__VP_oreCalledOptions=(id,key)=>{const a=getActions(id).find(a=>a.key===key)||getActions(id)[0];return a?.target?targetRanges(a.target):[];};window.__VP_oreDefenderMode=defenderMode;window.__VP_oreDownState=id=>!!entityCombat(id).down;window.__VP_oreRallyBonus=id=>nint(ore.data?.rallyBonus?.[id]);window.__VP_oreDownBonus=id=>getActions(id).some(a=>['attack','humanAttack'].includes(a.type)&&entityCombat(a.target).down)?1:0;}
@@ -7925,7 +7998,14 @@ window.__VPImpactV3={bind,applyOne,hitForChar,hitForShadow,acceptResult,adjustAw
  async function noRoll(){if(!ready()||ore.data.phase!=='roll')return;const id=currentControlActor(),rec=actorData(id);if(!rec)return;if(rec.actions.some(a=>!['wait','item','heal','stand'].includes(a.type)))return say('선언한 행동에는 실제 굴림이 필요해',true);try{await prepareRollActor(id);if(!ready()||ore.data.phase!=='roll')return false;return recordRoll(id,{noRoll:true,sets:[]});}catch(e){say('전투원 준비 실패: '+e.message,true);return false;}}
 
  function defenseTargets(a){return supportTargets({...a,target:a.target||a.actor});}
- function defenseCan(def,hit){return ['guard','defense'].includes(def.type)&&!def.manualOnly&&!def.cancelled&&def.status!=='error'&&!def.interceptUsed&&!def.holdDefense&&!def.failed&&!def.sourceDestroyed&&sourceFunctional(def.actor,def)&&def.w>=2&&def.speed>=hit.speed&&def.h>=hit.h&&defenseTargets(def).includes(hit.target);}
+ function defenseCan(def,hit){
+   if(!(['guard','defense'].includes(def.type)&&!def.manualOnly&&!def.cancelled&&def.status!=='error'&&!def.interceptUsed&&!def.holdDefense&&!def.failed&&!def.sourceDestroyed&&sourceFunctional(def.actor,def)&&def.w>=2&&def.speed>=hit.speed&&defenseTargets(def).includes(hit.target)))return false;
+   const dc=entityCombat(def.actor);
+   const imm=dc.immobilize?.rounds>0?nint(dc.immobilize.w):0;
+   const umBonus=!imm&&dc.uniqueMove?.rounds>0?nint(dc.uniqueMove.h):0;
+   const effH=Math.max(1,Math.min(10,def.h-imm+umBonus));
+   return effH>=hit.h;
+ }
  function oreDefend(queue,attacks){
    for(const a of attacks){
      if(a.type!=='attack'||a.manualOnly||a.failed||a.w<(a.allowSingle?1:2))continue;
@@ -8079,14 +8159,24 @@ window.__VPImpactV3={bind,applyOne,hitForChar,hitForShadow,acceptResult,adjustAw
    if(a.type==='heal')return applyHealing(a,d);
    if(a.type==='stand')return outcomeEvent(a,d,{id:'ore_stand_'+d.epoch+'_'+d.round+'_'+a.id,target:a.actor,kind:'oreStand',w:2,h:1});
    if(a.type==='wait')return {done:true};
-   const uLabel=String(t.trait.name||a.label||''),rrKind=a.type==='useful'?refreshRevokeKind(uLabel):'';
-   if(['item','escape','negotiate'].includes(a.type)||a.type==='useful'&&!Object.keys(BUFFS).some(k=>uLabel.includes(k))&&!['분석','탐지'].includes(t.trait.name)&&!isCureUseful(uLabel)&&!rrKind){
+   const uLabel=String(t.trait.name||a.label||''),rrKind=a.type==='useful'?refreshRevokeKind(uLabel):'',uKind=a.type==='useful'?usefulKind(uLabel):'';
+   if(['item','escape','negotiate'].includes(a.type)||a.type==='useful'&&!Object.keys(BUFFS).some(k=>uLabel.includes(k))&&!['분석','탐지'].includes(t.trait.name)&&!isCureUseful(uLabel)&&!rrKind&&!uKind){
      if(!a.manualApproved)throw Error(actionRequiresGM({...a,manualApproved:false})||'GM 판정 확인이 필요해');
      return outcomeEvent(a,d,{id:'ore_manual_'+d.epoch+'_'+d.round+'_'+a.id,target:a.target||a.actor,kind:'oreManual',w:Math.max(2,a.w),h:Math.max(1,a.h),manualNote:a.manualNote||a.label+' · GM 확인'});
    }
    if(a.type==='analyze'||a.type==='useful'&&['분석','탐지'].includes(t.trait.name))return outcomeEvent(a,d,{id:'ore_analyze_'+d.epoch+'_'+d.round+'_'+a.id,target:a.target,kind:'oreAnalyze',w:a.w,h:a.h,analysisKind:a.analysisKind||(a.h>=10?'gimmick':a.h>=7?'aff':'weak')});
    if(a.type==='useful'&&isCureUseful(uLabel)){const out=[],tg=supportTargets(a);for(const target of tg)out.push(await outcomeEvent(a,d,{id:'ore_cure_'+d.epoch+'_'+d.round+'_'+a.id+'_'+target,target,kind:'oreCure',w:a.w,h:a.h}));return out.length===1?out[0]:out;}
    if(rrKind){const out=[],tg=supportTargets(a);for(const target of tg)out.push(await outcomeEvent(a,d,{id:'ore_'+rrKind+'_'+d.epoch+'_'+d.round+'_'+a.id+'_'+target,target,kind:rrKind==='refresh'?'oreRefresh':'oreRevoke',w:a.w,h:a.h}));return out.length===1?out[0]:out;}
+   if(uKind==='boost')return outcomeEvent(a,d,{id:'ore_boost_'+d.epoch+'_'+d.round+'_'+a.id,target:a.actor,kind:'oreBoostPower',w:a.w,h:a.h,traitName:uLabel});
+   if(uKind==='invis')return outcomeEvent(a,d,{id:'ore_invis_'+d.epoch+'_'+d.round+'_'+a.id,target:a.actor,kind:'oreInvis',w:a.w,h:a.h,traitName:uLabel});
+   if(uKind==='move')return outcomeEvent(a,d,{id:'ore_move_'+d.epoch+'_'+d.round+'_'+a.id,target:a.actor,kind:'oreUniqueMove',w:a.w,h:a.h,traitName:uLabel});
+   if(uKind==='immobilize'){const out=[],tg=supportTargets(a);for(const target of tg)out.push(await outcomeEvent(a,d,{id:'ore_imm_'+d.epoch+'_'+d.round+'_'+a.id+'_'+target,target,kind:'oreImmobilize',w:a.w,h:a.h,traitName:uLabel}));return out.length===1?out[0]:out;}
+   if(uKind==='induce'){const mk=induceKind(a,uLabel),out=[],tg=supportTargets(a);for(const target of tg)out.push(await outcomeEvent(a,d,{id:'ore_induce_'+d.epoch+'_'+d.round+'_'+a.id+'_'+target,target,kind:'oreInduce',w:a.w,h:a.h,mentalKind:mk,traitName:uLabel}));return out.length===1?out[0]:out;}
+   if(uKind==='sense'){
+     const tgt=a.target||'';
+     if(tgt&&entityCombat(tgt).invisible?.rounds>0)await outcomeEvent(a,d,{id:'ore_sensebrk_'+d.epoch+'_'+d.round+'_'+a.id+'_'+tgt,target:tgt,kind:'oreSenseBreak',w:a.w,h:a.h,traitName:uLabel});
+     return outcomeEvent(a,d,{id:'ore_sense_'+d.epoch+'_'+d.round+'_'+a.id,target:a.actor,kind:'oreSense',w:a.w,h:a.h,senseTarget:tgt,traitName:uLabel});
+   }
    if(a.type==='attack'&&range>0){
      const victims=oreSideTargets(a.actor).filter(id=>!(a.excludedTargets||[]).includes(id)),out=[],buffs=a.executionFrozen?(a.effectBuffs||{}):(a.effectBuffs||traitData(a.actor,a).buffs);
      for(const target of victims){
@@ -8106,8 +8196,26 @@ window.__VPImpactV3={bind,applyOne,hitForChar,hitForShadow,acceptResult,adjustAw
      }return out;
    }
    if(a.type==='attack'){
-     if(downedShadow(a.target))return voidDowned(a,d);
-     const result=await window.__VP_oreApply(ruleScopeAction(a,d));
+     let atkAction=a;
+     const ac=entityCombat(a.actor);
+     if(ac.mental?.kind==='혼란'&&ac.mental.rounds>0){
+       const roll=1+Math.floor(Math.random()*10);
+       if(roll<=3){
+         const allies=oreSideFriends(a.actor).filter(id=>id!==a.actor);
+         const pick=allies.length?allies[Math.floor(Math.random()*allies.length)]:a.actor;
+         atkAction={...a,target:pick};
+         await systemNotice(`🌀 ${a.name} 혼란 주사위 ${roll} → 아군 ${actorName(pick)}에게 오폭!`,'conf_'+d.epoch+'_'+d.round+'_'+a.id);
+       }else if(roll<=6){
+         const foes=oreSideTargets(a.actor);
+         const pick=foes.length?foes[Math.floor(Math.random()*foes.length)]:a.target;
+         atkAction={...a,target:pick};
+         await systemNotice(`🌀 ${a.name} 혼란 주사위 ${roll} → 무작위 적 ${actorName(pick)}에게 향함!`,'conf_'+d.epoch+'_'+d.round+'_'+a.id);
+       }else{
+         await systemNotice(`🌀 ${a.name} 혼란 주사위 ${roll} → 정상 공격`,'conf_'+d.epoch+'_'+d.round+'_'+a.id);
+       }
+     }
+     if(downedShadow(atkAction.target))return voidDowned(atkAction,d);
+     const result=await window.__VP_oreApply(ruleScopeAction(atkAction,d));
      if(result&&a.target){const target=actorRef(a.target),mode=result.combatMode||a.targetStates?.[a.target]?.mode||defenderMode(a.target),personaId=result.personaId||a.targetStates?.[a.target]?.personaId,p=target?.kind==='c'&&mode!=='human'?(personaId?target.c.personas?.find(p=>p.id===personaId):PER(target.c))?.parts?.[result.index]:target?.kind==='s'?target.s?.parts?.[result.index]:null,pex=target?.kind==='c'?p?.pex||{}:parseQualities(p?.q||'').pex||{},level=nint(pex['반격 피해']);
        if(level>0){
          let n=level;if(oreAffinity(a.actor,'물리')==='res')n=Math.floor(n/2);
@@ -8130,14 +8238,17 @@ window.__VPImpactV3={bind,applyOne,hitForChar,hitForShadow,acceptResult,adjustAw
    for(let i=0;i<points;i++){
      const preference=d.actors?.[victim]?.staggerChoice||'height',candidates=(d.queue||[]).filter(a=>a.actor===victim&&a.type==='attack'&&a.status==='ready'&&!a.failed&&a.w>=(a.allowSingle?1:2));
      candidates.sort((a,b)=>preference==='width'?b.w-a.w||b.h-a.h:b.h-a.h||b.w-a.w);const a=candidates[0];if(!a)break;
-     const heavy=nint(actionEx(victim,a)['중량'])+(a.mods?.disableHeavy?0:nint(partExtras(victim,a)['중량'])),used=nint(d.stunAbsorb?.[victim]);
+     const rageIgnore=entityCombat(victim).mental?.kind==='격노'&&entityCombat(victim).mental.rounds>0?2:0;
+     const heavy=nint(actionEx(victim,a)['중량'])+(a.mods?.disableHeavy?0:nint(partExtras(victim,a)['중량']))+rageIgnore,used=nint(d.stunAbsorb?.[victim]);
      if(used<heavy){d.stunAbsorb||={};d.stunAbsorb[victim]=used+1;}else{a.w--;a.lostDice=nint(a.lostDice)+1;if(a.w<(a.allowSingle?1:2)){a.failed=true;a.speed=-2;}else a.speed--;}
    }
    for(const a of d.queue||[])if(a.actor===victim)rememberWear(d,a);refreshQueueState(d);
  }
  async function actionMaintenance(a,d){
    if(a.maintenanceDone||a.manualOnly)return;const used=!!((!a.failed||a.defended)&&a.w>=1&&!['wait','item','escape'].includes(a.type));const consume=!a.sprayGroup||a.familyLast;if(!used&&!(a.familyLast&&a.familyUsed))return;
-   await outcomeEvent(a,d,{id:'ore_action_end_'+d.epoch+'_'+d.round+'_'+a.id,target:a.actor,kind:'oreActionEnd',w:2,h:1,maintenance:{used,partIndex:a.partIndex??-1,ailment:a.ailAtStart||'',consume:!consume?{}:a.consumeBuffs||{}},waitForSave:!softTarget(a.actor)});
+   const keepBoost=a.type==='useful'&&usefulKind(oreTrait(a.actor,a).trait.name||a.label)==='boost';
+   const breakInvis=a.type==='attack';
+   await outcomeEvent(a,d,{id:'ore_action_end_'+d.epoch+'_'+d.round+'_'+a.id,target:a.actor,kind:'oreActionEnd',w:2,h:1,maintenance:{used,partIndex:a.partIndex??-1,ailment:a.ailAtStart||'',consume:!consume?{}:a.consumeBuffs||{},keepBoost,breakInvis},waitForSave:!softTarget(a.actor)});
  }
  async function settleRound(d,final=false){
    const snap=(await FB.ref.child('play/oreFlow').once('value')).val();if(!snap||snap.epoch!==d.epoch||snap.round!==d.round||snap.phase!=='resolve')return;
@@ -8400,6 +8511,7 @@ window.__VPImpactV3={bind,applyOne,hitForChar,hitForShadow,acceptResult,adjustAw
        const defK=a.h>=10?'gimmick':a.h>=7?'aff':'weak';
        html+=`<label>분석 공개 (높이 ${a.h}) ${ruleSelect(a,'analysisKind',opts,opts.some(([k])=>k===a.analysisKind)?a.analysisKind:defK)}</label>`;
      }
+     if(a.type==='useful'&&usefulKind(oreTrait(a.actor,a).trait.name||a.label)==='induce')html+=`<label>유발 정신 효과 ${ruleSelect(a,'mentalKind',[['매혹','매혹'],['혼란','혼란'],['공포','공포'],['격노','격노']],induceKind(a,oreTrait(a.actor,a).trait.name||a.label))}</label>`;
      if((oreTrait(a.actor,a).trait.ail||'')==='저주성 약화')html+=`<label>억제할 저항 ${ruleSelect(a,'ailResElem',[['','속성 선택'],...['물리','화염','빙결','전격','질풍','염동','핵열','축복','주원'].map(k=>[k,k])],a.ailResElem||'')}</label>`;
      if(gm())html+=`<label>GM 우선 처리 ${ruleSelect(a,'priority',[[-1,'보통 뒤'],[0,'기본 순서'],[1,'기본 앞']],a.priority||0)}</label>`;
    }
@@ -8421,6 +8533,7 @@ window.__VPImpactV3={bind,applyOne,hitForChar,hitForShadow,acceptResult,adjustAw
      else if(field==='holdDefense')a.holdDefense=!!value;
      else if(field==='controlElem'&&isEarlyControl(a)&&['물리','화염','빙결','전격','질풍','염동','핵열','축복','주원','만능'].includes(value))a.controlElem=value;
      else if(field==='analysisKind'&&['weak','res','trait','gimmick','aff'].includes(value))a.analysisKind=value;
+     else if(field==='mentalKind'&&['매혹','혼란','공포','격노'].includes(value))a.mentalKind=value;
      else if(field==='ailResElem')a.ailResElem=String(value||'');
      else if(field==='priority'&&gm())a.priority=clampRule(value,-1,1);
      else if(field==='flex'){const n=intRule(value),level=nint(actionEx(a.actor,a)['유연성']);if(Math.abs(n)>level)return;const old=nint(a.mods?.flex),w=a.w+n-old,h=a.h-2*(n-old);if(w<2||h<1||h>10)return;a.mods||={};a.mods.flex=n;a.w=w;a.rawW+=n-old;a.baseH-=2*(n-old);a.h=h;a.speed+=n-old;}
@@ -9289,9 +9402,49 @@ window.__VPImpactV3={bind,applyOne,hitForChar,hitForShadow,acceptResult,adjustAw
        }
      }
    }
-   return {buffs,debuffs,ail,ailRounds,down,controls};
+   const boostPower=obj?.boostPower&&Number(obj.boostPower.dice)>0?{dice:Number(obj.boostPower.dice),label:String(obj.boostPower.label||'위력 증강')}:null;
+   const immobilize=obj?.immobilize&&Number(obj.immobilize.rounds)>0?{w:Number(obj.immobilize.w)||2,rounds:Number(obj.immobilize.rounds)}:null;
+   const invisible=obj?.invisible&&Number(obj.invisible.rounds)>0?{w:Number(obj.invisible.w)||2,h:Number(obj.invisible.h)||1,rounds:Number(obj.invisible.rounds)}:null;
+   const mental=obj?.mental&&Number(obj.mental.rounds)>0?{kind:String(obj.mental.kind||'혼란'),rounds:Number(obj.mental.rounds),source:String(obj.mental.source||'')}:null;
+   const uniqueMove=obj?.uniqueMove&&Number(obj.uniqueMove.rounds)>0&&!immobilize?{w:Number(obj.uniqueMove.w)||2,h:Number(obj.uniqueMove.h)||1,rounds:Number(obj.uniqueMove.rounds),label:String(obj.uniqueMove.label||'굴착')}:null;
+   const senseMark=obj?.senseMark&&Number(obj.senseMark.rounds)>0?{target:String(obj.senseMark.target||''),rounds:Number(obj.senseMark.rounds),label:String(obj.senseMark.label||'특이 감각')}:null;
+   return {buffs,debuffs,ail,ailRounds,down,controls,boostPower,immobilize,invisible,mental,uniqueMove,senseMark};
  }
  window.__VP_combatBadges=combatBadges;
+
+ function usefulDiceBonus(actor,actions){
+   const M=typeof PL!=='undefined'?PL.btM:null;
+   const r=M&&typeof plBtFind==='function'?plBtFind(actor,M):null;
+   if(!r)return {total:0,allowOver10:false,items:[]};
+   const st=combatBadges(r,actor),list=Array.isArray(actions)?actions:[];
+   const hasAtk=list.some(a=>a.type==='attack');
+   const hasDef=list.some(a=>['guard','defense','escape'].includes(a.type));
+   const hasAct=list.some(a=>a.type!=='wait');
+   const items=[];let total=0,allowOver10=false;
+   if(st.boostPower&&hasAct){
+     total+=st.boostPower.dice;allowOver10=true;
+     items.push({label:`⚡ ${st.boostPower.label} +${st.boostPower.dice}d (10d 초과 가능)`,dice:st.boostPower.dice});
+   }
+   if(st.invisible&&hasAtk){
+     total+=1;
+     items.push({label:'👻 투명화 기습 +1d',dice:1});
+   }
+   if(st.senseMark&&hasAtk){
+     const hitMark=list.some(a=>{
+       if(a.type!=='attack')return false;
+       const ex=window.__VP_oreBridge?.actionEx?.(actor,a)||{};
+       if((Number(ex['범위'])||0)>0)return false;
+       return !a.target||a.target===st.senseMark.target;
+     });
+     if(hitMark){total+=2;items.push({label:`👁 ${st.senseMark.label} 포착 +2d`,dice:2});}
+   }
+   if(st.mental?.kind==='공포'&&hasDef){
+     total+=2;
+     items.push({label:'😱 공포 방어·도주 +2d',dice:2});
+   }
+   return {total,allowOver10,items};
+ }
+ window.__VP_usefulDiceBonus=usefulDiceBonus;
 
  function statusRowHtml(r,id){
    const st=combatBadges(r,id);
@@ -9304,6 +9457,16 @@ window.__VPImpactV3={bind,applyOne,hitForChar,hitForShadow,acceptResult,adjustAw
    for(const b of st.buffs)chips.push(`<span class="vp-st-chip buff" data-tip-k="buff" data-tip-t="▲ ${escS(b.k)} (남은 ${b.n}회)" data-tip-b="${escS(b.desc)}">▲ ${escS(b.k)} ×${b.n}</span>`);
    for(const d of st.debuffs)chips.push(`<span class="vp-st-chip debuff" data-tip-k="debuff" data-tip-t="▼ ${escS(d.k)} (남은 ${d.n}회)" data-tip-b="${escS(d.desc)}">▼ ${escS(d.k)} ×${d.n}</span>`);
    for(const c of st.controls)chips.push(`<span class="vp-st-chip ctrl" style="--ec:${c.color}" data-tip-k="ctrl" data-tip-t="⚡ 제어 [${escS(c.elem)}] 어썸 +${c.amount}" data-tip-b="다음 ${escS(c.elem)} 공격 또는 ${escS(c.elem)}에 대한 방어 1회 판정에서 남는 주사위를 ${c.amount}회 낮춰 조정할 수 있습니다.">⚡ 제어[${escS(c.elem)}] +${c.amount}</span>`);
+   if(st.boostPower)chips.push(`<span class="vp-st-chip boost" data-tip-k="ctrl" data-tip-t="⚡ ${escS(st.boostPower.label)} (+${st.boostPower.dice}d)" data-tip-b="다음 행동에 +${st.boostPower.dice}d 보너스 주사위를 얻습니다. 주사위 풀 10d 제한을 초과할 수 있습니다!">⚡ 증강 +${st.boostPower.dice}d</span>`);
+   if(st.invisible)chips.push(`<span class="vp-st-chip invis" data-tip-k="buff" data-tip-t="👻 투명화 (${st.invisible.rounds}R)" data-tip-b="은폐 상태 · 알아차리지 못한 적 공격 시 +1d. 공격하거나 뚜렷한 유용 특성 사용 시 해제됩니다.">👻 투명 ${st.invisible.rounds}R</span>`);
+   if(st.uniqueMove)chips.push(`<span class="vp-st-chip move" data-tip-k="buff" data-tip-t="🕳 ${escS(st.uniqueMove.label)} (${st.uniqueMove.w}×${st.uniqueMove.h})" data-tip-b="특수 이동 기동 중 · 방어 시 높이 보강(+${st.uniqueMove.h}) 또는 공격 시 상대가 먼저 ${st.uniqueMove.w}×${st.uniqueMove.h} 세트를 상쇄해야 합니다.">🕳 ${escS(st.uniqueMove.label)} ${st.uniqueMove.w}×${st.uniqueMove.h}</span>`);
+   if(st.senseMark)chips.push(`<span class="vp-st-chip buff" data-tip-k="buff" data-tip-t="👁 ${escS(st.senseMark.label)} 포착 (${st.senseMark.rounds}R)" data-tip-b="포착 대상에 대한 모든 비-범위 공격에 +2d 보너스 주사위를 얻습니다.">👁 포착 +2d (${st.senseMark.rounds}R)</span>`);
+   if(st.immobilize)chips.push(`<span class="vp-st-chip imm" data-tip-k="ail" data-tip-t="⛓ 이동 봉쇄 (−${st.immobilize.w}H · ${st.immobilize.rounds}R)" data-tip-b="모든 방어 세트의 높이가 ${st.immobilize.w}만큼 감소하며, 굴착·비행 등 이동 기반 유용 특성이 비활성화됩니다.">⛓ 봉쇄 −${st.immobilize.w}H ${st.immobilize.rounds}R</span>`);
+   if(st.mental){
+     const mDesc={매혹:'시전자를 공격할 수 없습니다. 교섭으로 아군으로 끌어들일 수 있습니다.',혼란:'공격 시 1d10 혼란 주사위를 굴립니다 (1~3: 아군 오폭, 4~6: 무작위 적, 7~10: 정상).',공포:'첫 라운드 및 연속·복수 공격 불가. 방어·도주·은신 판정에 +2d를 얻습니다.',격노:'공격 특성만 사용합니다. 단, 피격 경직을 최대 2점까지 무시합니다.'}[st.mental.kind]||'정신 효과 적용 중';
+     const mIco={매혹:'🧠',혼란:'🌀',공포:'😱',격노:'💢'}[st.mental.kind]||'🧠';
+     chips.push(`<span class="vp-st-chip debuff" data-tip-k="debuff" data-tip-t="${mIco} ${escS(st.mental.kind)} (${st.mental.rounds}R)" data-tip-b="${escS(mDesc)}">${mIco} ${escS(st.mental.kind)} ${st.mental.rounds}R</span>`);
+   }
    let html=chips.length?`<div class="tp-sts">${chips.join('')}</div>`:'';
    if(r?.kind==='s'&&r.s){
      const s=r.s,gm=typeof plIsGM==='function'&&plIsGM();
@@ -9365,6 +9528,11 @@ window.__VPImpactV3={bind,applyOne,hitForChar,hitForShadow,acceptResult,adjustAw
      const matchAct=list.some(a=>(a.type==='attack'||a.type==='guard'||a.type==='defense')&&(String(a.label||'').includes(c.elem)||String(a.elem||'')===c.elem));
      pills.push(`<span class="dux-imp-chip ctrl${matchAct?' hot':''}" style="--ec:${c.color}">⚡ 제어[${escS(c.elem)}] 어썸 +${c.amount}${matchAct?' (적용 가능!)':''}</span>`);
    }
+   const ub=usefulDiceBonus(actor,list);
+   for(const it of ub.items)pills.push(`<span class="dux-imp-chip dice">${escS(it.label)}</span>`);
+   if(st.immobilize)pills.push(`<span class="dux-imp-chip ail hot">⛓ 이동 봉쇄: 방어 높이 −${st.immobilize.w} (${st.immobilize.rounds}R)</span>`);
+   if(st.uniqueMove)pills.push(`<span class="dux-imp-chip buff hot">🕳 ${escS(st.uniqueMove.label)} ${st.uniqueMove.w}×${st.uniqueMove.h} 기동 중</span>`);
+   if(st.mental)pills.push(`<span class="dux-imp-chip debuff hot">🧠 ${escS(st.mental.kind)} (${st.mental.rounds}R)</span>`);
    return pills.length?`<div class="dux-impact-bar">${pills.join('')}</div>`:'';
  }
  window.__VP_declareImpactHtml=declareImpactHtml;
@@ -9386,8 +9554,15 @@ window.__VPImpactV3={bind,applyOne,hitForChar,hitForShadow,acceptResult,adjustAw
          el.classList.toggle('vp-has-debuff',st.debuffs.length>0);
          el.classList.toggle('vp-has-ail',!!st.ail);
          el.classList.toggle('vp-has-ctrl',st.controls.length>0);
+         el.classList.toggle('vp-is-invis',!!st.invisible);
          const tags=[];
          for(const c of st.controls)tags.push(`<i class="tk2-st ctrl" style="--ec:${c.color}" data-tip-k="ctrl" data-tip-t="⚡ 제어 [${escS(c.elem)}] 어썸 +${c.amount}" data-tip-b="다음 ${escS(c.elem)} 공격/방어 1회 판정에서 남는 주사위 ${c.amount}회 조정 가능">⚡${escS(c.elem.slice(0,2))}+${c.amount}</i>`);
+         if(st.boostPower)tags.push(`<i class="tk2-st boost" data-tip-k="ctrl" data-tip-t="⚡ ${escS(st.boostPower.label)} (+${st.boostPower.dice}d)" data-tip-b="다음 행동 +${st.boostPower.dice}d (10d 상한 초과 가능)">⚡+${st.boostPower.dice}d</i>`);
+         if(st.invisible)tags.push(`<i class="tk2-st invis" data-tip-k="buff" data-tip-t="👻 투명화 (${st.invisible.rounds}R)" data-tip-b="은폐 중 · 기습 공격 +1d">👻투명${st.invisible.rounds}R</i>`);
+         if(st.uniqueMove)tags.push(`<i class="tk2-st move" data-tip-k="buff" data-tip-t="🕳 ${escS(st.uniqueMove.label)} (${st.uniqueMove.w}×${st.uniqueMove.h})" data-tip-b="특수 이동 기동 중 (방어 높이 +${st.uniqueMove.h})">🕳${st.uniqueMove.w}×${st.uniqueMove.h}</i>`);
+         if(st.senseMark)tags.push(`<i class="tk2-st buff" data-tip-k="buff" data-tip-t="👁 ${escS(st.senseMark.label)} 포착 (${st.senseMark.rounds}R)" data-tip-b="포착 대상 비-범위 공격 +2d">👁+2d</i>`);
+         if(st.immobilize)tags.push(`<i class="tk2-st imm" data-tip-k="ail" data-tip-t="⛓ 이동 봉쇄 (−${st.immobilize.w}H · ${st.immobilize.rounds}R)" data-tip-b="방어 세트 높이 −${st.immobilize.w} · 이동 유용 특성 비활성화">⛓−${st.immobilize.w}H</i>`);
+         if(st.mental){const mIco={매혹:'🧠',혼란:'🌀',공포:'😱',격노:'💢'}[st.mental.kind]||'🧠';tags.push(`<i class="tk2-st debuff" data-tip-k="debuff" data-tip-t="${mIco} ${escS(st.mental.kind)} (${st.mental.rounds}R)" data-tip-b="정신 효과 적용 중">${mIco}${escS(st.mental.kind)}</i>`);}
          if(st.ail){const ad=AIL_DESC[st.ail.replace(/\s+/g,'')]||'상태이상 적용 중';tags.push(`<i class="tk2-st ail" data-tip-k="ail" data-tip-t="✦ ${escS(st.ail)}${st.ailRounds>0?` (${st.ailRounds}라운드 남음)`:''}" data-tip-b="${escS(ad)}">${escS(st.ail)}</i>`);}
          for(const b of st.buffs)tags.push(`<i class="tk2-st buff" data-tip-k="buff" data-tip-t="▲ ${escS(b.k)} (남은 ${b.n}회)" data-tip-b="${escS(b.desc)}">▲${escS(b.short)}×${b.n}</i>`);
          for(const d of st.debuffs)tags.push(`<i class="tk2-st debuff" data-tip-k="debuff" data-tip-t="▼ ${escS(d.k)} (남은 ${d.n}회)" data-tip-b="${escS(d.desc)}">▼${escS(d.short)}×${d.n}</i>`);
@@ -9435,6 +9610,11 @@ window.__VPImpactV3={bind,applyOne,hitForChar,hitForShadow,acceptResult,adjustAw
    .tk2-st.debuff{background:linear-gradient(135deg,#7e22ce,#a855f7);color:#fff;border-color:#e9d5ff}
    .tk2-st.ail{background:linear-gradient(135deg,#c2410c,#ef4444);color:#fff;border-color:#fed7aa}
    .tk2-st.ctrl{background:linear-gradient(135deg,#0f172a 15%,color-mix(in srgb,var(--ec,#38bdf8) 55%,#0f172a));color:#fff;border:1.5px solid var(--ec,#38bdf8);box-shadow:0 0 8px var(--ec,#38bdf8),0 2px 4px rgba(0,0,0,.85)}
+   .tk2-st.boost,.vp-st-chip.boost{background:linear-gradient(135deg,#b45309,#f59e0b);color:#fff;border-color:#fde047}
+   .tk2-st.invis,.vp-st-chip.invis{background:rgba(15,23,42,.88);color:#e0f2fe;border:1px dashed #7dd3fc}
+   .tk2-st.move,.vp-st-chip.move{background:linear-gradient(135deg,#78350f,#d97706);color:#fef3c7;border-color:#fcd34d}
+   .tk2-st.imm,.vp-st-chip.imm{background:linear-gradient(135deg,#991b1b,#dc2626);color:#fff;border-color:#fca5a5}
+   .bt-toks .tk2.vp-is-invis .tk2-im{opacity:.42;filter:saturate(.35) brightness(1.25) drop-shadow(0 0 6px rgba(125,211,252,.75))}
    .tp-sts{display:flex;flex-wrap:wrap;gap:4px;margin:2px 0;max-width:280px}
    .vp-st-chip{display:inline-flex;align-items:center;gap:3px;font-size:11px;font-weight:900;padding:2px 7px;border-radius:2px;line-height:1.25;letter-spacing:-.01em;border:1px solid rgba(255,255,255,.28)}
    .vp-st-chip.down{background:#dc2626;color:#fff;border-color:#fca5a5}
@@ -18758,10 +18938,17 @@ A.rApply=function(){const post=R.post,c=typeof C==='function'?C():null;if(post?.
  function support(e,r){
    if(!lv()||!live())return;const tid=String(e.target||'').replace(/^v5:/,''),aid=String(e.actor||'');if(!tok(tid))return;
    const nm=String(r.name||e.traitName||''),buff=Object.keys(typeof BUFFS==='object'?BUFFS:{}).find(k=>nm.includes(k)||String(e.traitName||'').includes(k));
-   let kind=r.kind==='heal'?'heal':e.kind==='oreDown'?'down':e.kind==='oreStand'?'stand':e.kind==='oreCure'?'cure':e.kind==='oreRefresh'?'refresh':e.kind==='oreRevoke'?'revoke':e.kind==='oreAnalyze'?'analyze':e.kind==='oreAwesomeGain'?'baton':buff?(BUFFS[buff].t==='debuff'?'debuff':'buff'):'';
+   let kind=r.kind==='heal'?'heal':e.kind==='oreDown'?'down':e.kind==='oreStand'?'stand':e.kind==='oreCure'?'cure':e.kind==='oreRefresh'?'refresh':e.kind==='oreRevoke'?'revoke':e.kind==='oreAnalyze'?'analyze':e.kind==='oreBoostPower'?'buff':e.kind==='oreInvis'?'refresh':e.kind==='oreUniqueMove'?'buff':e.kind==='oreSense'?'analyze':e.kind==='oreSenseBreak'?'revoke':e.kind==='oreImmobilize'?'debuff':e.kind==='oreInduce'?'debuff':e.kind==='oreAwesomeGain'?'baton':buff?(BUFFS[buff].t==='debuff'?'debuff':'buff'):'';
    if(!kind||(kind!=='heal'&&kind!=='analyze'&&!r.changed))return;
    const rounds=num(r.rounds);
-   const label=kind==='buff'?`▲ ${buff}${rounds>0?` ×${rounds}`:''}`
+   const label=e.kind==='oreBoostPower'?`⚡ 위력 증강 +${num(r.boostDice)}d`
+     :e.kind==='oreImmobilize'?`⛓ 이동 봉쇄 −${num(r.immW)}H`
+     :e.kind==='oreInvis'?`👻 투명화 ${rounds}R`
+     :e.kind==='oreInduce'?`🧠 유발(${r.mentalKind||'정신'}) ${rounds}R`
+     :e.kind==='oreUniqueMove'?`🕳 ${e.traitName||'굴착'} 기동`
+     :e.kind==='oreSense'?`👁 ${e.traitName||'특이 감각'} +2d`
+     :e.kind==='oreSenseBreak'?'👁 은폐 간파!'
+     :kind==='buff'?`▲ ${buff}${rounds>0?` ×${rounds}`:''}`
      :kind==='debuff'?`▼ ${buff}${rounds>0?` ×${rounds}`:''}`
      :kind==='cure'?(r.curedAilment?`✨ ${r.curedAilment} 해제`:'✨ 상태이상 해제')
      :kind==='refresh'?'✨ 정화 (디버프 해제)'
@@ -26784,6 +26971,12 @@ async function plate(r,i,n,W,Hh,a,yPos){// 3-theme bespoke frame-breaking Party 
   const stInfo=typeof window.__VP_combatBadges==='function'?window.__VP_combatBadges(r,r.id):{buffs:[],debuffs:[],ail:'',controls:[]};
   const statusChips=[
     ...stInfo.controls.map(x=>({t:`⚡${x.elem.slice(0,2)}+${x.amount}`,bg:0x0f172a,bd:parseInt(String(x.color||'#38bdf8').replace('#',''),16)||0x38bdf8,fg:'#ffffff',ctrl:true})),
+    ...(stInfo.boostPower?[{t:`⚡+${stInfo.boostPower.dice}d`,bg:0xb45309,bd:0xfde047,fg:'#ffffff',ctrl:true}]:[]),
+    ...(stInfo.invisible?[{t:`👻${stInfo.invisible.rounds}R`,bg:0x0f172a,bd:0x7dd3fc,fg:'#e0f2fe'}]:[]),
+    ...(stInfo.uniqueMove?[{t:`🕳${stInfo.uniqueMove.w}×${stInfo.uniqueMove.h}`,bg:0x78350f,bd:0xfcd34d,fg:'#fef3c7'}]:[]),
+    ...(stInfo.senseMark?[{t:`👁+2d`,bg:0x0369a1,bd:0x7dd3fc,fg:'#f0f9ff'}]:[]),
+    ...(stInfo.immobilize?[{t:`⛓−${stInfo.immobilize.w}H`,bg:0x991b1b,bd:0xfca5a5,fg:'#ffffff'}]:[]),
+    ...(stInfo.mental?[{t:`🧠${stInfo.mental.kind}`,bg:0x7e22ce,bd:0xe9d5ff,fg:'#faf5ff'}]:[]),
     ...(stInfo.ail?[{t:stInfo.ail,bg:0xc2410c,bd:0xfdba74,fg:'#ffffff'}]:[]),
     ...stInfo.buffs.map(x=>({t:`▲${x.short}×${x.n}`,bg:0x0284c7,bd:0x7dd3fc,fg:'#f0f9ff'})),
     ...stInfo.debuffs.map(x=>({t:`▼${x.short}×${x.n}`,bg:0x7e22ce,bd:0xd8b4fe,fg:'#faf5ff'}))
@@ -27495,7 +27688,7 @@ async function build(){const a=A(),M=PL.btM,k=UK(),W=innerWidth/k,Hh=innerHeight
   root.addChild(menu(W,Hh,a));
   if(my!==building){root.destroy({children:true});return}
   const st=H.hud.stage;st.removeChildren().forEach(c=>c.destroy({children:true}));st.addChild(root);if(!H.born)H.born=performance.now()}
-function sig(){const M=PL.btM,ord=window.__VP_duxOrderList?window.__VP_duxOrderList(M):M.order,od=window.__VP_oreBridge?.getData?.(),ph=od?.phase||'',qSig=ph==='resolve'?(od?.queue||[]).map(q=>[q.id,q.status,q.w,q.h,q.speed,q.failed?1:0]):[],cpSig=Object.values(od?.controlPools||{}).filter(p=>p&&!p.used&&(Number(p.amount)||0)>0).map(p=>[p.actor,p.elem,p.amount]),st=ord.map(o=>{const rc=od?.actors?.[o.id];if(ph==='declare')return rc?1:0;if(ph==='roll'){if(!rc?.rolled)return 0;const ss=rc.roll?.sets||[],aa=(rc.actions||[]).filter(x=>!['wait','item','stand'].includes(x.type)),asg=aa.filter(x=>x.setIndex!=null&&x.setIndex>=0).length;return ss.length&&aa.length&&asg<Math.min(ss.length,aa.length)?2:1;}return 0;});return JSON.stringify([th(),innerWidth,innerHeight,UK(),curTurn(),cutOn(),PL.sel,M.round,ph,qSig,cpSig,M.allies.map(r=>[r.id,r.name,r.img&&r.img.length,r.hp,(r.P?.parts||[]).map(p=>[p.name,typeof partHP==='function'?partHP(r.P,p):0,typeof partHPMax==='function'?partHPMax(r.P,p):0]),r.aw,r.down,r.dep,r.P?.buffs||{},r.P?.ailment||'']),ord.map(o=>o.id),st,M.foes.map(f=>[f.id,f.dep,f.dead,f.hp,f.hpVis,f.s?.buffs||{},f.s?.ailment||'']),H.menu,combat()])}
+function sig(){const M=PL.btM,ord=window.__VP_duxOrderList?window.__VP_duxOrderList(M):M.order,od=window.__VP_oreBridge?.getData?.(),ph=od?.phase||'',qSig=ph==='resolve'?(od?.queue||[]).map(q=>[q.id,q.status,q.w,q.h,q.speed,q.failed?1:0]):[],cpSig=Object.values(od?.controlPools||{}).filter(p=>p&&!p.used&&(Number(p.amount)||0)>0).map(p=>[p.actor,p.elem,p.amount]),st=ord.map(o=>{const rc=od?.actors?.[o.id];if(ph==='declare')return rc?1:0;if(ph==='roll'){if(!rc?.rolled)return 0;const ss=rc.roll?.sets||[],aa=(rc.actions||[]).filter(x=>!['wait','item','stand'].includes(x.type)),asg=aa.filter(x=>x.setIndex!=null&&x.setIndex>=0).length;return ss.length&&aa.length&&asg<Math.min(ss.length,aa.length)?2:1;}return 0;});return JSON.stringify([th(),innerWidth,innerHeight,UK(),curTurn(),cutOn(),PL.sel,M.round,ph,qSig,cpSig,M.allies.map(r=>[r.id,r.name,r.img&&r.img.length,r.hp,(r.P?.parts||[]).map(p=>[p.name,typeof partHP==='function'?partHP(r.P,p):0,typeof partHPMax==='function'?partHPMax(r.P,p):0]),r.aw,r.down,r.dep,r.P?.buffs||{},r.P?.ailment||'',r.P?.boostPower||null,r.P?.invisible||null,r.P?.immobilize||null,r.P?.mental||null,r.P?.uniqueMove||null,r.P?.senseMark||null]),ord.map(o=>o.id),st,M.foes.map(f=>[f.id,f.dep,f.dead,f.hp,f.hpVis,f.s?.buffs||{},f.s?.ailment||'']),H.menu,combat()])}
 function tick(){if(document.hidden){H.hud?.ticker?.stop();return}const want=active()&&!H.bad,t=performance.now();if(want)H.offT=0;else if(H.on&&!H.offT)H.offT=t;
   // a one-frame gap (battle view re-rendered, model rebuilt) must not switch the HUD off: the old DOM HUD would flash through
   const on=want||(H.on&&t-H.offT<500);if(on!==H.on){H.on=on;document.body.classList.toggle('vbh',on);H.hud.canvas.style.display=on?'':'none';if(!on)document.body.classList.remove('vbh-hand');if(!on){H.menu=false;H.born=0}H.sig='';H.sigT=0}
@@ -29570,7 +29763,8 @@ function buildTargetList(actor,type,act){
 }
 
 function isSelfOnlyAction(act){
-  return act?.type==='useful'&&/^제어(?:\s|[\[(（]|$)/.test(String(act.label||act.name||'').trim());
+  const s=String(act?.label||act?.name||'').trim();
+  return act?.type==='useful'&&(/^(?:제어)(?:\s|[\[(（]|$)|위력\s*증강|차지|컨센트레이트|전투의\s*함성|만트라|투명화|은신|은폐|굴착|특수\s*이동|벽\s*통과|수중\s*기동/.test(s));
 }
 
 function enterTargetPicking(actor,editIdx=-1){
@@ -29956,8 +30150,10 @@ function diceSummaryHtml(actor,actions){
   const rally=Number(window.__VP_oreRallyBonus?.(actor))||0;
   const downB=Number(window.__VP_oreDownBonus?.(actor))||0;
   const modDice=Number(window.__VPModGet?.(actor)?.dice)||0;
-  const bonusSum=rally+(actions.some(a=>a.type==='attack')?downB:0)+modDice;
-  const adjDice=finalDice!=null?Math.max(0,Math.min(10,finalDice+bonusSum)):null;
+  const ub=typeof window.__VP_usefulDiceBonus==='function'?window.__VP_usefulDiceBonus(actor,actions):{total:0,allowOver10:false};
+  const bonusSum=rally+(actions.some(a=>a.type==='attack')?downB:0)+modDice+ub.total;
+  const capDice=ub.allowOver10?20:10;
+  const adjDice=finalDice!=null?Math.max(0,Math.min(capDice,finalDice+bonusSum)):null;
   const impactHtml=typeof window.__VP_declareImpactHtml==='function'?window.__VP_declareImpactHtml(actor,actions):'';
   if(pen>0){
     const diceLine=adjDice!=null
@@ -30462,6 +30658,25 @@ function actionRuleDesc(act,tr,ex){
     const m=lbl.match(/[\[(（]\s*([^\])）]+?)\s*[\])）]/);
     const el=act?.controlElem||tr?.elem||(m?m[1]:'')||'해당 속성';
     return `처리 단계 시작 시 즉시 발동 · 다음 ${el} 공격 또는 ${el}에 대한 방어 1회 판정에서 남는 주사위를 폭−1회 조정할 수 있는 제어 어썸을 얻습니다.`;
+  }
+  if(/위력\s*증강|차지|컨센트레이트|전투의\s*함성|만트라/.test(lbl)){
+    return '위력 증강: 다음 지정 행동에 세트 폭만큼 보너스 주사위를 축적합니다. 주사위 풀 10d 상한을 초과해 굴릴 수 있습니다! (우선 행동)';
+  }
+  if(/이동\s*봉쇄|속박|구속/.test(lbl)){
+    const r=Number(ex?.['범위'])||0;
+    return `이동 봉쇄: 폭−1라운드 동안 대상의 모든 방어 세트 높이를 이동 봉쇄 세트의 폭만큼 감소시키고, 비행·굴착 등 이동 기반 유용 특성을 비활성화합니다.${r>0?` (범위 ×${r}: 최대 ${1+r}명)`:''}`;
+  }
+  if(/투명화|은신|은폐/.test(lbl)){
+    return '투명화: 폭−1라운드 동안 공격 대상이 되지 않으며, 알아차리지 못한 적을 공격할 때 +1d를 얻습니다. 공격하거나 뚜렷한 유용 특성을 사용하면 해제됩니다.';
+  }
+  if(/^유발(?:\s|[\[(（]|$)|유발\s*[\[(（]|^(?:매혹|혼란|공포|격노)$/.test(lbl)){
+    return '유발(정신 효과): 폭−1라운드 동안 정신 상태를 부여합니다 · 매혹(시전자 공격 불가) · 혼란(공격 시 1d10: 1~3 아군 오폭, 4~6 무작위 적) · 공포(연속·복수 공격 불가, 방어/도주 +2d) · 격노(공격만 가능, 피격 경직 2 무시).';
+  }
+  if(/굴착|특수\s*이동|벽\s*통과|수중\s*기동/.test(lbl)){
+    return '특수 이동(굴착): 이번 턴 복수 행동 또는 다음 턴에 전술적 우위를 얻습니다 · 공격 시 상대는 먼저 특수 이동 세트를 상쇄해야 하며, 방어 시 특수 이동 세트의 폭 또는 높이를 보강합니다. (이동 봉쇄 중 사용 불가)';
+  }
+  if(/특이\s*감각|심연의\s*응시|가치\s*판별/.test(lbl)){
+    return '특이 감각: 대상의 투명화 등 은폐 세트를 높이와 무관하게 폭으로 상쇄하며, 폭−1라운드 동안 포착한 대상에 대한 모든 비-범위 공격에 +2d 보너스 주사위를 얻습니다.';
   }
   if(/^(?:분석|탐지)(?:\s|[\[(（]|$)/.test(lbl)||act?.type==='analyze'){
     return '섀도의 정보를 공개합니다 · 높이 1~3: 약점/내성/특성 1개 · 높이 4~6: 모든 약점/내성 또는 부위 1개 모든 특성 · 높이 7~9: 모든 약점·내성 또는 상급 기믹 1개 · 높이 10: 모든 기믹.';
@@ -32459,9 +32674,10 @@ function poolBreakdown(actor){
   const multi=bridge.multiPenalty?.(actor)||0;
   const rally=num(d.rallyBonus?.[actor],0);
   const down=actions.some(a=>['attack','humanAttack'].includes(a.type)&&a.target&&bridge.entityCombat?.(a.target)?.down)?1:0;
+  const ub=typeof window.__VP_usefulDiceBonus==='function'?window.__VP_usefulDiceBonus(actor,actions):{total:0,allowOver10:false};
   const canNoRoll=actions.length>0&&(minP==null||actions.every(a=>['wait','item','heal','stand'].includes(a.type)));
-  const total=minP==null?0:Math.max(1,Math.min(10,minP-multi+rally+down));
-  return {base:minP??0,multi,rally,down,total,noPool:minP==null,canNoRoll};
+  const total=minP==null?0:Math.max(1,Math.min(ub.allowOver10?20:10,minP-multi+rally+down+ub.total));
+  return {base:minP??0,multi,rally,down,usefulBonus:ub.total,allowOver10:ub.allowOver10,total,noPool:minP==null,canNoRoll};
 }
 
 function getStash(actor){

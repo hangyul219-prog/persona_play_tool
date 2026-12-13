@@ -351,6 +351,32 @@ function applyTargetTokenHighlight(focusIds,pickedIds=[]){
     el?.classList.add('dux-tgt-picked');
   }
 }
+function updateDeclTurnShadowVec(el){
+  if(!el||!el.isConnected)return;
+  const r=el.getBoundingClientRect();
+  if(!r.width&&!r.height)return;
+  const tx=r.left+r.width*.5,ty=r.top+r.height*.5;
+  const cx=window.innerWidth*.5,cy=window.innerHeight*.5;
+  const dx=tx-cx,dy=ty-cy,len=Math.hypot(dx,dy);
+  const ux=(len<12?-0.707:(dx/len)).toFixed(3);
+  const uy=(len<12?-0.707:(dy/len)).toFixed(3);
+  if(el.style.getPropertyValue('--dux-ds-x')!==ux)el.style.setProperty('--dux-ds-x',ux);
+  if(el.style.getPropertyValue('--dux-ds-y')!==uy)el.style.setProperty('--dux-ds-y',uy);
+}
+let declShadowRaf=0,declShadowUntil=0;
+function tickDeclTurnShadow(){
+  declShadowRaf=0;
+  const el=document.querySelector('#btToks .tk2[data-dux-turn="1"]');
+  if(!el)return;
+  updateDeclTurnShadowVec(el);
+  if(PL.drag||performance.now()<declShadowUntil){
+    declShadowRaf=requestAnimationFrame(tickDeclTurnShadow);
+  }
+}
+function scheduleDeclShadowSync(ms=0){
+  if(ms>0)declShadowUntil=Math.max(declShadowUntil,performance.now()+ms);
+  if(!declShadowRaf)declShadowRaf=requestAnimationFrame(tickDeclTurnShadow);
+}
 function syncDeclTurnToken(curId){
   const toks=document.getElementById('btToks');if(!toks)return;
   toks.querySelectorAll('.tk2[data-dux-turn="1"]').forEach(el=>{
@@ -364,14 +390,7 @@ function syncDeclTurnToken(curId){
     const el=PL.tokEls?.get(curId)||toks.querySelector(`[data-tid="${CSS.escape(curId)}"]`);
     if(el){
       if(el.dataset.duxTurn!=='1')el.dataset.duxTurn='1';
-      const r=el.getBoundingClientRect();
-      const tx=r.left+r.width*.5,ty=r.top+r.height*.5;
-      const cx=window.innerWidth*.5,cy=window.innerHeight*.5;
-      const dx=tx-cx,dy=ty-cy,len=Math.hypot(dx,dy);
-      const ux=(len<12?-0.707:(dx/len)).toFixed(3);
-      const uy=(len<12?-0.707:(dy/len)).toFixed(3);
-      if(el.style.getPropertyValue('--dux-ds-x')!==ux)el.style.setProperty('--dux-ds-x',ux);
-      if(el.style.getPropertyValue('--dux-ds-y')!==uy)el.style.setProperty('--dux-ds-y',uy);
+      updateDeclTurnShadowVec(el);
     }
   }
 }
@@ -1348,7 +1367,7 @@ function buildArrowSvg(rib,tid,actorId,withRing){
   const d=`M ${sx.toFixed(1)} ${sy.toFixed(1)} Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${ex.toFixed(1)} ${ey.toFixed(1)}`;
   const isFig=tok.classList.contains('figure');
   const ringSvg=!withRing?'':isFig
-    ?`<rect x="${(tr.left-6).toFixed(1)}" y="${(tr.top-6).toFixed(1)}" width="${(tr.width+12).toFixed(1)}" height="${(tr.height+10).toFixed(1)}" rx="6" fill="none" stroke="rgba(255,30,56,.85)" stroke-width="3" stroke-dasharray="12 7"/>`
+    ?`<g class="dux-fig-reticle"><circle cx="${tx.toFixed(1)}" cy="${ty.toFixed(1)}" r="16" fill="rgba(12,10,16,.28)" stroke="#ff1e38" stroke-width="2.6" stroke-dasharray="6 4"/><circle cx="${tx.toFixed(1)}" cy="${ty.toFixed(1)}" r="4.5" fill="#ff1e38" stroke="#fff" stroke-width="1.8"/><line x1="${(tx-23).toFixed(1)}" y1="${ty.toFixed(1)}" x2="${(tx-11).toFixed(1)}" y2="${ty.toFixed(1)}" stroke="#fff" stroke-width="2" stroke-linecap="round"/><line x1="${(tx+11).toFixed(1)}" y1="${ty.toFixed(1)}" x2="${(tx+23).toFixed(1)}" y2="${ty.toFixed(1)}" stroke="#fff" stroke-width="2" stroke-linecap="round"/><line x1="${tx.toFixed(1)}" y1="${(ty-23).toFixed(1)}" x2="${tx.toFixed(1)}" y2="${(ty-11).toFixed(1)}" stroke="#fff" stroke-width="2" stroke-linecap="round"/><line x1="${tx.toFixed(1)}" y1="${(ty+11).toFixed(1)}" x2="${tx.toFixed(1)}" y2="${(ty+23).toFixed(1)}" stroke="#fff" stroke-width="2" stroke-linecap="round"/></g>`
     :`<circle cx="${tx.toFixed(1)}" cy="${ty.toFixed(1)}" r="${(rad+6).toFixed(1)}" fill="none" stroke="rgba(255,30,56,.85)" stroke-width="3" stroke-dasharray="10 6"/>`;
   return ringSvg+
     `<path d="${d}" fill="none" stroke="rgba(255,20,52,.42)" stroke-width="11" stroke-linecap="round"/>`+
@@ -1403,6 +1422,8 @@ function buildTokenToTokenArrowSvg(fromId,toId,theme='blue'){
 }
 function paintFocusAndRibbonArrows(){
   hoverArrowRaf=0;
+  const activeTurnTok=document.querySelector('#btToks .tk2[data-dux-turn="1"]');
+  if(activeTurnTok)updateDeclTurnShadowVec(activeTurnTok);
   const stage=document.getElementById('btStage');
   const camActive=!!stage?.classList.contains('vpd-cam');
   const fid=DUX.camFocusId||'';
@@ -1512,7 +1533,9 @@ new MutationObserver(()=>{
   for(const ms of [50,150,300])setTimeout(syncOocInset,ms);
   if(typeof plDirty==='function'&&PL?.tab==='battle')plDirty('battle');
 }).observe(document.body,{attributes:true,attributeFilter:['class']});
-addEventListener('resize',()=>{syncOocInset();relayoutRibbonsLater()});
+addEventListener('resize',()=>{syncOocInset();relayoutRibbonsLater();scheduleDeclShadowSync(220)});
+addEventListener('pointermove',()=>{if(PL?.drag||document.querySelector('#btToks .tk2[data-dux-turn="1"]'))scheduleDeclShadowSync()},{passive:true});
+addEventListener('pointerup',()=>{if(document.querySelector('#btToks .tk2[data-dux-turn="1"]'))scheduleDeclShadowSync(260)},{passive:true});
 syncOocInset();
 
 window.__VP_dux=DUX;

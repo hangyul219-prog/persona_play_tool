@@ -476,7 +476,7 @@ function poolBreakdown(actor){
   const multi=bridge.multiPenalty?.(actor)||0;
   const rally=num(d.rallyBonus?.[actor],0);
   const down=actions.some(a=>['attack','humanAttack'].includes(a.type)&&a.target&&bridge.entityCombat?.(a.target)?.down)?1:0;
-  const canNoRoll=actions.length>0&&actions.every(a=>['wait','item','heal','stand'].includes(a.type));
+  const canNoRoll=actions.length>0&&(minP==null||actions.every(a=>['wait','item','heal','stand'].includes(a.type)));
   const total=minP==null?0:Math.max(1,Math.min(10,minP-multi+rally+down));
   return {base:minP??0,multi,rally,down,total,noPool:minP==null,canNoRoll};
 }
@@ -1002,7 +1002,8 @@ A.ruxCommitRoll=()=>{const a=activeRollActor();if(a)void commitRoll(a);};
 A.ruxNoRoll=async()=>{
   const a=activeRollActor(),bridge=B(),rec=a&&bridge?.actorData?.(a);
   if(!a||!rec||rec.rolled)return;
-  if((rec.actions||[]).some(x=>!['wait','item','heal','stand'].includes(x.type))){
+  const pb=poolBreakdown(a);
+  if(!pb.canNoRoll){
     toast?.('선언한 행동에는 실제 굴림이 필요해요',1);return;
   }
   const ok=await bridge.recordRoll(a,{noRoll:true,dice:[],sets:[]});

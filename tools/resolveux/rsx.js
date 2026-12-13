@@ -1175,19 +1175,57 @@ function paintGuardShields(){
   });
 }
 
+let AFF_OPEN=false;
+
+function paintAffScreen(inBattle){
+  let tab=document.getElementById('vpRsxAffTab');
+  let dim=document.getElementById('vpRsxAffDim');
+  let scr=document.getElementById('vpRsxAffScreen');
+  if(!inBattle){
+    AFF_OPEN=false;
+    tab?.classList.remove('on');
+    dim?.classList.remove('open');
+    scr?.classList.remove('open');
+    return;
+  }
+  if(!tab){
+    tab=document.createElement('button');
+    tab.type='button';tab.id='vpRsxAffTab';tab.dataset.a='rsxAffToggle';
+    tab.title='위에서 상성표 스크린 내리기';
+    document.body.appendChild(tab);
+  }
+  tab.innerHTML=AFF_OPEN?'▲ 상성표 닫기':'▼ 상성표';
+  tab.classList.add('on');
+  if(!dim){
+    dim=document.createElement('div');
+    dim.id='vpRsxAffDim';dim.dataset.a='rsxAffClose';
+    document.body.appendChild(dim);
+  }
+  if(!scr){
+    scr=document.createElement('div');
+    scr.id='vpRsxAffScreen';
+    scr.innerHTML='<div class="rsx-aff-canvas"><div class="rsx-aff-hd"><div><b>📊 상성표</b><small>클릭으로 상세 확인 · GM은 칸 클릭으로 공개/숨김</small></div><button type="button" class="rsx-mini" data-a="rsxAffClose">✕ 닫기</button></div><div class="rsx-aff-body"></div></div><button type="button" class="rsx-aff-bar" data-a="rsxAffClose">▲ 상성표 스크린 올리기</button>';
+    document.body.appendChild(scr);
+  }
+  if(AFF_OPEN&&typeof plBattleHTML==='function'){
+    const body=scr.querySelector('.rsx-aff-body');
+    if(body)setHtmlIfChanged(body,plBattleHTML());
+  }
+  dim.classList.toggle('open',AFF_OPEN);
+  scr.classList.toggle('open',AFF_OPEN);
+}
+
+A.rsxAffToggle=()=>{AFF_OPEN=!AFF_OPEN;paintAffScreen(true);};
+A.rsxAffClose=()=>{if(!AFF_OPEN)return;AFF_OPEN=false;paintAffScreen(true);};
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&AFF_OPEN){e.preventDefault();e.stopImmediatePropagation();AFF_OPEN=false;paintAffScreen(true);}
+},true);
+
 function paintQuickDock(){
   let dock=document.getElementById('vpRsxQuickDock');
-  let aff=document.getElementById('vpRsxAffTab');
   const inBattle=typeof PL!=='undefined'&&PL.tab==='battle'&&PL.ui?.bview!=='table'&&!!document.getElementById('btWrap');
-  if(!inBattle){dock?.classList.remove('on');aff?.classList.remove('on');return;}
-  if(!aff){
-    aff=document.createElement('button');
-    aff.type='button';aff.id='vpRsxAffTab';aff.dataset.a='plBtView';aff.dataset.v='table';
-    aff.title='아군·적 상성표 열기';
-    aff.innerHTML='<span>상성표</span>';
-    document.body.appendChild(aff);
-  }
-  aff.classList.add('on');
+  paintAffScreen(inBattle);
+  if(!inBattle){dock?.classList.remove('on');return;}
   const gm=plIsGM();
   if(!gm){dock?.classList.remove('on');return;}
   if(!dock){dock=document.createElement('div');dock.id='vpRsxQuickDock';document.body.appendChild(dock);}

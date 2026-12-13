@@ -32501,23 +32501,84 @@ body.ooc-open #vpOmHud{right:calc(var(--dux-ooc-w,0px) + 18px)}
 .rsx-qd-btn.gm{border-color:rgba(167,139,250,.65);color:#ddd6fe}
 .rsx-qd-btn.gm:hover{background:#8b5cf6;color:#fff;border-color:#fff}
 .rsx-qd-btn.on{background:#38bdf8;color:#050b16;border-color:#fff}
+
+/* Pull-Down Cinema Screen Affinity Table (#vpRsxAffTab + #vpRsxAffScreen) */
 #vpRsxAffTab{
-  position:fixed;right:0;top:calc(42% + 86px);z-index:64;
-  display:none;flex-direction:column;align-items:center;justify-content:center;gap:4px;
-  width:38px;padding:11px 0 10px;border:0;
-  border-left:3px solid #38bdf8;border-top:2px solid rgba(255,255,255,.7);border-bottom:2px solid rgba(255,255,255,.7);
-  background:rgba(7,12,24,.92);color:#e2e8f0;cursor:pointer;
-  box-shadow:-4px 4px 0 rgba(0,0,0,.82);
-  transition:right .2s ease,background .14s,color .14s,width .14s;
+  position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:68;
+  display:none;align-items:center;gap:6px;
+  padding:5px 22px 7px;border:0;
+  border-left:2px solid rgba(125,211,252,.7);border-right:2px solid rgba(125,211,252,.7);
+  border-bottom:2.5px solid #38bdf8;
+  background:linear-gradient(180deg,#060c1a 0%,#0b1a36 100%);color:#e0f2fe;
+  clip-path:polygon(0 0,100% 0,92% 100%,8% 100%);
+  box-shadow:0 4px 14px rgba(0,0,0,.75);
+  font:italic 900 12.5px/1 'Noto Sans KR',sans-serif;letter-spacing:.08em;
+  cursor:pointer;white-space:nowrap;
+  transition:left .2s ease,top .2s ease,padding .16s ease,background .16s,color .16s;
 }
-#vpRsxAffTab.on{display:flex}
-body.vbh-cb #vpRsxAffTab{top:234px}
-body.ooc-open #vpRsxAffTab{right:var(--dux-ooc-w,0px)}
-#vpRsxAffTab span{
-  writing-mode:vertical-rl;letter-spacing:.12em;
-  font:900 13.5px/1 'Noto Sans KR',sans-serif;
+#vpRsxAffTab.on{display:inline-flex}
+body:has(#vpOtBar) #vpRsxAffTab{top:42px}
+body.ooc-open #vpRsxAffTab{left:calc((100vw - var(--dux-ooc-w,0px)) / 2)}
+#vpRsxAffTab:hover{padding-bottom:10px;background:#38bdf8;color:#050b16;border-bottom-color:#fff}
+
+#vpRsxAffDim{
+  position:fixed;top:0;bottom:0;left:0;right:0;z-index:83;
+  background:rgba(2,6,14,.55);backdrop-filter:blur(2px);
+  opacity:0;pointer-events:none;transition:opacity .26s ease,right .2s ease;
 }
-#vpRsxAffTab:hover{width:44px;background:#38bdf8;color:#050b16;border-left-color:#fff}
+#vpRsxAffDim.open{opacity:1;pointer-events:auto}
+body.ooc-open #vpRsxAffDim{right:var(--dux-ooc-w,0px)}
+
+#vpRsxAffScreen{
+  position:fixed;top:0;left:0;right:0;z-index:84;
+  display:flex;flex-direction:column;align-items:center;
+  pointer-events:none;
+  transform:translateY(-106%);
+  transition:transform .34s cubic-bezier(.16,.92,.26,1),right .2s ease;
+}
+#vpRsxAffScreen.open{transform:translateY(0);pointer-events:auto}
+body.ooc-open #vpRsxAffScreen{right:var(--dux-ooc-w,0px)}
+#vpRsxAffScreen .rsx-aff-canvas{
+  width:min(1160px,calc(100% - 28px));max-height:78vh;
+  display:flex;flex-direction:column;
+  background:linear-gradient(180deg,rgba(7,13,28,.96) 0%,rgba(11,20,40,.95) 100%);
+  border-left:2px solid rgba(56,189,248,.65);border-right:2px solid rgba(56,189,248,.65);
+  border-bottom:4px solid #38bdf8;
+  box-shadow:0 16px 40px rgba(0,0,0,.88),inset 0 1px 0 rgba(255,255,255,.15);
+}
+#vpRsxAffScreen .rsx-aff-hd{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:10px 18px;
+  background:linear-gradient(90deg,#0284c7 0%,#0f294a 55%,rgba(7,13,28,.9) 100%);
+  border-bottom:2px solid rgba(255,255,255,.22);
+}
+#vpRsxAffScreen .rsx-aff-hd b{
+  font:italic 900 16px/1.1 'Noto Sans KR',sans-serif;color:#fff;letter-spacing:.06em;
+  text-shadow:2px 2px 0 rgba(0,0,0,.8);
+}
+#vpRsxAffScreen .rsx-aff-hd small{color:#bae6fd;font:700 11.5px/1.2 sans-serif;margin-left:8px}
+#vpRsxAffScreen .rsx-aff-body{
+  padding:14px 16px 16px;overflow-y:auto;overflow-x:auto;
+}
+#vpRsxAffScreen .aff-sides{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:14px;
+}
+#vpRsxAffScreen .aff-side{
+  background:rgba(4,9,20,.72);border:1px solid rgba(148,163,184,.25);padding:10px 12px;
+}
+#vpRsxAffScreen .aff-wrap{overflow-x:auto}
+#vpRsxAffScreen .rsx-aff-bar{
+  width:min(1184px,calc(100% - 16px));
+  display:flex;align-items:center;justify-content:center;
+  padding:6px 0 8px;border:0;
+  background:linear-gradient(180deg,#1e293b,#090d16);color:#7dd3fc;
+  border-bottom:2px solid #38bdf8;
+  clip-path:polygon(1% 0,99% 0,97% 100%,3% 100%);
+  box-shadow:0 6px 16px rgba(0,0,0,.85);
+  font:italic 900 12px/1 'Noto Sans KR',sans-serif;letter-spacing:.1em;
+  cursor:pointer;
+}
+#vpRsxAffScreen .rsx-aff-bar:hover{background:#38bdf8;color:#050b16}
 body.ooc-open #vpRsxBar,
 body.ooc-open #vpOmHud{right:calc(var(--dux-ooc-w,0px) / var(--vp-ui-k,1) + 18px)}
 body.ooc-open #vpRsxTopBanner,
@@ -33700,19 +33761,57 @@ function paintGuardShields(){
   });
 }
 
+let AFF_OPEN=false;
+
+function paintAffScreen(inBattle){
+  let tab=document.getElementById('vpRsxAffTab');
+  let dim=document.getElementById('vpRsxAffDim');
+  let scr=document.getElementById('vpRsxAffScreen');
+  if(!inBattle){
+    AFF_OPEN=false;
+    tab?.classList.remove('on');
+    dim?.classList.remove('open');
+    scr?.classList.remove('open');
+    return;
+  }
+  if(!tab){
+    tab=document.createElement('button');
+    tab.type='button';tab.id='vpRsxAffTab';tab.dataset.a='rsxAffToggle';
+    tab.title='위에서 상성표 스크린 내리기';
+    document.body.appendChild(tab);
+  }
+  tab.innerHTML=AFF_OPEN?'▲ 상성표 닫기':'▼ 상성표';
+  tab.classList.add('on');
+  if(!dim){
+    dim=document.createElement('div');
+    dim.id='vpRsxAffDim';dim.dataset.a='rsxAffClose';
+    document.body.appendChild(dim);
+  }
+  if(!scr){
+    scr=document.createElement('div');
+    scr.id='vpRsxAffScreen';
+    scr.innerHTML='<div class="rsx-aff-canvas"><div class="rsx-aff-hd"><div><b>📊 상성표</b><small>클릭으로 상세 확인 · GM은 칸 클릭으로 공개/숨김</small></div><button type="button" class="rsx-mini" data-a="rsxAffClose">✕ 닫기</button></div><div class="rsx-aff-body"></div></div><button type="button" class="rsx-aff-bar" data-a="rsxAffClose">▲ 상성표 스크린 올리기</button>';
+    document.body.appendChild(scr);
+  }
+  if(AFF_OPEN&&typeof plBattleHTML==='function'){
+    const body=scr.querySelector('.rsx-aff-body');
+    if(body)setHtmlIfChanged(body,plBattleHTML());
+  }
+  dim.classList.toggle('open',AFF_OPEN);
+  scr.classList.toggle('open',AFF_OPEN);
+}
+
+A.rsxAffToggle=()=>{AFF_OPEN=!AFF_OPEN;paintAffScreen(true);};
+A.rsxAffClose=()=>{if(!AFF_OPEN)return;AFF_OPEN=false;paintAffScreen(true);};
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&AFF_OPEN){e.preventDefault();e.stopImmediatePropagation();AFF_OPEN=false;paintAffScreen(true);}
+},true);
+
 function paintQuickDock(){
   let dock=document.getElementById('vpRsxQuickDock');
-  let aff=document.getElementById('vpRsxAffTab');
   const inBattle=typeof PL!=='undefined'&&PL.tab==='battle'&&PL.ui?.bview!=='table'&&!!document.getElementById('btWrap');
-  if(!inBattle){dock?.classList.remove('on');aff?.classList.remove('on');return;}
-  if(!aff){
-    aff=document.createElement('button');
-    aff.type='button';aff.id='vpRsxAffTab';aff.dataset.a='plBtView';aff.dataset.v='table';
-    aff.title='아군·적 상성표 열기';
-    aff.innerHTML='<span>상성표</span>';
-    document.body.appendChild(aff);
-  }
-  aff.classList.add('on');
+  paintAffScreen(inBattle);
+  if(!inBattle){dock?.classList.remove('on');return;}
   const gm=plIsGM();
   if(!gm){dock?.classList.remove('on');return;}
   if(!dock){dock=document.createElement('div');dock.id='vpRsxQuickDock';document.body.appendChild(dock);}

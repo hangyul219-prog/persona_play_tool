@@ -833,6 +833,157 @@ html #btStage .vp-ore-ribbon.rsx-rib-active{
   100%{opacity:0;transform:skewX(-12deg) translateY(-8px)}
 }
 
+/* 5D. Persona 5 Royal Bespoke Grayscale Paper-Rip 1 MORE! Cut-In (#vpRsxOneMoreFx.om-p5) */
+#vpRsxOneMoreFx.om-p5::before{display:none}
+.p5-om-wrap{
+  position:relative;width:100vw;height:100vh;
+  display:flex;align-items:center;justify-content:center;
+  overflow:hidden;pointer-events:none;
+}
+.p5-rip-layer{
+  position:absolute;inset:0;z-index:6;pointer-events:none;overflow:hidden;
+}
+.p5-rip-top,.p5-rip-strip,.p5-rip-bot{
+  position:absolute;inset:-6vh -6vw;
+  backdrop-filter:grayscale(1) contrast(1.24) brightness(.86);
+  -webkit-backdrop-filter:grayscale(1) contrast(1.24) brightness(.86);
+  background:rgba(16,18,22,.22);
+  will-change:transform,opacity;
+}
+.p5-rip-top{
+  clip-path:polygon(0 0,100% 0,100% 4%,88% 12%,80% 10%,66% 24%,58% 21%,44% 35%,36% 32%,22% 45%,14% 43%,0 56%);
+  animation:p5RipTop 1.84s forwards;
+}
+.p5-rip-strip{
+  clip-path:polygon(0 56%,14% 43%,22% 45%,36% 32%,44% 35%,58% 21%,66% 24%,80% 10%,88% 12%,100% 4%,100% 37%,90% 47%,82% 45%,68% 60%,60% 58%,46% 73%,38% 71%,24% 86%,16% 84%,0 96%);
+  background:rgba(24,26,32,.34);
+  animation:p5RipStrip 1.84s forwards;
+}
+.p5-rip-bot{
+  clip-path:polygon(0 96%,16% 84%,24% 86%,38% 71%,46% 73%,60% 58%,68% 60%,82% 45%,90% 47%,100% 37%,100% 100%,0 100%);
+  animation:p5RipBot 1.84s forwards;
+}
+@keyframes p5RipTop{
+  0%{opacity:0;transform:translate(0,0) rotate(0deg)}
+  6%{opacity:1;transform:translate(0,0) rotate(0deg)}
+  12%{opacity:1;transform:translate(-1.5vw,-1.5vh) rotate(-1deg);animation-timing-function:cubic-bezier(.14,.9,.22,1)}
+  34%{opacity:1;transform:translate(-52vw,-56vh) rotate(-15deg)}
+  40%,100%{opacity:0;transform:translate(-72vw,-74vh) rotate(-20deg)}
+}
+@keyframes p5RipStrip{
+  0%{opacity:0;transform:translate(0,0) rotate(0deg) scale(1)}
+  6%{opacity:1;transform:translate(0,0) rotate(0deg) scale(1)}
+  11%{opacity:1;transform:translate(1.5vw,-1vh) rotate(1.5deg) scale(1.02);animation-timing-function:cubic-bezier(.12,.92,.2,1)}
+  24%{opacity:1;transform:translate(26vw,-24vh) rotate(12deg) scale(1.12)}
+  39%{opacity:.92;transform:translate(92vw,-68vh) rotate(24deg) scale(1.22)}
+  44%,100%{opacity:0;transform:translate(115vw,-82vh) rotate(28deg) scale(1.25)}
+}
+@keyframes p5RipBot{
+  0%{opacity:0;transform:translate(0,0) rotate(0deg)}
+  6%{opacity:1;transform:translate(0,0) rotate(0deg)}
+  13%{opacity:1;transform:translate(1.5vw,1.5vh) rotate(1deg);animation-timing-function:cubic-bezier(.14,.9,.22,1)}
+  36%{opacity:1;transform:translate(54vw,52vh) rotate(14deg)}
+  42%,100%{opacity:0;transform:translate(74vw,72vh) rotate(18deg)}
+}
+.p5-rip-svg{
+  position:absolute;inset:-4vh -4vw;width:108vw;height:108vh;
+  filter:drop-shadow(0 0 8px rgba(0,0,0,.85));
+}
+.p5-edge-white{fill:#ffffff}
+.p5-edge-white.e1{
+  transform-origin:center;
+  animation:p5Edge1 1.84s forwards;
+}
+.p5-edge-white.e2{
+  transform-origin:center;
+  animation:p5Edge2 1.84s forwards;
+}
+@keyframes p5Edge1{
+  0%,5%{opacity:0;transform:translate(0,0) scale(1)}
+  9%{opacity:1;transform:translate(0,0) scale(1);animation-timing-function:cubic-bezier(.12,.92,.2,1)}
+  34%{opacity:1;transform:translate(-48vw,-52vh) rotate(-13deg)}
+  40%,100%{opacity:0;transform:translate(-68vw,-70vh) rotate(-18deg)}
+}
+@keyframes p5Edge2{
+  0%,6%{opacity:0;transform:translate(0,0) scale(1)}
+  10%{opacity:1;transform:translate(0,0) scale(1);animation-timing-function:cubic-bezier(.12,.92,.2,1)}
+  36%{opacity:1;transform:translate(50vw,48vh) rotate(12deg)}
+  42%,100%{opacity:0;transform:translate(70vw,68vh) rotate(16deg)}
+}
+.p5-rip-red{
+  position:absolute;left:-15vw;right:-15vw;height:38px;
+  background:#e60012;
+  clip-path:polygon(0 40%,18% 10%,36% 45%,54% 5%,74% 38%,90% 12%,100% 45%,100% 95%,78% 72%,56% 100%,34% 68%,14% 92%,0 74%);
+  opacity:0;
+}
+.p5-rip-red.r1{top:34%;transform:rotate(-26deg);animation:p5RipRed .62s .08s ease-out forwards}
+.p5-rip-red.r2{top:62%;transform:rotate(-24deg);animation:p5RipRed .62s .13s ease-out forwards}
+@keyframes p5RipRed{
+  0%{opacity:0;transform:rotate(-25deg) scaleX(.2)}
+  28%{opacity:.95;transform:rotate(-25deg) scaleX(1.06)}
+  100%{opacity:0;transform:rotate(-25deg) scaleX(1.22) translateY(-28px)}
+}
+.p5-om-reveal{
+  position:relative;z-index:4;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  margin-left:8vw;
+}
+.p5-om-logo{
+  width:min(680px,78vw);height:min(440px,54vh);
+  display:flex;align-items:center;justify-content:center;
+  transform-origin:center;
+  animation:p5LogoReveal 1.84s forwards;
+  will-change:transform,opacity;
+}
+.p5-om-logo-svg{
+  width:100%;height:100%;overflow:visible;
+  filter:drop-shadow(8px 10px 0 rgba(0,0,0,.88));
+}
+@keyframes p5LogoReveal{
+  0%,14%{opacity:0;transform:scale(1.18) rotate(-3deg)}
+  24%{opacity:1;transform:scale(.97) rotate(1deg)}
+  31%{opacity:1;transform:scale(1) rotate(0deg)}
+  78%{opacity:1;transform:scale(1) rotate(0deg);animation-timing-function:cubic-bezier(.72,0,.95,.22)}
+  90%{opacity:1;transform:scaleX(.018) scaleY(1.14)}
+  94%,100%{opacity:0;transform:scaleX(0) scaleY(1.18)}
+}
+.p5-om-vline{
+  position:absolute;left:50%;top:50%;
+  width:4px;height:min(490px,62vh);
+  margin-left:-2px;margin-top:calc(min(490px,62vh) * -.5);
+  background:#ffffff;
+  box-shadow:0 0 14px rgba(255,255,255,.95),0 0 28px rgba(230,0,18,.55);
+  opacity:0;
+  animation:p5Vline 1.84s forwards;
+}
+@keyframes p5Vline{
+  0%,87%{opacity:0;transform:scaleY(.85)}
+  90%{opacity:1;transform:scaleY(1.06)}
+  96%{opacity:.95;transform:scaleY(.92) scaleX(.5)}
+  100%{opacity:0;transform:scaleY(.2) scaleX(0)}
+}
+.p5-om-meta{
+  position:relative;margin-top:-18px;
+  display:inline-flex;align-items:center;gap:12px;
+  padding:7px 22px;
+  background:#09090c;
+  border:3px solid #ffffff;
+  border-left:8px solid #e60012;
+  box-shadow:6px 6px 0 #000;
+  transform:skewX(-12deg);
+  opacity:0;
+  animation:p5OmMeta 1.84s forwards;
+}
+.p5-om-who{font:italic 900 19px/1.1 'Noto Sans KR',sans-serif;color:#ff263c}
+.p5-om-rsn{font:800 15px/1.1 'Noto Sans KR',sans-serif;color:#fff;padding-left:12px;border-left:2px solid rgba(255,255,255,.45)}
+@keyframes p5OmMeta{
+  0%,22%{opacity:0;transform:skewX(-12deg) scale(.85) translateY(10px)}
+  31%{opacity:1;transform:skewX(-12deg) scale(1) translateY(0)}
+  78%{opacity:1;transform:skewX(-12deg) scale(1) translateY(0)}
+  90%{opacity:0;transform:skewX(-12deg) scaleX(.05)}
+  100%{opacity:0}
+}
+
 /* 6. 1 MORE! Action Card inside Resolve Bar */
 .rsx-om-card{
   display:flex;flex-direction:column;gap:6px;

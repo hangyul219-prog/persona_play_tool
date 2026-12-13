@@ -90,6 +90,57 @@ function buildP3OneMoreHtml(actorName,reason){
   `</div>`;
 }
 
+function buildP5OneMoreHtml(actorName,reason){
+  const tearEdgeSvg=`<svg class="p5-rip-svg" viewBox="0 0 1600 900" preserveAspectRatio="none" aria-hidden="true">`+
+    `<path class="p5-edge-white e1" d="M-40,540 L120,470 L210,492 L360,405 L470,428 L650,312 L760,335 L960,210 L1080,235 L1290,95 L1420,118 L1640,-30 L1640,42 L1430,178 L1300,152 L1090,295 L970,268 L770,395 L660,370 L480,485 L370,462 L220,552 L130,528 L-40,605 Z"/>`+
+    `<path class="p5-edge-white e2" d="M220,940 L390,820 L510,838 L690,705 L810,722 L1020,575 L1140,592 L1360,435 L1490,452 L1660,310 L1660,382 L1500,518 L1370,498 L1150,655 L1030,636 L820,785 L700,766 L520,898 L400,880 L250,985 Z"/>`+
+  `</svg>`;
+  const logoSvg=`<svg class="p5-om-logo-svg" viewBox="0 0 640 420" overflow="visible" aria-hidden="true">`+
+    `<g class="p5-logo-1">`+
+      `<polygon points="154,32 238,16 254,40 198,388 112,374 152,150 104,158 112,92" fill="#08080b" transform="translate(14,14)"/>`+
+      `<polygon points="154,32 238,16 254,40 198,388 112,374 152,150 104,158 112,92" fill="#ffffff"/>`+
+      `<polygon points="134,142 152,150 142,202 124,195" fill="#e60012"/>`+
+    `</g>`+
+    `<g class="p5-logo-more" transform="translate(192,162) rotate(-13)">`+
+      `<polygon points="-14,-22 396,-38 416,128 -2,148" fill="#08080b" transform="translate(10,12)"/>`+
+      `<polygon points="-10,-16 392,-32 410,122 2,142" fill="#ffffff"/>`+
+      `<polygon points="0,-6 106,-14 114,118 8,128" fill="#08080b"/>`+
+      `<polygon points="4,-2 102,-10 108,112 12,122" fill="#ffffff"/>`+
+      `<text x="12" y="102" font-family="'Anton','Impact',sans-serif" font-weight="900" font-size="112" fill="#08080b" transform="skewX(-6)">M</text>`+
+      `<g transform="translate(162,56)">`+
+        `<ellipse cx="0" cy="0" rx="54" ry="60" fill="#08080b"/>`+
+        `<ellipse cx="0" cy="0" rx="41" ry="46" fill="#ffffff"/>`+
+        `<ellipse cx="2" cy="4" rx="28" ry="31" fill="#08080b"/>`+
+        `<ellipse cx="4" cy="7" rx="15" ry="17" fill="#ffffff"/>`+
+        `<circle cx="5" cy="9" r="7" fill="#08080b"/>`+
+      `</g>`+
+      `<g transform="translate(222,-18)">`+
+        `<polygon points="0,4 94,-4 102,126 6,132" fill="#08080b"/>`+
+        `<text x="12" y="114" font-family="'Anton','Impact',sans-serif" font-weight="900" font-size="116" fill="#ffffff" transform="skewX(-5)">R</text>`+
+        `<polygon points="48,26 54,42 71,42 57,52 62,68 48,58 34,68 39,52 25,42 42,42" fill="#ffffff"/>`+
+      `</g>`+
+      `<g transform="translate(316,-14) rotate(4)">`+
+        `<polygon points="0,0 82,-6 88,118 6,124" fill="#ffffff" stroke="#08080b" stroke-width="6"/>`+
+        `<text x="14" y="102" font-family="'Anton','Impact',sans-serif" font-weight="900" font-size="108" fill="#08080b" transform="skewX(-6)">E</text>`+
+      `</g>`+
+    `</g>`+
+  `</svg>`;
+  return `<div class="p5-om-wrap">`+
+    `<div class="p5-om-reveal">`+
+      `<div class="p5-om-logo">${logoSvg}</div>`+
+      `<div class="p5-om-meta"><span class="p5-om-who">${esc(actorName)}</span><span class="p5-om-rsn">${esc(reason||'추가 행동 획득')}</span></div>`+
+      `<span class="p5-om-vline"></span>`+
+    `</div>`+
+    `<div class="p5-rip-layer">`+
+      `<div class="p5-rip-top"></div>`+
+      `<div class="p5-rip-strip"></div>`+
+      `<div class="p5-rip-bot"></div>`+
+      `<div class="p5-rip-red r1"></div><div class="p5-rip-red r2"></div>`+
+      tearEdgeSvg+
+    `</div>`+
+  `</div>`;
+}
+
 function triggerOneMoreCutIn(actorName,reason){
   clearTimeout(omFxTimer);
   document.getElementById('vpRsxOneMoreFx')?.remove();
@@ -112,10 +163,8 @@ function triggerOneMoreCutIn(actorName,reason){
     omFxTimer=setTimeout(()=>el.remove(),1920);
     return;
   }
-  el.innerHTML=`<div class="rsx-om-band">`+
-    `<div class="rsx-om-row"><span class="rsx-om-who">${esc(actorName)}</span><span class="rsx-om-title">1 MORE!</span></div>`+
-    `<div class="rsx-om-reason"><small>⚡ TRIGGER</small>${esc(reason||'추가 행동 획득')}</div>`+
-  `</div>`;
+  el.className='om-p5';
+  el.innerHTML=buildP5OneMoreHtml(actorName,reason);
   document.body.appendChild(el);
   try{window.__VPSfx?.('stamp')}catch(_){}
   omFxTimer=setTimeout(()=>el.remove(),1880);

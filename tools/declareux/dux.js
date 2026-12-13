@@ -815,15 +815,8 @@ function renderLeftTab(wrap,M,turnInfo,uiFolded){
   }
 }
 
-function renderCamBar(wrap){
-  let bar=document.getElementById('vpDuxCamBar');
-  if(!bar){bar=document.createElement('div');bar.id='vpDuxCamBar';wrap.appendChild(bar);}
-  const show=inOreDeclare()&&(DUX.stage!=='idle'||!!DUX.camFocusId||DUX.camUnlocked);
-  if(!show){bar.classList.remove('on');return;}
-  bar.classList.add('on');
-  bar.innerHTML=DUX.camUnlocked
-    ?`<button type="button" data-a="duxCamToggle" title="현재 토큰으로 카메라 포커스 (F)">🎥 토큰 포커스 (F)</button>`
-    :`<button type="button" class="locked" data-a="duxCamToggle" title="카메라 포커스 해제 (F)">🎥 포커스 중 · 해제 (F)</button>`;
+function renderCamBar(){
+  document.getElementById('vpDuxCamBar')?.remove();
 }
 
 function paintDuxOverlays(){

@@ -859,6 +859,16 @@ body.ooc-open #vpRsxAffScreen{right:var(--dux-ooc-w,0px)}
 }
 #vpRsxAffScreen .aff-nm b{font-family:'Noto Sans KR',sans-serif;font-weight:900}
 #vpRsxAffScreen .aff-nm small{font-family:'Noto Sans KR',sans-serif}
+#vpRsxAffScreen .aff-cell[data-a="plScan"]{cursor:pointer}
+#vpRsxAffScreen .aff-cell[data-a="plScan"]:hover .av{transform:scale(1.12);box-shadow:0 0 8px rgba(56,189,248,.85)}
+#vpRsxAffScreen .aff-cell .av{transition:opacity .15s,transform .14s,box-shadow .14s}
+#vpRsxAffScreen .aff-cell .av.gmv{
+  opacity:.42;outline:2px dashed #ffd400;outline-offset:-2px;filter:saturate(.65);
+}
+#vpRsxAffScreen .aff-tags i[data-a="plScanAll"]{
+  cursor:pointer;border:1px solid rgba(125,211,252,.5);padding:1px 6px;
+}
+#vpRsxAffScreen .aff-tags i[data-a="plScanAll"]:hover{background:#38bdf8;color:#050b16;border-color:#fff}
 #vpRsxAffScreen .aff-wrap{overflow-x:auto}
 #vpRsxAffScreen .rsx-aff-bar{
   width:min(1184px,calc(100% - 16px));

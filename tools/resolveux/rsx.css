@@ -833,67 +833,74 @@ html #btStage .vp-ore-ribbon.rsx-rib-active{
   100%{opacity:0;transform:skewX(-12deg) translateY(-8px)}
 }
 
-/* 5D. Persona 5 Royal Bespoke Grayscale Paper-Rip 1 MORE! Cut-In (#vpRsxOneMoreFx.om-p5) */
+/* 5D. Persona 5 Royal Bespoke Real-Snapshot Grayscale Paper-Peel 1 MORE! Cut-In (#vpRsxOneMoreFx.om-p5) */
 #vpRsxOneMoreFx.om-p5::before{display:none}
-body.p5-om-bw #btWrap{
-  filter:grayscale(1) contrast(1.25) brightness(.9);
-  animation:p5ScreenRipShake .26s linear;
-}
-@keyframes p5ScreenRipShake{
-  0%{transform:translate(0,0)}
-  20%{transform:translate(-10px,6px)}
-  40%{transform:translate(11px,-8px)}
-  65%{transform:translate(-7px,-5px)}
-  85%{transform:translate(5px,4px)}
-  100%{transform:translate(0,0)}
-}
 .p5-om-wrap{
   position:relative;width:100vw;height:100vh;
   display:flex;align-items:center;justify-content:center;
   overflow:hidden;pointer-events:none;
+  perspective:1200px;
 }
 .p5-rip-layer{
   position:absolute;inset:0;z-index:6;pointer-events:none;overflow:hidden;
+  transform-style:preserve-3d;
 }
-.p5-tear-svg{
-  position:absolute;inset:0;width:100vw;height:100vh;overflow:visible;
-  filter:drop-shadow(0 12px 18px rgba(0,0,0,.88));
+.p5-snap-half{
+  position:absolute;inset:0;pointer-events:none;
+  will-change:transform,opacity;
+  filter:drop-shadow(0 18px 26px rgba(0,0,0,.85));
 }
-.p5-sheet-top{
-  transform-box:fill-box;transform-origin:center;
-  animation:p5SheetTop 1.84s forwards;
+.p5-snap-clip{
+  position:absolute;inset:0;overflow:hidden;
 }
-.p5-sheet-strip{
-  transform-box:fill-box;transform-origin:center;
-  animation:p5SheetStrip 1.84s forwards;
+.p5-snap-scene{
+  position:absolute;inset:0;
+  background:#111216;
+  filter:grayscale(1) contrast(1.22) brightness(.92);
 }
-.p5-sheet-bot{
-  transform-box:fill-box;transform-origin:center;
-  animation:p5SheetBot 1.84s forwards;
+.p5-snap-bgimg{
+  position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;
 }
-@keyframes p5SheetTop{
-  0%{opacity:0;transform:translate(0,0) rotate(0deg)}
-  4%{opacity:1;transform:translate(0,0) rotate(0deg)}
-  10%{opacity:1;transform:translate(-26px,-18px) rotate(-1.5deg);animation-timing-function:cubic-bezier(.16,.92,.22,1)}
-  20%{opacity:1;transform:translate(-210px,-190px) rotate(-7deg)}
-  34%{opacity:1;transform:translate(-960px,-680px) rotate(-18deg)}
-  40%,100%{opacity:0;transform:translate(-1280px,-860px) rotate(-22deg)}
+.p5-snap-top .p5-snap-clip{
+  clip-path:polygon(0 0,100% 0,100% 6%,89% 16%,76% 34%,68% 31%,54% 49%,46% 46%,33% 63%,26% 60%,14% 76%,7% 73%,0 84%);
 }
-@keyframes p5SheetStrip{
-  0%{opacity:0;transform:translate(0,0) rotate(0deg) scale(1)}
-  4%{opacity:1;transform:translate(0,0) rotate(0deg) scale(1)}
-  9%{opacity:1;transform:translate(18px,-14px) rotate(1.5deg) scale(1.02);animation-timing-function:cubic-bezier(.12,.92,.2,1)}
-  18%{opacity:1;transform:translate(260px,-210px) rotate(10deg) scale(1.1)}
-  33%{opacity:1;transform:translate(1280px,-760px) rotate(24deg) scale(1.22)}
-  40%,100%{opacity:0;transform:translate(1680px,-960px) rotate(30deg) scale(1.28)}
+.p5-snap-bot .p5-snap-clip{
+  clip-path:polygon(0 84%,7% 73%,14% 76%,26% 60%,33% 63%,46% 46%,54% 49%,68% 31%,76% 34%,89% 16%,100% 6%,100% 100%,0 100%);
 }
-@keyframes p5SheetBot{
-  0%{opacity:0;transform:translate(0,0) rotate(0deg)}
-  4%{opacity:1;transform:translate(0,0) rotate(0deg)}
-  11%{opacity:1;transform:translate(24px,22px) rotate(1.5deg);animation-timing-function:cubic-bezier(.16,.92,.22,1)}
-  22%{opacity:1;transform:translate(220px,195px) rotate(7deg)}
-  36%{opacity:1;transform:translate(980px,690px) rotate(17deg)}
-  42%,100%{opacity:0;transform:translate(1320px,880px) rotate(22deg)}
+.p5-edge-svg{
+  position:absolute;inset:0;width:100%;height:100%;overflow:visible;
+  opacity:0;
+  animation:p5EdgeShow 1.84s forwards;
+}
+@keyframes p5EdgeShow{
+  0%,8%{opacity:0}
+  10%{opacity:1}
+  42%{opacity:1}
+  46%,100%{opacity:0}
+}
+.p5-snap-top{
+  transform-origin:15% 12%;
+  animation:p5PeelTop 1.84s forwards;
+}
+.p5-snap-bot{
+  transform-origin:85% 88%;
+  animation:p5PeelBot 1.84s forwards;
+}
+@keyframes p5PeelTop{
+  0%{opacity:0;transform:translate3d(0,0,0) rotateX(0deg) rotateY(0deg) rotateZ(0deg)}
+  5%{opacity:1;transform:translate3d(0,0,0) rotateX(0deg) rotateY(0deg) rotateZ(0deg)}
+  10%{opacity:1;transform:translate3d(-1.2vw,-1vh,14px) rotateX(5deg) rotateY(-4deg) rotateZ(-1.5deg);animation-timing-function:cubic-bezier(.14,.9,.22,1)}
+  24%{opacity:1;transform:translate3d(-20vw,-22vh,120px) rotateX(22deg) rotateY(-20deg) rotateZ(-11deg) skewX(-6deg)}
+  40%{opacity:.92;transform:translate3d(-72vw,-68vh,220px) rotateX(36deg) rotateY(-32deg) rotateZ(-22deg) skewX(-12deg)}
+  46%,100%{opacity:0;transform:translate3d(-96vw,-88vh,260px) rotateX(42deg) rotateY(-36deg) rotateZ(-26deg)}
+}
+@keyframes p5PeelBot{
+  0%{opacity:0;transform:translate3d(0,0,0) rotateX(0deg) rotateY(0deg) rotateZ(0deg)}
+  5%{opacity:1;transform:translate3d(0,0,0) rotateX(0deg) rotateY(0deg) rotateZ(0deg)}
+  11%{opacity:1;transform:translate3d(1.4vw,1.2vh,12px) rotateX(-4deg) rotateY(4deg) rotateZ(1.5deg);animation-timing-function:cubic-bezier(.14,.9,.22,1)}
+  26%{opacity:1;transform:translate3d(22vw,24vh,100px) rotateX(-18deg) rotateY(18deg) rotateZ(10deg) skewX(5deg)}
+  42%{opacity:.9;transform:translate3d(76vw,68vh,190px) rotateX(-30deg) rotateY(28deg) rotateZ(20deg) skewX(10deg)}
+  48%,100%{opacity:0;transform:translate3d(100vw,88vh,240px) rotateX(-36deg) rotateY(32deg) rotateZ(24deg)}
 }
 .p5-shard{
   position:absolute;display:block;pointer-events:none;
@@ -907,19 +914,6 @@ body.p5-om-bw #btWrap{
   16%{opacity:1;transform:translate(calc(var(--sx) * .25),calc(var(--sy) * .25)) rotate(calc(var(--sr) * .25)) scale(1.15)}
   75%{opacity:1}
   100%{opacity:0;transform:translate(var(--sx),var(--sy)) rotate(var(--sr)) scale(.8)}
-}
-.p5-rip-red{
-  position:absolute;left:-15vw;right:-15vw;height:52px;
-  background:#e60012;
-  clip-path:polygon(0 40%,18% 6%,36% 45%,54% 4%,74% 38%,90% 10%,100% 45%,100% 96%,78% 70%,56% 100%,34% 66%,14% 94%,0 74%);
-  opacity:0;
-}
-.p5-rip-red.r1{top:32%;transform:rotate(-26deg);animation:p5RipRed .58s .07s ease-out forwards}
-.p5-rip-red.r2{top:60%;transform:rotate(-24deg);animation:p5RipRed .58s .12s ease-out forwards}
-@keyframes p5RipRed{
-  0%{opacity:0;transform:rotate(-25deg) scaleX(.2)}
-  26%{opacity:1;transform:rotate(-25deg) scaleX(1.08)}
-  100%{opacity:0;transform:rotate(-25deg) scaleX(1.25) translateY(-30px)}
 }
 .p5-om-reveal{
   position:relative;z-index:4;

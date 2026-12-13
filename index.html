@@ -26486,16 +26486,23 @@ async function queue(M,W,a){// Theme-bespoke frame-breaking turn-order strip (P3
   }else if(T==='p4'){
     const bw4=82,bh4=62,g=new P.Graphics();
     R.y=railY-bh4*.5;
-    g.roundRect(4,4,bw4,bh4,6).fill({color:0x0c0c0f,alpha:.92});
+    // CRT RGB chromatic shift ghost plates + hard drop shadow
+    g.roundRect(6,5,bw4,bh4,6).fill({color:0x0c0c0f,alpha:.9});
+    g.roundRect(-3,-2,bw4,bh4,6).fill({color:0x00c4ff,alpha:.82});
+    g.roundRect(-1.5,2,bw4,bh4,6).fill({color:0x00e862,alpha:.68});
+    g.roundRect(3.5,2.5,bw4,bh4,6).fill({color:0xff2238,alpha:.86});
     g.roundRect(0,0,bw4,bh4,6).fill({color:0xffd400,alpha:1}).stroke({color:0x0c0c0f,width:3});
     g.roundRect(5,5,bw4-10,bh4-17,3).fill({color:0x111116,alpha:1});
-    // retro TV broadcast color bars
+    // retro TV broadcast color bars + CRT RGB accent strip
     const cbCols=[0xffffff,0xffd400,0x00d8ff,0x4ade80,0xff3b9a,0xe11d48];
     const cbW=(bw4-10)/cbCols.length;
     cbCols.forEach((col,ci)=>g.rect(5+ci*cbW,bh4-10,cbW,5).fill(col));
     R.addChild(g);
+    const rStr=String(M.round).padStart(2,'0');
     const t1=txt('ROUND',9.5,'#ffd400',2,{fontStyle:'italic'});t1.anchor.set(.5);t1.x=bw4*.5;t1.y=14;R.addChild(t1);
-    const t2=txt(String(M.round).padStart(2,'0'),24,'#ffffff',3,{fontStyle:'italic'});t2.anchor.set(.5);t2.x=bw4*.5;t2.y=34;R.addChild(t2);
+    const t2b=txt(rStr,24,'#00d8ff',0,{fontStyle:'italic'});t2b.anchor.set(.5);t2b.x=bw4*.5-1.8;t2b.y=33.5;t2b.alpha=.75;R.addChild(t2b);
+    const t2r=txt(rStr,24,'#ff2238',0,{fontStyle:'italic'});t2r.anchor.set(.5);t2r.x=bw4*.5+1.8;t2r.y=34.5;t2r.alpha=.8;R.addChild(t2r);
+    const t2=txt(rStr,24,'#ffffff',3,{fontStyle:'italic'});t2.anchor.set(.5);t2.x=bw4*.5;t2.y=34;R.addChild(t2);
     x=bw4+20;
   }else{
     // P5 Royal: hard black drop shadow + jagged stark-white cutout + halftone dithering
@@ -26581,29 +26588,39 @@ async function queue(M,W,a){// Theme-bespoke frame-breaking turn-order strip (P3
         bt.anchor.set(0,1);bt.x=2;bt.y=h+4;f.addChild(bt);
       }
     }else if(T==='p4'){
-      // P4 Golden: Midnight Channel high-voltage yellow & black TV cutout (open top!)
-      const plateTop=Math.round(h*.24);
+      // P4 Golden: Midnight Channel CRT RGB-shift yellow & black TV cutout (open top!)
+      const plateTop=Math.round(h*.24),pH=h-plateTop;
       const isDark=isFoe;
       const baseCol=isFoe?0x141418:0xffd400;
       const rimCol=stateHex||(isFoe?0xffd400:big?0xffffff:0x0d0d10);
+      const sOff=big?3.5:2.5;
       // Hard black pop-art shadow
-      g.roundRect(5,plateTop+5,w,h-plateTop,5).fill({color:0x0a0a0c,alpha:.92});
+      g.roundRect(6,plateTop+6,w,pH,5).fill({color:0x0a0a0c,alpha:.9});
+      // CRT RGB chromatic shift ghost plates (Cyan-Blue / Green / Red)
+      g.roundRect(-sOff,plateTop-2,w,pH,5).fill({color:0x00c4ff,alpha:big?.88:.66});
+      g.roundRect(-sOff*.45,plateTop+2,w,pH,5).fill({color:0x00e862,alpha:big?.74:.52});
+      g.roundRect(sOff,plateTop+2.5,w,pH,5).fill({color:0xff2238,alpha:big?.92:.72});
       // Main TV plate (yellow for allies, stark black for enemies)
-      g.roundRect(0,plateTop,w,h-plateTop,5).fill({color:baseCol,alpha:1}).stroke({color:rimCol,width:big?3:2});
+      g.roundRect(0,plateTop,w,pH,5).fill({color:baseCol,alpha:1}).stroke({color:rimCol,width:big?3:2});
       // Subtle CRT scanlines
       for(let sy=plateTop+5;sy<h-8;sy+=5)g.rect(3,sy,w-6,1.5).fill({color:isDark?0xffffff:0x000000,alpha:.08});
-      // Bottom broadcast signal bar
-      g.rect(4,h-7,w-8,4).fill({color:isFoe?0xe11d48:0x0d0d10,alpha:1});
-      g.rect(4,h-7,Math.round((w-8)*.35),4).fill({color:stateHex||0xffffff,alpha:1});
+      // Bottom CRT RGB 3-channel broadcast signal bar
+      const rgbW=(w-8)/3;
+      g.rect(4,h-7,rgbW,4).fill({color:0xff2238,alpha:1});
+      g.rect(4+rgbW,h-7,rgbW,4).fill({color:0x00e862,alpha:1});
+      g.rect(4+rgbW*2,h-7,rgbW,4).fill({color:0x00c4ff,alpha:1});
       f.addChild(g);
       await drawPortraitFree(f,img,name,w*.5,h-7,Math.min(w,h),isFoe,dimHex);
-      // Pop-art tilted corner stamp breaking out bottom-right
+      // Pop-art tilted corner stamp breaking out bottom-right with RGB edge shift
       if(badgeTxt!=null&&badgeTxt!==''){
         const stg=new P.Container();stg.x=w-10;stg.y=h-4;stg.rotation=-.12;
         const bt=txt(String(badgeTxt),Math.max(11.5,Math.round(w*.21)),badgeCol||(isFoe?'#ffd400':'#ffffff'),2.5,{fontStyle:'italic'});
         bt.anchor.set(.5);
         const sw=Math.max(22,bt.width+10),sh=18;
-        const sb=new P.Graphics().roundRect(-sw*.5,-sh*.5,sw,sh,3).fill({color:0x0c0c0f,alpha:1}).stroke({color:0xffd400,width:1.8});
+        const sb=new P.Graphics()
+          .roundRect(-sw*.5-2,-sh*.5-1,sw,sh,3).fill({color:0x00c4ff,alpha:.82})
+          .roundRect(-sw*.5+2,-sh*.5+1.5,sw,sh,3).fill({color:0xff2238,alpha:.85})
+          .roundRect(-sw*.5,-sh*.5,sw,sh,3).fill({color:0x0c0c0f,alpha:1}).stroke({color:0xffd400,width:1.8});
         stg.addChild(sb,bt);f.addChild(stg);
       }
     }else{
@@ -28558,6 +28575,28 @@ body.ooc-open #vpDuxActDetail{right:calc(var(--dux-ooc-w,0px) + 18px)}
   pointer-events:none;white-space:nowrap;z-index:28;
 }
 
+/* Active declaration-turn token hard-edge theme drop shadow */
+#btToks .tk2.dux-decl-turn{z-index:24}
+#btToks .tk2.dux-decl-turn .tk2-im{
+  filter:drop-shadow(-3px -1px 0 #fff) drop-shadow(-7px -3px 0 #e60012) drop-shadow(-4px 2px 0 #e60012) drop-shadow(0 0 10px rgba(230,0,18,.45))!important;
+  transition:filter .2s ease,transform .18s ease;
+}
+#btToks .tk2.dux-decl-turn.figure .tk2-im{
+  filter:drop-shadow(-3px -1px 0 #fff) drop-shadow(-8px -3px 0 #e60012) drop-shadow(-4px 2px 0 #e60012) drop-shadow(3px 5px 2px rgba(0,0,0,.78))!important;
+}
+html[data-theme="p3"] #btToks .tk2.dux-decl-turn .tk2-im{
+  filter:drop-shadow(-6px -2px 0 #00e5ff) drop-shadow(-3px 2px 0 #00a8ff) drop-shadow(2px 1px 0 rgba(255,30,138,.65)) drop-shadow(0 0 12px rgba(0,229,255,.5))!important;
+}
+html[data-theme="p3"] #btToks .tk2.dux-decl-turn.figure .tk2-im{
+  filter:drop-shadow(-7px -3px 0 #00e5ff) drop-shadow(-3px 2px 0 #00a8ff) drop-shadow(2px 1px 0 rgba(255,30,138,.7)) drop-shadow(3px 5px 2px rgba(0,0,0,.75))!important;
+}
+html[data-theme="p4"] #btToks .tk2.dux-decl-turn .tk2-im{
+  filter:drop-shadow(-6px -3px 0 #ffe000) drop-shadow(-3px 2px 0 #ffd000) drop-shadow(0 0 10px rgba(255,224,0,.45))!important;
+}
+html[data-theme="p4"] #btToks .tk2.dux-decl-turn.figure .tk2-im{
+  filter:drop-shadow(-7px -3px 0 #ffe000) drop-shadow(-4px 2px 0 #ffd000) drop-shadow(3px 5px 2px rgba(0,0,0,.75))!important;
+}
+
 /* Responsive UI Scaling (--vp-ui-k based on 1600×900 proportional fit) */
 #vpDuxBrHud,#vpDuxNavBar,#vpDuxTargetHud,#vpDuxTab,#vpDuxCamBar,#vpDuxOrderTip,#vpDuxActDetail,#vpDuxLockNotice,#vpOtBar{
   zoom:var(--vp-ui-k,1);
@@ -28926,6 +28965,16 @@ function applyTargetTokenHighlight(focusIds,pickedIds=[]){
   for(const id of pSet){
     const el=PL.tokEls?.get(id)||toks.querySelector(`[data-tid="${CSS.escape(id)}"]`);
     el?.classList.add('dux-tgt-picked');
+  }
+}
+function syncDeclTurnToken(curId){
+  const toks=document.getElementById('btToks');if(!toks)return;
+  toks.querySelectorAll('.tk2.dux-decl-turn').forEach(el=>{
+    if(el.dataset.tid!==curId)el.classList.remove('dux-decl-turn');
+  });
+  if(curId){
+    const el=PL.tokEls?.get(curId)||toks.querySelector(`[data-tid="${CSS.escape(curId)}"]`);
+    el?.classList.add('dux-decl-turn');
   }
 }
 
@@ -29411,6 +29460,8 @@ function paintDuxOverlays(){
   const curPhase=oreData()?.phase||'';
   const phaseChanged=curPhase!==DUX.lastPhase;
   DUX.lastPhase=curPhase;
+
+  syncDeclTurnToken(inOreDeclare()?(activeTurnInfo().curId||''):'');
 
   if(!declareActive){
     if(!omWheelOpen)ui?.classList.remove('dux-folded','dux-pop','dux-picking-target');

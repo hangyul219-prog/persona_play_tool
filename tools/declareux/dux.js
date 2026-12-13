@@ -351,6 +351,16 @@ function applyTargetTokenHighlight(focusIds,pickedIds=[]){
     el?.classList.add('dux-tgt-picked');
   }
 }
+function syncDeclTurnToken(curId){
+  const toks=document.getElementById('btToks');if(!toks)return;
+  toks.querySelectorAll('.tk2.dux-decl-turn').forEach(el=>{
+    if(el.dataset.tid!==curId)el.classList.remove('dux-decl-turn');
+  });
+  if(curId){
+    const el=PL.tokEls?.get(curId)||toks.querySelector(`[data-tid="${CSS.escape(curId)}"]`);
+    el?.classList.add('dux-decl-turn');
+  }
+}
 
 function buildTargetList(actor,type){
   const bridge=B(),M=plBtModel();
@@ -834,6 +844,8 @@ function paintDuxOverlays(){
   const curPhase=oreData()?.phase||'';
   const phaseChanged=curPhase!==DUX.lastPhase;
   DUX.lastPhase=curPhase;
+
+  syncDeclTurnToken(inOreDeclare()?(activeTurnInfo().curId||''):'');
 
   if(!declareActive){
     if(!omWheelOpen)ui?.classList.remove('dux-folded','dux-pop','dux-picking-target');

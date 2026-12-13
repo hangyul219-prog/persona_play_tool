@@ -26245,7 +26245,7 @@ const th=()=>document.documentElement.dataset.theme||'p5',$=s=>document.querySel
 const FONT="'Black Han Sans','Noto Sans KR',sans-serif";
 const PAL={p5:{hp:0x6fe36b,aw:0xff2d55,acc:0xd6001c,acc2:'#ff1f3d',sub:'#ff1f3d'},p3:{hp:0x5be3c8,aw:0x3db8ff,acc:0x1f8fff,acc2:'#4fc3ff',sub:'#7fe0ff'},p4:{hp:0x9be35b,aw:0xffd400,acc:0xffd400,acc2:'#ffd400',sub:'#111'}};
 const cl=(v,a,b)=>Math.max(a,Math.min(b,v)),ease=k=>1-Math.pow(1-cl(k,0,1),3),inq=k=>cl(k,0,1)**3;
-const grad=(x0,y0,x1,y1,stops)=>new P.FillGradient({type:'linear',start:{x:x0,y:y0},end:{x:x1,y:y1},colorStops:stops.map(([offset,color])=>({offset,color})),textureSpace:'local'});
+const grad=(x0,y0,x1,y1,stops)=>{const fg=new P.FillGradient(x0,y0,x1,y1);for(const [o,col] of stops)fg.addColorStop(o,col);return fg;};
 const TX=new Map;// url → Promise<Texture>
 function tex(u){if(!u)return Promise.resolve(null);let t=TX.get(u);if(!t){t=new Promise(r=>{const i=new Image;i.crossOrigin='anonymous';i.onload=()=>{try{r(P.Texture.from(i))}catch(e){r(null)}};i.onerror=()=>{TX.delete(u);r(null)};i.src=u});TX.set(u,t)}return t}
 const A=()=>ART[th()];
@@ -26335,9 +26335,9 @@ async function queue(M,W,a){// Theme-bespoke frame-breaking turn-order strip (P3
     // P3 Reload Logo style: luminous cyan->cobalt gradient + soft translucent white slab
     const bw3=88,bh3=56,sk3=10,g=new P.Graphics();
     R.y=railY-bh3*.5;
-    const gWhite=grad(0,0,1,1,[[0,'rgba(255,255,255,0.96)'],[0.7,'rgba(224,242,255,0.9)'],[1,'rgba(190,230,255,0.68)']]);
-    const gCyan=grad(0,0,1,1,[[0,'#42e3ff'],[0.55,'#14b4ff'],[1,'#1248ff']]);
-    const gSub=grad(0,0,1,0,[[0,'#1248ff'],[0.7,'#22c1ff'],[1,'rgba(34,193,255,0)']]);
+    const gWhite=grad(0,0,bw3,bh3,[[0,'rgba(255,255,255,0.96)'],[0.7,'rgba(224,242,255,0.9)'],[1,'rgba(190,230,255,0.68)']]);
+    const gCyan=grad(0,0,bw3*.54,bh3,[[0,'#42e3ff'],[0.55,'#14b4ff'],[1,'#1248ff']]);
+    const gSub=grad(0,bh3,bw3,bh3,[[0,'#1248ff'],[0.7,'#22c1ff'],[1,'rgba(34,193,255,0)']]);
     g.moveTo(sk3,0).lineTo(bw3,0).lineTo(bw3-sk3,bh3).lineTo(0,bh3).closePath().fill(gWhite);
     g.moveTo(sk3,0).lineTo(bw3*.54,0).lineTo(bw3*.38,bh3).lineTo(0,bh3).closePath().fill(gCyan);
     g.moveTo(0,bh3).lineTo(bw3-sk3,bh3).lineTo(bw3-sk3-3,bh3+4).lineTo(-3,bh3+4).closePath().fill(gSub);
@@ -26402,23 +26402,23 @@ async function queue(M,W,a){// Theme-bespoke frame-breaking turn-order strip (P3
       // P3 Reload Party-List style: gradient cyan/cobalt/crimson diagonal wedge + right-fading dark ink slab (open top!)
       const barTop=Math.round(h*.3),sk=10;
       const gSlab=dimHex!=null
-        ?grad(0,0,1,0,[[0,'rgba(8,24,18,0.92)'],[0.75,'rgba(8,24,18,0.68)'],[1,'rgba(8,24,18,0.28)']])
+        ?grad(0,0,w,0,[[0,'rgba(8,24,18,0.92)'],[0.75,'rgba(8,24,18,0.68)'],[1,'rgba(8,24,18,0.28)']])
         :big
-          ?grad(0,0,1,0,[[0,'rgba(255,255,255,0.98)'],[0.72,'rgba(224,242,255,0.88)'],[1,'rgba(186,230,253,0.45)']])
-          :grad(0,0,1,0,[[0,'rgba(4,10,24,0.95)'],[0.7,'rgba(6,16,38,0.78)'],[1,'rgba(6,16,38,0.28)']]);
+          ?grad(0,0,w,0,[[0,'rgba(255,255,255,0.98)'],[0.72,'rgba(224,242,255,0.88)'],[1,'rgba(186,230,253,0.45)']])
+          :grad(0,0,w,0,[[0,'rgba(4,10,24,0.95)'],[0.7,'rgba(6,16,38,0.78)'],[1,'rgba(6,16,38,0.28)']]);
       const gWedge=stateHex
-        ?grad(0,0,1,1,[[0,'#4ade80'],[1,'#059669']])
+        ?grad(0,barTop,w*.56,h,[[0,'#4ade80'],[1,'#059669']])
         :isFoe
-          ?grad(0,0,1,1,[[0,'#ff335c'],[0.6,'#e0002e'],[1,'#7a0822']])
+          ?grad(0,barTop,w*.56,h,[[0,'#ff335c'],[0.6,'#e0002e'],[1,'#7a0822']])
           :big
-            ?grad(0,0,1,1,[[0,'#38e0ff'],[0.5,'#148bff'],[1,'#1248ff']])
-            :grad(0,0,1,1,[[0,'#38dcff'],[0.65,'#14a8ff'],[1,'#0d56e6']]);
+            ?grad(0,barTop,w*.56,h,[[0,'#38e0ff'],[0.5,'#148bff'],[1,'#1248ff']])
+            :grad(0,barTop,w*.56,h,[[0,'#38dcff'],[0.65,'#14a8ff'],[1,'#0d56e6']]);
       g.moveTo(sk,barTop).lineTo(w,barTop).lineTo(w-sk,h).lineTo(0,h).closePath().fill(gSlab);
       g.moveTo(sk,barTop).lineTo(w*.56,barTop).lineTo(w*.28,h).lineTo(0,h).closePath().fill(gWedge);
       // Soft diagonal refraction highlight
       g.moveTo(w*.56,barTop).lineTo(w*.62,barTop).lineTo(w*.34,h).lineTo(w*.28,h).closePath().fill({color:0xffffff,alpha:big?.5:.2});
       if(big){
-        const gLine=grad(0,0,1,0,[[0,'#38e0ff'],[0.7,'#1248ff'],[1,'rgba(18,72,255,0)']]);
+        const gLine=grad(0,h,w,h,[[0,'#38e0ff'],[0.7,'#1248ff'],[1,'rgba(18,72,255,0)']]);
         g.moveTo(0,h).lineTo(w-sk,h).lineTo(w-sk-3,h+4).lineTo(-3,h+4).closePath().fill(gLine);
       }
       f.addChild(g);
@@ -26559,11 +26559,11 @@ function menu(W,Hh,a){const c=new P.Container(),T=th(),isP3=T==='p3';
     ag.arc(-2,0,rad+9,Math.PI*.62,Math.PI*1.78).stroke({color:0x1248ff,width:6,alpha:.95,cap:'butt'});
     arcC.addChild(ag);b.addChild(arcC);
     // Luminous cyan->cobalt gradient circle
-    const gOrb=grad(0,0,1,1,H.menu?[[0,'#38dcff'],[0.5,'#1248ff'],[1,'#092166']]:[[0,'#5ce6ff'],[0.55,'#14b4ff'],[1,'#1248ff']]);
+    const gOrb=grad(-rad,-rad,rad,rad,H.menu?[[0,'#38dcff'],[0.5,'#1248ff'],[1,'#092166']]:[[0,'#5ce6ff'],[0.55,'#14b4ff'],[1,'#1248ff']]);
     g.circle(0,0,rad).fill(gOrb);
     // Soft upper gloss crescent
     g.ellipse(-5,-10,14,7).fill({color:0xffffff,alpha:.22});
-    g.moveTo(-12,14).lineTo(18,14).lineTo(15,17).lineTo(-15,17).closePath().fill(grad(0,0,1,0,[[0,'rgba(255,255,255,0.95)'],[1,'rgba(255,255,255,0.1)']]));
+    g.moveTo(-12,14).lineTo(18,14).lineTo(15,17).lineTo(-15,17).closePath().fill(grad(-15,14,18,14,[[0,'rgba(255,255,255,0.95)'],[1,'rgba(255,255,255,0.1)']]));
     b.addChild(g);
     const l=txt('MENU',19,'#ffffff',4,{fontStyle:'italic'});
     l.anchor.set(0,.5);l.x=-16;l.y=-2;b.addChild(l);
@@ -26577,16 +26577,16 @@ function menu(W,Hh,a){const c=new P.Container(),T=th(),isP3=T==='p3';
         const bx0=18+k*3,by0=cy-rad-22-(k+1)*step;
         r.x=bx0;r.y=by0;
         // Right-fading deep ink bar
-        const gBar=grad(0,0,1,0,[[0,'rgba(2,8,20,0.95)'],[0.68,'rgba(4,14,34,0.82)'],[1,'rgba(4,14,34,0.16)']]);
+        const gBar=grad(0,0,iw,0,[[0,'rgba(2,8,20,0.95)'],[0.68,'rgba(4,14,34,0.82)'],[1,'rgba(4,14,34,0.16)']]);
         rg.moveTo(sk,0).lineTo(iw,0).lineTo(iw-sk,ih).lineTo(0,ih).closePath().fill(gBar);
         // Gradient cyan/cobalt diagonal left wedge
         const gW=k%2===0
-          ?grad(0,0,1,1,[[0,'#42e3ff'],[1,'#0d74ff']])
-          :grad(0,0,1,1,[[0,'#24b4ff'],[1,'#1248ff']]);
+          ?grad(0,0,54,ih,[[0,'#42e3ff'],[1,'#0d74ff']])
+          :grad(0,0,54,ih,[[0,'#24b4ff'],[1,'#1248ff']]);
         rg.moveTo(sk,0).lineTo(54,0).lineTo(38,ih).lineTo(0,ih).closePath().fill(gW);
         // Hover highlight sweep overlay (fades in smoothly in tick())
-        hl.moveTo(sk,0).lineTo(iw,0).lineTo(iw-sk,ih).lineTo(0,ih).closePath().fill(grad(0,0,1,0,[[0,'rgba(56,224,255,0.42)'],[0.65,'rgba(20,180,255,0.22)'],[1,'rgba(20,180,255,0)']]));
-        hl.moveTo(0,ih-2).lineTo(iw-sk,ih-2).lineTo(iw-sk-2,ih).lineTo(-2,ih).closePath().fill(grad(0,0,1,0,[[0,'#ffffff'],[0.7,'#38e0ff'],[1,'rgba(56,224,255,0)']]));
+        hl.moveTo(sk,0).lineTo(iw,0).lineTo(iw-sk,ih).lineTo(0,ih).closePath().fill(grad(0,0,iw,0,[[0,'rgba(56,224,255,0.42)'],[0.65,'rgba(20,180,255,0.22)'],[1,'rgba(20,180,255,0)']]));
+        hl.moveTo(0,ih-2).lineTo(iw-sk,ih-2).lineTo(iw-sk-2,ih).lineTo(-2,ih).closePath().fill(grad(0,ih,iw,ih,[[0,'#ffffff'],[0.7,'#38e0ff'],[1,'rgba(56,224,255,0)']]));
         hl.alpha=0;
         r.addChild(rg,hl);
         const en=txt(it.en||'',9.5,'#ffffff',0,{fontWeight:'900',fontStyle:'italic'});

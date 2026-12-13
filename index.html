@@ -26246,6 +26246,7 @@ const FONT="'Black Han Sans','Noto Sans KR',sans-serif";
 const PAL={p5:{hp:0x6fe36b,aw:0xff2d55,acc:0xd6001c,acc2:'#ff1f3d',sub:'#ff1f3d'},p3:{hp:0x5be3c8,aw:0x3db8ff,acc:0x1f8fff,acc2:'#4fc3ff',sub:'#7fe0ff'},p4:{hp:0x9be35b,aw:0xffd400,acc:0xffd400,acc2:'#ffd400',sub:'#111'}};
 const cl=(v,a,b)=>Math.max(a,Math.min(b,v)),ease=k=>1-Math.pow(1-cl(k,0,1),3),inq=k=>cl(k,0,1)**3;
 const grad=(x0,y0,x1,y1,stops)=>{const fg=new P.FillGradient(x0,y0,x1,y1);for(const [o,col] of stops)fg.addColorStop(o,col);return fg;};
+const ditherDots=(g,x0,y0,w,h,col,alpha=.45,step=6,dir=1)=>{for(let y=y0+2,row=0;y<y0+h-1;y+=step,row++){const ox=(row%2)*(step*.5);for(let x=x0+ox+2;x<x0+w-1;x+=step){const t=dir>0?(x-x0)/Math.max(1,w):1-(x-x0)/Math.max(1,w);const r=t*2.1;if(r>.55)g.circle(x,y,r).fill({color:col,alpha:alpha*(.35+t*.65)});}}};
 const TX=new Map;// url → Promise<Texture>
 function tex(u){if(!u)return Promise.resolve(null);let t=TX.get(u);if(!t){t=new Promise(r=>{const i=new Image;i.crossOrigin='anonymous';i.onload=()=>{try{r(P.Texture.from(i))}catch(e){r(null)}};i.onerror=()=>{TX.delete(u);r(null)};i.src=u});TX.set(u,t)}return t}
 const A=()=>ART[th()];
@@ -26362,12 +26363,19 @@ async function queue(M,W,a){// Theme-bespoke frame-breaking turn-order strip (P3
     const t2=txt(String(M.round).padStart(2,'0'),24,'#ffffff',3,{fontStyle:'italic'});t2.anchor.set(.5);t2.x=bw4*.5;t2.y=34;R.addChild(t2);
     x=bw4+20;
   }else{
-    // P5 Royal: jagged comic cutout plaque
-    const bw5=86,bh5=64,g=new P.Graphics();
+    // P5 Royal: hard black drop shadow + jagged stark-white cutout + halftone dithering
+    const bw5=88,bh5=64,g=new P.Graphics();
     R.y=railY-bh5*.5;
-    g.moveTo(6,2).lineTo(bw5+2,0).lineTo(bw5-8,bh5+2).lineTo(0,bh5-4).closePath().fill({color:0xffffff,alpha:1});
-    g.moveTo(9,6).lineTo(bw5-3,4).lineTo(bw5-11,bh5-3).lineTo(4,bh5-7).closePath().fill({color:0x09090b,alpha:1});
-    g.moveTo(10,bh5-16).lineTo(bw5-9,bh5-14).lineTo(bw5-11,bh5-4).lineTo(5,bh5-8).closePath().fill({color:0xe0001e,alpha:1});
+    // Hard offset black drop shadow
+    g.moveTo(11,7).lineTo(bw5+7,5).lineTo(bw5-3,bh5+7).lineTo(5,bh5+1).closePath().fill({color:0x000000,alpha:.92});
+    // Stark white cutout border
+    g.moveTo(5,1).lineTo(bw5+3,-1).lineTo(bw5-7,bh5+3).lineTo(-1,bh5-3).closePath().fill({color:0xffffff,alpha:1});
+    // Pitch-black comic ink core
+    g.moveTo(9,5).lineTo(bw5-2,3).lineTo(bw5-11,bh5-2).lineTo(4,bh5-7).closePath().fill({color:0x09090b,alpha:1});
+    // Blazing crimson lower slash + halftone dithering dots
+    g.moveTo(9,bh5-18).lineTo(bw5-8,bh5-15).lineTo(bw5-11,bh5-2).lineTo(4,bh5-7).closePath().fill({color:0xe0001e,alpha:1});
+    ditherDots(g,10,bh5-20,bw5-22,17,0x000000,.42,5.5,1);
+    ditherDots(g,12,5,bw5-20,22,0xffffff,.16,6,-1);
     R.addChild(g);
     const t1=txt('ROUND',10,'#ffffff',3,{fontStyle:'italic'});t1.anchor.set(.5);t1.x=bw5*.48;t1.y=15;t1.rotation=-.08;R.addChild(t1);
     const t2=txt(String(M.round).padStart(2,'0'),26,'#ffffff',4,{fontStyle:'italic'});t2.anchor.set(.5);t2.x=bw5*.48;t2.y=37;t2.rotation=-.06;R.addChild(t2);
@@ -26454,25 +26462,32 @@ async function queue(M,W,a){// Theme-bespoke frame-breaking turn-order strip (P3
         stg.addChild(sb,bt);f.addChild(stg);
       }
     }else{
-      // P5 Royal: Jagged Phantom Thieves comic cutout (crimson / black / stark white!)
+      // P5 Royal: Hard drop shadow + stark white jagged cutout + pitch-black core + crimson halftone dithering!
       const pTop=Math.round(h*.22),tilt=(idx%2===0?-1:1)*3;
-      const accCol=stateHex||(isFoe?0xe0001e:big?0xe0001e:0xffffff);
-      // Stark white jagged cutout backing
-      g.moveTo(4,pTop-2+tilt).lineTo(w+4,pTop+4-tilt).lineTo(w-4,h+4).lineTo(-4,h-2).closePath().fill({color:big?0xe0001e:0xffffff,alpha:1});
-      // Pitch-black comic ink inner plate
-      g.moveTo(7,pTop+2+tilt).lineTo(w-1,pTop+7-tilt).lineTo(w-7,h-1).lineTo(1,h-5).closePath().fill({color:dimHex!=null?dimHex:(isFoe?0x26040a:0x09090b),alpha:1});
-      // Crimson rebel slash across lower edge
-      g.moveTo(2,h-10).lineTo(w-6,h-6).lineTo(w-7,h-1).lineTo(1,h-5).closePath().fill({color:accCol,alpha:1});
+      const accCol=stateHex||(isFoe?0xe0001e:big?0xff1a3c:0xe0001e);
+      // Hard offset pitch-black drop shadow
+      g.moveTo(9,pTop+4+tilt).lineTo(w+9,pTop+9-tilt).lineTo(w+1,h+9).lineTo(1,h+3).closePath().fill({color:0x000000,alpha:.88});
+      // Thick stark-white jagged paper cutout border
+      g.moveTo(3,pTop-3+tilt).lineTo(w+5,pTop+3-tilt).lineTo(w-3,h+5).lineTo(-5,h-1).closePath().fill({color:0xffffff,alpha:1});
+      // Pitch-black comic ink core
+      g.moveTo(7,pTop+1+tilt).lineTo(w,pTop+6-tilt).lineTo(w-7,h).lineTo(0,h-4).closePath().fill({color:dimHex!=null?dimHex:(isFoe?0x240309:0x09090b),alpha:1});
+      // Crimson rebel slash across lower edge + halftone dithering dots
+      g.moveTo(1,h-13).lineTo(w-5,h-8).lineTo(w-7,h).lineTo(0,h-4).closePath().fill({color:accCol,alpha:1});
+      ditherDots(g,6,pTop+4,w-14,h-pTop-12,isFoe?0xff1a3c:0xffffff,big?.26:.18,5.5,1);
+      if(big){
+        g.moveTo(3,pTop-3+tilt).lineTo(w+5,pTop+3-tilt).lineTo(w-3,h+5).lineTo(-5,h-1).closePath().stroke({color:0xe0001e,width:2});
+      }
       f.addChild(g);
       await drawPortraitFree(f,img,name,w*.52,h-6,Math.min(w,h),isFoe,dimHex);
-      // Ransom-note jagged numeral breaking out bottom-left
       if(badgeTxt!=null&&badgeTxt!==''){
-        const stg=new P.Container();stg.x=10;stg.y=h-2;stg.rotation=-.14;
+        const stg=new P.Container();stg.x=10;stg.y=h-1;stg.rotation=-.14;
         const bt=txt(String(badgeTxt),Math.max(12,Math.round(w*.22)),badgeCol||'#ffffff',3,{fontStyle:'italic'});
         bt.anchor.set(.5);
         const sw=Math.max(24,bt.width+10),sh=18;
-        const sb=new P.Graphics().moveTo(-sw*.5,-sh*.5).lineTo(sw*.5+2,-sh*.5-2).lineTo(sw*.5-2,sh*.5).lineTo(-sw*.5-2,sh*.5+1).closePath()
-          .fill({color:0xe0001e,alpha:1}).stroke({color:0xffffff,width:1.8});
+        const sb=new P.Graphics();
+        sb.moveTo(-sw*.5+3,-sh*.5+3).lineTo(sw*.5+5,-sh*.5+1).lineTo(sw*.5+1,sh*.5+3).lineTo(-sw*.5+1,sh*.5+4).closePath().fill({color:0x000000,alpha:.9});
+        sb.moveTo(-sw*.5,-sh*.5).lineTo(sw*.5+2,-sh*.5-2).lineTo(sw*.5-2,sh*.5).lineTo(-sw*.5-2,sh*.5+1).closePath()
+          .fill({color:0xe0001e,alpha:1}).stroke({color:0xffffff,width:2.2});
         stg.addChild(sb,bt);f.addChild(stg);
       }
     }
@@ -26665,41 +26680,50 @@ function menu(W,Hh,a){const c=new P.Container(),T=th(),isP3=T==='p3';
     }
     return c;
   }
-  // Persona 5 Royal: Explosive Jagged Crimson Starburst + Asymmetric Black Comic Blades + Colored First-Letter Ransom Accent!
+  // Persona 5 Royal: Hard Drop Shadow + Stark White Cutout Rim + Halftone Dithered Crimson Starburst & Comic Blades!
   const rad=28,cx=46,cy=Hh-44,b=new P.Container(),starC=new P.Container(),g=new P.Graphics(),sg=new P.Graphics();
   b.x=cx;b.y=cy;
-  // Jagged crimson comic starburst behind MENU (flares & twists violently on hover/click!)
-  const pts=[];
+  // Jagged crimson comic starburst with hard black shadow + stark white outer edge + halftone dithering dots!
+  const pts=[],ptsSh=[];
   for(let i=0;i<14;i++){
     const ang=i*Math.PI/7-.3;
-    const rr=i%2===0?(rad+13+(i%4)*3):(rad-4);
-    pts.push(Math.cos(ang)*rr,Math.sin(ang)*rr);
+    const rr=i%2===0?(rad+14+(i%4)*3):(rad-3);
+    const px=Math.cos(ang)*rr,py=Math.sin(ang)*rr;
+    pts.push(px,py);ptsSh.push(px+5,py+6);
   }
-  sg.poly(pts).fill(grad(-rad-14,-rad-14,rad+14,rad+14,[[0,'#ff1a3c'],[0.55,'#d9001b'],[1,'#6e000e']]));
+  sg.poly(ptsSh).fill({color:0x000000,alpha:.88});
+  sg.poly(pts).fill(grad(-rad-14,-rad-14,rad+14,rad+14,[[0,'#ff2143'],[0.55,'#d9001b'],[1,'#7a0010']])).stroke({color:0xffffff,width:2.4});
+  ditherDots(sg,-rad,-rad,rad*2,rad*2,0x000000,.34,5.5,1);
   starC.addChild(sg);b.addChild(starC);
-  // Stark white cutout + asymmetric pitch-black inner badge
-  g.moveTo(-26,-16).lineTo(28,-22).lineTo(24,18).lineTo(-30,14).closePath().fill({color:0xffffff,alpha:1});
+  // Hard black drop shadow + thick stark-white paper cutout + pitch-black inner badge
+  g.moveTo(-22,-11).lineTo(33,-17).lineTo(29,23).lineTo(-25,19).closePath().fill({color:0x000000,alpha:.92});
+  g.moveTo(-27,-17).lineTo(29,-23).lineTo(25,19).lineTo(-31,15).closePath().fill({color:0xffffff,alpha:1});
   g.moveTo(-22,-13).lineTo(24,-18).lineTo(20,14).lineTo(-26,11).closePath().fill({color:0x09090b,alpha:1});
+  ditherDots(g,-22,-12,44,24,0xffffff,.16,5,-1);
   b.addChild(g);
   const l=txt('MENU',18,'#ffffff',0,{fontWeight:'900',fontStyle:'italic'});
   l.anchor.set(.5);l.x=0;l.y=-2;l.rotation=-.1;b.addChild(l);
   b.vbh={menuBtn:true,theme:'p5',star:starC,bx:cx,by:cy};
   c.addChild(b);
-  hit(cx-36,cy-32,76,64,()=>{H.menu=!H.menu;H.menuAt=performance.now();H.menuClickAt=performance.now();H.sig='';try{window.__VPSfx?.('ui')}catch(_){}},'menu');
+  hit(cx-38,cy-34,80,68,()=>{H.menu=!H.menu;H.menuAt=performance.now();H.menuClickAt=performance.now();H.sig='';try{window.__VPSfx?.('ui')}catch(_){}},'menu');
   if(H.menu){
-    const L=menuItems(),iw=204,ih=36,step=41;
+    const L=menuItems(),iw=208,ih=37,step=43;
     const leadCols=['#00c8ff','#ff1e42','#ffd400','#ffffff','#ff1e42'];
     L.forEach((it,k)=>{
       const r=new P.Container(),redBg=new P.Graphics(),blkBg=new P.Graphics();
-      const bx0=16+k*3,by0=cy-34-(k+1)*step;
+      const bx0=16+k*3,by0=cy-36-(k+1)*step;
       const tilt=(k%2===0?-1:1)*2.5;
       r.x=bx0;r.y=by0;
-      // Blazing crimson jagged backing slash (shoots out further on hover!)
+      // Blazing crimson jagged backing slash with hard drop shadow + halftone dithering dots (shoots out further on hover!)
+      redBg.moveTo(-2,9+tilt).lineTo(iw+19,2-tilt).lineTo(iw+1,ih+9).lineTo(-5,ih+3).closePath().fill({color:0x000000,alpha:.85});
       redBg.moveTo(-6,4+tilt).lineTo(iw+14,-3-tilt).lineTo(iw-4,ih+4).lineTo(-10,ih-2).closePath()
-        .fill(grad(0,0,iw+14,0,[[0,'#ff1a3c'],[0.7,'#d9001b'],[1,'rgba(217,0,27,0.18)']]));
-      // Asymmetric tapered pitch-black comic blade
-      blkBg.moveTo(4,2+tilt).lineTo(iw-4,-1-tilt).lineTo(iw-16,ih-2).lineTo(0,ih-5).closePath()
-        .fill(grad(0,0,iw,0,[[0,'rgba(9,9,11,0.98)'],[0.76,'rgba(9,9,11,0.92)'],[1,'rgba(9,9,11,0.35)']]));
+        .fill(grad(0,0,iw+14,0,[[0,'#ff1a3c'],[0.75,'#d9001b'],[1,'#8c0012']])).stroke({color:0xffffff,width:1.8});
+      ditherDots(redBg,iw-70,0,76,ih,0x000000,.38,5,1);
+      // Hard black drop shadow + stark-white jagged cutout border + pitch-black comic blade + subtle white halftone!
+      blkBg.moveTo(8,7+tilt).lineTo(iw+1,3-tilt).lineTo(iw-11,ih+3).lineTo(5,ih).closePath().fill({color:0x000000,alpha:.9});
+      blkBg.moveTo(1,-1+tilt).lineTo(iw-1,-4-tilt).lineTo(iw-13,ih+1).lineTo(-3,ih-2).closePath().fill({color:0xffffff,alpha:1});
+      blkBg.moveTo(4,2+tilt).lineTo(iw-4,-1-tilt).lineTo(iw-16,ih-2).lineTo(0,ih-5).closePath().fill({color:0x09090b,alpha:1});
+      ditherDots(blkBg,iw-88,2,72,ih-6,0xffffff,.2,5,1);
       r.addChild(redBg,blkBg);
       // Oversized P5 colored first letter + crisp white rest (Image 9 PERSONA/SWORD style!)
       const enStr=it.en||'MENU';

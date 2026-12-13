@@ -487,6 +487,50 @@ function paintResolveSpotlight(cur,M){
   window.__VP_duxEnsureArrow?.();
 }
 
+function tiltingHtml(cur,M,gm,me){
+  if(!cur||cur.type!=='attack'||cur.status!=='ready'||cur.failed||cur.execution)return '';
+  const bridge=B(),ex=bridge?.actionEx?.(cur.actor,cur)||{};
+  if(num(ex['범위'])>0)return '';
+  const targetMine=gm||cur.target===me;
+  let chips=[];
+  if(targetMine&&cur.target){
+    const r=plBtFind(cur.target,M);
+    const p=r?.kind==='c'?PER(r.c):r?.s;
+    const guardParts=[];
+    for(const [i,part] of (p?.parts||[]).entries()){
+      const traits=r.kind==='c'?(part.traits||[]):(parseQualities(part.q||'').traits||[]);
+      const curHp=r.kind==='c'?partHP(p,part):num(part.hp)+num(part.over)-num(part.dmg);
+      const maxHp=r.kind==='c'?partHPMax(p,part):num(part.hp)+num(part.over);
+      if(curHp>0&&traits.some(t=>t.type==='방어'&&!t.sac)){
+        const pex=r.kind==='c'?(part.pex||{}):(parseQualities(part.q||'').pex||{});
+        const rec=num(pex['반격 피해'],0);
+        guardParts.push({i,name:part.name||`부위 ${i+1}`,curHp,maxHp,rec});
+      }
+    }
+    if(guardParts.length){
+      const curTilt=cur.tiltPart==null||cur.tiltPart===''?null:Number(cur.tiltPart);
+      chips.push(`<button type="button" class="rsx-tilt-chip${curTilt==null&&!cur.interceptDefense?' on':''}" data-a="rsxTiltPart" data-action="${esc(cur.id)}" data-part="">원래 피격 부위 (H${cur.h})</button>`);
+      for(const gp of guardParts){
+        chips.push(`<button type="button" class="rsx-tilt-chip${curTilt===gp.i?' on':''}" data-a="rsxTiltPart" data-action="${esc(cur.id)}" data-part="${gp.i}">🛡 ${esc(gp.name)} (${gp.curHp}/${gp.maxHp}${gp.rec?` · ⚡반격×${gp.rec}`:''})</button>`);
+      }
+    }
+  }
+  const guards=(!cur.sprayGroup&&bridge?.interceptChoices?bridge.interceptChoices(cur):[]).filter(g=>gm||g.actor===me);
+  for(const g of guards){
+    const td=bridge?.traitData?.(g.actor,g);
+    const pName=td?.part?.name||'방어 부위';
+    const on=cur.interceptDefense===g.id;
+    chips.push(`<button type="button" class="rsx-tilt-chip${on?' on':''}" data-a="rsxIntercept" data-action="${esc(cur.id)}" data-defense="${on?'':esc(g.id)}">🛡 대신 받기: ${esc(g.name)} (${esc(pName)})</button>`);
+  }
+  if(!chips.length)return '';
+  const activeTilt=cur.tiltPart!=null&&cur.tiltPart!==''||!!cur.interceptDefense;
+  return `<div class="rsx-tilt-box">`+
+    `<div class="rsx-tilt-hd"><span>🛡 판세 기울이기 (수동 방어)</span>${activeTilt?'<small>적용 중!</small>':''}</div>`+
+    `<div class="rsx-tilt-chips">${chips.join('')}</div>`+
+    (activeTilt?`<div class="rsx-tilt-note">⚠ 내성 무시 · 강인함 절반 · 부위 수동 반격 정상 발동</div>`:'')+
+  `</div>`;
+}
+
 function paintResolveBar(){
   let bar=document.getElementById('vpRsxBar');
   if(!inResolve()&&!inDone()){
@@ -574,11 +618,13 @@ function paintResolveBar(){
       :`<div class="rsx-wait">${pendingDef?'🛡 방어 상쇄 주사위 선택 중…':pendingCtrl?'⚡ 제어 어썸 선택 중…':'⏳ GM이 다음 행동을 처리할 때까지 대기 중'}</div>`;
   }
 
+  const tiltHtml=tiltingHtml(cur,M,gm,me);
+
   setHtmlIfChanged(bar,omHtml+`<div class="rsx-hd"><span class="${pillCls}">${pillTxt}</span><span class="rsx-prog">${doneCnt+1} / ${q.length}번째 행동</span></div>`+
     `<div class="rsx-now"><div class="rsx-now-who">${esc(cur.name||actorLabel(cur.actor,M))} · ${esc(cur.label)}</div>`+
     `<div class="rsx-now-tgt">→ ${esc(tName)}</div>`+
     (exTags.length?`<div class="rsx-now-tags">${exTags.join('')}</div>`:'')+
-    `</div>`+btnHtml);
+    `</div>`+tiltHtml+btnHtml);
   bar.classList.add('on');
 }
 
@@ -857,6 +903,18 @@ A.rsxBackupPass=async e=>{
   if(!e?.dataset)return;
   await A.oreBackupPass?.({dataset:{action:e.dataset.action}});
   if(plIsGM())await A.oreAdvance?.();
+  paintResolveBar();
+};
+
+A.rsxTiltPart=async e=>{
+  if(!e?.dataset)return;
+  await A.oreRuleConfig?.({dataset:{action:e.dataset.action,field:'tiltPart'},type:'select',value:String(e.dataset.part??'')});
+  paintResolveBar();
+};
+
+A.rsxIntercept=async e=>{
+  if(!e?.dataset)return;
+  await A.oreIntercept?.({dataset:{action:e.dataset.action},value:String(e.dataset.defense??'')});
   paintResolveBar();
 };
 

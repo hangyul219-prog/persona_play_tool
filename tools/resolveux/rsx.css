@@ -40,6 +40,25 @@ body.ooc-open #vpRsxBar{right:calc(var(--dux-ooc-w,0px) + 18px)}
 }
 .rsx-tag.gold{background:rgba(255,212,0,.18);border-color:#ffd400;color:#fef08a}
 
+/* Tilting (판세 기울이기) bar inside #vpRsxBar */
+.rsx-tilt-box{
+  display:flex;flex-direction:column;gap:5px;
+  padding:7px 9px;margin-top:2px;
+  background:rgba(14,24,42,.88);
+  border-left:4px solid #38bdf8;border-top:1px solid rgba(56,189,248,.35);
+}
+.rsx-tilt-hd{font:800 11px/1.2 sans-serif;color:#7dd3fc;display:flex;justify-content:space-between;align-items:center}
+.rsx-tilt-hd small{color:#fde68a;font-weight:700}
+.rsx-tilt-chips{display:flex;flex-wrap:wrap;gap:5px}
+.rsx-tilt-chip{
+  border:1.5px solid rgba(255,255,255,.45);background:rgba(15,23,42,.92);color:#e2e8f0;
+  padding:4px 9px;cursor:pointer;transform:skewX(-7deg);
+  font:800 11px/1.15 sans-serif;transition:background-color .14s,border-color .14s;
+}
+.rsx-tilt-chip:hover{border-color:#38bdf8;color:#fff}
+.rsx-tilt-chip.on{background:#ffd400;color:#0a0b10;border-color:#fff;box-shadow:0 0 8px rgba(255,212,0,.5)}
+.rsx-tilt-note{font:700 10.5px/1.25 sans-serif;color:#fde68a}
+
 .rsx-btns{display:flex;gap:8px;justify-content:flex-end;margin-top:2px}
 .rsx-btn{
   border:2px solid #fff;padding:9px 16px;cursor:pointer;

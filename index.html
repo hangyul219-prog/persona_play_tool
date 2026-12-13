@@ -26552,7 +26552,7 @@ async function queue(M,W,a){// Theme-bespoke frame-breaking turn-order strip (P3
         g.moveTo(sk+2,barTop+2).lineTo(w+2,barTop+2).lineTo(w-sk+2,h+2).lineTo(2,h+2).closePath().fill({color:isFoe?0xff1e8a:0x00e5ff,alpha:.36});
       }
       const gSlab=dimHex!=null
-        ?grad(0,0,w,0,[[0,'rgba(6,28,22,0.92)'],[0.75,'rgba(6,28,22,0.65)'],[1,'rgba(6,28,22,0.22)']])
+        ?grad(0,0,w,0,[[0,'rgba(6,18,52,0.72)'],[0.75,'rgba(5,14,42,0.52)'],[1,'rgba(4,10,30,0.16)']])
         :big
           ?grad(0,0,w,0,[[0,'rgba(255,255,255,0.98)'],[0.72,'rgba(220,248,255,0.92)'],[1,'rgba(160,235,255,0.52)']])
           :isFoe
@@ -26583,8 +26583,8 @@ async function queue(M,W,a){// Theme-bespoke frame-breaking turn-order strip (P3
     }else if(T==='p4'){
       // P4 Golden: Midnight Channel high-voltage yellow & black TV cutout (open top!)
       const plateTop=Math.round(h*.24);
-      const isDark=isFoe||dimHex!=null;
-      const baseCol=dimHex!=null?dimHex:(isFoe?0x141418:0xffd400);
+      const isDark=isFoe;
+      const baseCol=isFoe?0x141418:0xffd400;
       const rimCol=stateHex||(isFoe?0xffd400:big?0xffffff:0x0d0d10);
       // Hard black pop-art shadow
       g.roundRect(5,plateTop+5,w,h-plateTop,5).fill({color:0x0a0a0c,alpha:.92});
@@ -26615,7 +26615,7 @@ async function queue(M,W,a){// Theme-bespoke frame-breaking turn-order strip (P3
       // Thick stark-white jagged paper cutout border
       g.moveTo(3,pTop-3+tilt).lineTo(w+5,pTop+3-tilt).lineTo(w-3,h+5).lineTo(-5,h-1).closePath().fill({color:0xffffff,alpha:1});
       // Pitch-black comic ink core
-      g.moveTo(7,pTop+1+tilt).lineTo(w,pTop+6-tilt).lineTo(w-7,h).lineTo(0,h-4).closePath().fill({color:dimHex!=null?dimHex:(isFoe?0x240309:0x09090b),alpha:1});
+      g.moveTo(7,pTop+1+tilt).lineTo(w,pTop+6-tilt).lineTo(w-7,h).lineTo(0,h-4).closePath().fill({color:isFoe?0x240309:0x09090b,alpha:dimHex!=null?.72:1});
       // Crimson rebel slash across lower edge + halftone dithering dots
       g.moveTo(1,h-13).lineTo(w-5,h-8).lineTo(w-7,h).lineTo(0,h-4).closePath().fill({color:accCol,alpha:1});
       ditherDots(g,6,pTop+4,w-14,h-pTop-12,isFoe?0xff1a3c:0xffffff,big?.15:.1,6.5,1);
@@ -26643,6 +26643,58 @@ async function queue(M,W,a){// Theme-bespoke frame-breaking turn-order strip (P3
   c.addChildAt(rail,0);
   const cardW=64,cardH=66,bigW=76,bigH=76,gapX=16;
 
+  const drawStatusStamp=(f,w,h,kind)=>{
+    if(!kind)return;
+    const st=new P.Container();
+    st.x=w*.52;st.y=h*.54;st.rotation=-.15;
+    const label=kind==='ok'?(T==='p4'?'OK!':'READY'):kind==='done'?'DONE':kind==='assigning'?'배정중':'MISS';
+    const sg=new P.Graphics();
+    let txtCol='#ffffff',tStroke=0;
+    if(T==='p3'){
+      const isOk=kind==='ok'||kind==='done',isFail=kind==='fail';
+      const sw=isFail?44:kind==='assigning'?46:48,sh=17,sk=5;
+      if(isOk){
+        // P3R: Hot-magenta/cyan chromatic offset + frosted white slanted glass stamp + deep cobalt ink!
+        sg.moveTo(-sw*.5+sk+2,-sh*.5+2).lineTo(sw*.5+2,-sh*.5+2).lineTo(sw*.5-sk+2,sh*.5+2).lineTo(-sw*.5+2,sh*.5+2).closePath().fill({color:0xff1e8a,alpha:.85});
+        sg.moveTo(-sw*.5+sk-1.5,-sh*.5-1.5).lineTo(sw*.5-1.5,-sh*.5-1.5).lineTo(sw*.5-sk-1.5,sh*.5-1.5).lineTo(-sw*.5-1.5,sh*.5-1.5).closePath().fill({color:0x00f0ff,alpha:.65});
+        sg.moveTo(-sw*.5+sk,-sh*.5).lineTo(sw*.5,-sh*.5).lineTo(sw*.5-sk,sh*.5).lineTo(-sw*.5,sh*.5).closePath().fill({color:0xffffff,alpha:.94});
+        txtCol='#061a44';
+      }else if(isFail){
+        sg.moveTo(-sw*.5+sk,-sh*.5).lineTo(sw*.5,-sh*.5).lineTo(sw*.5-sk,sh*.5).lineTo(-sw*.5,sh*.5).closePath().fill({color:0x2a061c,alpha:.92}).stroke({color:0xff2a6d,width:1.6});
+        txtCol='#ff5c8a';
+      }else{
+        sg.moveTo(-sw*.5+sk,-sh*.5).lineTo(sw*.5,-sh*.5).lineTo(sw*.5-sk,sh*.5).lineTo(-sw*.5,sh*.5).closePath().fill({color:0x0a2878,alpha:.92}).stroke({color:0x52f6ff,width:1.6});
+        txtCol='#ffffff';
+      }
+    }else if(T==='p4'){
+      const isOk=kind==='ok'||kind==='done',isFail=kind==='fail';
+      const sw=isOk?44:46,sh=17;
+      sg.roundRect(-sw*.5+2,-sh*.5+2,sw,sh,8).fill({color:0x0a0a0c,alpha:.85});
+      if(isOk){
+        sg.roundRect(-sw*.5,-sh*.5,sw,sh,8).fill({color:0x111116,alpha:.96}).stroke({color:0xffd400,width:2});
+        txtCol='#ffd400';
+      }else if(isFail){
+        sg.roundRect(-sw*.5,-sh*.5,sw,sh,8).fill({color:0x18181c,alpha:.95}).stroke({color:0xff1e56,width:1.8});
+        txtCol='#ff5c7c';
+      }else{
+        sg.roundRect(-sw*.5,-sh*.5,sw,sh,8).fill({color:0xffffff,alpha:.96}).stroke({color:0x141418,width:2});
+        txtCol='#141418';
+      }
+    }else{
+      // P5 Royal: Hard black shadow + stark white jagged cutout + pitch-black/crimson core!
+      const isOk=kind==='ok'||kind==='done',isFail=kind==='fail';
+      const sw=isOk?48:46,sh=18;
+      sg.moveTo(-sw*.5+3,-sh*.5+3).lineTo(sw*.5+4,-sh*.5+1).lineTo(sw*.5+1,sh*.5+4).lineTo(-sw*.5+2,sh*.5+3).closePath().fill({color:0x000000,alpha:.9});
+      sg.moveTo(-sw*.5-2,-sh*.5-1).lineTo(sw*.5+2,-sh*.5-3).lineTo(sw*.5,sh*.5+2).lineTo(-sw*.5-1,sh*.5+1).closePath().fill({color:0xffffff,alpha:1});
+      sg.moveTo(-sw*.5,-sh*.5+1).lineTo(sw*.5,-sh*.5-1).lineTo(sw*.5-2,sh*.5).lineTo(-sw*.5+1,sh*.5-1).closePath().fill({color:isOk?0x09090b:isFail?0x1a0408:0xe0001e,alpha:1});
+      if(isOk)sg.moveTo(-sw*.5,-sh*.5+1).lineTo(-sw*.5+7,-sh*.5+1).lineTo(-sw*.5+5,sh*.5-1).lineTo(-sw*.5+1,sh*.5-1).closePath().fill({color:0xe0001e,alpha:1});
+      txtCol=isFail?'#ff2e55':'#ffffff';
+    }
+    const lt=txt(label,kind==='assigning'?9.5:10.5,txtCol,tStroke,{fontFamily:"'Noto Sans KR',sans-serif",fontWeight:'900',fontStyle:'italic'});
+    lt.anchor.set(.5);lt.x=0;lt.y=0;
+    st.addChild(sg,lt);f.addChild(st);
+  };
+
   if(inRes){
     const nextReady=od.queue.find(q=>q.status==='ready'||q.status==='processing'||q.status==='blocked');
     for(let qi=0;qi<od.queue.length;qi++){
@@ -26654,11 +26706,8 @@ async function queue(M,W,a){// Theme-bespoke frame-breaking turn-order strip (P3
       const done=q.status==='done',fail=!!q.failed||!!q.cancelled;
       const isCtrl=!!window.__VP_oreBridge?.isEarlyControl?.(q);
       const badgeStr=isCtrl?'⚡제어':`${q.w}×${q.h}`;
-      await buildCard(f,qi,w,h,ref?.img,q.name||ref?.name,big,ref?.kind==='s',(done||fail)?(fail?0x26080c:0x051c12):null,fail?0xf87171:done?0x4ade80:null,badgeStr,isCtrl?'#ffd400':'#ffffff');
-      if(done||fail){
-        const stTxt=txt(fail?'✕':'✓',Math.max(16,Math.round(w*.3)),fail?'#f87171':'#4ade80',4,{fontStyle:'italic'});
-        stTxt.anchor.set(.5);stTxt.x=w*.5;stTxt.y=h*.48;f.addChild(stTxt);
-      }
+      await buildCard(f,qi,w,h,ref?.img,q.name||ref?.name,big,ref?.kind==='s',(done||fail)?1:null,null,badgeStr,isCtrl?'#ffd400':'#ffffff');
+      if(done||fail)drawStatusStamp(f,w,h,fail?'fail':'done');
       const spdDiff=(q.w>=2&&!isCtrl)?((q.speed??q.w)-q.w):0;
       const spdLabel=isCtrl?'선제':spdDiff>0?`⚡S${q.speed??q.w}(+${spdDiff})`:spdDiff<0?`S${q.speed??q.w}(${spdDiff})`:`S${q.speed??q.w}`;
       const spdCol=isCtrl?'#ffd400':spdDiff>0?'#ffd400':spdDiff<0?'#fca5a5':(T==='p4'?'#ffd400':T==='p5'?'#ff4d6a':'#7fe0ff');
@@ -26680,11 +26729,8 @@ async function queue(M,W,a){// Theme-bespoke frame-breaking turn-order strip (P3
       const w=big?bigW:cardW,h=big?bigH:cardH,f=new P.Container();
       f.x=x;f.y=railY-h*.5-(big?4:0);
       const qs=qState(o.id);
-      await buildCard(f,oi,w,h,o.img,o.n,big,!o.pc,qs?(qs==='ok'?0x051c12:0x291804):null,qs==='ok'?0x4ade80:qs==='assigning'?0xfbbf24:null,o.v!=null?String(o.v):'','#ffffff');
-      if(qs){
-        const lbl=qs==='ok'?'✓ OK':'확정중',col=qs==='ok'?'#4ade80':'#fbbf24';
-        const ok=txt(lbl,11.5,col,4,{fontStyle:'italic'});ok.anchor.set(.5);ok.x=w*.5;ok.y=h*.52;ok.rotation=-.12;f.addChild(ok);
-      }
+      await buildCard(f,oi,w,h,o.img,o.n,big,!o.pc,qs==='ok'?1:null,null,o.v!=null?String(o.v):'','#ffffff');
+      if(qs)drawStatusStamp(f,w,h,qs);
       if((valCnt.get(o.v)||0)>1){
         const tb=txt('TIE',11,'#ffd400',3.5,{fontStyle:'italic'});
         tb.anchor.set(1,0);tb.x=w+4;tb.y=2;tb.rotation=-.08;f.addChild(tb);

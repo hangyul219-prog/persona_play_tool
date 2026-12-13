@@ -8580,7 +8580,7 @@ window.__VPImpactV3={bind,applyOne,hitForChar,hitForShadow,acceptResult,adjustAw
  };
  A.oreEndRetry=()=>{void finishBattle()};
 
- A.oreForceRound=()=>{void forceNextRound()};A.oreDefenseChoice=e=>{void chooseDefense(e)};A.oreControlOpen=e=>controlOpen(e);A.oreControlDie=e=>{if(ore.controlUI){ore.controlUI.selected=+e.dataset.i;drawModal();}};A.oreControlValue=e=>controlValue(e);A.oreControlSet=e=>{if(ore.controlUI)ore.controlUI.set=+e.value;};A.oreControlCommit=()=>{void controlCommit()};A.oreControlPass=e=>{void controlPass(e)};A.oreBegin=()=>{void begin()};A.oreAppend=()=>{ore.append=!ore.append;refresh()};A.oreDeclare=()=>{void declare()};A.oreRollCommit=()=>{void confirmNativeRoll()};A.oreRevoke=()=>{void revokeDeclaration()};A.oreHealPart=e=>{void healPartChange(e)};A.oreHealSpend=e=>{void healSpentChange(e)};A.oreAreaTarget=e=>{void areaExclusion(e)};A.oreRetarget=e=>{void retargetAction(e)};A.oreAssign=e=>{void assign({dataset:{id:e.dataset.oreActor,action:e.dataset.oreAction,slot:e.dataset.slot||0},value:e.value})};A.oreNoRoll=()=>{void noRoll()};A.oreWait=()=>{void waitDeclare()};A.oreRetry=()=>{void retry()};A.oreAdvance=()=>{const p=ore.data?.phase;if(p==='resolve')void step();else void proceed()};
+ A.oreForceRound=()=>{void forceNextRound()};A.oreDefenseChoice=e=>{void chooseDefense(e)};A.oreControlOpen=e=>controlOpen(e);A.oreControlDie=e=>{if(ore.controlUI){const i=+e.dataset.i;ore.controlUI.selected=ore.controlUI.selected===i?-1:i;drawModal();}};A.oreControlValue=e=>controlValue(e);A.oreControlSet=e=>{if(ore.controlUI){ore.controlUI.set=+e.value;drawModal();}};A.oreControlSetPick=e=>{if(ore.controlUI){ore.controlUI.set=+e.dataset.i;drawModal();}};A.oreControlUndo=()=>{const u=ore.controlUI;if(!u||!u.changes.length)return;const last=u.changes.pop();u.dice[last.i].n=last.from;u.spent=Math.max(0,u.spent-1);u.selected=last.i;const sets=findSets(u.dice.map(d=>d.n)).sets;u.set=sets.length?0:-1;drawModal();};A.oreControlCommit=()=>{void controlCommit()};A.oreControlPass=e=>{void controlPass(e)};A.oreBegin=()=>{void begin()};A.oreAppend=()=>{ore.append=!ore.append;refresh()};A.oreDeclare=()=>{void declare()};A.oreRollCommit=()=>{void confirmNativeRoll()};A.oreRevoke=()=>{void revokeDeclaration()};A.oreHealPart=e=>{void healPartChange(e)};A.oreHealSpend=e=>{void healSpentChange(e)};A.oreAreaTarget=e=>{void areaExclusion(e)};A.oreRetarget=e=>{void retargetAction(e)};A.oreAssign=e=>{void assign({dataset:{id:e.dataset.oreActor,action:e.dataset.oreAction,slot:e.dataset.slot||0},value:e.value})};A.oreNoRoll=()=>{void noRoll()};A.oreWait=()=>{void waitDeclare()};A.oreRetry=()=>{void retry()};A.oreAdvance=()=>{const p=ore.data?.phase;if(p==='resolve')void step();else void proceed()};
  const oldJoin=FB.join.bind(FB);FB.join=async function(...args){const result=await oldJoin(...args);bind();return result};const oldLeave=FB.leave.bind(FB);FB.leave=function(...args){unbind();return oldLeave(...args)};if(joined())bind();
  window.__VP_ORE_flowActive=()=>ready();window.__VP_oreMulti=id=>getActions(id).length;
  window.__VP_oreBridge={
@@ -8668,17 +8668,69 @@ window.__VPImpactV3={bind,applyOne,hitForChar,hitForShadow,acceptResult,adjustAw
    const reserved=new Map();for(const q of d.queue||[])if(q.actor===a.actor&&q.id!==a.id){if(q.controlAdjusted){for(const index of q.controlDiceIndices||[])reserved.set('i'+index,1);continue;}const base=readRollSet(rec,q.originSetIndex??q.setIndex);if(base){const n=Math.max(0,nint(base.w));reserved.set(base.naturalH??base.h,Math.max(n,reserved.get(base.naturalH??base.h)||0));}}
    return (a.controlFinalDice||rec.roll.dice.map((n,i)=>({n,i}))).map(v=>({...v})).filter(die=>{if(reserved.has('i'+die.i))return false;const n=reserved.get(die.n)||0;if(n){reserved.set(die.n,n-1);return false;}return true;});
  }
- function controlOpen(el){const d=ore.data,p=d?.controlPools?.[el.dataset.pool],a=d?.queue?.find(a=>a.id===el.dataset.action);if(!controlEligible(d,p,a)||a.actor!==ownActor()&&!gm())return;ore.controlUI={pool:p.id,action:a.id,scope:scopeNow(),dice:controlDice(d,a),changes:[],spent:0,selected:-1,set:0};openModal(controlBody);}
- function controlBody(){const u=ore.controlUI,p=ore.data?.controlPools?.[u?.pool],a=ore.data?.queue?.find(a=>a.id===u?.action);if(!u||!p||!a)return {title:'제어 어썸',body:'현재 판정이 바뀌었어.'};const sets=findSets(u.dice.map(d=>d.n)).sets;return {title:'제어 ['+escOre(p.elem)+'] · 한 번의 판정',body:`<p>${escOre(a.name+' · '+a.label)} · 사용 ${u.spent}/${p.amount}개</p><div class="vp-control-dice">${u.dice.map((die,i)=>`<button data-a="oreControlDie" data-i="${i}" class="${u.selected===i?'selected':''}">${die.n}</button>`).join('')}</div>${u.selected>=0?`<p>낮출 눈 선택</p>${Array.from({length:u.dice[u.selected].n-1},(_,i)=>`<button data-a="oreControlValue" data-v="${i+1}" ${u.spent>=p.amount?'disabled':''}>${i+1}</button>`).join('')}`:''}<label>최종 세트<select onchange="A.oreControlSet(this)"><option value="-1">일치 세트 사용하지 않기</option>${sets.map((s,i)=>`<option value="${i}" ${u.set===i?'selected':''}>${s.w}×${s.h}</option>`).join('')}</select></label><p>다른 행동에 배정된 주사위는 잠겨 있어. 남은 제어 어썸은 이 판정이 끝나면 사라져.</p>`,foot:'<button class="btn" data-a="mClose">닫기</button><button class="btn pri" data-a="oreControlCommit">어썸 조정·세트 확정</button>'};}
- function controlValue(el){const u=ore.controlUI,p=ore.data?.controlPools?.[u?.pool],n=Number(el.dataset.v);if(!u||!p||u.selected<0||u.spent>=p.amount||!Number.isInteger(n)||n<1||n>=u.dice[u.selected].n)return;u.changes.push({i:u.selected,from:u.dice[u.selected].n,to:n});u.dice[u.selected].n=n;u.selected=-1;u.spent++;u.set=0;drawModal();}
- async function controlPass(el){const s=scopeNow(),pool=String(el.dataset.pool),id=String(el.dataset.action);await txn(d=>{if(!sameScope(s,d)||d.phase!=='resolve')return;const p=d.controlPools?.[pool],a=d.queue?.find(a=>a.id===id);if(!controlEligible(d,p,a)||a.actor!==ownActor()&&!gm())return;p.preparedFor=id;p.used=true;p.spent=0;return d;});}
+ function controlOpen(el){const d=ore.data,p=d?.controlPools?.[el.dataset.pool],a=d?.queue?.find(a=>a.id===el.dataset.action);if(!controlEligible(d,p,a)||a.actor!==ownActor()&&!gm())return;const dice=controlDice(d,a),sets=findSets(dice.map(x=>x.n)).sets;ore.controlUI={pool:p.id,action:a.id,scope:scopeNow(),dice,origDice:dice.map(x=>x.n),changes:[],spent:0,selected:-1,set:sets.length?0:-1};openModal(controlBody);}
+ function controlBody(){
+   const u=ore.controlUI,p=ore.data?.controlPools?.[u?.pool],a=ore.data?.queue?.find(a=>a.id===u?.action);
+   if(!u||!p||!a)return {title:'제어 어썸',body:'<p>현재 판정이 바뀌었어.</p>',foot:'<button class="btn" data-a="mClose">닫기</button>'};
+   const sets=findSets(u.dice.map(d=>d.n)).sets;
+   if(u.set>=sets.length)u.set=sets.length?0:-1;
+   const rem=Math.max(0,p.amount-u.spent);
+   const eCol=({물리:'#fb923c',화염:'#ff5a2a',빙결:'#38bdf8',전격:'#facc15',질풍:'#4ade80',염동:'#f472b6',핵열:'#60a5fa',축복:'#fde047',주원:'#c084fc',만능:'#e2e8f0'})[p.elem]||'#38bdf8';
+   const pips=Array.from({length:p.amount},(_,k)=>`<i class="vcm-pip${k<rem?' on':''}"></i>`).join('');
+   const diceHtml=u.dice.length
+     ?u.dice.map((die,i)=>{
+       const orig=u.origDice?.[i]??die.n,chg=die.n!==orig,canPick=die.n>1&&(rem>0||u.selected===i);
+       return `<button type="button" class="vcm-die${u.selected===i?' sel':''}${chg?' chg':''}" data-a="oreControlDie" data-i="${i}" ${!canPick&&u.selected!==i?'disabled':''}><b>${die.n}</b>${chg?`<small>${orig}→${die.n}</small>`:`<small>${die.n<=1?'최소':'클릭'}</small>`}</button>`;
+     }).join('')
+     :`<div class="vcm-empty">조정할 수 있는 남는 주사위가 없어요. 아래 <b>조정 없이 진행</b>을 눌러 넘어가세요.</div>`;
+   const pickerHtml=u.selected>=0&&u.dice[u.selected]&&u.dice[u.selected].n>1
+     ?`<div class="vcm-pick"><div class="vcm-pick-hd"><span>선택한 주사위 <b>${u.dice[u.selected].n}</b> → 낮출 눈 선택</span></div><div class="vcm-vals">${Array.from({length:u.dice[u.selected].n-1},(_,i)=>`<button type="button" class="vcm-val" data-a="oreControlValue" data-v="${i+1}" ${rem<=0?'disabled':''}>${i+1}</button>`).join('')}</div></div>`
+     :'';
+   const setsHtml=`<div class="vcm-sets">`+
+     sets.map((s,i)=>`<button type="button" class="vcm-set${u.set===i?' on':''}" data-a="oreControlSetPick" data-i="${i}"><b>${s.w}×${s.h}</b><small>폭 ${s.w} · 높이 ${s.h}</small></button>`).join('')+
+     `<button type="button" class="vcm-set none${u.set===-1?' on':''}" data-a="oreControlSetPick" data-i="-1"><b>세트 미사용</b><small>판정 실패 처리</small></button>`+
+   `</div>`;
+   return {
+     title:`⚡ 제어 [${escOre(p.elem)}] 어썸 조정`,
+     body:`<div class="vcm-wrap" style="--ec:${eCol}">`+
+       `<div class="vcm-hero"><div><div class="vcm-who">${escOre(a.name)} · ${escOre(a.label)}</div><div class="vcm-sub">1회 판정 전용 · 다른 행동에 배정된 주사위는 잠겨 있어요</div></div><div class="vcm-aw"><span>잔여 어썸 <b>${rem}/${p.amount}</b></span><div class="vcm-pips">${pips}</div></div></div>`+
+       `<div class="vcm-sec"><div class="vcm-sec-hd"><span>남는 주사위 (Loose Dice)</span>${u.changes.length?`<button type="button" class="vcm-undo" data-a="oreControlUndo">↩ 되돌리기</button>`:''}</div><div class="vcm-dice">${diceHtml}</div>${pickerHtml}</div>`+
+       `<div class="vcm-sec"><div class="vcm-sec-hd"><span>최종 적용 세트</span><small>${sets.length?`${sets.length}개 세트 구성됨`:'일치 세트 없음'}</small></div>${setsHtml}</div>`+
+       `<div class="vcm-note">✦ 조정 후 남은 제어 어썸은 이번 판정이 끝나면 자동으로 소멸합니다.</div>`+
+     `</div>`,
+     foot:`<button type="button" class="btn" data-a="mClose">닫기</button>`+
+       `<button type="button" class="btn" data-a="oreControlPass" data-pool="${escOre(p.id)}" data-action="${escOre(a.id)}">⏭ 조정 없이 진행</button>`+
+       `<button type="button" class="btn pri" data-a="oreControlCommit" ${u.dice.length?'':'disabled'}>⚡ 어썸 조정 · 세트 확정</button>`
+   };
+ }
+ function controlValue(el){const u=ore.controlUI,p=ore.data?.controlPools?.[u?.pool],n=Number(el.dataset.v);if(!u||!p||u.selected<0||u.spent>=p.amount||!Number.isInteger(n)||n<1||n>=u.dice[u.selected].n)return;u.changes.push({i:u.selected,from:u.dice[u.selected].n,to:n});u.dice[u.selected].n=n;u.selected=-1;u.spent++;const sets=findSets(u.dice.map(d=>d.n)).sets;u.set=sets.length?0:-1;drawModal();}
+ async function controlPass(el){
+   const s=scopeNow(),pool=String(el.dataset.pool),id=String(el.dataset.action);
+   const ok=await txn(d=>{
+     if(!sameScope(s,d)||d.phase!=='resolve')return;
+     const p=d.controlPools?.[pool],a=d.queue?.find(a=>a.id===id);
+     if(!controlEligible(d,p,a)||a.actor!==ownActor()&&!gm())return;
+     p.preparedFor=id;p.used=true;p.spent=0;
+     if(Array.isArray(d.pendingControl)){
+       d.pendingControl=d.pendingControl.filter(c=>!(c.pool===pool&&c.action===id));
+       if(!d.pendingControl.length)delete d.pendingControl;
+     }
+     return d;
+   });
+   if(ok&&ore.controlUI&&ore.controlUI.pool===pool&&ore.controlUI.action===id){ore.controlUI=null;closeModal();}
+ }
  async function controlCommit(){
    const u=ore.controlUI;if(!u||!sameScope(u.scope))return;
    const ok=await txn(d=>{if(!sameScope(u.scope,d)||d.phase!=='resolve')return;const p=d.controlPools?.[u.pool],a=d.queue?.find(a=>a.id===u.action);if(!controlEligible(d,p,a)||a.actor!==ownActor()&&!gm())return;const wasDone=a.status==='done';
      const free=controlDice(d,a),replay=free.map(v=>v.n);if(free.length!==u.dice.length||free.some((v,i)=>v.i!==u.dice[i].i)||u.spent!==u.changes.length||u.spent>p.amount)return;for(const c of u.changes){if(replay[c.i]!==c.from||!Number.isInteger(c.to)||c.to<1||c.to>=c.from)return;replay[c.i]=c.to;}if(replay.some((n,i)=>n!==u.dice[i].n))return;
      const set=findSets(u.dice.map(v=>v.n)).sets[u.set],rec=d.actors[a.actor];if(set){const adjusted={...set,naturalH:set.h,w:Math.max(1,set.w+nint(rec.roll.widthShift)),h:Math.min(10,Math.max(1,set.h+nint(rec.roll.heightShift)))};const single={...rec,roll:{...rec.roll,sets:[adjusted]}};const next=queueAction(a.actor,single,{...a,personaId:a.personaId},0);Object.assign(a,next,{id:u.action,originAction:a.originAction,setIndex:a.setIndex,originSetIndex:a.originSetIndex,controlAdjusted:true,choiceRequired:a.choiceRequired});a.controlDiceIndices=u.dice.filter(v=>v.n===set.h).map(v=>v.i);}else{a.failed=true;a.baseFailed=true;a.w=0;}
      a.controlFinalDice=u.dice.map(v=>({...v}));if(wasDone){a.status='done';delete a.execution;}
-     p.used=true;p.preparedFor=a.id;p.spent=u.spent;p.dice=u.dice.map(v=>v.n);refreshQueueState(d);return d;});
+     p.used=true;p.preparedFor=a.id;p.spent=u.spent;p.dice=u.dice.map(v=>v.n);
+     if(Array.isArray(d.pendingControl)){
+       d.pendingControl=d.pendingControl.filter(c=>!(c.pool===u.pool&&c.action===u.action));
+       if(!d.pendingControl.length)delete d.pendingControl;
+     }
+     refreshQueueState(d);return d;});
    if(ok){ore.controlUI=null;closeModal();await systemNotice('제어 어썸 조정 완료 · '+actorName(ore.data.queue.find(a=>a.id===u.action)?.actor||'')+' · '+u.spent+'개 사용','control_commit_'+u.pool);}
  }
  async function forceNextRound(){
@@ -9244,14 +9296,14 @@ window.__VPImpactV3={bind,applyOne,hitForChar,hitForShadow,acceptResult,adjustAw
  function statusRowHtml(r,id){
    const st=combatBadges(r,id);
    const chips=[];
-   if(st.down)chips.push('<span class="vp-st-chip down" title="다운 상태">DOWN</span>');
+   if(st.down)chips.push('<span class="vp-st-chip down" data-tip-k="down" data-tip-t="DOWN (다운)" data-tip-b="쓰러진 상태 · 상대로부터 공격받을 때 상대 주사위 +1d">DOWN</span>');
    if(st.ail){
      const ad=AIL_DESC[st.ail.replace(/\s+/g,'')]||'상태이상 적용 중';
-     chips.push(`<span class="vp-st-chip ail" title="${escS(ad)}">✦ ${escS(st.ail)}${st.ailRounds>0?` ${st.ailRounds}R`:''}</span>`);
+     chips.push(`<span class="vp-st-chip ail" data-tip-k="ail" data-tip-t="✦ ${escS(st.ail)}${st.ailRounds>0?` (${st.ailRounds}라운드 남음)`:''}" data-tip-b="${escS(ad)}">✦ ${escS(st.ail)}${st.ailRounds>0?` ${st.ailRounds}R`:''}</span>`);
    }
-   for(const b of st.buffs)chips.push(`<span class="vp-st-chip buff" title="${escS(b.k)}: ${escS(b.desc)} (남은 ${b.n}회)">▲ ${escS(b.k)} ×${b.n}</span>`);
-   for(const d of st.debuffs)chips.push(`<span class="vp-st-chip debuff" title="${escS(d.k)}: ${escS(d.desc)} (남은 ${d.n}회)">▼ ${escS(d.k)} ×${d.n}</span>`);
-   for(const c of st.controls)chips.push(`<span class="vp-st-chip ctrl" style="--ec:${c.color}" title="제어 어썸: 다음 ${escS(c.elem)} 공격/방어 1회 판정에서 남는 주사위 ${c.amount}회 조정 가능">⚡ 제어[${escS(c.elem)}] +${c.amount}</span>`);
+   for(const b of st.buffs)chips.push(`<span class="vp-st-chip buff" data-tip-k="buff" data-tip-t="▲ ${escS(b.k)} (남은 ${b.n}회)" data-tip-b="${escS(b.desc)}">▲ ${escS(b.k)} ×${b.n}</span>`);
+   for(const d of st.debuffs)chips.push(`<span class="vp-st-chip debuff" data-tip-k="debuff" data-tip-t="▼ ${escS(d.k)} (남은 ${d.n}회)" data-tip-b="${escS(d.desc)}">▼ ${escS(d.k)} ×${d.n}</span>`);
+   for(const c of st.controls)chips.push(`<span class="vp-st-chip ctrl" style="--ec:${c.color}" data-tip-k="ctrl" data-tip-t="⚡ 제어 [${escS(c.elem)}] 어썸 +${c.amount}" data-tip-b="다음 ${escS(c.elem)} 공격 또는 ${escS(c.elem)}에 대한 방어 1회 판정에서 남는 주사위를 ${c.amount}회 낮춰 조정할 수 있습니다.">⚡ 제어[${escS(c.elem)}] +${c.amount}</span>`);
    let html=chips.length?`<div class="tp-sts">${chips.join('')}</div>`:'';
    if(r?.kind==='s'&&r.s){
      const s=r.s,gm=typeof plIsGM==='function'&&plIsGM();
@@ -9335,10 +9387,10 @@ window.__VPImpactV3={bind,applyOne,hitForChar,hitForShadow,acceptResult,adjustAw
          el.classList.toggle('vp-has-ail',!!st.ail);
          el.classList.toggle('vp-has-ctrl',st.controls.length>0);
          const tags=[];
-         for(const c of st.controls)tags.push(`<i class="tk2-st ctrl" style="--ec:${c.color}">⚡${escS(c.elem.slice(0,2))}+${c.amount}</i>`);
-         if(st.ail)tags.push(`<i class="tk2-st ail">${escS(st.ail)}</i>`);
-         for(const b of st.buffs)tags.push(`<i class="tk2-st buff">▲${escS(b.short)}×${b.n}</i>`);
-         for(const d of st.debuffs)tags.push(`<i class="tk2-st debuff">▼${escS(d.short)}×${d.n}</i>`);
+         for(const c of st.controls)tags.push(`<i class="tk2-st ctrl" style="--ec:${c.color}" data-tip-k="ctrl" data-tip-t="⚡ 제어 [${escS(c.elem)}] 어썸 +${c.amount}" data-tip-b="다음 ${escS(c.elem)} 공격/방어 1회 판정에서 남는 주사위 ${c.amount}회 조정 가능">⚡${escS(c.elem.slice(0,2))}+${c.amount}</i>`);
+         if(st.ail){const ad=AIL_DESC[st.ail.replace(/\s+/g,'')]||'상태이상 적용 중';tags.push(`<i class="tk2-st ail" data-tip-k="ail" data-tip-t="✦ ${escS(st.ail)}${st.ailRounds>0?` (${st.ailRounds}라운드 남음)`:''}" data-tip-b="${escS(ad)}">${escS(st.ail)}</i>`);}
+         for(const b of st.buffs)tags.push(`<i class="tk2-st buff" data-tip-k="buff" data-tip-t="▲ ${escS(b.k)} (남은 ${b.n}회)" data-tip-b="${escS(b.desc)}">▲${escS(b.short)}×${b.n}</i>`);
+         for(const d of st.debuffs)tags.push(`<i class="tk2-st debuff" data-tip-k="debuff" data-tip-t="▼ ${escS(d.k)} (남은 ${d.n}회)" data-tip-b="${escS(d.desc)}">▼${escS(d.short)}×${d.n}</i>`);
          let box=el.querySelector(':scope > .tk2-sts');
          if(!tags.length){if(box)box.remove();continue;}
          if(!box){box=document.createElement('div');box.className='tk2-sts';el.appendChild(box);}
@@ -9377,6 +9429,7 @@ window.__VPImpactV3={bind,applyOne,hitForChar,hitForShadow,acceptResult,adjustAw
  stCss.textContent=`
    .bt-toks .tk2>.tk2-sts{position:absolute;left:50%;bottom:calc(100% + 4px);transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;gap:2px;max-width:168px;z-index:7;pointer-events:none}
    .bt-toks .tk2.figure>.tk2-sts{bottom:calc(100% - 6px)}
+   .bt-toks .tk2>.tk2-sts .tk2-st{pointer-events:auto!important;cursor:help}
    .tk2-st{font-style:normal;font-size:10px;font-weight:900;line-height:1.15;padding:2px 5px;white-space:nowrap;border-radius:2px;border:1px solid rgba(255,255,255,.35);box-shadow:0 2px 5px rgba(0,0,0,.75);letter-spacing:-.02em}
    .tk2-st.buff{background:linear-gradient(135deg,#0284c7,#0ea5e9);color:#fff;border-color:#7dd3fc}
    .tk2-st.debuff{background:linear-gradient(135deg,#7e22ce,#a855f7);color:#fff;border-color:#e9d5ff}
@@ -9401,8 +9454,102 @@ window.__VPImpactV3={bind,applyOne,hitForChar,hitForShadow,acceptResult,adjustAw
    .dux-imp-chip.ail.hot{background:rgba(194,65,12,.92);color:#fff;border-color:#fdba74}
    .dux-imp-chip.ctrl{background:linear-gradient(125deg,rgba(10,14,26,.92),color-mix(in srgb,var(--ec,#38bdf8) 38%,rgba(10,14,26,.92)));color:#fff;border:1.5px solid var(--ec,#38bdf8)}
    .dux-imp-chip.ctrl.hot{box-shadow:0 0 10px var(--ec,#38bdf8)}
+   /* Instant floating status tooltip */
+   #vpStatusTip{position:fixed;z-index:2147483000;pointer-events:none;display:none;max-width:280px;padding:7px 11px;background:rgba(7,10,18,.96);color:#f8fafc;border:1.5px solid #38bdf8;border-left:5px solid #38bdf8;box-shadow:4px 4px 0 rgba(0,0,0,.65);font-family:'Noto Sans KR',sans-serif;line-height:1.38}
+   #vpStatusTip.on{display:block}
+   #vpStatusTip[data-k="debuff"]{border-color:#c084fc;border-left-color:#a855f7}
+   #vpStatusTip[data-k="ail"]{border-color:#fdba74;border-left-color:#ef4444}
+   #vpStatusTip[data-k="down"]{border-color:#fca5a5;border-left-color:#dc2626}
+   #vpStatusTip[data-k="ctrl"]{border-color:#fde047;border-left-color:#facc15}
+   #vpStatusTip b{display:block;font-size:12px;font-weight:900;margin-bottom:2px;color:#fff}
+   #vpStatusTip span{display:block;font-size:11px;color:#cbd5e1}
+   /* Redesigned Control Awesome Adjustment Modal */
+   .vcm-wrap{display:flex;flex-direction:column;gap:12px;font-family:'Noto Sans KR',sans-serif}
+   .vcm-hero{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 14px;background:linear-gradient(125deg,rgba(12,16,30,.96) 35%,color-mix(in srgb,var(--ec,#38bdf8) 28%,rgba(12,16,30,.96)));border:1.5px solid var(--ec,#38bdf8);border-left:6px solid var(--ec,#38bdf8);box-shadow:4px 4px 0 rgba(0,0,0,.55)}
+   .vcm-who{font-size:15.5px;font-weight:900;color:#fff;letter-spacing:-.01em}
+   .vcm-sub{font-size:11px;color:#cbd5e1;margin-top:2px}
+   .vcm-aw{display:flex;flex-direction:column;align-items:flex-end;gap:4px;white-space:nowrap}
+   .vcm-aw span{font-size:11.5px;font-weight:800;color:#e2e8f0}
+   .vcm-aw b{color:var(--ec,#38bdf8);font-size:14px}
+   .vcm-pips{display:flex;gap:5px}
+   .vcm-pip{display:inline-block;width:9px;height:9px;transform:rotate(45deg);background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.35)}
+   .vcm-pip.on{background:var(--ec,#38bdf8);border-color:#fff;box-shadow:0 0 8px var(--ec,#38bdf8)}
+   .vcm-sec{display:flex;flex-direction:column;gap:7px;padding:10px 12px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.12)}
+   .vcm-sec-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;font-weight:900;color:#e2e8f0}
+   .vcm-sec-hd small{font-weight:700;color:#94a3b8}
+   .vcm-undo{padding:3px 9px;font-size:11px;font-weight:800;background:rgba(255,255,255,.1);color:#f8fafc;border:1px solid rgba(255,255,255,.28);cursor:pointer}
+   .vcm-undo:hover{background:rgba(255,255,255,.2)}
+   .vcm-dice{display:flex;flex-wrap:wrap;gap:8px}
+   .vcm-die{width:54px;height:58px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:#0f172a;color:#fff;border:2px solid rgba(255,255,255,.28);box-shadow:3px 3px 0 rgba(0,0,0,.5);cursor:pointer;transition:transform .12s ease,border-color .12s ease,box-shadow .12s ease}
+   .vcm-die:hover:not(:disabled){transform:translateY(-2px);border-color:var(--ec,#38bdf8)}
+   .vcm-die.sel{border-color:#fde047;background:#1e293b;transform:translateY(-3px) scale(1.06);box-shadow:0 0 12px rgba(250,204,21,.65),3px 4px 0 rgba(0,0,0,.6)}
+   .vcm-die.chg{border-color:var(--ec,#38bdf8);background:color-mix(in srgb,var(--ec,#38bdf8) 20%,#0f172a)}
+   .vcm-die:disabled{opacity:.42;cursor:not-allowed}
+   .vcm-die b{font-size:21px;font-weight:900;line-height:1;font-family:'Rajdhani','Anton',sans-serif}
+   .vcm-die small{font-size:9.5px;font-weight:800;color:#94a3b8}
+   .vcm-die.chg small{color:var(--ec,#38bdf8)}
+   .vcm-empty{font-size:12px;color:#fca5a5;padding:6px 2px;line-height:1.45}
+   .vcm-pick{padding:8px 10px;background:rgba(250,204,21,.08);border:1px solid rgba(250,204,21,.45);display:flex;flex-direction:column;gap:6px}
+   .vcm-pick-hd{font-size:11.5px;font-weight:800;color:#fef08a}
+   .vcm-vals{display:flex;flex-wrap:wrap;gap:6px}
+   .vcm-val{width:34px;height:34px;font-size:15px;font-weight:900;background:#111827;color:#fff;border:1.5px solid #fde047;cursor:pointer}
+   .vcm-val:hover:not(:disabled){background:#fde047;color:#0a0a0c}
+   .vcm-val:disabled{opacity:.35;cursor:not-allowed}
+   .vcm-sets{display:flex;flex-wrap:wrap;gap:7px}
+   .vcm-set{display:flex;flex-direction:column;align-items:flex-start;padding:7px 12px;background:#0f172a;color:#e2e8f0;border:1.5px solid rgba(255,255,255,.22);cursor:pointer;min-width:96px}
+   .vcm-set:hover{border-color:var(--ec,#38bdf8)}
+   .vcm-set.on{background:color-mix(in srgb,var(--ec,#38bdf8) 24%,#0f172a);border-color:var(--ec,#38bdf8);color:#fff;box-shadow:0 0 10px color-mix(in srgb,var(--ec,#38bdf8) 50%,transparent)}
+   .vcm-set.none.on{background:rgba(220,38,38,.22);border-color:#f87171}
+   .vcm-set b{font-size:15px;font-weight:900}
+   .vcm-set small{font-size:10px;color:#94a3b8}
+   .vcm-set.on small{color:#e2e8f0}
+   .vcm-note{font-size:11px;color:#94a3b8}
+   /* Live Wheel Action Description Card */
+   #vpDuxWheelInfo{position:fixed;left:min(540px,45vw);bottom:24px;z-index:48;width:min(340px,42vw);display:none;flex-direction:column;gap:6px;padding:11px 14px;background:rgba(7,10,18,.88);color:#f8fafc;border:2px solid var(--dux-acc,#33b6ff);border-left:6px solid var(--dux-acc,#33b6ff);box-shadow:6px 6px 0 rgba(0,0,0,.55);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);font-family:'Noto Sans KR',sans-serif;pointer-events:none}
+   #vpDuxWheelInfo.on{display:flex}
+   .dwi-hd{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+   .dwi-title{font-size:15px;font-weight:900;color:#fff}
+   .dwi-kind{font-size:10.5px;font-weight:900;padding:1px 6px;background:var(--dux-acc,#33b6ff);color:var(--dux-acc-fg,#031329);transform:skewX(-8deg)}
+   .dwi-meta{display:flex;flex-wrap:wrap;gap:4px}
+   .dwi-pill{font-size:10.5px;font-weight:800;padding:1px 6px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.22);color:#e2e8f0}
+   .dwi-pill.ex{background:rgba(56,189,248,.18);border-color:rgba(56,189,248,.5);color:#bae6fd}
+   .dwi-desc{font-size:11.5px;color:#e2e8f0;line-height:1.48;padding-top:3px;border-top:1px solid rgba(255,255,255,.12)}
  `;
  document.head.append(stCss);
+
+ /* Global instant tooltip for buff/debuff/ailment/control badges */
+ const tipEl=document.createElement('div');
+ tipEl.id='vpStatusTip';
+ document.body.appendChild(tipEl);
+ let tipTarget=null;
+ const posTip=(x,y)=>{
+   const tw=tipEl.offsetWidth||220,th=tipEl.offsetHeight||54;
+   const lx=Math.min(innerWidth-tw-12,Math.max(12,x+14));
+   const ly=y-th-14>12?y-th-14:Math.min(innerHeight-th-12,y+18);
+   tipEl.style.left=Math.round(lx)+'px';
+   tipEl.style.top=Math.round(ly)+'px';
+ };
+ document.addEventListener('pointerover',e=>{
+   const el=e.target?.closest?.('[data-tip-t]');
+   if(!el)return;
+   tipTarget=el;
+   tipEl.dataset.k=el.dataset.tipK||'buff';
+   tipEl.innerHTML=`<b>${escS(el.dataset.tipT)}</b><span>${escS(el.dataset.tipB||'')}</span>`;
+   tipEl.classList.add('on');
+   posTip(e.clientX,e.clientY);
+ },true);
+ document.addEventListener('pointermove',e=>{
+   if(!tipTarget)return;
+   if(!tipTarget.isConnected){tipTarget=null;tipEl.classList.remove('on');return;}
+   posTip(e.clientX,e.clientY);
+ },{passive:true});
+ document.addEventListener('pointerout',e=>{
+   if(!tipTarget)return;
+   const rel=e.relatedTarget?.closest?.('[data-tip-t]');
+   if(rel===tipTarget)return;
+   tipTarget=null;
+   tipEl.classList.remove('on');
+ },true);
 })();
 </script>
 <style id="vp-ribbon-fit">
@@ -23805,7 +23952,9 @@ function lay(){const ui=VD.ui,cards=[...ui.querySelectorAll('.vc')],n=cards.leng
   cards.forEach((c,i)=>{let d=((i-f)%n+n)%n;if(d>n/2)d-=n;const p=place(d),jump=VD.d[i]!=null&&Math.abs(d-VD.d[i])>1;VD.d[i]=d;
     c.classList.toggle('on',!d);c.dataset.dist=Math.min(4,Math.abs(d));c.style.transition=jump?'none':'';
     c.style.transform=`translate(${p.x}px,calc(${p.y}px - 50%)) rotate(${p.r}deg) scale(${p.s})`;c.style.opacity=p.o;c.style.zIndex=20-Math.abs(d);c.style.pointerEvents=p.o?'':'none'});
-  VD.key=VD.items[f]?.k||''}
+  VD.key=VD.items[f]?.k||'';
+  try{window.__VP_onDialFocus?.(VD.items[f],ui);}catch(_){}
+}
 function turn(dir){const n=VD.items.length;if(!dir||n<2)return;VD.f=((VD.f+dir)%n+n)%n;lay();try{window.__VPSfx?.('cursor')}catch(e){}}
 const orig=k=>[...(cmd()?.querySelectorAll('.act-btn')||[])].find(b=>b.dataset.k===k);
 function pick(i){const it=VD.items[i];if(!it)return;if(VD.om){VD.ui.classList.remove('go');void VD.ui.offsetWidth;VD.ui.classList.add('go');VD.om.onPick?.(it,i);return}const b=orig(it.k);if(!b)return;
@@ -30406,6 +30555,58 @@ A.duxShowDetail=e=>{
 };
 A.duxCloseDetail=()=>closeActionDetail();
 
+/* Live skill description card while action wheel (#vdUI) is pointing at an action */
+function syncWheelInfo(item,ui){
+  let box=document.getElementById('vpDuxWheelInfo');
+  const wrap=document.getElementById('btWrap');
+  const visible=!!(ui&&ui.offsetParent&&item&&!wrap?.classList.contains('dux-picking-target')&&!wrap?.classList.contains('dux-folded')&&!ui.classList.contains('dux-picking-target'));
+  if(!visible){box?.classList.remove('on');return;}
+  const actor=activeActorId()||B()?.ownActor?.()||'';
+  const k=String(item.k||''),raw=k.startsWith('sh:')?k.slice(3):k,parts=raw.split(':');
+  const type=parts[0]||'';
+  const ctx=window.__VP_actCtx?.();
+  let act=ctx?.list?.find?.(x=>x.key===k)||null;
+  if(!act&&actor){
+    const M=plBtModel(),r=M&&plBtFind(actor,M);
+    if(r?.kind==='s'&&r.s){
+      const pi=Number(parts[1]),ti=Number(parts[2]);
+      const sp=r.s.parts?.[pi],ts=sp&&typeof parseQualities==='function'?parseQualities(sp.q||'').traits||[]:[];
+      const tr=ts[ti];
+      act={key:k,type:type==='공격'?'attack':type,label:item.label||tr?.name||'',partIndex:Number.isInteger(pi)?pi:null,traitIndex:Number.isInteger(ti)?ti:null};
+    }
+  }
+  act=act||{key:k,type,label:item.label||''};
+  const td=(actor&&B()?.traitData?.(actor,act))||{};
+  const tr=td.trait||{};
+  const part=td.part||null;
+  const ex=(actor&&B()?.actionEx?.(actor,act))||tr.ex||{};
+  const typeNames={attack:'공격',ailment:'상태이상',heal:'치유',useful:'유용 / 보조',guard:'방어',defense:'방어',analyze:'분석',negotiate:'교섭',escape:'도주',wait:'대기',item:'아이템',stand:'일어나기',down:'다운',baton:'배턴 터치',cure:'상태이상 치료'};
+  const kindStr=tr.type||typeNames[act.type]||item.m?.kind||'행동';
+  const elemStr=tr.elem||(act.type==='attack'?'물리':'');
+  const desc=tr.note||tr.desc||act.detail||actionRuleDesc(act,tr,ex);
+  const exEntries=Object.entries(ex||{}).filter(([,v])=>v&&Number(v)!==0&&v!==false);
+  const pills=[
+    part?.name?`<span class="dwi-pill">부위: ${esc(part.name)}</span>`:'',
+    item.m?.pool?`<span class="dwi-pill">풀 ${esc(item.m.pool)}</span>`:'',
+    ...exEntries.map(([ek,ev])=>`<span class="dwi-pill ex">✦ ${esc(ek)}${ev===true?'':` ${esc(ev)}`}</span>`)
+  ].filter(Boolean);
+  const imp=actor&&typeof window.__VP_declareImpactHtml==='function'?window.__VP_declareImpactHtml(actor,[act]):'';
+  if(!desc&&!pills.length&&!imp){box?.classList.remove('on');return;}
+  if(!box){box=document.createElement('div');box.id='vpDuxWheelInfo';document.body.appendChild(box);}
+  box.innerHTML=`<div class="dwi-hd"><span class="dwi-title">${esc(item.label||act.label||'행동')}</span><span class="dwi-kind">${esc(kindStr)}${elemStr?` · ${esc(elemStr)}`:''}</span></div>`+
+    (pills.length?`<div class="dwi-meta">${pills.join('')}</div>`:'')+
+    (desc?`<div class="dwi-desc">${esc(desc)}</div>`:'')+
+    imp;
+  box.classList.add('on');
+}
+window.__VP_onDialFocus=syncWheelInfo;
+setInterval(()=>{
+  const box=document.getElementById('vpDuxWheelInfo');
+  if(!box||!box.classList.contains('on'))return;
+  const ui=document.getElementById('vdUI'),wrap=document.getElementById('btWrap');
+  if(!ui||!ui.offsetParent||wrap?.classList.contains('dux-picking-target')||wrap?.classList.contains('dux-folded')||ui.classList.contains('dux-picking-target'))box.classList.remove('on');
+},250);
+
 /* Clicking any declared action ribbon on the battlefield opens its skill/rule explanation */
 document.addEventListener('click',e=>{
   const rib=e.target?.closest?.('#btStage .vp-ore-ribbon[data-action-id]');
@@ -35232,7 +35433,10 @@ function paintResolveBar(){
   const doneCnt=q.filter(a=>a.status==='done').length;
   const cur=q.find(a=>a.status==='processing'||a.status==='blocked'||a.status==='error')||q.find(a=>a.status==='ready');
   const pendingDef=(d.pendingDefense||[]).length>0;
-  const pendingCtrl=(d.pendingControl||[]).length>0;
+  const pendingCtrl=(d.pendingControl||[]).some(c=>{
+    const p=d.controlPools?.[c.pool],a=d.queue?.find(x=>x.id===c.action);
+    return p&&a&&!p.used&&!p.preparedFor;
+  });
 
   if(!cur){
     clearResolveSpotlight();

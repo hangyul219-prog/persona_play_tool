@@ -28580,25 +28580,46 @@ body.ooc-open #vpDuxActDetail{right:calc(var(--dux-ooc-w,0px) + 18px)}
   pointer-events:none;white-space:nowrap;z-index:28;
 }
 
-/* Active declaration-turn token diagonal hard-edge theme drop shadow (attribute-based to survive plPaint className updates) */
+/* Active declaration-turn token radial hard-edge theme drop shadow (away from screen center) */
 #btToks .tk2[data-dux-turn="1"]{z-index:24}
 #btToks .tk2[data-dux-turn="1"] .tk2-im{
-  filter:drop-shadow(-3px -3px 0 #fff) drop-shadow(-6px -6px 0 #e60012) drop-shadow(-9px -9px 0 #e60012)!important;
+  filter:
+    drop-shadow(calc(var(--dux-ds-x,-0.707) * 4px) calc(var(--dux-ds-y,-0.707) * 4px) 0 #fff)
+    drop-shadow(calc(var(--dux-ds-x,-0.707) * 8px) calc(var(--dux-ds-y,-0.707) * 8px) 0 #e60012)
+    drop-shadow(calc(var(--dux-ds-x,-0.707) * 12px) calc(var(--dux-ds-y,-0.707) * 12px) 0 #e60012)!important;
 }
 #btToks .tk2[data-dux-turn="1"].figure .tk2-im{
-  filter:drop-shadow(-3px -3px 0 #fff) drop-shadow(-6px -6px 0 #e60012) drop-shadow(-9px -9px 0 #e60012) drop-shadow(3px 5px 2px rgba(0,0,0,.75))!important;
+  filter:
+    drop-shadow(calc(var(--dux-ds-x,-0.707) * 4px) calc(var(--dux-ds-y,-0.707) * 4px) 0 #fff)
+    drop-shadow(calc(var(--dux-ds-x,-0.707) * 8px) calc(var(--dux-ds-y,-0.707) * 8px) 0 #e60012)
+    drop-shadow(calc(var(--dux-ds-x,-0.707) * 12px) calc(var(--dux-ds-y,-0.707) * 12px) 0 #e60012)
+    drop-shadow(3px 5px 2px rgba(0,0,0,.75))!important;
 }
 html[data-theme="p3"] #btToks .tk2[data-dux-turn="1"] .tk2-im{
-  filter:drop-shadow(-3px -3px 0 #00e5ff) drop-shadow(-6px -6px 0 #00a8ff) drop-shadow(-9px -9px 0 rgba(255,30,138,.82))!important;
+  filter:
+    drop-shadow(calc(var(--dux-ds-x,-0.707) * 4px) calc(var(--dux-ds-y,-0.707) * 4px) 0 #00e5ff)
+    drop-shadow(calc(var(--dux-ds-x,-0.707) * 8px) calc(var(--dux-ds-y,-0.707) * 8px) 0 #00a8ff)
+    drop-shadow(calc(var(--dux-ds-x,-0.707) * 12px) calc(var(--dux-ds-y,-0.707) * 12px) 0 rgba(255,30,138,.82))!important;
 }
 html[data-theme="p3"] #btToks .tk2[data-dux-turn="1"].figure .tk2-im{
-  filter:drop-shadow(-3px -3px 0 #00e5ff) drop-shadow(-6px -6px 0 #00a8ff) drop-shadow(-9px -9px 0 rgba(255,30,138,.85)) drop-shadow(3px 5px 2px rgba(0,0,0,.72))!important;
+  filter:
+    drop-shadow(calc(var(--dux-ds-x,-0.707) * 4px) calc(var(--dux-ds-y,-0.707) * 4px) 0 #00e5ff)
+    drop-shadow(calc(var(--dux-ds-x,-0.707) * 8px) calc(var(--dux-ds-y,-0.707) * 8px) 0 #00a8ff)
+    drop-shadow(calc(var(--dux-ds-x,-0.707) * 12px) calc(var(--dux-ds-y,-0.707) * 12px) 0 rgba(255,30,138,.85))
+    drop-shadow(3px 5px 2px rgba(0,0,0,.72))!important;
 }
 html[data-theme="p4"] #btToks .tk2[data-dux-turn="1"] .tk2-im{
-  filter:drop-shadow(-3px -3px 0 #ffe000) drop-shadow(-6px -6px 0 #ffe000) drop-shadow(-9px -9px 0 #ffd000)!important;
+  filter:
+    drop-shadow(calc(var(--dux-ds-x,-0.707) * 4px) calc(var(--dux-ds-y,-0.707) * 4px) 0 #ffe000)
+    drop-shadow(calc(var(--dux-ds-x,-0.707) * 8px) calc(var(--dux-ds-y,-0.707) * 8px) 0 #ffe000)
+    drop-shadow(calc(var(--dux-ds-x,-0.707) * 12px) calc(var(--dux-ds-y,-0.707) * 12px) 0 #ffd000)!important;
 }
 html[data-theme="p4"] #btToks .tk2[data-dux-turn="1"].figure .tk2-im{
-  filter:drop-shadow(-3px -3px 0 #ffe000) drop-shadow(-6px -6px 0 #ffe000) drop-shadow(-9px -9px 0 #ffd000) drop-shadow(3px 5px 2px rgba(0,0,0,.72))!important;
+  filter:
+    drop-shadow(calc(var(--dux-ds-x,-0.707) * 4px) calc(var(--dux-ds-y,-0.707) * 4px) 0 #ffe000)
+    drop-shadow(calc(var(--dux-ds-x,-0.707) * 8px) calc(var(--dux-ds-y,-0.707) * 8px) 0 #ffe000)
+    drop-shadow(calc(var(--dux-ds-x,-0.707) * 12px) calc(var(--dux-ds-y,-0.707) * 12px) 0 #ffd000)
+    drop-shadow(3px 5px 2px rgba(0,0,0,.72))!important;
 }
 
 /* Responsive UI Scaling (--vp-ui-k based on 1600×900 proportional fit) */
@@ -28974,11 +28995,25 @@ function applyTargetTokenHighlight(focusIds,pickedIds=[]){
 function syncDeclTurnToken(curId){
   const toks=document.getElementById('btToks');if(!toks)return;
   toks.querySelectorAll('.tk2[data-dux-turn="1"]').forEach(el=>{
-    if(el.dataset.tid!==curId)delete el.dataset.duxTurn;
+    if(el.dataset.tid!==curId){
+      delete el.dataset.duxTurn;
+      el.style.removeProperty('--dux-ds-x');
+      el.style.removeProperty('--dux-ds-y');
+    }
   });
   if(curId){
     const el=PL.tokEls?.get(curId)||toks.querySelector(`[data-tid="${CSS.escape(curId)}"]`);
-    if(el&&el.dataset.duxTurn!=='1')el.dataset.duxTurn='1';
+    if(el){
+      if(el.dataset.duxTurn!=='1')el.dataset.duxTurn='1';
+      const r=el.getBoundingClientRect();
+      const tx=r.left+r.width*.5,ty=r.top+r.height*.5;
+      const cx=window.innerWidth*.5,cy=window.innerHeight*.5;
+      const dx=tx-cx,dy=ty-cy,len=Math.hypot(dx,dy);
+      const ux=(len<12?-0.707:(dx/len)).toFixed(3);
+      const uy=(len<12?-0.707:(dy/len)).toFixed(3);
+      if(el.style.getPropertyValue('--dux-ds-x')!==ux)el.style.setProperty('--dux-ds-x',ux);
+      if(el.style.getPropertyValue('--dux-ds-y')!==uy)el.style.setProperty('--dux-ds-y',uy);
+    }
   }
 }
 

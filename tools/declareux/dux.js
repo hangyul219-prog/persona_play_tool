@@ -354,11 +354,25 @@ function applyTargetTokenHighlight(focusIds,pickedIds=[]){
 function syncDeclTurnToken(curId){
   const toks=document.getElementById('btToks');if(!toks)return;
   toks.querySelectorAll('.tk2[data-dux-turn="1"]').forEach(el=>{
-    if(el.dataset.tid!==curId)delete el.dataset.duxTurn;
+    if(el.dataset.tid!==curId){
+      delete el.dataset.duxTurn;
+      el.style.removeProperty('--dux-ds-x');
+      el.style.removeProperty('--dux-ds-y');
+    }
   });
   if(curId){
     const el=PL.tokEls?.get(curId)||toks.querySelector(`[data-tid="${CSS.escape(curId)}"]`);
-    if(el&&el.dataset.duxTurn!=='1')el.dataset.duxTurn='1';
+    if(el){
+      if(el.dataset.duxTurn!=='1')el.dataset.duxTurn='1';
+      const r=el.getBoundingClientRect();
+      const tx=r.left+r.width*.5,ty=r.top+r.height*.5;
+      const cx=window.innerWidth*.5,cy=window.innerHeight*.5;
+      const dx=tx-cx,dy=ty-cy,len=Math.hypot(dx,dy);
+      const ux=(len<12?-0.707:(dx/len)).toFixed(3);
+      const uy=(len<12?-0.707:(dy/len)).toFixed(3);
+      if(el.style.getPropertyValue('--dux-ds-x')!==ux)el.style.setProperty('--dux-ds-x',ux);
+      if(el.style.getPropertyValue('--dux-ds-y')!==uy)el.style.setProperty('--dux-ds-y',uy);
+    }
   }
 }
 

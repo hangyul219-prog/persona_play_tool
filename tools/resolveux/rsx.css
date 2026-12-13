@@ -711,29 +711,29 @@ html #btStage .vp-ore-ribbon.rsx-rib-active{
 }
 .p3-tri.t1{
   width:92vmax;height:80vmax;left:10%;top:-12%;
-  background:linear-gradient(145deg,rgba(12,72,255,.76),rgba(0,162,255,.42));
+  background:linear-gradient(145deg,rgba(12,72,255,.44),rgba(0,162,255,.22));
   animation:p3Tri1 1.32s forwards;
 }
 .p3-tri.t2{
   width:78vmax;height:68vmax;left:30%;top:-22%;
-  background:linear-gradient(160deg,rgba(0,210,255,.64),rgba(10,64,230,.46));
+  background:linear-gradient(160deg,rgba(0,210,255,.38),rgba(10,64,230,.24));
   mix-blend-mode:screen;
   animation:p3Tri2 1.32s forwards;
 }
 .p3-tri.t3{
   width:86vmax;height:72vmax;left:22%;top:8%;
-  background:linear-gradient(125deg,rgba(14,88,255,.72),rgba(0,130,255,.28));
+  background:linear-gradient(125deg,rgba(14,88,255,.42),rgba(0,130,255,.16));
   animation:p3Tri3 1.32s forwards;
 }
 .p3-tri.t4{
   width:68vmax;height:58vmax;left:42%;top:4%;
-  background:linear-gradient(170deg,rgba(110,242,255,.52),rgba(12,84,255,.24));
+  background:linear-gradient(170deg,rgba(110,242,255,.34),rgba(12,84,255,.14));
   mix-blend-mode:screen;
   animation:p3Tri4 1.32s forwards;
 }
 .p3-tri.t5{
   width:74vmax;height:64vmax;left:2%;top:12%;
-  background:linear-gradient(135deg,rgba(6,52,220,.68),rgba(0,194,255,.2));
+  background:linear-gradient(135deg,rgba(6,52,220,.38),rgba(0,194,255,.12));
   animation:p3Tri5 1.32s forwards;
 }
 @keyframes p3Tri1{

@@ -8345,7 +8345,7 @@ window.__VPImpactV3={bind,applyOne,hitForChar,hitForShadow,acceptResult,adjustAw
  }
  const oldCmd=plBtCmdHTML;plBtCmdHTML=function(M){
    const html=oldCmd(M);if(!ready())return html;const d=ore.data,phase=d.phase,id=phase==='declare'?declarationActor():currentControlActor(),rec=actorData(id),draft=ore.pending[id];
-   let out=`<div class="vp-ore-panel"><div class="vp-ore-top"><b>ROUND ${d.round} · ${phaseName[phase]}</b><button class="vp-ore-btn" data-a="oreSimOpen">⚙ 전략 시뮬레이션</button></div>`;
+   let out=`<div class="vp-ore-panel"><div class="vp-ore-top"><b>ROUND ${d.round} · ${phaseName[phase]}</b></div>`;
    if(d.initialized===false)out+='<p>전투 준비 기록을 공유하고 있어. 행동 선택과 선언은 할 수 있어.</p>'+(gm()?'<button data-a="oreInit">전투 준비 재시도</button>':'');
    if(phase==='declare')out+=canDeclare(id)?`<p>차례와 관계없이 행동을 선택해 줘.${rec?' 확정한 선언도 이 단계에서 변경할 수 있어.':''}</p><p>${draft?.actions?.length?draft.actions.map((a,i)=>`${i+1}. ${escOre(a.label)} → ${escOre(actorName(a.target||''))}`).join('<br>'):rec?'선언 완료: '+rec.actions.map(a=>escOre(a.label)).join(' / '):'아래 행동과 대상을 선택해 줘.'}</p><button class="vp-ore-btn" data-a="oreAppend">${ore.append?'추가 행동 선택 중':'＋ 복수 행동 추가'}</button>`:`<p>${escOre(declarationError(id))}</p>`;
    if(phase==='roll'&&rec){const special=rec.actions.some(a=>['연계','연계 공격'].some(k=>nint(actionEx(id,a)[k])>0)||nint(partExtras(id,a)['공유'])>0);if(special)out+='<p>연계·공유 선택 규칙: 굴리기 전에 GM과 연결 조건·복수 행동 예외·상황 보너스를 정해 줘.</p>';out+=`<p>${escOre(rec.actions.map(a=>a.label).join(' / '))} · 추가 행동 −${multiPenalty(id)}d · 재정비 +${nint(d.rallyBonus?.[id])}d</p>`;out+=rec.rolled?rollAssignments(id,rec):'<button class="vp-ore-btn" data-a="oreNoRoll">굴림 없는 행동 확정</button>';}
@@ -26571,9 +26571,13 @@ async function queue(M,W,a){// declaration order, top; current turn is the big r
     const qs=qState(o.id);if(isP3){await p3Card(f,w,h,o.img,o.n,big,!o.pc,qs?(qs==='ok'?0x041a10:0x291804):null,qs==='ok'?0x4ade80:qs==='assigning'?0xfbbf24:null);}else{portrait(f,await tex(o.img),win(pt,w,0),o.n);if(qs){const wb=win(pt,w,0);if(wb){const dm=new P.Graphics().rect(wb.x,wb.y,wb.w,wb.h).fill({color:qs==='ok'?0x041a10:0x291804,alpha:.58});f.addChild(dm);}}f.addChild(spr(pt,w));if(!o.pc){f.children.at(-1).tint=0xffd0d0}else if(qs==='ok'){f.children.at(-1).tint=0x9ef0c8}else if(qs==='assigning'){f.children.at(-1).tint=0xfde68a}}if(qs){const lbl=qs==='ok'?'✓ OK':'확정중',col=qs==='ok'?'#4ade80':'#fbbf24';const ok=txt(lbl,Math.max(11,Math.round(w*(qs==='ok'?.22:.2))),col,4,{fontStyle:'italic'});ok.anchor.set(.5);ok.x=w*.5;ok.y=h*.46;ok.rotation=-.16;f.addChild(ok);}
     const sp=txt(String(o.v??''),Math.max(12,Math.round(w*.26)),'#fff',4);sp.anchor.set(.5,1);sp.x=w*.5;sp.y=h-2;f.addChild(sp);if((valCnt.get(o.v)||0)>1){const tb=txt('TIE',Math.max(11,Math.round(w*.21)),'#ffd400',4,{fontStyle:'italic'});tb.anchor.set(1,0);tb.x=w+6;tb.y=-7;tb.rotation=-.1;f.addChild(tb);hit(qx+f.x+w-26,top+f.y-10,34,20,()=>window.__VP_duxTieClick?.(o.id),'tie:'+o.id)}c.addChild(f);hit(qx+f.x,top+f.y,w,h,proxy(`#btFilm .fm[data-v="${CSS.escape(o.id)}"]`),'order:'+o.id);x+=w+(isP3?6:-4)}
   c.x=qx;c.y=top;return c}
-function menuItems(){const L=[],seen=new Set,add=(e,lab)=>{lab=(lab||e.textContent||'').replace(/\s+/g,' ').trim();if(!/[\w가-힣]/.test(lab))lab=(e.title||e.getAttribute('aria-label')||'').trim();if(!lab||seen.has(lab))return;seen.add(lab);L.push({e,lab})};
-  document.querySelectorAll('#btTools button').forEach(e=>add(e));document.querySelectorAll('#plMini button').forEach(e=>add(e));
-  L.push({lab:cutOn()?'차례 컷인 끄기':'차례 컷인 켜기',fn:()=>{try{localStorage.setItem(CUTK,cutOn()?'0':'1')}catch(e){}}});const oc=$('#plOoc .oc-tab');oc&&add(oc,'잡담');if(combat())document.querySelectorAll('#plRight button').forEach(e=>add(e,e.title||e.textContent));return L}
+function menuItems(){const L=[],click=s=>{const b=document.querySelector(s);if(b)b.click()};
+  L.push({lab:'대화 기록',fn:()=>{if(PL.tab!=='talk'){PL.talkLog=true;A.plTab({dataset:{v:'talk'}})}else A.plTalkLog()}});
+  L.push({lab:'배경음악',fn:()=>click('[data-a=plBgm]')});
+  L.push({lab:'튜토리얼',fn:()=>click('.gx-guide-btn')});
+  L.push({lab:'설정',fn:()=>click('[data-a=plSettings]')});
+  L.push({lab:'나가기',fn:()=>click('[data-a=plExit]')});
+  return L}
 function menu(W,Hh,a){const c=new P.Container(),d=86,b=new P.Container();b.addChild(spr(a.circle,d));const l=txt('MENU',d*.2,'#fff',3);l.anchor.set(.5);l.x=d/2;l.y=d*a.circle.h/a.circle.w/2;b.addChild(l);
   b.x=14;b.y=Hh-d-14;c.addChild(b);hit(b.x,b.y,d,d,()=>{H.menu=!H.menu;H.sig=''},'menu');
   if(H.menu){const L=menuItems(),w=230,h=w*a.ribbon.h/a.ribbon.w,step=h*.62,per=Math.max(1,Math.floor((Hh-d-150)/step));
@@ -26794,21 +26798,13 @@ const busy=()=>{try{return (typeof M!=='undefined'&&M.open)||(typeof DV!=='undef
 const click=s=>{const b=document.querySelector(s);if(b){b.click();return true}return false};
 const net=()=>[...document.querySelectorAll('#plRight .pl-chip')].map(c=>c.textContent.trim()).find(t=>/연결|오프라인/.test(t))||'';
 const TABEN={talk:'SCENE',battle:'BATTLE',town:'TOWN MAP',cal:'CALENDAR'};
-function items(){const gm=(()=>{try{return plIsGM()}catch(e){return false}})(),room=(()=>{try{return S.settings.room}catch(e){return ''}})();return[
+function items(){return[
   ['RESUME','계속하기','',()=>{}],
-  // screens (the hidden top tab row) and this screen's GM tool row, each card clicks the real hidden button
   ...[...document.querySelectorAll('#plTabs .pl-tab:not([disabled]):not(.vt-go)')].map(b=>[TABEN[b.dataset.v]||'ARCHIVE',b.textContent.trim(),b.classList.contains('on')?'지금 화면':'',()=>b.click()]),
-  ...[...document.querySelectorAll('#plTabs .vt-go:not([disabled])')].map(b=>['SHOW ALL',b.textContent.replace(/^[●»>\s]+/,'').trim(),'',()=>b.click()]),
-  ...[...document.querySelectorAll(document.documentElement.classList.contains('vp-md-watch')?'.tk-tools button':'.tk-tools button,.bx-tools button')].filter(b=>b.getClientRects().length&&!b.disabled&&b.dataset.a!=='plTalkLog').map(b=>[gm?'GM TOOL':'TOOL',b.textContent.trim(),'',()=>b.click()]),
-  ['CHAT','잡담','Shift+Z',()=>A.plOocToggle()],
-  // the stage's 📜 기록 button opens this same log, so it is folded into this one card
   ['LOG','대화 기록','Shift+X',()=>{if(PL.tab!=='talk'){PL.talkLog=true;A.plTab({dataset:{v:'talk'}})}else A.plTalkLog()}],
   ['BGM','배경음악','',()=>click('[data-a=plBgm]')],
   ['HELP','튜토리얼','',()=>click('.gx-guide-btn')],
-  ['ONLINE','연결 · 방 '+esc(room),esc(net()),()=>click('[data-a=plSettings]')],
-  gm&&['GM','GM 도구','',()=>click('[data-a=vgxGm]')],
   ['SETTINGS','설정','',()=>click('[data-a=plSettings]')],
-  ['CLASSIC','예전 화면으로','',()=>{try{localStorage.setItem('vp.gf','0')}catch(e){}location.reload()}],
   ['EXIT','나가기','',()=>click('[data-a=plExit]')]].filter(Boolean)}
 function paint(){const m=G.menu;if(!m)return;
   m.querySelectorAll('.vc').forEach((c,i)=>{const d=i-G.sel,a=Math.abs(d);c.classList.toggle('on',!d);c.dataset.dist=String(Math.min(a,3));
@@ -32505,6 +32501,23 @@ body.ooc-open #vpOmHud{right:calc(var(--dux-ooc-w,0px) + 18px)}
 .rsx-qd-btn.gm{border-color:rgba(167,139,250,.65);color:#ddd6fe}
 .rsx-qd-btn.gm:hover{background:#8b5cf6;color:#fff;border-color:#fff}
 .rsx-qd-btn.on{background:#38bdf8;color:#050b16;border-color:#fff}
+#vpRsxAffTab{
+  position:fixed;right:0;top:calc(42% + 86px);z-index:64;
+  display:none;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+  width:38px;padding:11px 0 10px;border:0;
+  border-left:3px solid #38bdf8;border-top:2px solid rgba(255,255,255,.7);border-bottom:2px solid rgba(255,255,255,.7);
+  background:rgba(7,12,24,.92);color:#e2e8f0;cursor:pointer;
+  box-shadow:-4px 4px 0 rgba(0,0,0,.82);
+  transition:right .2s ease,background .14s,color .14s,width .14s;
+}
+#vpRsxAffTab.on{display:flex}
+body.vbh-cb #vpRsxAffTab{top:234px}
+body.ooc-open #vpRsxAffTab{right:var(--dux-ooc-w,0px)}
+#vpRsxAffTab span{
+  writing-mode:vertical-rl;letter-spacing:.12em;
+  font:900 13.5px/1 'Noto Sans KR',sans-serif;
+}
+#vpRsxAffTab:hover{width:44px;background:#38bdf8;color:#050b16;border-left-color:#fff}
 body.ooc-open #vpRsxBar,
 body.ooc-open #vpOmHud{right:calc(var(--dux-ooc-w,0px) / var(--vp-ui-k,1) + 18px)}
 body.ooc-open #vpRsxTopBanner,
@@ -33109,6 +33122,33 @@ function resolveControlsHtml(cur,d,M,gm,me){
   return blocks.join('');
 }
 
+function staggerChoiceHtml(cur,d,M,gm,me){
+  if(!cur||cur.type!=='attack'||cur.status!=='ready'||cur.failed||cur.cancelled)return '';
+  const bridge=B();
+  const ex=bridge?.actionEx?.(cur.actor,cur)||{};
+  let targets=[];
+  if(num(ex['범위'])>0){
+    const excl=new Set(cur.excludedTargets||[]);
+    targets=(M?.order||[]).map(o=>o.id).filter(id=>(id.startsWith('s_')?'s':'c')!==(cur.actor.startsWith('s_')?'s':'c')&&!excl.has(id));
+  }else if(cur.target){
+    targets=[cur.target];
+  }
+  const rows=[];
+  for(const tid of targets){
+    if(!gm&&tid!==me)continue;
+    if(!d.actors?.[tid])continue;
+    const atkSets=(d.queue||[]).filter(a=>a.actor===tid&&a.type==='attack'&&a.status==='ready'&&!a.failed&&a.w>=(a.allowSingle?1:2));
+    if(atkSets.length<2)continue;
+    const pref=d.actors[tid].staggerChoice==='width'?'width':'height';
+    rows.push(`<div class="rsx-tilt-box"><div class="rsx-tilt-hd"><span>💫 ${esc(actorLabel(tid,M))} 경직 우선 제거</span><small>피격 시 내 공격 세트 1개 약화</small></div>`+
+      `<div class="rsx-tilt-chips">`+
+        `<button type="button" class="rsx-tilt-chip${pref==='height'?' on':''}" data-a="rsxStaggerSet" data-actor="${esc(tid)}" data-val="height">가장 높은 높이</button>`+
+        `<button type="button" class="rsx-tilt-chip${pref==='width'?' on':''}" data-a="rsxStaggerSet" data-actor="${esc(tid)}" data-val="width">가장 넓은 폭</button>`+
+      `</div></div>`);
+  }
+  return rows.join('');
+}
+
 function rallyDistributionHtml(d,M,gm,me){
   const bridge=B();
   const pools=bridge?.rallyPools?bridge.rallyPools(d):[];
@@ -33227,6 +33267,7 @@ function paintResolveBar(){
   }
 
   const tiltHtml=tiltingHtml(cur,M,gm,me);
+  const stagHtml=staggerChoiceHtml(cur,d,M,gm,me);
   const extraCtrlHtml=resolveControlsHtml(cur,d,M,gm,me);
   const myRec=me?d.actors?.[me]:null;
   const canPostAw=!!(myRec?.rolled&&num(bridge?.entityCombat?.(me)?.awesome)>0&&(d.queue||[]).filter(a=>a.actor===me).every(a=>a.status==='ready'&&!a.oneMore));
@@ -33236,7 +33277,7 @@ function paintResolveBar(){
     `<div class="rsx-now"><div class="rsx-now-who">${esc(cur.name||actorLabel(cur.actor,M))} · ${esc(cur.label)}</div>`+
     `<div class="rsx-now-tgt">→ ${esc(tName)}</div>`+
     (exTags.length?`<div class="rsx-now-tags">${exTags.join('')}</div>`:'')+
-    `</div>`+tiltHtml+extraCtrlHtml+(postAwBtn?`<div class="rsx-btns">${postAwBtn}</div>`:'')+btnHtml);
+    `</div>`+tiltHtml+stagHtml+extraCtrlHtml+(postAwBtn?`<div class="rsx-btns">${postAwBtn}</div>`:'')+btnHtml);
   bar.classList.add('on');
 }
 
@@ -33661,32 +33702,32 @@ function paintGuardShields(){
 
 function paintQuickDock(){
   let dock=document.getElementById('vpRsxQuickDock');
+  let aff=document.getElementById('vpRsxAffTab');
   const inBattle=typeof PL!=='undefined'&&PL.tab==='battle'&&PL.ui?.bview!=='table'&&!!document.getElementById('btWrap');
-  if(!inBattle){dock?.classList.remove('on');return;}
+  if(!inBattle){dock?.classList.remove('on');aff?.classList.remove('on');return;}
+  if(!aff){
+    aff=document.createElement('button');
+    aff.type='button';aff.id='vpRsxAffTab';aff.dataset.a='plBtView';aff.dataset.v='table';
+    aff.title='아군·적 상성표 열기';
+    aff.innerHTML='<span>상성표</span>';
+    document.body.appendChild(aff);
+  }
+  aff.classList.add('on');
+  const gm=plIsGM();
+  if(!gm){dock?.classList.remove('on');return;}
   if(!dock){dock=document.createElement('div');dock.id='vpRsxQuickDock';document.body.appendChild(dock);}
-  const d=oreData(),bridge=B(),gm=plIsGM(),me=bridge?.ownActor?.()||'';
   const live=!!(typeof PL!=='undefined'&&PL.map?.combat);
-  const clean=!!(typeof PL!=='undefined'&&PL.ui?.bclean);
-  const stag=d?.actors?.[me]?.staggerChoice==='width'?'width':'height';
   const btns=[];
-  btns.push(`<button type="button" class="rsx-qd-btn" data-a="plBtView" data-v="table" title="아군·적 상성표 열기">📊 상성표</button>`);
-  btns.push(`<button type="button" class="rsx-qd-btn" data-a="oreSimOpen" title="ORE 전략 시뮬레이션 열기">⚙ 시뮬</button>`);
-  if(me&&d?.actors?.[me]){
-    btns.push(`<button type="button" class="rsx-qd-btn${stag==='width'?' on':''}" data-a="rsxStaggerToggle" data-actor="${esc(me)}" data-next="${stag==='width'?'height':'width'}" title="경직 시 제거할 내 공격 세트 우선순위 전환 (클릭)">💫 경직:${stag==='width'?'넓은 폭':'높은 높이'}</button>`);
-  }
-  btns.push(`<button type="button" class="rsx-qd-btn${clean?' on':''}" data-a="plBtClean" title="UI 숨기고 맵만 보기">${clean?'◧ UI 보기':'👁 맵만'}</button>`);
-  if(gm){
-    btns.push(`<button type="button" class="rsx-qd-btn ${live?'red':'gold'}" data-a="plCombatToggle">${live?'■ 전투 종료':'⚔ 전투 시작'}</button>`);
-    if(live)btns.push(`<button type="button" class="rsx-qd-btn gold" data-a="plAoaQuick" title="총공격 연출 즉시 실행">⚡ 총공격</button>`);
-    btns.push(`<button type="button" class="rsx-qd-btn gm" data-a="plMapSet">🖼 맵</button>`);
-    btns.push(`<button type="button" class="rsx-qd-btn gm" data-a="vgxGm">🛠 GM</button>`);
-  }
+  btns.push(`<button type="button" class="rsx-qd-btn ${live?'red':'gold'}" data-a="plCombatToggle">${live?'■ 전투 종료':'⚔ 전투 시작'}</button>`);
+  if(live)btns.push(`<button type="button" class="rsx-qd-btn gold" data-a="plAoaQuick" title="총공격 연출 즉시 실행">⚡ 총공격</button>`);
+  btns.push(`<button type="button" class="rsx-qd-btn gm" data-a="plMapSet">🖼 맵</button>`);
+  btns.push(`<button type="button" class="rsx-qd-btn gm" data-a="vgxGm">🛠 GM</button>`);
   setHtmlIfChanged(dock,btns.join(''));
   dock.classList.add('on');
 }
 
-A.rsxStaggerToggle=el=>{
-  const actor=el?.dataset?.actor||'',value=el?.dataset?.next||'height';
+A.rsxStaggerSet=el=>{
+  const actor=el?.dataset?.actor||'',value=el?.dataset?.val||'height';
   if(actor&&typeof A.oreStaggerChoice==='function')A.oreStaggerChoice({dataset:{actor},value});
 };
 

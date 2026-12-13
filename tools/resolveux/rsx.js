@@ -597,6 +597,33 @@ function resolveControlsHtml(cur,d,M,gm,me){
   return blocks.join('');
 }
 
+function staggerChoiceHtml(cur,d,M,gm,me){
+  if(!cur||cur.type!=='attack'||cur.status!=='ready'||cur.failed||cur.cancelled)return '';
+  const bridge=B();
+  const ex=bridge?.actionEx?.(cur.actor,cur)||{};
+  let targets=[];
+  if(num(ex['범위'])>0){
+    const excl=new Set(cur.excludedTargets||[]);
+    targets=(M?.order||[]).map(o=>o.id).filter(id=>(id.startsWith('s_')?'s':'c')!==(cur.actor.startsWith('s_')?'s':'c')&&!excl.has(id));
+  }else if(cur.target){
+    targets=[cur.target];
+  }
+  const rows=[];
+  for(const tid of targets){
+    if(!gm&&tid!==me)continue;
+    if(!d.actors?.[tid])continue;
+    const atkSets=(d.queue||[]).filter(a=>a.actor===tid&&a.type==='attack'&&a.status==='ready'&&!a.failed&&a.w>=(a.allowSingle?1:2));
+    if(atkSets.length<2)continue;
+    const pref=d.actors[tid].staggerChoice==='width'?'width':'height';
+    rows.push(`<div class="rsx-tilt-box"><div class="rsx-tilt-hd"><span>💫 ${esc(actorLabel(tid,M))} 경직 우선 제거</span><small>피격 시 내 공격 세트 1개 약화</small></div>`+
+      `<div class="rsx-tilt-chips">`+
+        `<button type="button" class="rsx-tilt-chip${pref==='height'?' on':''}" data-a="rsxStaggerSet" data-actor="${esc(tid)}" data-val="height">가장 높은 높이</button>`+
+        `<button type="button" class="rsx-tilt-chip${pref==='width'?' on':''}" data-a="rsxStaggerSet" data-actor="${esc(tid)}" data-val="width">가장 넓은 폭</button>`+
+      `</div></div>`);
+  }
+  return rows.join('');
+}
+
 function rallyDistributionHtml(d,M,gm,me){
   const bridge=B();
   const pools=bridge?.rallyPools?bridge.rallyPools(d):[];
@@ -715,6 +742,7 @@ function paintResolveBar(){
   }
 
   const tiltHtml=tiltingHtml(cur,M,gm,me);
+  const stagHtml=staggerChoiceHtml(cur,d,M,gm,me);
   const extraCtrlHtml=resolveControlsHtml(cur,d,M,gm,me);
   const myRec=me?d.actors?.[me]:null;
   const canPostAw=!!(myRec?.rolled&&num(bridge?.entityCombat?.(me)?.awesome)>0&&(d.queue||[]).filter(a=>a.actor===me).every(a=>a.status==='ready'&&!a.oneMore));
@@ -724,7 +752,7 @@ function paintResolveBar(){
     `<div class="rsx-now"><div class="rsx-now-who">${esc(cur.name||actorLabel(cur.actor,M))} · ${esc(cur.label)}</div>`+
     `<div class="rsx-now-tgt">→ ${esc(tName)}</div>`+
     (exTags.length?`<div class="rsx-now-tags">${exTags.join('')}</div>`:'')+
-    `</div>`+tiltHtml+extraCtrlHtml+(postAwBtn?`<div class="rsx-btns">${postAwBtn}</div>`:'')+btnHtml);
+    `</div>`+tiltHtml+stagHtml+extraCtrlHtml+(postAwBtn?`<div class="rsx-btns">${postAwBtn}</div>`:'')+btnHtml);
   bar.classList.add('on');
 }
 
@@ -1149,32 +1177,32 @@ function paintGuardShields(){
 
 function paintQuickDock(){
   let dock=document.getElementById('vpRsxQuickDock');
+  let aff=document.getElementById('vpRsxAffTab');
   const inBattle=typeof PL!=='undefined'&&PL.tab==='battle'&&PL.ui?.bview!=='table'&&!!document.getElementById('btWrap');
-  if(!inBattle){dock?.classList.remove('on');return;}
+  if(!inBattle){dock?.classList.remove('on');aff?.classList.remove('on');return;}
+  if(!aff){
+    aff=document.createElement('button');
+    aff.type='button';aff.id='vpRsxAffTab';aff.dataset.a='plBtView';aff.dataset.v='table';
+    aff.title='아군·적 상성표 열기';
+    aff.innerHTML='<span>상성표</span>';
+    document.body.appendChild(aff);
+  }
+  aff.classList.add('on');
+  const gm=plIsGM();
+  if(!gm){dock?.classList.remove('on');return;}
   if(!dock){dock=document.createElement('div');dock.id='vpRsxQuickDock';document.body.appendChild(dock);}
-  const d=oreData(),bridge=B(),gm=plIsGM(),me=bridge?.ownActor?.()||'';
   const live=!!(typeof PL!=='undefined'&&PL.map?.combat);
-  const clean=!!(typeof PL!=='undefined'&&PL.ui?.bclean);
-  const stag=d?.actors?.[me]?.staggerChoice==='width'?'width':'height';
   const btns=[];
-  btns.push(`<button type="button" class="rsx-qd-btn" data-a="plBtView" data-v="table" title="아군·적 상성표 열기">📊 상성표</button>`);
-  btns.push(`<button type="button" class="rsx-qd-btn" data-a="oreSimOpen" title="ORE 전략 시뮬레이션 열기">⚙ 시뮬</button>`);
-  if(me&&d?.actors?.[me]){
-    btns.push(`<button type="button" class="rsx-qd-btn${stag==='width'?' on':''}" data-a="rsxStaggerToggle" data-actor="${esc(me)}" data-next="${stag==='width'?'height':'width'}" title="경직 시 제거할 내 공격 세트 우선순위 전환 (클릭)">💫 경직:${stag==='width'?'넓은 폭':'높은 높이'}</button>`);
-  }
-  btns.push(`<button type="button" class="rsx-qd-btn${clean?' on':''}" data-a="plBtClean" title="UI 숨기고 맵만 보기">${clean?'◧ UI 보기':'👁 맵만'}</button>`);
-  if(gm){
-    btns.push(`<button type="button" class="rsx-qd-btn ${live?'red':'gold'}" data-a="plCombatToggle">${live?'■ 전투 종료':'⚔ 전투 시작'}</button>`);
-    if(live)btns.push(`<button type="button" class="rsx-qd-btn gold" data-a="plAoaQuick" title="총공격 연출 즉시 실행">⚡ 총공격</button>`);
-    btns.push(`<button type="button" class="rsx-qd-btn gm" data-a="plMapSet">🖼 맵</button>`);
-    btns.push(`<button type="button" class="rsx-qd-btn gm" data-a="vgxGm">🛠 GM</button>`);
-  }
+  btns.push(`<button type="button" class="rsx-qd-btn ${live?'red':'gold'}" data-a="plCombatToggle">${live?'■ 전투 종료':'⚔ 전투 시작'}</button>`);
+  if(live)btns.push(`<button type="button" class="rsx-qd-btn gold" data-a="plAoaQuick" title="총공격 연출 즉시 실행">⚡ 총공격</button>`);
+  btns.push(`<button type="button" class="rsx-qd-btn gm" data-a="plMapSet">🖼 맵</button>`);
+  btns.push(`<button type="button" class="rsx-qd-btn gm" data-a="vgxGm">🛠 GM</button>`);
   setHtmlIfChanged(dock,btns.join(''));
   dock.classList.add('on');
 }
 
-A.rsxStaggerToggle=el=>{
-  const actor=el?.dataset?.actor||'',value=el?.dataset?.next||'height';
+A.rsxStaggerSet=el=>{
+  const actor=el?.dataset?.actor||'',value=el?.dataset?.val||'height';
   if(actor&&typeof A.oreStaggerChoice==='function')A.oreStaggerChoice({dataset:{actor},value});
 };
 

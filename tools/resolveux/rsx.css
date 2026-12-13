@@ -778,6 +778,23 @@ body.ooc-open #vpOmHud{right:calc(var(--dux-ooc-w,0px) + 18px)}
 .rsx-qd-btn.gm{border-color:rgba(167,139,250,.65);color:#ddd6fe}
 .rsx-qd-btn.gm:hover{background:#8b5cf6;color:#fff;border-color:#fff}
 .rsx-qd-btn.on{background:#38bdf8;color:#050b16;border-color:#fff}
+#vpRsxAffTab{
+  position:fixed;right:0;top:calc(42% + 86px);z-index:64;
+  display:none;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+  width:38px;padding:11px 0 10px;border:0;
+  border-left:3px solid #38bdf8;border-top:2px solid rgba(255,255,255,.7);border-bottom:2px solid rgba(255,255,255,.7);
+  background:rgba(7,12,24,.92);color:#e2e8f0;cursor:pointer;
+  box-shadow:-4px 4px 0 rgba(0,0,0,.82);
+  transition:right .2s ease,background .14s,color .14s,width .14s;
+}
+#vpRsxAffTab.on{display:flex}
+body.vbh-cb #vpRsxAffTab{top:234px}
+body.ooc-open #vpRsxAffTab{right:var(--dux-ooc-w,0px)}
+#vpRsxAffTab span{
+  writing-mode:vertical-rl;letter-spacing:.12em;
+  font:900 13.5px/1 'Noto Sans KR',sans-serif;
+}
+#vpRsxAffTab:hover{width:44px;background:#38bdf8;color:#050b16;border-left-color:#fff}
 body.ooc-open #vpRsxBar,
 body.ooc-open #vpOmHud{right:calc(var(--dux-ooc-w,0px) / var(--vp-ui-k,1) + 18px)}
 body.ooc-open #vpRsxTopBanner,

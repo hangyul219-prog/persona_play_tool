@@ -91,9 +91,37 @@ function buildP3OneMoreHtml(actorName,reason){
 }
 
 function buildP5OneMoreHtml(actorName,reason){
-  const tearEdgeSvg=`<svg class="p5-rip-svg" viewBox="0 0 1600 900" preserveAspectRatio="none" aria-hidden="true">`+
-    `<path class="p5-edge-white e1" d="M-40,540 L120,470 L210,492 L360,405 L470,428 L650,312 L760,335 L960,210 L1080,235 L1290,95 L1420,118 L1640,-30 L1640,42 L1430,178 L1300,152 L1090,295 L970,268 L770,395 L660,370 L480,485 L370,462 L220,552 L130,528 L-40,605 Z"/>`+
-    `<path class="p5-edge-white e2" d="M220,940 L390,820 L510,838 L690,705 L810,722 L1020,575 L1140,592 L1360,435 L1490,452 L1660,310 L1660,382 L1500,518 L1370,498 L1150,655 L1030,636 L820,785 L700,766 L520,898 L400,880 L250,985 Z"/>`+
+  const shards=Array.from({length:12},(_,i)=>{
+    const x=18+((i*6.2)%64),y=22+((i*13)%54);
+    const dx=((i%2?1:-1)*(140+(i*47)%220));
+    const dy=((i%3-1)*(110+(i*31)%180));
+    const rot=((i%2?1:-1)*(80+(i*53)%190));
+    const col=i%4===0?'#e60012':i%3===0?'#0a0a0e':'#ffffff';
+    const w=26+(i%4)*16,h=14+(i%3)*12;
+    const dl=(0.14+(i%4)*0.03).toFixed(2);
+    return `<i class="p5-shard" style="left:${x.toFixed(1)}%;top:${y.toFixed(1)}%;width:${w}px;height:${h}px;background:${col};--sx:${dx}px;--sy:${dy}px;--sr:${rot}deg;animation-delay:${dl}s"></i>`;
+  }).join('');
+  const tearSvg=`<svg class="p5-tear-svg" viewBox="0 0 1600 900" preserveAspectRatio="none" aria-hidden="true">`+
+    `<defs>`+
+      `<pattern id="p5RipDots" width="12" height="12" patternUnits="userSpaceOnUse">`+
+        `<circle cx="3" cy="3" r="1.8" fill="rgba(255,255,255,0.12)"/>`+
+      `</pattern>`+
+    `</defs>`+
+    `<g class="p5-sheet-top">`+
+      `<path d="M-120,-120 L1720,-120 L1720,90 L1520,175 L1420,142 L1230,262 L1130,226 L920,355 L810,318 L600,445 L490,410 L270,540 L165,505 L-120,655 Z" fill="#ffffff"/>`+
+      `<path d="M-120,-120 L1720,-120 L1720,42 L1510,126 L1410,96 L1220,214 L1120,180 L910,308 L800,274 L590,400 L480,366 L260,494 L155,460 L-120,605 Z" fill="#17181d"/>`+
+      `<path d="M-120,-120 L1720,-120 L1720,42 L1510,126 L1410,96 L1220,214 L1120,180 L910,308 L800,274 L590,400 L480,366 L260,494 L155,460 L-120,605 Z" fill="url(#p5RipDots)"/>`+
+    `</g>`+
+    `<g class="p5-sheet-strip">`+
+      `<path d="M-120,605 L155,460 L260,494 L480,366 L590,400 L800,274 L910,308 L1120,180 L1220,214 L1410,96 L1510,126 L1720,42 L1720,365 L1520,475 L1410,448 L1190,592 L1080,564 L850,712 L740,682 L505,832 L395,802 L145,955 L-120,1040 Z" fill="#ffffff"/>`+
+      `<path d="M-120,645 L165,500 L270,534 L490,406 L600,440 L810,314 L920,348 L1130,220 L1230,254 L1420,136 L1520,166 L1720,82 L1720,322 L1510,432 L1400,405 L1180,548 L1070,520 L840,668 L730,638 L495,788 L385,758 L135,910 L-120,995 Z" fill="#23252c"/>`+
+      `<path d="M-120,645 L165,500 L270,534 L490,406 L600,440 L810,314 L920,348 L1130,220 L1230,254 L1420,136 L1520,166 L1720,82 L1720,322 L1510,432 L1400,405 L1180,548 L1070,520 L840,668 L730,638 L495,788 L385,758 L135,910 L-120,995 Z" fill="url(#p5RipDots)"/>`+
+    `</g>`+
+    `<g class="p5-sheet-bot">`+
+      `<path d="M-120,995 L135,910 L385,758 L495,788 L730,638 L840,668 L1070,520 L1180,548 L1400,405 L1510,432 L1720,322 L1720,1040 L-120,1040 Z" fill="#ffffff"/>`+
+      `<path d="M-120,1040 L145,955 L395,802 L505,832 L740,682 L850,712 L1080,564 L1190,592 L1410,448 L1520,475 L1720,365 L1720,1040 Z" fill="#14151a"/>`+
+      `<path d="M-120,1040 L145,955 L395,802 L505,832 L740,682 L850,712 L1080,564 L1190,592 L1410,448 L1520,475 L1720,365 L1720,1040 Z" fill="url(#p5RipDots)"/>`+
+    `</g>`+
   `</svg>`;
   const logoSvg=`<svg class="p5-om-logo-svg" viewBox="0 0 640 420" overflow="visible" aria-hidden="true">`+
     `<g class="p5-logo-1">`+
@@ -127,16 +155,15 @@ function buildP5OneMoreHtml(actorName,reason){
   `</svg>`;
   return `<div class="p5-om-wrap">`+
     `<div class="p5-om-reveal">`+
+      `<span class="p5-om-burst"></span>`+
       `<div class="p5-om-logo">${logoSvg}</div>`+
       `<div class="p5-om-meta"><span class="p5-om-who">${esc(actorName)}</span><span class="p5-om-rsn">${esc(reason||'추가 행동 획득')}</span></div>`+
       `<span class="p5-om-vline"></span>`+
     `</div>`+
     `<div class="p5-rip-layer">`+
-      `<div class="p5-rip-top"></div>`+
-      `<div class="p5-rip-strip"></div>`+
-      `<div class="p5-rip-bot"></div>`+
       `<div class="p5-rip-red r1"></div><div class="p5-rip-red r2"></div>`+
-      tearEdgeSvg+
+      tearSvg+
+      shards+
     `</div>`+
   `</div>`;
 }
@@ -144,6 +171,7 @@ function buildP5OneMoreHtml(actorName,reason){
 function triggerOneMoreCutIn(actorName,reason){
   clearTimeout(omFxTimer);
   document.getElementById('vpRsxOneMoreFx')?.remove();
+  document.body.classList.remove('p5-om-bw');
   const theme=document.documentElement.dataset.theme||'p5';
   const el=document.createElement('div');
   el.id='vpRsxOneMoreFx';
@@ -165,8 +193,10 @@ function triggerOneMoreCutIn(actorName,reason){
   }
   el.className='om-p5';
   el.innerHTML=buildP5OneMoreHtml(actorName,reason);
+  document.body.classList.add('p5-om-bw');
   document.body.appendChild(el);
   try{window.__VPSfx?.('stamp')}catch(_){}
+  setTimeout(()=>document.body.classList.remove('p5-om-bw'),340);
   omFxTimer=setTimeout(()=>el.remove(),1880);
 }
 window.__VP_previewOneMore=(who='유카리',reason='약점 명중')=>triggerOneMoreCutIn(who,reason);

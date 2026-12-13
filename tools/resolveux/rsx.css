@@ -835,6 +835,18 @@ html #btStage .vp-ore-ribbon.rsx-rib-active{
 
 /* 5D. Persona 5 Royal Bespoke Grayscale Paper-Rip 1 MORE! Cut-In (#vpRsxOneMoreFx.om-p5) */
 #vpRsxOneMoreFx.om-p5::before{display:none}
+body.p5-om-bw #btWrap{
+  filter:grayscale(1) contrast(1.25) brightness(.9);
+  animation:p5ScreenRipShake .26s linear;
+}
+@keyframes p5ScreenRipShake{
+  0%{transform:translate(0,0)}
+  20%{transform:translate(-10px,6px)}
+  40%{transform:translate(11px,-8px)}
+  65%{transform:translate(-7px,-5px)}
+  85%{transform:translate(5px,4px)}
+  100%{transform:translate(0,0)}
+}
 .p5-om-wrap{
   position:relative;width:100vw;height:100vh;
   display:flex;align-items:center;justify-content:center;
@@ -843,93 +855,94 @@ html #btStage .vp-ore-ribbon.rsx-rib-active{
 .p5-rip-layer{
   position:absolute;inset:0;z-index:6;pointer-events:none;overflow:hidden;
 }
-.p5-rip-top,.p5-rip-strip,.p5-rip-bot{
-  position:absolute;inset:-6vh -6vw;
-  backdrop-filter:grayscale(1) contrast(1.24) brightness(.86);
-  -webkit-backdrop-filter:grayscale(1) contrast(1.24) brightness(.86);
-  background:rgba(16,18,22,.22);
-  will-change:transform,opacity;
+.p5-tear-svg{
+  position:absolute;inset:0;width:100vw;height:100vh;overflow:visible;
+  filter:drop-shadow(0 12px 18px rgba(0,0,0,.88));
 }
-.p5-rip-top{
-  clip-path:polygon(0 0,100% 0,100% 4%,88% 12%,80% 10%,66% 24%,58% 21%,44% 35%,36% 32%,22% 45%,14% 43%,0 56%);
-  animation:p5RipTop 1.84s forwards;
+.p5-sheet-top{
+  transform-box:fill-box;transform-origin:center;
+  animation:p5SheetTop 1.84s forwards;
 }
-.p5-rip-strip{
-  clip-path:polygon(0 56%,14% 43%,22% 45%,36% 32%,44% 35%,58% 21%,66% 24%,80% 10%,88% 12%,100% 4%,100% 37%,90% 47%,82% 45%,68% 60%,60% 58%,46% 73%,38% 71%,24% 86%,16% 84%,0 96%);
-  background:rgba(24,26,32,.34);
-  animation:p5RipStrip 1.84s forwards;
+.p5-sheet-strip{
+  transform-box:fill-box;transform-origin:center;
+  animation:p5SheetStrip 1.84s forwards;
 }
-.p5-rip-bot{
-  clip-path:polygon(0 96%,16% 84%,24% 86%,38% 71%,46% 73%,60% 58%,68% 60%,82% 45%,90% 47%,100% 37%,100% 100%,0 100%);
-  animation:p5RipBot 1.84s forwards;
+.p5-sheet-bot{
+  transform-box:fill-box;transform-origin:center;
+  animation:p5SheetBot 1.84s forwards;
 }
-@keyframes p5RipTop{
+@keyframes p5SheetTop{
   0%{opacity:0;transform:translate(0,0) rotate(0deg)}
-  6%{opacity:1;transform:translate(0,0) rotate(0deg)}
-  12%{opacity:1;transform:translate(-1.5vw,-1.5vh) rotate(-1deg);animation-timing-function:cubic-bezier(.14,.9,.22,1)}
-  34%{opacity:1;transform:translate(-52vw,-56vh) rotate(-15deg)}
-  40%,100%{opacity:0;transform:translate(-72vw,-74vh) rotate(-20deg)}
+  4%{opacity:1;transform:translate(0,0) rotate(0deg)}
+  10%{opacity:1;transform:translate(-26px,-18px) rotate(-1.5deg);animation-timing-function:cubic-bezier(.16,.92,.22,1)}
+  20%{opacity:1;transform:translate(-210px,-190px) rotate(-7deg)}
+  34%{opacity:1;transform:translate(-960px,-680px) rotate(-18deg)}
+  40%,100%{opacity:0;transform:translate(-1280px,-860px) rotate(-22deg)}
 }
-@keyframes p5RipStrip{
+@keyframes p5SheetStrip{
   0%{opacity:0;transform:translate(0,0) rotate(0deg) scale(1)}
-  6%{opacity:1;transform:translate(0,0) rotate(0deg) scale(1)}
-  11%{opacity:1;transform:translate(1.5vw,-1vh) rotate(1.5deg) scale(1.02);animation-timing-function:cubic-bezier(.12,.92,.2,1)}
-  24%{opacity:1;transform:translate(26vw,-24vh) rotate(12deg) scale(1.12)}
-  39%{opacity:.92;transform:translate(92vw,-68vh) rotate(24deg) scale(1.22)}
-  44%,100%{opacity:0;transform:translate(115vw,-82vh) rotate(28deg) scale(1.25)}
+  4%{opacity:1;transform:translate(0,0) rotate(0deg) scale(1)}
+  9%{opacity:1;transform:translate(18px,-14px) rotate(1.5deg) scale(1.02);animation-timing-function:cubic-bezier(.12,.92,.2,1)}
+  18%{opacity:1;transform:translate(260px,-210px) rotate(10deg) scale(1.1)}
+  33%{opacity:1;transform:translate(1280px,-760px) rotate(24deg) scale(1.22)}
+  40%,100%{opacity:0;transform:translate(1680px,-960px) rotate(30deg) scale(1.28)}
 }
-@keyframes p5RipBot{
+@keyframes p5SheetBot{
   0%{opacity:0;transform:translate(0,0) rotate(0deg)}
-  6%{opacity:1;transform:translate(0,0) rotate(0deg)}
-  13%{opacity:1;transform:translate(1.5vw,1.5vh) rotate(1deg);animation-timing-function:cubic-bezier(.14,.9,.22,1)}
-  36%{opacity:1;transform:translate(54vw,52vh) rotate(14deg)}
-  42%,100%{opacity:0;transform:translate(74vw,72vh) rotate(18deg)}
+  4%{opacity:1;transform:translate(0,0) rotate(0deg)}
+  11%{opacity:1;transform:translate(24px,22px) rotate(1.5deg);animation-timing-function:cubic-bezier(.16,.92,.22,1)}
+  22%{opacity:1;transform:translate(220px,195px) rotate(7deg)}
+  36%{opacity:1;transform:translate(980px,690px) rotate(17deg)}
+  42%,100%{opacity:0;transform:translate(1320px,880px) rotate(22deg)}
 }
-.p5-rip-svg{
-  position:absolute;inset:-4vh -4vw;width:108vw;height:108vh;
-  filter:drop-shadow(0 0 8px rgba(0,0,0,.85));
+.p5-shard{
+  position:absolute;display:block;pointer-events:none;
+  clip-path:polygon(8% 0,100% 18%,86% 100%,0 78%);
+  box-shadow:3px 4px 0 rgba(0,0,0,.85);
+  opacity:0;transform:translate(0,0) rotate(0deg) scale(.4);
+  animation:p5ShardFly .72s cubic-bezier(.1,.88,.24,1) forwards;
 }
-.p5-edge-white{fill:#ffffff}
-.p5-edge-white.e1{
-  transform-origin:center;
-  animation:p5Edge1 1.84s forwards;
-}
-.p5-edge-white.e2{
-  transform-origin:center;
-  animation:p5Edge2 1.84s forwards;
-}
-@keyframes p5Edge1{
-  0%,5%{opacity:0;transform:translate(0,0) scale(1)}
-  9%{opacity:1;transform:translate(0,0) scale(1);animation-timing-function:cubic-bezier(.12,.92,.2,1)}
-  34%{opacity:1;transform:translate(-48vw,-52vh) rotate(-13deg)}
-  40%,100%{opacity:0;transform:translate(-68vw,-70vh) rotate(-18deg)}
-}
-@keyframes p5Edge2{
-  0%,6%{opacity:0;transform:translate(0,0) scale(1)}
-  10%{opacity:1;transform:translate(0,0) scale(1);animation-timing-function:cubic-bezier(.12,.92,.2,1)}
-  36%{opacity:1;transform:translate(50vw,48vh) rotate(12deg)}
-  42%,100%{opacity:0;transform:translate(70vw,68vh) rotate(16deg)}
+@keyframes p5ShardFly{
+  0%{opacity:0;transform:translate(0,0) rotate(0deg) scale(.35)}
+  16%{opacity:1;transform:translate(calc(var(--sx) * .25),calc(var(--sy) * .25)) rotate(calc(var(--sr) * .25)) scale(1.15)}
+  75%{opacity:1}
+  100%{opacity:0;transform:translate(var(--sx),var(--sy)) rotate(var(--sr)) scale(.8)}
 }
 .p5-rip-red{
-  position:absolute;left:-15vw;right:-15vw;height:38px;
+  position:absolute;left:-15vw;right:-15vw;height:52px;
   background:#e60012;
-  clip-path:polygon(0 40%,18% 10%,36% 45%,54% 5%,74% 38%,90% 12%,100% 45%,100% 95%,78% 72%,56% 100%,34% 68%,14% 92%,0 74%);
+  clip-path:polygon(0 40%,18% 6%,36% 45%,54% 4%,74% 38%,90% 10%,100% 45%,100% 96%,78% 70%,56% 100%,34% 66%,14% 94%,0 74%);
   opacity:0;
 }
-.p5-rip-red.r1{top:34%;transform:rotate(-26deg);animation:p5RipRed .62s .08s ease-out forwards}
-.p5-rip-red.r2{top:62%;transform:rotate(-24deg);animation:p5RipRed .62s .13s ease-out forwards}
+.p5-rip-red.r1{top:32%;transform:rotate(-26deg);animation:p5RipRed .58s .07s ease-out forwards}
+.p5-rip-red.r2{top:60%;transform:rotate(-24deg);animation:p5RipRed .58s .12s ease-out forwards}
 @keyframes p5RipRed{
   0%{opacity:0;transform:rotate(-25deg) scaleX(.2)}
-  28%{opacity:.95;transform:rotate(-25deg) scaleX(1.06)}
-  100%{opacity:0;transform:rotate(-25deg) scaleX(1.22) translateY(-28px)}
+  26%{opacity:1;transform:rotate(-25deg) scaleX(1.08)}
+  100%{opacity:0;transform:rotate(-25deg) scaleX(1.25) translateY(-30px)}
 }
 .p5-om-reveal{
   position:relative;z-index:4;
   display:flex;flex-direction:column;align-items:center;justify-content:center;
   margin-left:8vw;
 }
+.p5-om-burst{
+  position:absolute;left:50%;top:48%;width:520px;height:520px;
+  margin-left:-260px;margin-top:-260px;pointer-events:none;
+  background:#e60012;
+  clip-path:polygon(50% 0%,60% 32%,96% 14%,72% 44%,100% 62%,66% 64%,78% 98%,48% 72%,20% 96%,34% 62%,0% 56%,30% 40%,10% 12%,42% 30%);
+  opacity:0;
+  animation:p5Burst 1.84s forwards;
+}
+@keyframes p5Burst{
+  0%,13%{opacity:0;transform:scale(.2) rotate(-25deg)}
+  22%{opacity:.95;transform:scale(1.12) rotate(4deg)}
+  36%{opacity:.55;transform:scale(.92) rotate(8deg)}
+  76%{opacity:0;transform:scale(.8) rotate(12deg)}
+  100%{opacity:0}
+}
 .p5-om-logo{
-  width:min(680px,78vw);height:min(440px,54vh);
+  width:min(720px,80vw);height:min(460px,56vh);
   display:flex;align-items:center;justify-content:center;
   transform-origin:center;
   animation:p5LogoReveal 1.84s forwards;
@@ -937,12 +950,12 @@ html #btStage .vp-ore-ribbon.rsx-rib-active{
 }
 .p5-om-logo-svg{
   width:100%;height:100%;overflow:visible;
-  filter:drop-shadow(8px 10px 0 rgba(0,0,0,.88));
+  filter:drop-shadow(9px 11px 0 rgba(0,0,0,.92));
 }
 @keyframes p5LogoReveal{
-  0%,14%{opacity:0;transform:scale(1.18) rotate(-3deg)}
-  24%{opacity:1;transform:scale(.97) rotate(1deg)}
-  31%{opacity:1;transform:scale(1) rotate(0deg)}
+  0%,12%{opacity:0;transform:scale(1.3) rotate(-4deg)}
+  22%{opacity:1;transform:scale(.95) rotate(1.5deg)}
+  29%{opacity:1;transform:scale(1) rotate(0deg)}
   78%{opacity:1;transform:scale(1) rotate(0deg);animation-timing-function:cubic-bezier(.72,0,.95,.22)}
   90%{opacity:1;transform:scaleX(.018) scaleY(1.14)}
   94%,100%{opacity:0;transform:scaleX(0) scaleY(1.18)}

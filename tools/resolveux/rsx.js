@@ -80,7 +80,7 @@ function triggerOneMoreCutIn(actorName,reason){
     el.innerHTML=buildP4OneMoreHtml(actorName,reason);
     document.body.appendChild(el);
     try{window.__VPSfx?.('stamp')}catch(_){}
-    omFxTimer=setTimeout(()=>el.remove(),1220);
+    omFxTimer=setTimeout(()=>el.remove(),1280);
     return;
   }
   el.innerHTML=`<div class="rsx-om-band">`+
@@ -99,14 +99,14 @@ function scheduleOneMoreCutIn(actorName,reason){
   const poll=()=>{
     const elapsed=Date.now()-started;
     const hasHitFx=!!document.querySelector('#btStage .vp-damage-pop');
-    // Wait until the attack damage popup finishes (minimum 900ms, max 2900ms cap)
-    if(elapsed<900||(hasHitFx&&elapsed<2900)){
-      omWaitTimer=setTimeout(poll,120);
+    // Wait briefly for the hit popup to land, then fire 1MORE snappily (min 520ms, max 1550ms)
+    if(elapsed<520||(hasHitFx&&elapsed<1550)){
+      omWaitTimer=setTimeout(poll,80);
       return;
     }
     triggerOneMoreCutIn(actorName,reason);
   };
-  omWaitTimer=setTimeout(poll,450);
+  omWaitTimer=setTimeout(poll,200);
 }
 
 function checkOneMoreTriggers(d,M){

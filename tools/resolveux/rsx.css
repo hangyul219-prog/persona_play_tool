@@ -472,10 +472,10 @@ html #btStage .vp-ore-ribbon.rsx-rib-active{
   overflow:hidden;pointer-events:none;
 }
 .p4-om-track{
-  position:relative;width:min(1480px,112vw);height:340px;
+  position:relative;width:min(1680px,124vw);height:400px;
   display:flex;align-items:center;justify-content:center;
   transform:rotate(-23deg);
-  animation:p4OmTrackExit 1.18s forwards;
+  animation:p4OmTrackExit 1.24s forwards;
   will-change:transform,opacity;
 }
 @keyframes p4OmTrackExit{
@@ -517,21 +517,21 @@ html #btStage .vp-ore-ribbon.rsx-rib-active{
   transform:scaleX(0);opacity:0;
 }
 .p4-pill-orange{
-  left:2%;top:54%;width:96%;height:78px;margin-top:-39px;
+  left:0%;top:54%;width:100%;height:94px;margin-top:-47px;
   background:linear-gradient(90deg,#ff9d00 0%,#ff7b00 68%,#ffaa00 100%);
-  box-shadow:0 8px 26px rgba(255,130,0,.48);
-  animation:p4OmPill 1.18s .03s cubic-bezier(.1,.92,.22,1) forwards;
+  box-shadow:0 8px 28px rgba(255,130,0,.48);
+  animation:p4OmPill 1.24s .02s cubic-bezier(.1,.92,.22,1) forwards;
 }
 .p4-pill-lime{
-  left:16%;top:44%;width:88%;height:64px;margin-top:-32px;
+  left:14%;top:43%;width:92%;height:78px;margin-top:-39px;
   background:linear-gradient(90deg,#7dff00 0%,#b8ff00 55%,#d4ff24 100%);
-  animation:p4OmPill 1.18s .07s cubic-bezier(.1,.92,.22,1) forwards;
+  animation:p4OmPill 1.24s .05s cubic-bezier(.1,.92,.22,1) forwards;
 }
 .p4-pill-yellow{
-  left:14%;top:51%;width:98%;height:74px;margin-top:-37px;
+  left:12%;top:51%;width:102%;height:90px;margin-top:-45px;
   background:linear-gradient(90deg,#fff200 0%,#ffea00 72%,#fff766 100%);
-  box-shadow:0 6px 22px rgba(255,238,0,.48);
-  animation:p4OmPill 1.18s .11s cubic-bezier(.1,.92,.22,1) forwards;
+  box-shadow:0 6px 24px rgba(255,238,0,.48);
+  animation:p4OmPill 1.24s .09s cubic-bezier(.1,.92,.22,1) forwards;
 }
 @keyframes p4OmPill{
   0%{transform:scaleX(0);opacity:0}
@@ -565,41 +565,41 @@ html #btStage .vp-ore-ribbon.rsx-rib-active{
 }
 .p4-om-word{
   position:relative;z-index:4;
-  width:min(1060px,94vw);height:286px;
-  margin-top:-32px;
+  width:min(1260px,104vw);height:340px;
+  margin-top:-38px;
   display:flex;align-items:center;justify-content:center;
 }
 .p4-om-svg{
   width:100%;height:100%;overflow:visible;
-  filter:drop-shadow(7px 8px 0 rgba(12,10,6,.48));
+  filter:drop-shadow(8px 9px 0 rgba(12,10,6,.48));
 }
 .p4-om-txt-layer{
   transform-box:fill-box;transform-origin:center;
-  animation:p4OmTextAnim 1.18s forwards;
+  animation:p4OmTextAnim 1.24s forwards;
 }
 .p4-t1{
-  font:italic 900 184px/1 'Georgia','Times New Roman',serif;
+  font:italic 900 198px/1 'Georgia','Times New Roman',serif;
   paint-order:stroke fill;stroke-linejoin:round;
-  animation:p4OmTextColor 1.18s forwards;
+  animation:p4OmTextColor 1.24s forwards;
 }
 .p4-tmore{
-  font:italic 900 124px/1 'Anton','Impact','Noto Sans KR',sans-serif;
+  font:italic 900 134px/1 'Anton','Impact','Noto Sans KR',sans-serif;
   letter-spacing:.01em;
   paint-order:stroke fill;stroke-linejoin:round;
-  animation:p4OmTextColor 1.18s forwards;
+  animation:p4OmTextColor 1.24s forwards;
 }
 @keyframes p4OmTextAnim{
-  0%,12%{opacity:0;transform:scale(.62) translateX(-48px)}
-  21%{opacity:1;transform:scale(1.07) translateX(4px)}
-  30%{opacity:1;transform:scale(1) translateX(0)}
+  0%,8%{opacity:0;transform:scale(.62) translateX(-48px)}
+  18%{opacity:1;transform:scale(1.07) translateX(4px)}
+  27%{opacity:1;transform:scale(1) translateX(0)}
   80%{opacity:1;transform:scale(1.02) translateX(8px)}
   100%{opacity:1;transform:scale(1.04) translateX(28px)}
 }
 @keyframes p4OmTextColor{
-  0%,12%{fill:#fff200;stroke:transparent;stroke-width:0}
-  22%{fill:#fff200;stroke:rgba(255,255,255,.35);stroke-width:4px}
-  29%{fill:url(#p4OmGrad);stroke:#ffffff;stroke-width:16px}
-  78%{fill:url(#p4OmGrad);stroke:#ffffff;stroke-width:16px}
+  0%,8%{fill:#fff200;stroke:transparent;stroke-width:0}
+  18%{fill:#fff200;stroke:rgba(255,255,255,.35);stroke-width:4px}
+  26%{fill:url(#p4OmGrad);stroke:#ffffff;stroke-width:17px}
+  78%{fill:url(#p4OmGrad);stroke:#ffffff;stroke-width:17px}
   87%{fill:#fff200;stroke:#fff200;stroke-width:8px}
   100%{fill:#fff200;stroke:#fff200;stroke-width:6px}
 }

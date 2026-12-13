@@ -7896,8 +7896,9 @@ window.__VPImpactV3={bind,applyOne,hitForChar,hitForShadow,acceptResult,adjustAw
      for(const [key,b] of Object.entries(def.blocks||{})){
        const attacks=(d.queue||[]).filter(a=>a.actor===b.actor&&a.type==='attack'&&!a.cancelled&&!a.baseFailed&&!a.sourceDestroyed&&(!a.failed||a.defended)&&(a.target===b.target||nint(actionEx(a.actor,a)['범위'])>0&&!a.excludedTargets?.includes(b.target)));
        if(!attacks.length||attacks.some(a=>['ready','processing','error','blocked'].includes(a.status)))continue;
-       const blocked=attacks.every(a=>nint(actionEx(a.actor,a)['범위'])>0?nint(a.areaWidths?.[b.target],a.w)<(a.allowSingle?1:2):a.defended);
-       const natural=nint(def.naturalH);if(blocked&&(natural===10||natural>=nint(b.maxHeight)+3))awardCredit(d,def.actor,'완전 방어','defense_'+def.id+'_'+key,b.actor);
+       const blocked=attacks.every(a=>(a.blockedBy||[]).some(x=>x.defense===def.id&&nint(x.count)>0)&&(nint(actionEx(a.actor,a)['범위'])>0?nint(a.areaWidths?.[b.target],a.w)<(a.allowSingle?1:2):a.defended));
+       const maxAtkH=Math.max(nint(b.maxHeight),...attacks.map(a=>nint(a.naturalH??a.h)));
+       const natural=nint(def.naturalH);if(blocked&&(natural===10||natural>=maxAtkH+3))awardCredit(d,def.actor,'완전 방어','defense_'+def.id+'_'+key,b.actor);
      }
    }
  }

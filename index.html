@@ -9772,39 +9772,27 @@ window.__VPImpactV3={bind,applyOne,hitForChar,hitForShadow,acceptResult,adjustAw
    resolve:{en:'PHASE 03 ★ RESOLUTION',ko:'처리 시작'},
    round:{en:'★ ROUND COMPLETE',ko:'라운드 종료'}
  };
- const ROTS=[-12,9,-7,13,-9,7,-11,10,-6,11];
+ const ROTS=[-9,7,-5,10,-7,6,-10,8,-4,9];
+ const SCLS=[1.14,.92,1.18,.96,1.12,.9,1.15,.95,1.1,.94];
  const TONES=['bk','wh','rd','bk','wh','bk','rd','wh'];
- function ransomHtml(str,opt={}){
-   const chars=[...String(str||'')];
-   const nonSpace=chars.filter(c=>c!==' ').length||1;
-   const stepY=Number(opt.stepY||0);
-   const taper=opt.taper||'wild';
+ function ransomHtml(str){
    let idx=0;
-   return chars.map(ch=>{
+   return [...String(str||'')].map(ch=>{
      if(ch===' ')return '<span class="p5-gap"></span>';
-     const t0=nonSpace>1?idx/(nonSpace-1):0;
-     const r=ROTS[idx%ROTS.length];
-     let s=1;
-     if(taper==='down')s=(1.36-0.44*t0)+(idx%2===0?.06:-.05);
-     else if(taper==='up')s=(0.86+0.48*t0)+(idx%2===0?-.04:.07);
-     else s=[1.34,.84,1.22,.88,1.28,.82,1.18,.9][idx%8];
-     const y=(idx*stepY)+(idx%2===0?-4:6);
-     const tone=TONES[(idx+(opt.toneShift||0))%TONES.length];
-     const d=idx*28;
+     const r=ROTS[idx%ROTS.length],s=SCLS[idx%SCLS.length],t=TONES[idx%TONES.length],d=idx*26;
      idx++;
-     return `<span class="p5-ch ${tone}" style="--r:${r}deg;--s:${s.toFixed(2)};--y:${y.toFixed(1)}px;--d:${d}ms">${escB(ch)}</span>`;
+     return `<span class="p5-ch ${t}" style="--r:${r}deg;--s:${s};--d:${d}ms">${escB(ch)}</span>`;
    }).join('');
  }
- // ONLY Phase Banner uses the dramatic tapered diagonal lightning Z-bolt (wide top-right -> razor-sharp bottom-left)
- const ZBOLT_TAPER_SVG=`<svg class="p5-zbolt-taper" viewBox="0 0 1200 800" preserveAspectRatio="none" aria-hidden="true"><polygon points="790,-40 1240,-40 675,385 885,355 55,840 -50,840 500,435 315,465" fill="#e60012" stroke="#0a0a0c" stroke-width="14" stroke-linejoin="miter"/></svg>`;
+ const ZBOLT_SVG=`<svg class="p5-zbolt" viewBox="0 0 1200 320" preserveAspectRatio="none" aria-hidden="true"><polygon points="0,195 540,95 455,175 1200,45 1200,115 620,230 700,152 0,260" fill="#e60012" stroke="#0a0a0c" stroke-width="10" stroke-linejoin="miter"/></svg>`;
  const STAR_SVG=(c,st)=>`<svg viewBox="0 0 100 100" aria-hidden="true"><polygon points="50,3 63,35 97,37 70,58 79,92 50,72 21,92 30,58 3,37 37,35" fill="${c}" stroke="${st}" stroke-width="5" stroke-linejoin="miter"/></svg>`;
  const NEST_STAR=`<svg viewBox="0 0 200 200" aria-hidden="true"><polygon points="100,4 126,68 195,72 141,115 159,184 100,145 41,184 59,115 5,72 74,68" fill="#0a0a0c" stroke="#ffffff" stroke-width="6"/><polygon points="100,32 118,78 168,81 129,111 141,160 100,132 59,160 71,111 32,81 82,78" fill="#ffffff" stroke="#0a0a0c" stroke-width="5"/><polygon points="100,56 111,85 142,87 118,105 125,135 100,118 75,135 82,105 58,87 89,85" fill="#e60012"/></svg>`;
  const BURST_SVG=(()=>{
-   let pts=[];for(let i=0;i<22;i++){const a=(i*360/22-90)*Math.PI/180,r=i%2===0?(i%4===0?98:82):44;pts.push(`${(100+Math.cos(a)*r).toFixed(1)},${(100+Math.sin(a)*r).toFixed(1)}`);}
+   let pts=[];for(let i=0;i<24;i++){const a=(i*15-90)*Math.PI/180,r=i%2===0?96:56;pts.push(`${(100+Math.cos(a)*r).toFixed(1)},${(100+Math.sin(a)*r).toFixed(1)}`);}
    return `<svg viewBox="0 0 200 200" aria-hidden="true"><polygon points="${pts.join(' ')}" fill="#ffffff" stroke="#0a0a0c" stroke-width="7" stroke-linejoin="miter"/></svg>`;
  })();
 
- /* 1. P5 Phase Banner: Tapered Diagonal Lightning Z-Bolt + Text Riding Down the Bolt */
+ /* 1. P5 Sharp Collage Phase Banner */
  let p5PhaseT=0;
  function playP5PhaseBanner(kind,round){
    clearTimeout(p5PhaseT);
@@ -9815,21 +9803,21 @@ window.__VPImpactV3={bind,applyOne,hitForChar,hitForShadow,acceptResult,adjustAw
    const el=document.createElement('div');
    el.id='vpP5PhaseFx';
    el.innerHTML=`
-     <div class="p5p-bg">
-       <i class="sh-k"></i><i class="sh-w"></i>${ZBOLT_TAPER_SVG}
+     <div class="p5p-shards">
+       <i class="sh-k"></i><i class="sh-w"></i>${ZBOLT_SVG}
      </div>
-     <div class="p5p-star s1">${STAR_SVG('#0a0a0c','#ffffff')}</div>
-     <div class="p5p-star s2">${STAR_SVG('#e60012','#0a0a0c')}</div>
-     <div class="p5p-ride">
+     <div class="p5p-star s1">${STAR_SVG('#e60012','#ffffff')}</div>
+     <div class="p5p-star s2">${STAR_SVG('#ffffff','#0a0a0c')}</div>
+     <div class="p5p-stage">
        <div class="p5p-sub">${escB(sub)}</div>
-       <div class="p5p-title">${ransomHtml(title,{taper:'down',stepY:14})}</div>
+       <div class="p5p-title">${ransomHtml(title)}</div>
      </div>`;
    document.body.appendChild(el);
    p5PhaseT=setTimeout(()=>el.remove(),1280);
  }
  window.__VP_p5PhaseBanner=playP5PhaseBanner;
 
- /* 2. P5 Turn Banner: Bottom-Left Perspective Tapered Wedge (Wide -> Needle Tip) + Cutout Portrait (NO Lightning) */
+ /* 2. P5 Sharp Collage Turn Banner */
  let p5TurnT=0;
  function playP5TurnBanner(id){
    const r=typeof plBtFind==='function'?plBtFind(id):null;
@@ -9844,8 +9832,8 @@ window.__VPImpactV3={bind,applyOne,hitForChar,hitForShadow,acceptResult,adjustAw
    el.id='vpP5TurnFx';
    el.className=isAlly?'ally':'foe';
    el.innerHTML=`
-     <div class="p5t-wedges">
-       <i class="tw-r"></i><i class="tw-w"></i><i class="tw-k"></i>
+     <div class="p5t-shards">
+       <i class="ts-r"></i><i class="ts-k"></i><i class="ts-w"></i>
      </div>
      <div class="p5t-nstar">${NEST_STAR}</div>
      <div class="p5t-wrap">
@@ -9856,7 +9844,7 @@ window.__VPImpactV3={bind,applyOne,hitForChar,hitForShadow,acceptResult,adjustAw
        <div class="p5t-copy">
          <div class="p5t-sub">${escB(sub)}</div>
          <div class="p5t-nm-row">
-           <div class="p5t-nm">${ransomHtml(r.name||'',{taper:'down',stepY:-10,toneShift:1})}</div>
+           <div class="p5t-nm">${ransomHtml(r.name||'')}</div>
            <span class="p5t-tag">${escB(tag)}</span>
          </div>
        </div>
@@ -9867,7 +9855,7 @@ window.__VPImpactV3={bind,applyOne,hitForChar,hitForShadow,acceptResult,adjustAw
  }
  window.__VP_p5TurnBanner=playP5TurnBanner;
 
- /* 3. P5 Attack / Skill Cut-In: Right-Anchored X-Blade Tear + Asymmetric Starburst (NO Lightning) */
+ /* 3. P5 Sharp Collage Attack / Skill Cut-In */
  let p5AtkT=0;
  function playP5AttackBanner(r,img,label,o={}){
    clearTimeout(p5AtkT);
@@ -9882,16 +9870,16 @@ window.__VPImpactV3={bind,applyOne,hitForChar,hitForShadow,acceptResult,adjustAw
    if(isWeak)el.classList.add('weak');
    el.style.setProperty('--dur',dur+'ms');
    el.innerHTML=`
-     <div class="p5a-blades">
-       <i class="ab-k"></i><i class="ab-w"></i><i class="ab-r"></i>
+     <div class="p5a-shards">
+       <i class="as-k"></i>${ZBOLT_SVG}
      </div>
      <div class="p5a-burst">${BURST_SVG}</div>
      <div class="p5a-stage">
+       ${img?`<div class="p5a-port"><div class="p5a-im" style="background-image:url('${escB(img)}')"></div></div>`:`<div class="p5a-emblem">${STAR_SVG('#e60012','#ffffff')}<span>${escB((r?.name||txt).slice(0,1))}</span></div>`}
        <div class="p5a-copy">
          <div class="p5a-sub">${escB(sub)}</div>
-         <div class="p5a-tx">${ransomHtml(txt,{taper:'up',stepY:-12,toneShift:2})}</div>
+         <div class="p5a-tx">${ransomHtml(txt)}</div>
        </div>
-       ${img?`<div class="p5a-port"><div class="p5a-im" style="background-image:url('${escB(img)}')"></div></div>`:`<div class="p5a-emblem">${STAR_SVG('#e60012','#ffffff')}<span>${escB((r?.name||txt).slice(0,1))}</span></div>`}
      </div>`;
    document.body.appendChild(el);
    p5AtkT=setTimeout(()=>el.remove(),dur+110);
@@ -9901,31 +9889,37 @@ window.__VPImpactV3={bind,applyOne,hitForChar,hitForShadow,acceptResult,adjustAw
 
  const css=document.createElement('style');
  css.textContent=`
-   /* Shared P5 Ransom-Note Non-Uniform Cutout Typography */
-   .p5-gap{display:inline-block;width:.26em}
-   .p5-ch{display:inline-block;padding:.08em .17em;margin:0 .02em;line-height:1.06;font-weight:900;letter-spacing:-.02em;transform:translateY(var(--y,0px)) rotate(var(--r,0deg)) scale(var(--s,1));box-shadow:6px 6px 0 #0a0a0c;opacity:0;animation:p5ChIn .24s cubic-bezier(.16,1.35,.32,1) var(--d,0ms) forwards}
+   /* Shared P5 Ransom-Note Per-Character Cutout Typography */
+   .p5-gap{display:inline-block;width:.28em}
+   .p5-ch{display:inline-block;padding:.04em .13em;margin:0 -.02em;line-height:.94;font-weight:900;transform:rotate(var(--r,0deg)) scale(var(--s,1));box-shadow:6px 6px 0 #0a0a0c;opacity:0;animation:p5ChIn .24s cubic-bezier(.16,1.35,.32,1) var(--d,0ms) forwards}
    .p5-ch.bk{background:#0a0a0c;color:#ffffff;border:4px solid #ffffff}
    .p5-ch.wh{background:#ffffff;color:#0a0a0c;border:4px solid #0a0a0c;box-shadow:6px 6px 0 #e60012}
    .p5-ch.rd{background:#e60012;color:#ffffff;border:4px solid #ffffff;box-shadow:6px 6px 0 #0a0a0c}
-   @keyframes p5ChIn{0%{opacity:0;transform:translateY(calc(var(--y,0px) - 24px)) rotate(calc(var(--r,0deg) * 2.2)) scale(calc(var(--s,1) * 1.7))}100%{opacity:1;transform:translateY(var(--y,0px)) rotate(var(--r,0deg)) scale(var(--s,1))}}
+   @keyframes p5ChIn{0%{opacity:0;transform:rotate(calc(var(--r,0deg) * 2.2)) scale(calc(var(--s,1) * 1.75))}100%{opacity:1;transform:rotate(var(--r,0deg)) scale(var(--s,1))}}
 
-   /* ===== 1. P5 PHASE BANNER: TAPERED DIAGONAL Z-BOLT + RIDING TEXT (#vpP5PhaseFx) ===== */
-   #vpP5PhaseFx{position:fixed;inset:0;z-index:2147482600;pointer-events:none;overflow:hidden;font-family:'Noto Sans KR','Nyang Sans','Malgun Gothic',sans-serif}
-   #vpP5PhaseFx .p5p-bg{position:absolute;inset:0}
-   #vpP5PhaseFx .p5p-bg .sh-k{position:absolute;inset:0;background:#0a0a0c;clip-path:polygon(58% 0,100% 0,100% 24%,18% 72%,10% 68%);background-image:radial-gradient(rgba(255,255,255,.16) 1.5px,transparent 1.5px);background-size:9px 9px;opacity:0;animation:p5BoltDiag 1.24s cubic-bezier(.16,1,.3,1) 24ms forwards}
-   #vpP5PhaseFx .p5p-bg .sh-w{position:absolute;inset:0;background:#ffffff;clip-path:polygon(62% 0,100% 0,100% 18%,24% 66%,19% 63%);opacity:0;animation:p5BoltDiag 1.24s cubic-bezier(.16,1,.3,1) 42ms forwards}
-   #vpP5PhaseFx .p5-zbolt-taper{position:absolute;inset:0;width:100vw;height:100vh;opacity:0;filter:drop-shadow(12px 12px 0 #0a0a0c);animation:p5BoltDiag 1.24s cubic-bezier(.16,1,.3,1) forwards}
+   /* ===== 1. P5 COLLAGE PHASE BANNER (#vpP5PhaseFx) ===== */
+   #vpP5PhaseFx{position:fixed;inset:0;z-index:2147482600;pointer-events:none;overflow:hidden;font-family:'Black Han Sans','Noto Sans KR',sans-serif}
+   #vpP5PhaseFx .p5p-shards{position:absolute;inset:0}
+   #vpP5PhaseFx .p5p-shards .sh-k{position:absolute;left:4vw;right:6vw;top:36vh;height:210px;background:#0a0a0c;clip-path:polygon(4% 14%,96% 0,100% 82%,0 100%);background-image:radial-gradient(rgba(255,255,255,.16) 1.5px,transparent 1.5px);background-size:9px 9px;opacity:0;animation:p5Shard 1.24s cubic-bezier(.16,1,.3,1) forwards}
+   #vpP5PhaseFx .p5p-shards .sh-w{position:absolute;left:8vw;right:8vw;top:38vh;height:184px;background:#ffffff;clip-path:polygon(0 8%,100% 0,95% 94%,3% 100%);opacity:0;animation:p5Shard 1.24s cubic-bezier(.16,1,.3,1) 25ms forwards}
+   #vpP5PhaseFx .p5-zbolt{position:absolute;left:-4vw;top:24vh;width:108vw;height:46vh;opacity:0;filter:drop-shadow(10px 10px 0 #0a0a0c);animation:p5Bolt 1.24s cubic-bezier(.16,1,.3,1) forwards}
    #vpP5PhaseFx .p5p-star{position:absolute;opacity:0;animation:p5Star 1.22s cubic-bezier(.16,1,.3,1) forwards}
-   #vpP5PhaseFx .p5p-star.s1{width:130px;height:130px;right:12vw;top:8vh;animation-delay:60ms}
-   #vpP5PhaseFx .p5p-star.s2{width:76px;height:76px;left:18vw;bottom:14vh;animation-delay:110ms}
-   #vpP5PhaseFx .p5p-ride{position:absolute;right:11vw;top:24vh;transform:rotate(-23deg);transform-origin:top right;text-align:left;z-index:5;animation:p5RideOut 1.24s cubic-bezier(.16,1,.3,1) forwards}
-   #vpP5PhaseFx .p5p-sub{display:inline-block;padding:5px 22px;margin-bottom:16px;background:#0a0a0c;color:#ffffff;border:3.5px solid #ffffff;box-shadow:6px 6px 0 #e60012;transform:rotate(2deg) skewX(-14deg);font-family:'Anton','Rajdhani',sans-serif;font-size:19px;letter-spacing:.24em}
-   #vpP5PhaseFx .p5p-title{font-size:clamp(60px,8.8vw,118px);white-space:nowrap;display:flex;align-items:flex-start}
-   @keyframes p5BoltDiag{
-     0%{opacity:0;transform:translate(34vw,-34vh) scale(1.1)}
-     14%{opacity:1;transform:translate(0,0) scale(1)}
-     84%{opacity:1;transform:translate(0,0) scale(1)}
-     100%{opacity:0;transform:translate(-36vw,36vh) scale(.9)}
+   #vpP5PhaseFx .p5p-star.s1{width:110px;height:110px;left:12vw;top:24vh;animation-delay:70ms}
+   #vpP5PhaseFx .p5p-star.s2{width:88px;height:88px;right:14vw;bottom:24vh;animation-delay:110ms}
+   #vpP5PhaseFx .p5p-stage{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-5deg);text-align:center;z-index:5;animation:p5StageOut 1.24s cubic-bezier(.16,1,.3,1) forwards}
+   #vpP5PhaseFx .p5p-sub{display:inline-block;padding:5px 22px;margin-bottom:14px;background:#0a0a0c;color:#ffffff;border:3.5px solid #ffffff;box-shadow:6px 6px 0 #e60012;transform:rotate(-3deg) skewX(-12deg);font-family:'Anton','Rajdhani',sans-serif;font-size:19px;letter-spacing:.24em}
+   #vpP5PhaseFx .p5p-title{font-size:clamp(68px,10.2vw,138px);white-space:nowrap;display:flex;align-items:center;justify-content:center}
+   @keyframes p5Shard{
+     0%{opacity:0;transform:scale(.4,1.3) rotate(-14deg)}
+     15%{opacity:1;transform:scale(1) rotate(-3deg)}
+     84%{opacity:1;transform:scale(1) rotate(-3deg)}
+     100%{opacity:0;transform:scale(1.15,.04) rotate(-3deg)}
+   }
+   @keyframes p5Bolt{
+     0%{opacity:0;transform:translateX(-40vw) scale(.8)}
+     14%{opacity:1;transform:translateX(0) scale(1)}
+     84%{opacity:1;transform:translateX(0) scale(1)}
+     100%{opacity:0;transform:translateX(45vw) scaleY(.06)}
    }
    @keyframes p5Star{
      0%{opacity:0;scale:0;rotate:-60deg}
@@ -9933,86 +9927,68 @@ window.__VPImpactV3={bind,applyOne,hitForChar,hitForShadow,acceptResult,adjustAw
      82%{opacity:1;scale:1;rotate:22deg}
      100%{opacity:0;scale:0;rotate:70deg}
    }
-   @keyframes p5RideOut{
-     0%,83%{opacity:1;transform:rotate(-23deg) translate(0,0)}
-     100%{opacity:0;transform:rotate(-23deg) translate(-28vw,14vh) scale(.85)}
+   @keyframes p5StageOut{
+     0%,83%{opacity:1;transform:translate(-50%,-50%) rotate(-5deg) scale(1)}
+     100%{opacity:0;transform:translate(-50%,-50%) rotate(-5deg) scale(1.12,.04)}
    }
 
-   /* ===== 2. P5 TURN BANNER: BOTTOM-LEFT PERSPECTIVE WEDGE (WIDE -> NEEDLE) (#vpP5TurnFx) ===== */
-   #vpP5TurnFx{position:fixed;inset:0;z-index:2147482500;pointer-events:none;overflow:hidden;font-family:'Noto Sans KR','Nyang Sans','Malgun Gothic',sans-serif}
-   #vpP5TurnFx .p5t-wedges i{position:absolute;inset:0;opacity:0;animation:p5WedgeIn 1.22s cubic-bezier(.16,1,.3,1) forwards}
-   #vpP5TurnFx .p5t-wedges .tw-r{background:#e60012;clip-path:polygon(0 36%,100% 34%,100% 37.5%,0 96%)}
-   #vpP5TurnFx .p5t-wedges .tw-w{background:#ffffff;clip-path:polygon(0 43%,94% 36%,94% 38.5%,0 90%);animation-delay:22ms}
-   #vpP5TurnFx .p5t-wedges .tw-k{background:#0a0a0c;clip-path:polygon(0 46%,90% 37.5%,90% 39.5%,0 87%);background-image:radial-gradient(rgba(255,255,255,.16) 1.5px,transparent 1.5px);background-size:9px 9px;animation-delay:38ms}
-   #vpP5TurnFx.foe .p5t-wedges .tw-r{background:#0a0a0c}
-   #vpP5TurnFx.foe .p5t-wedges .tw-k{background:#e60012}
-   #vpP5TurnFx .p5t-nstar{position:absolute;left:-2vw;bottom:2vh;width:300px;height:300px;opacity:0;z-index:2;animation:p5Star 1.22s cubic-bezier(.16,1,.3,1) 30ms forwards}
-   #vpP5TurnFx .p5t-wrap{position:absolute;left:5vw;bottom:9vh;transform:rotate(-6deg);transform-origin:bottom left;display:flex;align-items:flex-end;gap:34px;z-index:5;animation:p5TurnWrap 1.22s cubic-bezier(.16,1,.3,1) forwards}
-   #vpP5TurnFx .p5t-port{position:relative;width:300px;height:360px;flex:none}
-   #vpP5TurnFx .p5t-port-sh{position:absolute;inset:16px -12px -10px 14px;background:#e60012;clip-path:polygon(10% 0,100% 8%,88% 100%,0 92%)}
-   #vpP5TurnFx .p5t-port-box{position:relative;width:100%;height:100%;background:#0a0a0c;border:6px solid #ffffff;box-shadow:10px 10px 0 #0a0a0c;clip-path:polygon(8% 0,100% 5%,90% 100%,0 94%);overflow:visible}
-   #vpP5TurnFx .p5t-img{position:absolute;inset:-28px -18px -6px -18px;background:center 12%/contain no-repeat;filter:drop-shadow(6px 6px 0 #0a0a0c)}
+   /* ===== 2. P5 COLLAGE TURN BANNER (#vpP5TurnFx) ===== */
+   #vpP5TurnFx{position:fixed;inset:0;z-index:2147482500;pointer-events:none;overflow:hidden;font-family:'Black Han Sans','Noto Sans KR',sans-serif}
+   #vpP5TurnFx .p5t-shards i{position:absolute;opacity:0;animation:p5TurnSh 1.22s cubic-bezier(.16,1,.3,1) forwards}
+   #vpP5TurnFx .p5t-shards .ts-r{left:3vw;right:8vw;top:33vh;height:250px;background:#e60012;clip-path:polygon(3% 8%,98% 0,94% 96%,0 88%);box-shadow:10px 10px 0 #0a0a0c}
+   #vpP5TurnFx .p5t-shards .ts-w{left:6vw;right:12vw;top:36vh;height:208px;background:#ffffff;clip-path:polygon(0 12%,100% 2%,96% 90%,4% 100%);animation-delay:22ms}
+   #vpP5TurnFx .p5t-shards .ts-k{left:7vw;right:14vw;top:37.5vh;height:186px;background:#0a0a0c;clip-path:polygon(2% 10%,99% 0,95% 92%,0 98%);background-image:radial-gradient(rgba(255,255,255,.15) 1.5px,transparent 1.5px);background-size:9px 9px;animation-delay:38ms}
+   #vpP5TurnFx.foe .p5t-shards .ts-r{background:#0a0a0c}
+   #vpP5TurnFx.foe .p5t-shards .ts-k{background:#e60012}
+   #vpP5TurnFx .p5t-nstar{position:absolute;left:2vw;top:16vh;width:270px;height:270px;opacity:0;z-index:2;animation:p5Star 1.22s cubic-bezier(.16,1,.3,1) 30ms forwards}
+   #vpP5TurnFx .p5t-wrap{position:absolute;left:9vw;top:50%;transform:translateY(-52%) rotate(-6deg);display:flex;align-items:center;gap:42px;z-index:5;animation:p5TurnWrap 1.22s cubic-bezier(.16,1,.3,1) forwards}
+   #vpP5TurnFx .p5t-port{position:relative;width:285px;height:340px;flex:none}
+   #vpP5TurnFx .p5t-port-sh{position:absolute;inset:14px -10px -10px 14px;background:#e60012;clip-path:polygon(8% 0,100% 6%,92% 100%,0 94%)}
+   #vpP5TurnFx .p5t-port-box{position:relative;width:100%;height:100%;background:#0a0a0c;border:6px solid #ffffff;box-shadow:10px 10px 0 #0a0a0c;clip-path:polygon(6% 0,100% 4%,94% 100%,0 95%);overflow:visible}
+   #vpP5TurnFx .p5t-img{position:absolute;inset:-24px -18px -6px -18px;background:center 12%/contain no-repeat;filter:drop-shadow(6px 6px 0 #0a0a0c)}
    #vpP5TurnFx .p5t-init{display:grid;place-items:center;height:100%;font-size:132px;font-weight:900;color:#ffffff;text-shadow:7px 7px 0 #e60012}
-   #vpP5TurnFx .p5t-copy{position:relative;padding-bottom:26px}
-   #vpP5TurnFx .p5t-sub{display:inline-block;padding:5px 20px;margin-bottom:14px;background:#e60012;color:#ffffff;border:3.5px solid #ffffff;box-shadow:6px 6px 0 #0a0a0c;transform:rotate(-2deg) skewX(-14deg);font-family:'Anton','Rajdhani',sans-serif;font-size:18px;letter-spacing:.22em}
-   #vpP5TurnFx .p5t-nm-row{display:flex;align-items:flex-end;gap:18px}
-   #vpP5TurnFx .p5t-nm{font-size:clamp(54px,7.6vw,102px);white-space:nowrap;display:flex;align-items:flex-end}
-   #vpP5TurnFx .p5t-tag{padding:6px 18px;background:#ffffff;color:#0a0a0c;border:4px solid #0a0a0c;box-shadow:6px 6px 0 #e60012;transform:rotate(6deg) skewX(-10deg) translateY(-18px);font-size:clamp(20px,2.6vw,32px);font-weight:900;white-space:nowrap}
-   @keyframes p5WedgeIn{
-     0%{opacity:0;transform:translateX(-45vw) scaleX(.5)}
-     15%{opacity:1;transform:translateX(0) scaleX(1)}
-     84%{opacity:1;transform:translateX(0) scaleX(1)}
-     100%{opacity:0;transform:translateX(40vw) scaleY(.12)}
+   #vpP5TurnFx .p5t-copy{position:relative}
+   #vpP5TurnFx .p5t-sub{display:inline-block;padding:5px 20px;margin-bottom:12px;background:#e60012;color:#ffffff;border:3.5px solid #ffffff;box-shadow:6px 6px 0 #0a0a0c;transform:rotate(-3deg) skewX(-12deg);font-family:'Anton','Rajdhani',sans-serif;font-size:18px;letter-spacing:.22em}
+   #vpP5TurnFx .p5t-nm-row{display:flex;align-items:center;gap:18px}
+   #vpP5TurnFx .p5t-nm{font-size:clamp(64px,9vw,122px);white-space:nowrap;display:flex;align-items:center}
+   #vpP5TurnFx .p5t-tag{padding:6px 18px;background:#ffffff;color:#0a0a0c;border:4px solid #0a0a0c;box-shadow:6px 6px 0 #e60012;transform:rotate(5deg) skewX(-10deg);font-size:clamp(22px,3vw,36px);font-weight:900;white-space:nowrap}
+   @keyframes p5TurnSh{
+     0%{opacity:0;transform:translateX(-30vw) rotate(-10deg) scale(.85)}
+     15%{opacity:1;transform:translateX(0) rotate(-4deg) scale(1)}
+     84%{opacity:1;transform:translateX(0) rotate(-4deg) scale(1)}
+     100%{opacity:0;transform:translateX(35vw) rotate(-4deg) scaleY(.06)}
    }
    @keyframes p5TurnWrap{
-     0%{opacity:0;transform:rotate(-6deg) translate(-18vw,10vh) scale(.86)}
-     16%{opacity:1;transform:rotate(-6deg) translate(0,0) scale(1.03)}
-     24%{transform:rotate(-6deg) translate(0,0) scale(1)}
-     84%{opacity:1;transform:rotate(-6deg) translate(0,0) scale(1)}
-     100%{opacity:0;transform:rotate(-6deg) translate(24vw,-4vh) scale(.94)}
+     0%{opacity:0;transform:translateY(-52%) rotate(-6deg) translateX(-20vw) scale(.86)}
+     16%{opacity:1;transform:translateY(-52%) rotate(-6deg) translateX(0) scale(1.03)}
+     24%{transform:translateY(-52%) rotate(-6deg) translateX(0) scale(1)}
+     84%{opacity:1;transform:translateY(-52%) rotate(-6deg) translateX(0) scale(1)}
+     100%{opacity:0;transform:translateY(-52%) rotate(-6deg) translateX(26vw) scale(1.06,.05)}
    }
 
-   /* ===== 3. P5 ATTACK / SKILL CUT-IN: RIGHT-ANCHORED X-BLADE TEAR + STARBURST (#vpP5AtkFx) ===== */
-   #vpP5AtkFx{position:fixed;inset:0;z-index:2147482400;pointer-events:none;overflow:hidden;font-family:'Noto Sans KR','Nyang Sans','Malgun Gothic',sans-serif}
-   #vpP5AtkFx .p5a-blades i{position:absolute;inset:0;opacity:0}
-   #vpP5AtkFx .p5a-blades .ab-k{background:#0a0a0c;clip-path:polygon(0 0,34% 0,98% 82%,94% 86%,0 26%);animation:p5BladeA var(--dur,960ms) cubic-bezier(.16,1,.3,1) forwards}
-   #vpP5AtkFx .p5a-blades .ab-w{background:#ffffff;clip-path:polygon(100% 10%,100% 56%,12% 38%,14% 34%);animation:p5BladeB var(--dur,960ms) cubic-bezier(.16,1,.3,1) 20ms forwards}
-   #vpP5AtkFx .p5a-blades .ab-r{background:#e60012;clip-path:polygon(100% 14%,100% 50%,18% 36%,20% 33%);animation:p5BladeB var(--dur,960ms) cubic-bezier(.16,1,.3,1) 36ms forwards}
-   #vpP5AtkFx .p5a-burst{position:absolute;right:6vw;top:6vh;width:440px;height:440px;opacity:0;z-index:2;animation:p5Burst var(--dur,960ms) cubic-bezier(.16,1,.3,1) forwards}
-   #vpP5AtkFx .p5a-stage{position:absolute;right:7vw;top:14vh;transform:rotate(7deg);transform-origin:top right;display:flex;align-items:center;gap:34px;z-index:5;animation:p5AtkOut var(--dur,960ms) cubic-bezier(.16,1,.3,1) forwards}
-   #vpP5AtkFx .p5a-port{position:relative;width:300px;height:310px;flex:none;background:#0a0a0c;border:6px solid #ffffff;box-shadow:-10px 10px 0 #e60012;clip-path:polygon(0 6%,92% 0,100% 94%,8% 100%);overflow:hidden}
+   /* ===== 3. P5 COLLAGE ATTACK / SKILL CUT-IN (#vpP5AtkFx) ===== */
+   #vpP5AtkFx{position:fixed;inset:0;z-index:2147482400;pointer-events:none;overflow:hidden;font-family:'Black Han Sans','Noto Sans KR',sans-serif}
+   #vpP5AtkFx .p5a-shards .as-k{position:absolute;left:5vw;right:5vw;top:29vh;height:200px;background:#0a0a0c;clip-path:polygon(0 18%,97% 0,100% 78%,5% 100%);opacity:0;animation:p5Shard var(--dur,960ms) cubic-bezier(.16,1,.3,1) forwards}
+   #vpP5AtkFx .p5-zbolt{position:absolute;left:-4vw;top:18vh;width:108vw;height:44vh;opacity:0;filter:drop-shadow(9px 9px 0 #0a0a0c);animation:p5Bolt var(--dur,960ms) cubic-bezier(.16,1,.3,1) forwards}
+   #vpP5AtkFx .p5a-burst{position:absolute;left:52%;top:42%;width:420px;height:420px;transform:translate(-50%,-50%);opacity:0;z-index:2;animation:p5Burst var(--dur,960ms) cubic-bezier(.16,1,.3,1) forwards}
+   #vpP5AtkFx .p5a-stage{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%) rotate(-9deg);display:flex;align-items:center;gap:38px;z-index:5;animation:p5AtkOut var(--dur,960ms) cubic-bezier(.16,1,.3,1) forwards}
+   #vpP5AtkFx .p5a-port{position:relative;width:290px;height:300px;flex:none;background:#0a0a0c;border:6px solid #ffffff;box-shadow:10px 10px 0 #e60012;clip-path:polygon(8% 0,100% 5%,92% 100%,0 94%);overflow:hidden}
    #vpP5AtkFx .p5a-im{position:absolute;inset:-8%;background:center 16%/cover no-repeat}
-   #vpP5AtkFx .p5a-emblem{position:relative;width:190px;height:190px;flex:none;display:grid;place-items:center}
-   #vpP5AtkFx .p5a-emblem svg{position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(-8px 8px 0 #0a0a0c)}
-   #vpP5AtkFx .p5a-emblem span{position:relative;z-index:2;font-size:78px;font-weight:900;color:#ffffff;text-shadow:4px 4px 0 #0a0a0c}
-   #vpP5AtkFx .p5a-copy{text-align:right;transform:rotate(-13deg)}
-   #vpP5AtkFx .p5a-sub{display:inline-block;padding:4px 18px;margin-bottom:12px;background:#ffffff;color:#0a0a0c;border:3.5px solid #0a0a0c;box-shadow:6px 6px 0 #e60012;transform:rotate(3deg) skewX(-12deg);font-family:'Anton','Rajdhani',sans-serif;font-size:17px;letter-spacing:.22em}
+   #vpP5AtkFx .p5a-emblem{position:relative;width:180px;height:180px;flex:none;display:grid;place-items:center}
+   #vpP5AtkFx .p5a-emblem svg{position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(8px 8px 0 #0a0a0c)}
+   #vpP5AtkFx .p5a-emblem span{position:relative;z-index:2;font-size:74px;font-weight:900;color:#ffffff;text-shadow:4px 4px 0 #0a0a0c}
+   #vpP5AtkFx .p5a-sub{display:inline-block;padding:4px 18px;margin-bottom:10px;background:#ffffff;color:#0a0a0c;border:3.5px solid #0a0a0c;box-shadow:6px 6px 0 #e60012;transform:rotate(-3deg) skewX(-12deg);font-family:'Anton','Rajdhani',sans-serif;font-size:17px;letter-spacing:.22em}
    #vpP5AtkFx.crit .p5a-sub{background:#e60012;color:#ffffff;border-color:#ffffff;box-shadow:6px 6px 0 #0a0a0c}
-   #vpP5AtkFx .p5a-tx{font-size:clamp(58px,8.4vw,116px);white-space:nowrap;display:flex;align-items:center;justify-content:flex-end}
-   @keyframes p5BladeA{
-     0%{opacity:0;transform:translate(-30vw,-25vh)}
-     15%{opacity:1;transform:translate(0,0)}
-     83%{opacity:1;transform:translate(0,0)}
-     100%{opacity:0;transform:translate(25vw,20vh)}
-   }
-   @keyframes p5BladeB{
-     0%{opacity:0;transform:translateX(42vw)}
-     15%{opacity:1;transform:translateX(0)}
-     83%{opacity:1;transform:translateX(0)}
-     100%{opacity:0;transform:translateX(-34vw) scaleY(.1)}
-   }
+   #vpP5AtkFx .p5a-tx{font-size:clamp(68px,10vw,136px);white-space:nowrap;display:flex;align-items:center}
    @keyframes p5Burst{
-     0%{opacity:0;transform:scale(.15) rotate(-30deg)}
-     16%{opacity:.95;transform:scale(1.06) rotate(8deg)}
-     82%{opacity:.9;transform:scale(1) rotate(20deg)}
-     100%{opacity:0;transform:scale(.1) rotate(48deg)}
+     0%{opacity:0;transform:translate(-50%,-50%) scale(.2) rotate(-25deg)}
+     16%{opacity:.94;transform:translate(-50%,-50%) scale(1.06) rotate(8deg)}
+     82%{opacity:.88;transform:translate(-50%,-50%) scale(1) rotate(18deg)}
+     100%{opacity:0;transform:translate(-50%,-50%) scale(.1) rotate(42deg)}
    }
    @keyframes p5AtkOut{
-     0%{opacity:0;transform:rotate(7deg) translateX(22vw) scale(.86)}
-     16%{opacity:1;transform:rotate(7deg) translateX(0) scale(1.03)}
-     24%{transform:rotate(7deg) translateX(0) scale(1)}
-     82%{opacity:1;transform:rotate(7deg) translateX(0) scale(1)}
-     100%{opacity:0;transform:rotate(7deg) translateX(-22vw) scale(.92)}
+     0%,82%{opacity:1;transform:translate(-50%,-50%) rotate(-9deg) scale(1)}
+     100%{opacity:0;transform:translate(-50%,-50%) rotate(-9deg) scale(1.12,.04)}
    }
  `;
  document.head.append(css);

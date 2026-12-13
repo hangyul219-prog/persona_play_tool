@@ -30620,6 +30620,9 @@ function syncWheelInfo(item,ui){
   const imp=actor&&typeof window.__VP_declareImpactHtml==='function'?window.__VP_declareImpactHtml(actor,[act]):'';
   if(!desc&&!pills.length&&!imp){box?.classList.remove('on');return;}
   if(!box){box=document.createElement('div');box.id='vpDuxWheelInfo';document.body.appendChild(box);}
+  const qd=document.getElementById('vpRsxQuickDock');
+  const qdRect=qd&&qd.classList.contains('on')&&qd.offsetHeight>0?qd.getBoundingClientRect():null;
+  box.style.bottom=(qdRect?Math.max(22,Math.round(innerHeight-qdRect.top+10)):22)+'px';
   box.innerHTML=`<div class="dwi-hd"><span class="dwi-title">${esc(item.label||act.label||'행동')}</span><span class="dwi-kind">${esc(kindStr)}${elemStr?` · ${esc(elemStr)}`:''}</span></div>`+
     (pills.length?`<div class="dwi-meta">${pills.join('')}</div>`:'')+
     (desc?`<div class="dwi-desc">${esc(desc)}</div>`:'')+

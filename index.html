@@ -28659,6 +28659,10 @@ body.ooc-open #vpDuxBrHud{
 #vpDuxBrHud .dux-qitem:hover{background:rgba(255,255,255,.16);border-left-color:var(--dux-acc,#e60012)}
 #vpDuxBrHud .dux-qitem.editing{border-left:3px solid #ffd400;background:rgba(255,212,0,.15)}
 #vpDuxBrHud .dux-qitem.pending{border-left:3px solid #ffd400;background:rgba(255,212,0,.14)}
+#vpDuxBrHud .dux-qitem.just-added{animation:duxJustAdded .65s cubic-bezier(.16,1,.3,1) both}
+@keyframes duxJustAdded{0%{transform:translateX(18px) scale(1.04);background:rgba(56,189,248,.48);border-left-color:#7dd3fc;box-shadow:0 0 14px rgba(56,189,248,.65)}100%{transform:none}}
+.dux-self-pop{position:absolute;left:50%;top:-12px;transform:translate(-50%,-100%);padding:3px 9px;background:rgba(8,14,28,.94);color:#7dd3fc;border:1.5px solid #38bdf8;box-shadow:0 0 12px rgba(56,189,248,.65),0 3px 8px rgba(0,0,0,.75);font-size:11.5px;font-weight:900;white-space:nowrap;pointer-events:none;z-index:20;animation:duxSelfPop .95s cubic-bezier(.16,1,.3,1) forwards}
+@keyframes duxSelfPop{0%{opacity:0;transform:translate(-50%,-40%) scale(.82)}18%{opacity:1;transform:translate(-50%,-110%) scale(1.06)}75%{opacity:1;transform:translate(-50%,-135%) scale(1)}100%{opacity:0;transform:translate(-50%,-165%) scale(.96)}}
 #vpDuxBrHud .dux-qitem b{font-weight:800}
 #vpDuxBrHud .dux-qitem span{font-size:11px;color:#cbd5e1}
 #vpDuxBrHud .dux-qdel{
@@ -29415,11 +29419,29 @@ function enterTargetPicking(actor,editIdx=-1){
   if(!act){DUX.stage='picking_action';DUX.pickedKey='';DUX.editIdx=-1;paintDuxOverlays();return;}
   DUX.pickedKey=act.key||'';
   if(!NEEDS_TARGET.has(act.type)||isSelfOnlyAction(act)){
-    if(isSelfOnlyAction(act)){act.target=actor;delete act.targets;B()?.selectTarget?.(actor);}
+    const selfAct=isSelfOnlyAction(act);
+    if(selfAct){act.target=actor;delete act.targets;B()?.selectTarget?.(actor);}
     B()?.setAppend?.(true);
     DUX.stage='picking_action';
     DUX.pickedKey='';DUX.editIdx=-1;
     paintDuxOverlays();
+    if(selfAct||!NEEDS_TARGET.has(act.type)){
+      const lbl=String(act.label||act.name||'행동');
+      try{if(typeof toast==='function')toast(`${selfAct?'⚡ ':''}${lbl} 추가됨${selfAct?' (자신에게 적용)':''}`);}catch(_){}
+      requestAnimationFrame(()=>{
+        const items=document.querySelectorAll('#vpDuxBrHud .dux-qitem');
+        const lastEl=items[items.length-1];
+        if(lastEl){lastEl.classList.remove('just-added');void lastEl.offsetWidth;lastEl.classList.add('just-added');}
+        const tok=PL.tokEls?.get(actor)||document.querySelector(`#btToks [data-tid="${CSS.escape(actor)}"]`);
+        if(tok){
+          const tag=document.createElement('div');
+          tag.className='dux-self-pop';
+          tag.textContent=(selfAct?'⚡ ':'✓ ')+lbl;
+          tok.appendChild(tag);
+          setTimeout(()=>tag.remove(),950);
+        }
+      });
+    }
     return;
   }
   const list=buildTargetList(actor,act.type,act);

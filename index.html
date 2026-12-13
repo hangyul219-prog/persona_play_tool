@@ -26266,7 +26266,7 @@ async function mkApp(z){const a=new P.Application();await a.init({backgroundAlph
   Object.assign(a.canvas.style,{position:'fixed',left:0,top:0,width:'100vw',height:'100vh',pointerEvents:'none',zIndex:z});a.canvas.className='vbh-cv';document.body.appendChild(a.canvas);return a}
 let booting=null;
 function boot(){return booting||(booting=(async()=>{for(const t of Object.values(ART))for(const k in t)tex(t[k].u);// warm the HUD art (separate files now) before the first battle paint
-  H.hud=await mkApp(48);H.fx=await mkApp(2147480500);H.fx.canvas.style.display='none';H.fx.ticker.stop();H.hud.ticker.add(tick)})())}
+  H.hud=await mkApp(52);H.fx=await mkApp(2147480500);H.fx.canvas.style.display='none';H.fx.ticker.stop();H.hud.ticker.add(tick)})())}
 const active=()=>!!(A()&&typeof PL!=='undefined'&&PL.tab==='battle'&&PL.ui&&PL.ui.bview!=='table'&&$('#btWrap')&&innerWidth>760);// PL.btM is not required: effect saves null it for a frame before the repaint
 // turn marks only during ORE declaration (roll / resolve have no 'whose turn')
 const curTurn=()=>{const d=window.__VP_ORE_TEST&&__VP_ORE_TEST.state;return d&&d.active&&d.phase!=='declare'?'':PL.turn||''};

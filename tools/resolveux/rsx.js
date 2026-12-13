@@ -15,11 +15,74 @@ function setHtmlIfChanged(el,html){
 
 const seenOneMore=new Set();
 let omFxTimer=0,omWaitTimer=0;
+function buildP4OneMoreHtml(actorName,reason){
+  const starSvg=`<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 0L15.2 8.8L24 12L15.2 15.2L12 24L8.8 15.2L0 12L8.8 8.8Z"/></svg>`;
+  const sparkles=[
+    {x:'22%',y:'38%',s:36,c:'#fff200',d:'.32s'},
+    {x:'51%',y:'27%',s:48,c:'#fff200',d:'.26s'},
+    {x:'73%',y:'52%',s:42,c:'#fff200',d:'.38s'},
+    {x:'43%',y:'58%',s:26,c:'#ffffff',d:'.44s'},
+    {x:'64%',y:'22%',s:28,c:'#ff70d9',d:'.48s'},
+    {x:'82%',y:'34%',s:34,c:'#ffffff',d:'.40s'},
+    {x:'16%',y:'62%',s:24,c:'#ffb700',d:'.36s'}
+  ].map(sp=>`<i class="p4-om-star" style="left:${sp.x};top:${sp.y};width:${sp.s}px;height:${sp.s}px;color:${sp.c};animation-delay:${sp.d}">${starSvg}</i>`).join('');
+  const confCols=['#22ff44','#00e5ff','#ff4dc4','#ffe000','#ff9500','#84ff00'];
+  const confetti=Array.from({length:16},(_,i)=>{
+    const col=confCols[i%confCols.length];
+    const x=16+((i*5.1)%68);
+    const y=26+((i*17)%44);
+    const dx=((i%2?1:-1)*(45+(i*19)%95));
+    const dy=(-55-((i*23)%75))+(i%3===0?115:0);
+    const rot=((i%2?1:-1)*(110+(i*37)%180));
+    const w=10+(i%3)*5,h=12+(i%2)*8;
+    const dl=(0.24+(i%6)*0.055).toFixed(2);
+    return `<i class="p4-om-conf" style="left:${x.toFixed(1)}%;top:${y.toFixed(1)}%;width:${w}px;height:${h}px;background:${col};--cx:${dx}px;--cy:${dy}px;--cr:${rot}deg;animation-delay:${dl}s"></i>`;
+  }).join('');
+  return `<div class="p4-om-wrap">`+
+    `<div class="p4-om-track">`+
+      `<span class="p4-om-guide"></span>`+
+      `<span class="p4-om-ring r1"></span><span class="p4-om-ring r2"></span><span class="p4-om-ring r3"></span>`+
+      `<span class="p4-pill p4-pill-orange"></span>`+
+      `<span class="p4-pill p4-pill-lime"></span>`+
+      `<span class="p4-pill p4-pill-yellow"></span>`+
+      `<span class="p4-line p4-line-mag"></span>`+
+      `<span class="p4-line p4-line-red"></span>`+
+      `<span class="p4-line p4-line-cyan"></span>`+
+      `<div class="p4-om-word">`+
+        `<svg class="p4-om-svg" viewBox="0 0 820 220" overflow="visible" aria-hidden="true">`+
+          `<defs>`+
+            `<linearGradient id="p4OmGrad" x1="0%" y1="0%" x2="100%" y2="100%">`+
+              `<stop offset="0%" stop-color="#ffb800"/>`+
+              `<stop offset="48%" stop-color="#ff6a00"/>`+
+              `<stop offset="100%" stop-color="#ff3300"/>`+
+            `</linearGradient>`+
+          `</defs>`+
+          `<g class="p4-om-txt-layer">`+
+            `<text class="p4-t1" x="155" y="176">1</text>`+
+            `<text class="p4-tmore" x="262" y="164">MORE</text>`+
+          `</g>`+
+        `</svg>`+
+      `</div>`+
+      `<div class="p4-om-meta"><span class="p4-om-who">${esc(actorName)}</span><span class="p4-om-rsn">${esc(reason||'추가 행동 획득')}</span></div>`+
+    `</div>`+
+    `<div class="p4-om-fx">${sparkles}${confetti}</div>`+
+  `</div>`;
+}
+
 function triggerOneMoreCutIn(actorName,reason){
   clearTimeout(omFxTimer);
   document.getElementById('vpRsxOneMoreFx')?.remove();
+  const theme=document.documentElement.dataset.theme||'p5';
   const el=document.createElement('div');
   el.id='vpRsxOneMoreFx';
+  if(theme==='p4'){
+    el.className='om-p4';
+    el.innerHTML=buildP4OneMoreHtml(actorName,reason);
+    document.body.appendChild(el);
+    try{window.__VPSfx?.('stamp')}catch(_){}
+    omFxTimer=setTimeout(()=>el.remove(),1720);
+    return;
+  }
   el.innerHTML=`<div class="rsx-om-band">`+
     `<div class="rsx-om-row"><span class="rsx-om-who">${esc(actorName)}</span><span class="rsx-om-title">1 MORE!</span></div>`+
     `<div class="rsx-om-reason"><small>⚡ TRIGGER</small>${esc(reason||'추가 행동 획득')}</div>`+
@@ -28,6 +91,7 @@ function triggerOneMoreCutIn(actorName,reason){
   try{window.__VPSfx?.('stamp')}catch(_){}
   omFxTimer=setTimeout(()=>el.remove(),1440);
 }
+window.__VP_previewOneMore=(who='유카리',reason='약점 명중')=>triggerOneMoreCutIn(who,reason);
 
 function scheduleOneMoreCutIn(actorName,reason){
   clearTimeout(omWaitTimer);

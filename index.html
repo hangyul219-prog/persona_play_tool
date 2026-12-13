@@ -26325,7 +26325,7 @@ async function plate(r,i,n,W,Hh,a,yPos){// modern sleek Persona-style vector par
   return c}
 async function queue(M,W,a){// Theme-bespoke frame-breaking turn-order strip (P3 Reload / P4 Golden / P5 Royal)
   const qx=214,top=16/UK();
-  const c=new P.Container(),T=th(),pal=PAL[T]||PAL.p3;
+  const c=new P.Container(),T=th(),pal=PAL[T]||PAL.p3;c.sortableChildren=true;
   const rw=78,rh=78,railY=44;
   let x=0;
 
@@ -26506,6 +26506,7 @@ async function queue(M,W,a){// Theme-bespoke frame-breaking turn-order strip (P3
       const actShort=String(q.label||'행동').slice(0,7);
       const al=txt(actShort,10.5,big?(T==='p5'?'#ffffff':'#ffd400'):'#e2e8f0',3,{fontFamily:"'Noto Sans KR',sans-serif",fontWeight:'800'});
       al.anchor.set(.5,0);al.x=w*.5;al.y=h+8;f.addChild(al);
+      f.vbh={qCard:true,tag:'resolve:'+q.id,bx:f.x,by:f.y,theme:T,idx:qi};
       c.addChild(f);
       hit(qx+f.x,top+f.y,w,h+22,proxy(`#btFilm .fm[data-v="${CSS.escape(q.actor)}"]`),'resolve:'+q.id);
       x+=w+gapX;
@@ -26529,6 +26530,7 @@ async function queue(M,W,a){// Theme-bespoke frame-breaking turn-order strip (P3
         tb.anchor.set(1,0);tb.x=w+4;tb.y=2;tb.rotation=-.08;f.addChild(tb);
         hit(qx+f.x+w-24,top+f.y-4,34,22,()=>window.__VP_duxTieClick?.(o.id),'tie:'+o.id);
       }
+      f.vbh={qCard:true,tag:'order:'+o.id,bx:f.x,by:f.y,theme:T,idx:oi};
       c.addChild(f);
       hit(qx+f.x,top+f.y,w,h+10,proxy(`#btFilm .fm[data-v="${CSS.escape(o.id)}"]`),'order:'+o.id);
       x+=w+gapX;
@@ -26600,21 +26602,118 @@ function menu(W,Hh,a){const c=new P.Container(),T=th(),isP3=T==='p3';
     }
     return c;
   }
-  // P4 Golden & P5 Royal interactive MENU button + animated hover/click items
-  const d=86,b=new P.Container(),sOrb=spr(a.circle,d);
-  sOrb.anchor.set(.5);sOrb.x=0;sOrb.y=0;b.addChild(sOrb);
-  const l=txt('MENU',d*.2,'#fff',3);l.anchor.set(.5);l.x=0;l.y=0;b.addChild(l);
-  b.x=14+d*.5;b.y=Hh-d-14+d*.5;
-  b.vbh={menuBtn:true,theme:T,bx:b.x,by:b.y};
+  if(T==='p4'){
+    // Persona 4 Golden / Revival: Rotary TV Channel Dial + Concentric Broadcast Rings + Tactile Knob!
+    const rad=28,cx=46,cy=Hh-46,b=new P.Container(),dialC=new P.Container(),knobC=new P.Container();
+    b.x=cx;b.y=cy;
+    // Outer concentric TV broadcast rings (yellow, orange, white/red)
+    const rg=new P.Graphics();
+    rg.circle(0,0,rad+9).fill({color:0xffd400,alpha:.22});
+    rg.arc(0,0,rad+7,Math.PI*.15,Math.PI*1.35).stroke({color:0xff8c00,width:4.5,alpha:.9});
+    rg.arc(0,0,rad+4,Math.PI*.7,Math.PI*1.95).stroke({color:0xffffff,width:2.2,alpha:.85});
+    dialC.addChild(rg);
+    // Main yellow TV dial body + dark notched bezel
+    const dg=new P.Graphics();
+    const gYel=grad(-rad,-rad,rad,rad,[[0,'#fff04d'],[0.55,'#ffd400'],[1,'#e6a800']]);
+    dg.circle(0,0,rad).fill(gYel).stroke({color:0x141416,width:3});
+    dg.circle(0,0,rad-5).stroke({color:0x141416,width:1.6,alpha:.55});
+    // Notched channel ticks around dial
+    for(let ti=0;ti<12;ti++){
+      const ang=ti*Math.PI/6;
+      dg.moveTo(Math.cos(ang)*(rad-7),Math.sin(ang)*(rad-7)).lineTo(Math.cos(ang)*(rad-2),Math.sin(ang)*(rad-2)).stroke({color:0x141416,width:1.8});
+    }
+    dialC.addChild(dg);b.addChild(dialC);
+    // Central rotary TV knob bar (physically turns on hover & menu open!)
+    const kg=new P.Graphics();
+    kg.roundRect(-17,-5.5,34,11,5).fill({color:0x18181b,alpha:.95}).stroke({color:0xfff04d,width:1.8});
+    kg.roundRect(-13,-2.5,26,5,2.5).fill({color:0xffd400,alpha:.95});
+    knobC.addChild(kg);knobC.rotation=-.38;b.addChild(knobC);
+    // Crisp MENU label breaking below/across the dial
+    const l=txt('MENU',16,'#0c0c0f',0,{fontWeight:'900',fontStyle:'italic'});
+    const lBg=new P.Graphics().roundRect(-27,13,54,18,9).fill({color:0xffffff,alpha:.96}).stroke({color:0x0c0c0f,width:2});
+    l.anchor.set(.5);l.x=0;l.y=22;b.addChild(lBg,l);
+    b.vbh={menuBtn:true,theme:'p4',dial:dialC,knob:knobC,bx:cx,by:cy};
+    c.addChild(b);
+    hit(cx-rad-10,cy-rad-10,rad*2+24,rad*2+28,()=>{H.menu=!H.menu;H.menuAt=performance.now();H.menuClickAt=performance.now();H.sig='';try{window.__VPSfx?.('ui')}catch(_){}},'menu');
+    if(H.menu){
+      // Persona 4 Golden Dialogue/Menu style: dark olive-black slanted bar + 3 parallel yellow stripes + rounded white pill hover!
+      const L=menuItems(),iw=198,ih=35,step=40,sk=9;
+      L.forEach((it,k)=>{
+        const r=new P.Container(),rg2=new P.Graphics(),hl=new P.Graphics();
+        const bx0=18+k*3,by0=cy-rad-22-(k+1)*step;
+        r.x=bx0;r.y=by0;
+        const gBar=grad(0,0,iw,0,[[0,'rgba(26,24,14,0.95)'],[0.72,'rgba(34,30,16,0.85)'],[1,'rgba(34,30,16,0.22)']]);
+        rg2.moveTo(sk,0).lineTo(iw,0).lineTo(iw-sk,ih).lineTo(0,ih).closePath().fill(gBar);
+        // 3 signature P4 parallel yellow diagonal stripes on left!
+        rg2.moveTo(sk,0).lineTo(sk+7,0).lineTo(7,ih).lineTo(0,ih).closePath().fill({color:0xffd400,alpha:1});
+        rg2.moveTo(sk+11,0).lineTo(sk+15,0).lineTo(15,ih).lineTo(11,ih).closePath().fill({color:0xffd400,alpha:.9});
+        rg2.moveTo(sk+18,0).lineTo(sk+20.5,0).lineTo(20.5,ih).lineTo(18,ih).closePath().fill({color:0xff9900,alpha:.85});
+        // Bottom yellow underline
+        rg2.moveTo(0,ih-2.5).lineTo(iw-sk,ih-2.5).lineTo(iw-sk-1,ih).lineTo(-1,ih).closePath().fill(grad(0,ih,iw,ih,[[0,'#ffd400'],[0.75,'#ffd400'],[1,'rgba(255,212,0,0)']]));
+        // Hover rounded white pill (Image 3 "It must be tough." style!) + chromatic yellow flare
+        hl.roundRect(28,4,iw-48,ih-8,13).fill({color:0xffffff,alpha:.96}).stroke({color:0xffd400,width:2});
+        hl.alpha=0;
+        r.addChild(rg2,hl);
+        const t=txt(it.lab,14,'#ffffff',2.5,{fontFamily:"'Noto Sans KR',sans-serif",fontWeight:'900',fontStyle:'italic'});
+        t.anchor.set(0,.5);t.x=42;t.y=ih*.5;r.addChild(t);
+        const tDark=txt(it.lab,14,'#0c0c0f',0,{fontFamily:"'Noto Sans KR',sans-serif",fontWeight:'900',fontStyle:'italic'});
+        tDark.anchor.set(0,.5);tDark.x=42;tDark.y=ih*.5;tDark.alpha=0;r.addChild(tDark);
+        c.addChild(r);
+        r.vbh={menuItem:true,theme:'p4',k,bx:bx0,by:by0,tag:'menu:'+it.lab,hl,tDark};
+        hit(bx0,by0,iw+18,ih,()=>{H.menu=false;H.menuClickAt=performance.now();H.sig='';try{window.__VPSfx?.('ui')}catch(_){};it.fn?it.fn():it.e.click()},'menu:'+it.lab);
+      });
+    }
+    return c;
+  }
+  // Persona 5 Royal: Explosive Jagged Crimson Starburst + Asymmetric Black Comic Blades + Colored First-Letter Ransom Accent!
+  const rad=28,cx=46,cy=Hh-44,b=new P.Container(),starC=new P.Container(),g=new P.Graphics(),sg=new P.Graphics();
+  b.x=cx;b.y=cy;
+  // Jagged crimson comic starburst behind MENU (flares & twists violently on hover/click!)
+  const pts=[];
+  for(let i=0;i<14;i++){
+    const ang=i*Math.PI/7-.3;
+    const rr=i%2===0?(rad+13+(i%4)*3):(rad-4);
+    pts.push(Math.cos(ang)*rr,Math.sin(ang)*rr);
+  }
+  sg.poly(pts).fill(grad(-rad-14,-rad-14,rad+14,rad+14,[[0,'#ff1a3c'],[0.55,'#d9001b'],[1,'#6e000e']]));
+  starC.addChild(sg);b.addChild(starC);
+  // Stark white cutout + asymmetric pitch-black inner badge
+  g.moveTo(-26,-16).lineTo(28,-22).lineTo(24,18).lineTo(-30,14).closePath().fill({color:0xffffff,alpha:1});
+  g.moveTo(-22,-13).lineTo(24,-18).lineTo(20,14).lineTo(-26,11).closePath().fill({color:0x09090b,alpha:1});
+  b.addChild(g);
+  const l=txt('MENU',18,'#ffffff',0,{fontWeight:'900',fontStyle:'italic'});
+  l.anchor.set(.5);l.x=0;l.y=-2;l.rotation=-.1;b.addChild(l);
+  b.vbh={menuBtn:true,theme:'p5',star:starC,bx:cx,by:cy};
   c.addChild(b);
-  hit(14,Hh-d-14,d,d,()=>{H.menu=!H.menu;H.menuAt=performance.now();H.menuClickAt=performance.now();H.sig='';try{window.__VPSfx?.('ui')}catch(_){}},'menu');
-  if(H.menu){const L=menuItems(),w=230,h=w*a.ribbon.h/a.ribbon.w,step=h*.62,per=Math.max(1,Math.floor((Hh-d-150)/step));
-    L.forEach((it,k)=>{const r=new P.Container(),col=Math.floor(k/per),bx0=24+col*(w-10),by0=Hh-d-30-(k%per+1)*step;
-      r.x=bx0;r.y=by0;r.addChild(spr(a.ribbon,w));
-      const hl=new P.Graphics().rect(8,h*.16,w-16,h*.64).fill({color:T==='p4'?0xffd400:0xe0001e,alpha:.22});hl.alpha=0;r.addChild(hl);
-      const t=txt(it.lab,h*.3,'#fff',4);t.x=w*.14;t.y=h*.3;r.addChild(t);c.addChild(r);
-      r.vbh={menuItem:true,theme:T,k,bx:bx0,by:by0,tag:'menu:'+it.lab,hl};
-      hit(bx0,by0+h*.15,w+18,step,()=>{H.menu=false;H.menuClickAt=performance.now();H.sig='';try{window.__VPSfx?.('ui')}catch(_){};it.fn?it.fn():it.e.click()},'menu:'+it.lab)})}
+  hit(cx-36,cy-32,76,64,()=>{H.menu=!H.menu;H.menuAt=performance.now();H.menuClickAt=performance.now();H.sig='';try{window.__VPSfx?.('ui')}catch(_){}},'menu');
+  if(H.menu){
+    const L=menuItems(),iw=204,ih=36,step=41;
+    const leadCols=['#00c8ff','#ff1e42','#ffd400','#ffffff','#ff1e42'];
+    L.forEach((it,k)=>{
+      const r=new P.Container(),redBg=new P.Graphics(),blkBg=new P.Graphics();
+      const bx0=16+k*3,by0=cy-34-(k+1)*step;
+      const tilt=(k%2===0?-1:1)*2.5;
+      r.x=bx0;r.y=by0;
+      // Blazing crimson jagged backing slash (shoots out further on hover!)
+      redBg.moveTo(-6,4+tilt).lineTo(iw+14,-3-tilt).lineTo(iw-4,ih+4).lineTo(-10,ih-2).closePath()
+        .fill(grad(0,0,iw+14,0,[[0,'#ff1a3c'],[0.7,'#d9001b'],[1,'rgba(217,0,27,0.18)']]));
+      // Asymmetric tapered pitch-black comic blade
+      blkBg.moveTo(4,2+tilt).lineTo(iw-4,-1-tilt).lineTo(iw-16,ih-2).lineTo(0,ih-5).closePath()
+        .fill(grad(0,0,iw,0,[[0,'rgba(9,9,11,0.98)'],[0.76,'rgba(9,9,11,0.92)'],[1,'rgba(9,9,11,0.35)']]));
+      r.addChild(redBg,blkBg);
+      // Oversized P5 colored first letter + crisp white rest (Image 9 PERSONA/SWORD style!)
+      const enStr=it.en||'MENU';
+      const lead=txt(enStr.slice(0,1),20,leadCols[k%leadCols.length],3,{fontWeight:'900',fontStyle:'italic'});
+      lead.anchor.set(0,.5);lead.x=12;lead.y=ih*.48;lead.rotation=-.12;r.addChild(lead);
+      const rest=txt(enStr.slice(1),11,'#ffffff',2,{fontWeight:'900',fontStyle:'italic'});
+      rest.anchor.set(0,.5);rest.x=28;rest.y=ih*.42;rest.rotation=-.06;r.addChild(rest);
+      const t=txt(it.lab,13.5,'#ffffff',2,{fontFamily:"'Noto Sans KR',sans-serif",fontWeight:'900',fontStyle:'italic'});
+      t.anchor.set(0,.5);t.x=72;t.y=ih*.5;r.addChild(t);
+      c.addChild(r);
+      r.vbh={menuItem:true,theme:'p5',k,bx:bx0,by:by0,tag:'menu:'+it.lab,redBg};
+      hit(bx0-4,by0,iw+24,ih,()=>{H.menu=false;H.menuClickAt=performance.now();H.sig='';try{window.__VPSfx?.('ui')}catch(_){};it.fn?it.fn():it.e.click()},'menu:'+it.lab);
+    });
+  }
   return c}
 
 /* ---------- HUD build / per-frame ---------- */
@@ -26639,36 +26738,72 @@ function tick(){if(document.hidden){H.hud?.ticker?.stop();return}const want=acti
   const now=performance.now(),k=ease((now-H.born)/600),root=H.hud.stage.children[0];if(!root)return;
   const oocEl=document.querySelector('#plOoc,.pl-ooc'),oocRaw=oocEl?Math.max(0,innerWidth-oocEl.getBoundingClientRect().left):0;H.oocCur=oocRaw>0?(oocRaw+12)/UK():0;
   for(const c of root.children){if(!c.vbh)continue;if(c.vbh.bx!=null){c.x=c.vbh.bx-(H.oocCur||0)+(1-ease((now-H.born-c.vbh.i*70)/500))*420+(c.vbh.turn?Math.sin(now/260)*3:0)}if(c.vbh.rings){for(const rg of c.vbh.rings){const ph=((now/1500+rg.off)%1),sc=1-.82*ph;rg.g.scale.set(sc);rg.g.alpha=Math.sin(ph*Math.PI)*.9;}}}
+  // 60fps interactive hover animations on Turn-Order Queue cards (all 3 themes!)
+  const qRoot=root.children[0];
+  if(qRoot&&qRoot.children){
+    for(const qc of qRoot.children){
+      const v=qc.vbh;if(!v||!v.qCard)continue;
+      const hov=H.hoverTag===v.tag;
+      const tgtY=v.by-(hov?(v.theme==='p5'?8:v.theme==='p4'?7:6):0);
+      const tgtS=hov?(v.theme==='p5'?1.11:1.09):1;
+      const tgtR=hov?(v.theme==='p5'?(v.idx%2===0?-.07:.05):v.theme==='p4'?-.045:0):0;
+      qc.y+=(tgtY-qc.y)*.24;
+      qc.scale.x+=(tgtS-qc.scale.x)*.24;qc.scale.y=qc.scale.x;
+      qc.rotation+=(tgtR-qc.rotation)*.22;
+      qc.zIndex=hov?50:1;
+    }
+  }
+  // 60fps theme-bespoke hover & click animations on MENU button + items
   const mRoot=root.children[root.children.length-1];
   if(mRoot&&mRoot.children){
     for(const mc of mRoot.children){
       const v=mc.vbh;if(!v)continue;
       if(v.menuBtn){
         const hov=H.hoverTag==='menu';
-        const clickK=H.menuClickAt?Math.max(0,1-(now-H.menuClickAt)/180):0;
-        const clickDip=clickK>0?-Math.sin(clickK*Math.PI)*.12:0;
-        const tgtS=(hov?(v.theme==='p5'?1.13:v.theme==='p4'?1.11:1.08):1)+clickDip;
+        const clickK=H.menuClickAt?Math.max(0,1-(now-H.menuClickAt)/200):0;
+        const clickDip=clickK>0?-Math.sin(clickK*Math.PI)*.14:0;
+        const tgtS=(hov?(v.theme==='p5'?1.12:v.theme==='p4'?1.1:1.08):1)+clickDip;
         mc.scale.x+=(tgtS-mc.scale.x)*.22;mc.scale.y=mc.scale.x;
-        const tgtRot=hov?(v.theme==='p5'?-.14:v.theme==='p4'?-.09:0):0;
-        mc.rotation+=(tgtRot-mc.rotation)*.2;
         if(v.arc){
-          const aRot=(H.menu?.55:0)+(hov?Math.sin(now/280)*.14+.22:Math.sin(now/1100)*.06);
+          // P3: sweeping cobalt crescent arc rotates & expands
+          const aRot=(H.menu?.55:0)+(hov?Math.sin(now/260)*.16+.24:Math.sin(now/1100)*.06);
           v.arc.rotation+=(aRot-v.arc.rotation)*.16;
-          const aSc=hov||H.menu?1.08:1;
+          const aSc=hov||H.menu?1.09:1;
           v.arc.scale.x+=(aSc-v.arc.scale.x)*.18;v.arc.scale.y=v.arc.scale.x;
+        }
+        if(v.dial&&v.knob){
+          // P4: concentric broadcast rings gently orbit & central TV channel knob physically clicks/turns!
+          const dRot=(H.menu?.9:0)+(hov?now/900:now/3200);
+          v.dial.rotation+=(dRot-v.dial.rotation)*.12;
+          const kRot=H.menu?.85:(hov?.32:-.38);
+          v.knob.rotation+=(kRot-v.knob.rotation)*.22;
+        }
+        if(v.star){
+          // P5: jagged crimson starburst flares & snaps violently on hover/open!
+          const sRot=(H.menu?.42:0)+(hov?Math.sin(now/140)*.14+.26:Math.sin(now/900)*.05);
+          v.star.rotation+=(sRot-v.star.rotation)*.22;
+          const sSc=hov||H.menu?1.18:1;
+          v.star.scale.x+=(sSc-v.star.scale.x)*.22;v.star.scale.y=v.star.scale.x;
         }
       }else if(v.menuItem){
         const ent=ease((now-(H.menuAt||now)-v.k*36)/200);
         const hov=H.hoverTag===v.tag;
-        const slideX=hov?(v.theme==='p5'?18:v.theme==='p4'?12:15):0;
-        const tgtX=v.bx-(1-ent)*34+slideX;
+        const slideX=hov?(v.theme==='p5'?20:v.theme==='p4'?14:15):0;
+        const tgtX=v.bx-(1-ent)*36+slideX;
         mc.x+=(tgtX-mc.x)*.26;
         mc.alpha=ent;
-        const tgtS=hov?(v.theme==='p5'?1.07:v.theme==='p4'?1.06:1.04):1;
+        const tgtS=hov?(v.theme==='p5'?1.08:v.theme==='p4'?1.06:1.04):1;
         mc.scale.x+=(tgtS-mc.scale.x)*.24;mc.scale.y=mc.scale.x;
-        const tgtRot=hov?(v.theme==='p5'?(v.k%2===0?-.065:.045):v.theme==='p4'?-.04:0):0;
+        const tgtRot=hov?(v.theme==='p5'?(v.k%2===0?-.07:.05):v.theme==='p4'?-.035:0):0;
         mc.rotation+=(tgtRot-mc.rotation)*.22;
-        if(v.hl){const tgtA=hov?1:0;v.hl.alpha+=(tgtA-v.hl.alpha)*.25;}
+        if(v.hl){const tgtA=hov?1:0;v.hl.alpha+=(tgtA-v.hl.alpha)*.28;}
+        if(v.tDark){const tgtA=hov?1:0;v.tDark.alpha+=(tgtA-v.tDark.alpha)*.28;}
+        if(v.redBg){
+          const rX=hov?10:0;
+          v.redBg.x+=(rX-v.redBg.x)*.26;
+          const rS=hov?1.04:1;
+          v.redBg.scale.x+=(rS-v.redBg.scale.x)*.24;
+        }
       }
     }
   }
@@ -32701,6 +32836,7 @@ body.ooc-open #vpRsxAffScreen{right:var(--dux-ooc-w,0px)}
 #plOoc .oc-tab{opacity:.42;transition:opacity .18s ease,background .18s ease}
 #plOoc .oc-tab:hover,#plOoc.on .oc-tab{opacity:.95}
 html[data-theme="p4"] #plOoc.on .oc-tab{color:#ffd400 !important}
+html[data-theme="p4"] .tk2 .tk2-nm{color:#0c0c0f !important;text-shadow:none !important;font-weight:900 !important}
 
 /* Compact Floating Mini BGM Player (no backdrop blur, does not cover battlefield) */
 #modal:has(.vp-bgm-mini),

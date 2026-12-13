@@ -920,6 +920,7 @@ body.ooc-open #vpRsxAffScreen{right:var(--dux-ooc-w,0px)}
 #plOoc .oc-tab{opacity:.42;transition:opacity .18s ease,background .18s ease}
 #plOoc .oc-tab:hover,#plOoc.on .oc-tab{opacity:.95}
 html[data-theme="p4"] #plOoc.on .oc-tab{color:#ffd400 !important}
+html[data-theme="p4"] .tk2 .tk2-nm{color:#0c0c0f !important;text-shadow:none !important;font-weight:900 !important}
 
 /* Compact Floating Mini BGM Player (no backdrop blur, does not cover battlefield) */
 #modal:has(.vp-bgm-mini),

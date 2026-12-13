@@ -9504,9 +9504,11 @@ window.__VPImpactV3={bind,applyOne,hitForChar,hitForShadow,acceptResult,adjustAw
    .vcm-set small{font-size:10px;color:#94a3b8}
    .vcm-set.on small{color:#e2e8f0}
    .vcm-note{font-size:11px;color:#94a3b8}
-   /* Live Wheel Action Description Card */
-   #vpDuxWheelInfo{position:fixed;left:min(540px,45vw);bottom:24px;z-index:48;width:min(340px,42vw);display:none;flex-direction:column;gap:6px;padding:11px 14px;background:rgba(7,10,18,.88);color:#f8fafc;border:2px solid var(--dux-acc,#33b6ff);border-left:6px solid var(--dux-acc,#33b6ff);box-shadow:6px 6px 0 rgba(0,0,0,.55);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);font-family:'Noto Sans KR',sans-serif;pointer-events:none}
+   /* Live Wheel Action Description Card — sits cleanly right next to bottom-left MENU button */
+   #vpDuxWheelInfo{position:fixed;left:188px;bottom:22px;z-index:48;width:min(360px,42vw);display:none;flex-direction:column;gap:6px;padding:11px 14px;background:rgba(7,10,18,.9);color:#f8fafc;border:2px solid var(--dux-acc,#33b6ff);border-left:6px solid var(--dux-acc,#33b6ff);box-shadow:6px 6px 0 rgba(0,0,0,.55);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);font-family:'Noto Sans KR',sans-serif;pointer-events:none}
    #vpDuxWheelInfo.on{display:flex}
+   .dwi-exlist{display:flex;flex-direction:column;gap:2px;font-size:10.5px;color:#bae6fd;padding-top:3px;border-top:1px dashed rgba(255,255,255,.14)}
+   .dwi-exlist b{color:#7dd3fc}
    .dwi-hd{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
    .dwi-title{font-size:15px;font-weight:900;color:#fff}
    .dwi-kind{font-size:10.5px;font-weight:900;padding:1px 6px;background:var(--dux-acc,#33b6ff);color:var(--dux-acc-fg,#031329);transform:skewX(-8deg)}
@@ -30478,7 +30480,10 @@ function actionRuleDesc(act,tr,ex){
   }
   if(typeof BUFFS==='object'&&BUFFS){
     const bk=Object.keys(BUFFS).find(k=>lbl.includes(k));
-    if(bk)return `${bk}: ${BUFFS[bk].d}`;
+    if(bk){
+      const ext=BUFFS[bk].t==='buff'?'아군에게 부여합니다. 중첩 시 가산되지 않고 더 큰 지속 횟수로 덮어씁니다.':'적에게 부여합니다. 중첩 시 가산되지 않고 더 큰 지속 횟수로 덮어씁니다.';
+      return `${bk}: ${BUFFS[bk].d}. (${ext})`;
+    }
   }
   if(act?.type==='attack'){
     const r=Number(ex?.['범위'])||0,pw=Number(ex?.['위력'])||0;
@@ -30537,7 +30542,9 @@ function openActionDetail(actor,actionId,idx){
       flEntries.map(([k,v])=>`<span class="dux-ad-fl">▾ ${esc(k)}${v===true?'':` ${esc(v)}`}</span>`).join('')+
       `</div>`
     :`<div class="dux-ad-tags"><span class="dux-ad-ex" style="opacity:.6">추가 특성(고속·위력·범위 등) 없음</span></div>`;
-  const note=tr.note||tr.desc||act.detail||actionRuleDesc(act,tr,ex);
+  const customNote=tr.note||tr.desc||'';
+  const ruleNote=actionRuleDesc(act,tr,ex);
+  const note=ruleNote&&customNote?`${ruleNote}\n${customNote}`:(ruleNote||customNote);
   const noteHtml=note?`<div class="dux-ad-note">${esc(note)}</div>`:'';
   let box=document.getElementById('vpDuxActDetail');
   if(!box){box=document.createElement('div');box.id='vpDuxActDetail';document.body.appendChild(box);}
@@ -30583,8 +30590,28 @@ function syncWheelInfo(item,ui){
   const typeNames={attack:'공격',ailment:'상태이상',heal:'치유',useful:'유용 / 보조',guard:'방어',defense:'방어',analyze:'분석',negotiate:'교섭',escape:'도주',wait:'대기',item:'아이템',stand:'일어나기',down:'다운',baton:'배턴 터치',cure:'상태이상 치료'};
   const kindStr=tr.type||typeNames[act.type]||item.m?.kind||'행동';
   const elemStr=tr.elem||(act.type==='attack'?'물리':'');
-  const desc=tr.note||tr.desc||act.detail||actionRuleDesc(act,tr,ex);
+  const customDesc=tr.note||tr.desc||'';
+  const ruleDesc=actionRuleDesc(act,tr,ex);
+  const desc=ruleDesc&&customDesc?`${ruleDesc} · ${customDesc}`:(ruleDesc||customDesc);
   const exEntries=Object.entries(ex||{}).filter(([,v])=>v&&Number(v)!==0&&v!==false);
+  const EX_HELP={
+    '위력':v=>`공격 대미지 +${v} (범위 공격 시 강인함 ${v} 무시)`,
+    '고속':v=>`행동 처리 속도 +${v}`,
+    '범위':v=>act.type==='attack'?`적 전원에게 폭−1+${v}d 타격 주사위`:`최대 ${1+Number(v)}명에게 동시 적용`,
+    '효과 강화':v=>`유용·방어 세트의 폭 +1 또는 높이 +2 선택 강화 (${v}회)`,
+    '유연성':v=>`세트 폭 ±1 ↔ 높이 ∓2 조정 (최대 ${v}단계)`,
+    '항상 성공':()=>'굴림에 실패해도 2×1 기본 세트로 성공 가능 (현기증 시 무효)',
+    '반격 피해':v=>`완전 방어 또는 피격 시 물리 반격 ${v}d`,
+    '치유':v=>`회복 단계 ×${v}`,
+    '강인함':v=>`피격 대미지 −${v}`,
+    '중량':v=>`피격 경직 ${v}회 흡수`,
+    '치명타':v=>`추가 치명타 주사위 +${v}d`
+  };
+  const exDetails=exEntries.map(([ek,ev])=>{
+    const fn=EX_HELP[ek];
+    const txt=fn?fn(ev):(typeof EXTRAS==='object'&&EXTRAS[ek]?.d?EXTRAS[ek].d:'');
+    return txt?`<div><b>✦ ${esc(ek)}${ev===true?'':` ×${esc(ev)}`}</b> — ${esc(txt)}</div>`:'';
+  }).filter(Boolean);
   const pills=[
     part?.name?`<span class="dwi-pill">부위: ${esc(part.name)}</span>`:'',
     item.m?.pool?`<span class="dwi-pill">풀 ${esc(item.m.pool)}</span>`:'',
@@ -30596,6 +30623,7 @@ function syncWheelInfo(item,ui){
   box.innerHTML=`<div class="dwi-hd"><span class="dwi-title">${esc(item.label||act.label||'행동')}</span><span class="dwi-kind">${esc(kindStr)}${elemStr?` · ${esc(elemStr)}`:''}</span></div>`+
     (pills.length?`<div class="dwi-meta">${pills.join('')}</div>`:'')+
     (desc?`<div class="dwi-desc">${esc(desc)}</div>`:'')+
+    (exDetails.length?`<div class="dwi-exlist">${exDetails.join('')}</div>`:'')+
     imp;
   box.classList.add('on');
 }

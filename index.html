@@ -26474,7 +26474,7 @@ async function queue(M,W,a){// Theme-bespoke frame-breaking turn-order strip (P3
   };
 
   /* ---- 3. Render Resolve Queue OR Declare/Roll Order ---- */
-  const rail=new P.Graphics();
+  const od=window.__VP_oreBridge?.getData?.(),inRes=od?.phase==='resolve'&&Array.isArray(od.queue)&&od.queue.length>0;const rail=new P.Graphics();
   c.addChildAt(rail,0);
   const cardW=64,cardH=66,bigW=76,bigH=76,gapX=16;
 

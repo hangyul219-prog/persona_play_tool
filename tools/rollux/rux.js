@@ -1,3 +1,4 @@
+
 /* VELVET Roll Phase UX — Three.js 3D physical D10 dice rolling inside a compact
    translucent Persona tray, ascending sort glide, Awesome 3D click-to-adjust,
    visual set assignment, sleek non-blocking top banner, and loose dice under tokens. */
@@ -476,9 +477,10 @@ function poolBreakdown(actor){
   const multi=bridge.multiPenalty?.(actor)||0;
   const rally=num(d.rallyBonus?.[actor],0);
   const down=actions.some(a=>['attack','humanAttack'].includes(a.type)&&a.target&&bridge.entityCombat?.(a.target)?.down)?1:0;
+  const ub=typeof window.__VP_usefulDiceBonus==='function'?window.__VP_usefulDiceBonus(actor,actions):{total:0,allowOver10:false};
   const canNoRoll=actions.length>0&&(minP==null||actions.every(a=>['wait','item','heal','stand'].includes(a.type)));
-  const total=minP==null?0:Math.max(1,Math.min(10,minP-multi+rally+down));
-  return {base:minP??0,multi,rally,down,total,noPool:minP==null,canNoRoll};
+  const total=minP==null?0:Math.max(1,Math.min(ub.allowOver10?20:10,minP-multi+rally+down+ub.total));
+  return {base:minP??0,multi,rally,down,usefulBonus:ub.total,allowOver10:ub.allowOver10,total,noPool:minP==null,canNoRoll};
 }
 
 function getStash(actor){

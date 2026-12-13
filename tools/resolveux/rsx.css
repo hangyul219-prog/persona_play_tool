@@ -1,3 +1,4 @@
+
 /* VELVET Resolve Phase UX — GM-paced step-by-step bar, Early Control badges,
    and Shared Visual Gobble-Dice Tower Clash overlay visible to all players. */
 
@@ -19,8 +20,12 @@
   transition:right .22s ease-out,background-color .18s ease;
 }
 #vpRsxBar:hover{background:rgba(7,10,18,.78)}
-body.ooc-open #vpRsxBar{right:calc(var(--dux-ooc-w,0px) + 18px)}
+body.ooc-open #vpRsxBar:not(.rsx-moved){right:calc(var(--dux-ooc-w,0px) + 18px)}
 #vpRsxBar.on{display:flex}
+#vpRsxBar{cursor:grab;user-select:none}
+#vpRsxBar button,#vpRsxBar input,#vpRsxBar select,#vpRsxBar textarea,#vpRsxBar label{cursor:pointer;user-select:auto}
+#vpRsxBar.rsx-dragging{cursor:grabbing;transition:none!important}
+#vpRsxBar.rsx-moved{right:auto!important;bottom:auto!important}
 
 .rsx-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-bottom:6px;border-bottom:1px solid rgba(255,255,255,.15)}
 .rsx-pill{

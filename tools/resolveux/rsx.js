@@ -1,3 +1,4 @@
+
 /* VELVET Resolve Phase UX — GM-paced step-by-step control, Early Control badges,
    and Shared Visual Gobble-Dice Tower Clash visible to all players in real time. */
 (()=>{
@@ -820,7 +821,46 @@ function paintResolveBar(){
     paintOneMoreFlow();
     return;
   }
-  if(!bar){bar=document.createElement('div');bar.id='vpRsxBar';document.body.appendChild(bar);}
+  if(!bar){
+    bar=document.createElement('div');bar.id='vpRsxBar';document.body.appendChild(bar);
+    let drag=null;
+    const clampBar=(x,y)=>{
+      const bw=bar.offsetWidth||360,bh=bar.offsetHeight||200;
+      return [Math.max(8,Math.min(innerWidth-bw-8,x)),Math.max(8,Math.min(innerHeight-bh-8,y))];
+    };
+    bar.addEventListener('pointerdown',e=>{
+      if(e.button!==0||e.target.closest('button,input,select,textarea,a,label'))return;
+      const r=bar.getBoundingClientRect();
+      drag={id:e.pointerId,ox:e.clientX-r.left,oy:e.clientY-r.top,sx:e.clientX,sy:e.clientY,moved:false};
+      bar.setPointerCapture?.(e.pointerId);
+    });
+    bar.addEventListener('pointermove',e=>{
+      if(!drag||e.pointerId!==drag.id)return;
+      if(!drag.moved&&Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)<4)return;
+      drag.moved=true;
+      bar.classList.add('rsx-dragging','rsx-moved');
+      const [nx,ny]=clampBar(e.clientX-drag.ox,e.clientY-drag.oy);
+      bar.style.left=Math.round(nx)+'px';
+      bar.style.top=Math.round(ny)+'px';
+    });
+    const endDrag=e=>{
+      if(!drag||(e&&e.pointerId!=null&&e.pointerId!==drag.id))return;
+      bar.classList.remove('rsx-dragging');
+      try{bar.releasePointerCapture?.(drag.id);}catch(_){}
+      drag=null;
+    };
+    bar.addEventListener('pointerup',endDrag);
+    bar.addEventListener('pointercancel',endDrag);
+    bar.addEventListener('dblclick',e=>{
+      if(e.target.closest('.rsx-hd')){bar.classList.remove('rsx-moved');bar.style.left='';bar.style.top='';}
+    });
+    addEventListener('resize',()=>{
+      if(!bar.classList.contains('rsx-moved'))return;
+      const r=bar.getBoundingClientRect();
+      const [nx,ny]=clampBar(r.left,r.top);
+      bar.style.left=Math.round(nx)+'px';bar.style.top=Math.round(ny)+'px';
+    });
+  }
   const d=oreData(),bridge=B(),M=plBtModel(),gm=plIsGM();
   checkOneMoreTriggers(d,M);
   const omHtml=oneMorePanelHtml(d,M);
@@ -847,7 +887,10 @@ function paintResolveBar(){
   const doneCnt=q.filter(a=>a.status==='done').length;
   const cur=q.find(a=>a.status==='processing'||a.status==='blocked'||a.status==='error')||q.find(a=>a.status==='ready');
   const pendingDef=(d.pendingDefense||[]).length>0;
-  const pendingCtrl=(d.pendingControl||[]).length>0;
+  const pendingCtrl=(d.pendingControl||[]).some(c=>{
+    const p=d.controlPools?.[c.pool],a=d.queue?.find(x=>x.id===c.action);
+    return p&&a&&!p.used&&!p.preparedFor;
+  });
 
   if(!cur){
     clearResolveSpotlight();

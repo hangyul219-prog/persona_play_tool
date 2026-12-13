@@ -440,6 +440,17 @@ body.ooc-open #vpDuxBrHud{
 #vpDuxBrHud .dux-qitem:hover{background:rgba(255,255,255,.16);border-left-color:var(--dux-acc,#e60012)}
 #vpDuxBrHud .dux-qitem.editing{border-left:3px solid #ffd400;background:rgba(255,212,0,.15)}
 #vpDuxBrHud .dux-qitem.pending{border-left:3px solid #ffd400;background:rgba(255,212,0,.14)}
+#vpDuxBrHud .dux-qitem.just-added{animation:duxJustAdded .65s cubic-bezier(.16,1,.3,1) both}
+@keyframes duxJustAdded{0%{transform:translateX(18px) scale(1.04);background:rgba(56,189,248,.48);border-left-color:#7dd3fc;box-shadow:0 0 14px rgba(56,189,248,.65)}100%{transform:none}}
+#vdUI .vc:active{filter:brightness(1.22);translate:8px 0!important;transition:translate 60ms ease,filter 60ms ease}
+#vdUI .vc.vc-hit{animation:vdVcHit .38s cubic-bezier(.16,1,.3,1) both}
+@keyframes vdVcHit{
+  0%{filter:brightness(1.85) contrast(1.1);box-shadow:0 0 0 3px #fff,0 0 22px rgba(255,255,255,.85)}
+  35%{translate:16px 0;filter:brightness(1.35);box-shadow:0 0 0 2px #fff,0 0 14px rgba(56,189,248,.7)}
+  100%{translate:0 0;filter:none;box-shadow:none}
+}
+.dux-self-pop{position:absolute;left:50%;top:-12px;transform:translate(-50%,-100%);padding:3px 9px;background:rgba(8,14,28,.94);color:#7dd3fc;border:1.5px solid #38bdf8;box-shadow:0 0 12px rgba(56,189,248,.65),0 3px 8px rgba(0,0,0,.75);font-size:11.5px;font-weight:900;white-space:nowrap;pointer-events:none;z-index:20;animation:duxSelfPop .95s cubic-bezier(.16,1,.3,1) forwards}
+@keyframes duxSelfPop{0%{opacity:0;transform:translate(-50%,-40%) scale(.82)}18%{opacity:1;transform:translate(-50%,-110%) scale(1.06)}75%{opacity:1;transform:translate(-50%,-135%) scale(1)}100%{opacity:0;transform:translate(-50%,-165%) scale(.96)}}
 #vpDuxBrHud .dux-qitem b{font-weight:800}
 #vpDuxBrHud .dux-qitem span{font-size:11px;color:#cbd5e1}
 #vpDuxBrHud .dux-qdel{
@@ -745,44 +756,17 @@ body.ooc-open #vpDuxActDetail{right:calc(var(--dux-ooc-w,0px) + 18px)}
 #btToks .tk2[data-dux-turn="1"] .tk2-dn{z-index:6}
 #btToks .tk2:not(.figure)[data-dux-turn="1"] .tk2-ring{z-index:2}
 #btToks .tk2:not(.figure)[data-dux-turn="1"] .tk2-im{z-index:1}
-#btToks .tk2[data-dux-turn="1"] .tk2-im{
-  filter:
-    drop-shadow(calc(var(--dux-ds-x,-0.707) * 4px) calc(var(--dux-ds-y,-0.707) * 4px) 0 #fff)
-    drop-shadow(calc(var(--dux-ds-x,-0.707) * 8px) calc(var(--dux-ds-y,-0.707) * 8px) 0 #e60012)
-    drop-shadow(calc(var(--dux-ds-x,-0.707) * 12px) calc(var(--dux-ds-y,-0.707) * 12px) 0 #e60012)!important;
-}
+#btToks .tk2[data-dux-turn="1"] .tk2-im,
 #btToks .tk2[data-dux-turn="1"].figure .tk2-im{
-  filter:
-    drop-shadow(calc(var(--dux-ds-x,-0.707) * 4px) calc(var(--dux-ds-y,-0.707) * 4px) 0 #fff)
-    drop-shadow(calc(var(--dux-ds-x,-0.707) * 8px) calc(var(--dux-ds-y,-0.707) * 8px) 0 #e60012)
-    drop-shadow(calc(var(--dux-ds-x,-0.707) * 12px) calc(var(--dux-ds-y,-0.707) * 12px) 0 #e60012)
-    drop-shadow(3px 5px 2px rgba(0,0,0,.75))!important;
+  filter:drop-shadow(calc(var(--dux-ds-x,-0.707) * 9px) calc(var(--dux-ds-y,-0.707) * 9px) 0 #e60012)!important;
 }
-html[data-theme="p3"] #btToks .tk2[data-dux-turn="1"] .tk2-im{
-  filter:
-    drop-shadow(calc(var(--dux-ds-x,-0.707) * 4px) calc(var(--dux-ds-y,-0.707) * 4px) 0 #00e5ff)
-    drop-shadow(calc(var(--dux-ds-x,-0.707) * 8px) calc(var(--dux-ds-y,-0.707) * 8px) 0 #00a8ff)
-    drop-shadow(calc(var(--dux-ds-x,-0.707) * 12px) calc(var(--dux-ds-y,-0.707) * 12px) 0 rgba(255,30,138,.82))!important;
-}
+html[data-theme="p3"] #btToks .tk2[data-dux-turn="1"] .tk2-im,
 html[data-theme="p3"] #btToks .tk2[data-dux-turn="1"].figure .tk2-im{
-  filter:
-    drop-shadow(calc(var(--dux-ds-x,-0.707) * 4px) calc(var(--dux-ds-y,-0.707) * 4px) 0 #00e5ff)
-    drop-shadow(calc(var(--dux-ds-x,-0.707) * 8px) calc(var(--dux-ds-y,-0.707) * 8px) 0 #00a8ff)
-    drop-shadow(calc(var(--dux-ds-x,-0.707) * 12px) calc(var(--dux-ds-y,-0.707) * 12px) 0 rgba(255,30,138,.85))
-    drop-shadow(3px 5px 2px rgba(0,0,0,.72))!important;
+  filter:drop-shadow(calc(var(--dux-ds-x,-0.707) * 9px) calc(var(--dux-ds-y,-0.707) * 9px) 0 #00c8ff)!important;
 }
-html[data-theme="p4"] #btToks .tk2[data-dux-turn="1"] .tk2-im{
-  filter:
-    drop-shadow(calc(var(--dux-ds-x,-0.707) * 4px) calc(var(--dux-ds-y,-0.707) * 4px) 0 #ffe000)
-    drop-shadow(calc(var(--dux-ds-x,-0.707) * 8px) calc(var(--dux-ds-y,-0.707) * 8px) 0 #ffe000)
-    drop-shadow(calc(var(--dux-ds-x,-0.707) * 12px) calc(var(--dux-ds-y,-0.707) * 12px) 0 #ffd000)!important;
-}
+html[data-theme="p4"] #btToks .tk2[data-dux-turn="1"] .tk2-im,
 html[data-theme="p4"] #btToks .tk2[data-dux-turn="1"].figure .tk2-im{
-  filter:
-    drop-shadow(calc(var(--dux-ds-x,-0.707) * 4px) calc(var(--dux-ds-y,-0.707) * 4px) 0 #ffe000)
-    drop-shadow(calc(var(--dux-ds-x,-0.707) * 8px) calc(var(--dux-ds-y,-0.707) * 8px) 0 #ffe000)
-    drop-shadow(calc(var(--dux-ds-x,-0.707) * 12px) calc(var(--dux-ds-y,-0.707) * 12px) 0 #ffd000)
-    drop-shadow(3px 5px 2px rgba(0,0,0,.72))!important;
+  filter:drop-shadow(calc(var(--dux-ds-x,-0.707) * 9px) calc(var(--dux-ds-y,-0.707) * 9px) 0 #ffd400)!important;
 }
 
 /* Responsive UI Scaling (--vp-ui-k based on 1600×900 proportional fit) */

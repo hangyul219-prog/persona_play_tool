@@ -395,17 +395,22 @@ function syncDeclTurnToken(curId){
   }
 }
 
-function buildTargetList(actor,type){
+function buildTargetList(actor,type,act){
   const bridge=B(),M=plBtModel();
   if(!bridge||!M)return [];
   const valid=(M.order||[])
     .map(o=>o.id)
-    .filter(id=>plBtFind(id,M)?.dep&&bridge.isValidTarget(actor,id,type));
+    .filter(id=>plBtFind(id,M)?.dep&&bridge.isValidTarget(actor,id,type,act));
   valid.sort((a,b)=>{
     const pa=tokenPos(a)||[.5,.5],pb=tokenPos(b)||[.5,.5];
     return pa[0]-pb[0]||pa[1]-pb[1];
   });
   return valid;
+}
+
+function isSelfOnlyAction(act){
+  const s=String(act?.label||act?.name||'').trim();
+  return act?.type==='useful'&&(/^(?:제어)(?:\s|[\[(（]|$)|위력\s*증강|차지|컨센트레이트|전투의\s*함성|만트라|투명화|은신|은폐|굴착|특수\s*이동|벽\s*통과|수중\s*기동/.test(s));
 }
 
 function enterTargetPicking(actor,editIdx=-1){
@@ -414,14 +419,37 @@ function enterTargetPicking(actor,editIdx=-1){
   const act=editIdx>=0&&editIdx<actions.length?actions[editIdx]:actions[actions.length-1];
   if(!act){DUX.stage='picking_action';DUX.pickedKey='';DUX.editIdx=-1;paintDuxOverlays();return;}
   DUX.pickedKey=act.key||'';
-  if(!NEEDS_TARGET.has(act.type)){
+  if(!NEEDS_TARGET.has(act.type)||isSelfOnlyAction(act)){
+    const selfAct=isSelfOnlyAction(act);
+    if(selfAct){act.target=actor;delete act.targets;B()?.selectTarget?.(actor);}
     B()?.setAppend?.(true);
     DUX.stage='picking_action';
     DUX.pickedKey='';DUX.editIdx=-1;
     paintDuxOverlays();
+    if(selfAct||!NEEDS_TARGET.has(act.type)){
+      const lbl=String(act.label||act.name||'행동');
+      requestAnimationFrame(()=>{
+        const vc=document.querySelector('#vdUI .vc.on');
+        if(vc){
+          vc.classList.remove('vc-hit');void vc.offsetWidth;vc.classList.add('vc-hit');
+          setTimeout(()=>vc.classList.remove('vc-hit'),420);
+        }
+        const items=document.querySelectorAll('#vpDuxBrHud .dux-qitem');
+        const lastEl=items[items.length-1];
+        if(lastEl){lastEl.classList.remove('just-added');void lastEl.offsetWidth;lastEl.classList.add('just-added');}
+        const tok=PL.tokEls?.get(actor)||document.querySelector(`#btToks [data-tid="${CSS.escape(actor)}"]`);
+        if(tok){
+          const tag=document.createElement('div');
+          tag.className='dux-self-pop';
+          tag.textContent=(selfAct?'⚡ ':'✓ ')+lbl;
+          tok.appendChild(tag);
+          setTimeout(()=>tag.remove(),950);
+        }
+      });
+    }
     return;
   }
-  const list=buildTargetList(actor,act.type);
+  const list=buildTargetList(actor,act.type,act);
   if(!list.length){
     toast?.('지정할 수 있는 유효한 대상이 없어',1);
     B()?.setAppend?.(true);
@@ -433,7 +461,7 @@ function enterTargetPicking(actor,editIdx=-1){
   DUX.targetList=list;
   const ai=actionAreaInfo(actor,act);
   let idx=act.target?list.indexOf(act.target):-1;
-  if(idx<0&&['guard','defense','heal'].includes(act.type))idx=list.indexOf(actor);
+  if(idx<0&&(['guard','defense','heal'].includes(act.type)||list.includes(actor)))idx=list.indexOf(actor);
   DUX.targetIdx=Math.max(0,idx);
   if(ai.isAreaAttack){
     DUX.pickedTargets=[...list];
@@ -648,10 +676,11 @@ function buildNativeTpHtml(r,M,active){
     const mark=v==='weak'?'약':v==='res'?'내':'－';
     return `<span class="ta ${vis?v:gm?v+' gmv':'unk'}" title="${esc(k)}"><svg viewBox="0 0 32 32" fill="currentColor" style="color:${e.c}">${svgMap[k]||'<circle cx="16" cy="16" r="10"/>'}</svg><em>${vis||gm?mark:'?'}</em></span>`;
   }).join('')}</div>`;
+  const stHtml=typeof window.__VP_statusRowHtml==='function'?window.__VP_statusRowHtml(r,r.id):'';
   return `<div class="tp ${r.kind}${active?' dux-tp-focus':''}" data-tid="${esc(r.id)}">`+
     `<div class="tp-nm"><span>${esc(r.name||'토큰')}</span></div>`+
     (r.kind!=='x'?`<div class="tp-hp"><b>HP</b><i class="tp-bar ${r.hpVis?'':'unk'}"><i style="width:${r.hpVis?pct*100:100}%"></i></i><em>${r.hpVis&&t?`${h}/${t}`:'???'}</em></div>`:'')+
-    aff+
+    stHtml+aff+
   `</div>`;
 }
 
@@ -764,14 +793,22 @@ function diceSummaryHtml(actor,actions){
   const minPool=rollPools.length?Math.min(...rollPools):null;
   const finalDice=minPool!=null?Math.max(0,minPool-pen):null;
   const names=pools.map(x=>esc(x.label)+(x.pool!=null?`(${x.pool}d)`:'')).join(' + ');
+  const rally=Number(window.__VP_oreRallyBonus?.(actor))||0;
+  const downB=Number(window.__VP_oreDownBonus?.(actor))||0;
+  const modDice=Number(window.__VPModGet?.(actor)?.dice)||0;
+  const ub=typeof window.__VP_usefulDiceBonus==='function'?window.__VP_usefulDiceBonus(actor,actions):{total:0,allowOver10:false};
+  const bonusSum=rally+(actions.some(a=>a.type==='attack')?downB:0)+modDice+ub.total;
+  const capDice=ub.allowOver10?20:10;
+  const adjDice=finalDice!=null?Math.max(0,Math.min(capDice,finalDice+bonusSum)):null;
+  const impactHtml=typeof window.__VP_declareImpactHtml==='function'?window.__VP_declareImpactHtml(actor,actions):'';
   if(pen>0){
-    const diceLine=finalDice!=null
-      ?`굴림 <b>${finalDice}d</b> (최소 풀 ${minPool}d, <span class="dux-pen">복수 행동 −${pen}d</span>)`
+    const diceLine=adjDice!=null
+      ?`굴림 <b>${adjDice}d</b> (최소 풀 ${minPool}d, <span class="dux-pen">복수 행동 −${pen}d</span>${bonusSum?`, 보정 ${bonusSum>0?'+':''}${bonusSum}d`:''})`
       :`<span class="dux-pen">복수 행동 −${pen}d</span>`;
-    return `<div class="dux-subinfo"><b>복수 행동 (${actions.length}개)</b> · ${names}<br>${diceLine}</div>`;
+    return `<div class="dux-subinfo"><b>복수 행동 (${actions.length}개)</b> · ${names}<br>${diceLine}${impactHtml}</div>`;
   }
-  const singleDice=minPool!=null?`<b>${minPool}d</b>`:'굴림 없음';
-  return `<div class="dux-subinfo"><b>${esc(actions[0].label)}</b> · 주사위 ${singleDice}</div>`;
+  const singleDice=adjDice!=null?`<b>${adjDice}d</b>${bonusSum?` (기본 ${minPool}d ${bonusSum>0?'+':''}${bonusSum}d)`:''}`:'굴림 없음';
+  return `<div class="dux-subinfo"><b>${esc(actions[0].label)}</b> · 주사위 ${singleDice}${impactHtml}</div>`;
 }
 
 function renderBottomRightHud(wrap,M,actor){
@@ -811,8 +848,13 @@ function renderBottomRightHud(wrap,M,actor){
     br.classList.add('on');return;
   }
 
-  // Hide completely when nothing is confirmed AND not picking a target
+  // When nothing is confirmed AND not picking a target, still show active buff/debuff/control impact if present!
   if(!canAct||(DUX.stage!=='picking_target'&&!confirmed.length)){
+    const imp=canAct&&typeof window.__VP_declareImpactHtml==='function'?window.__VP_declareImpactHtml(actor,[]):'';
+    if(imp){
+      br.innerHTML=`<div class="dux-subinfo"><b>현재 적용 효과 (${esc(plBtFind(actor,M)?.name||actor)})</b>${imp}</div>`;
+      br.classList.add('on');return;
+    }
     br.classList.remove('on');if(br.innerHTML)br.innerHTML='';return;
   }
 
@@ -1254,7 +1296,128 @@ A.duxCamToggle=()=>toggleCameraLock();
 function closeActionDetail(){
   DUX.detailActionId='';
   document.getElementById('vpDuxActDetail')?.remove();
-  document.querySelectorAll('#vpDuxBrHud .dux-done-item.active').forEach(el=>el.classList.remove('active'));
+  document.querySelectorAll('#vpDuxBrHud .dux-done-item.active,#btStage .vp-ore-ribbon.is-detail-open').forEach(el=>el.classList.remove('active','is-detail-open'));
+}
+function actionRuleDesc(act,tr,ex){
+  const lbl=String(tr?.name||act?.label||'').trim();
+  if(/^제어(?:\s|[\[(（]|$)/.test(lbl)){
+    const m=lbl.match(/[\[(（]\s*([^\])）]+?)\s*[\])）]/);
+    const el=act?.controlElem||tr?.elem||(m?m[1]:'')||'해당 속성';
+    return `처리 단계 시작 시 즉시 발동 · 다음 ${el} 공격 또는 ${el}에 대한 방어 1회 판정에서 남는 주사위를 폭−1회 조정할 수 있는 제어 어썸을 얻습니다.`;
+  }
+  if(/위력\s*증강|차지|컨센트레이트|전투의\s*함성|만트라/.test(lbl)){
+    return '위력 증강: 다음 지정 행동에 세트 폭만큼 보너스 주사위를 축적합니다. 주사위 풀 10d 상한을 초과해 굴릴 수 있습니다! (우선 행동)';
+  }
+  if(/이동\s*봉쇄|속박|구속/.test(lbl)){
+    const r=Number(ex?.['범위'])||0;
+    return `이동 봉쇄: 폭−1라운드 동안 대상의 모든 방어 세트 높이를 이동 봉쇄 세트의 폭만큼 감소시키고, 비행·굴착 등 이동 기반 유용 특성을 비활성화합니다.${r>0?` (범위 ×${r}: 최대 ${1+r}명)`:''}`;
+  }
+  if(/투명화|은신|은폐/.test(lbl)){
+    return '투명화: 폭−1라운드 동안 공격 대상이 되지 않으며, 알아차리지 못한 적을 공격할 때 +1d를 얻습니다. 공격하거나 뚜렷한 유용 특성을 사용하면 해제됩니다.';
+  }
+  if(/^유발(?:\s|[\[(（]|$)|유발\s*[\[(（]|^(?:매혹|혼란|공포|격노)$/.test(lbl)){
+    return '유발(정신 효과): 폭−1라운드 동안 정신 상태를 부여합니다 · 매혹(시전자 공격 불가) · 혼란(공격 시 1d10: 1~3 아군 오폭, 4~6 무작위 적) · 공포(연속·복수 공격 불가, 방어/도주 +2d) · 격노(공격만 가능, 피격 경직 2 무시).';
+  }
+  if(/굴착|특수\s*이동|벽\s*통과|수중\s*기동/.test(lbl)){
+    return '특수 이동(굴착): 이번 턴 복수 행동 또는 다음 턴에 전술적 우위를 얻습니다 · 공격 시 상대는 먼저 특수 이동 세트를 상쇄해야 하며, 방어 시 특수 이동 세트의 폭 또는 높이를 보강합니다. (이동 봉쇄 중 사용 불가)';
+  }
+  if(/특이\s*감각|심연의\s*응시|가치\s*판별/.test(lbl)){
+    return '특이 감각: 대상의 투명화 등 은폐 세트를 높이와 무관하게 폭으로 상쇄하며, 폭−1라운드 동안 포착한 대상에 대한 모든 비-범위 공격에 +2d 보너스 주사위를 얻습니다.';
+  }
+  if(/비행|공중\s*기동|활강/.test(lbl)){
+    return '비행: 공중에 떠올라 범위 공격에 면역이 되며, 자신에게 향하는 공격과 지상 대상 공격 모두 폭−1d 페널티를 받습니다. (비행+공격 복수 행동으로 급강하 시 페널티 회피)';
+  }
+  if(/숙련|달인|비스트\s*아이/.test(lbl)){
+    return '숙련: 폭−1라운드 동안 관련 행동에 +1d를 얻고, 매 라운드 복수 행동 1회를 주사위 페널티 없이 선언할 수 있습니다.';
+  }
+  if(/교섭|설득|회화|유혹|위협/.test(lbl)){
+    return '교섭: 세트 성공 시 적대적인 섀도와 즉시 대화를 개시해 설득·협상을 진행할 수 있습니다.';
+  }
+  if(/속성\s*동조|동조|가드\s*킬|브레이크|월(?:\s|$)/.test(lbl)){
+    return '속성 동조(Break/Wall): 폭−1회 피격 동안 아군에게는 해당 속성 내성 방향(+1단계), 적에게는 약점 방향(−1단계)으로 상성을 바꿉니다.';
+  }
+  if(/물체\s*생성|생성|소환물/.test(lbl)){
+    return '물체 생성: 전장에 구조물·아이템을 생성해 세트 폭만큼의 전술 이점 보너스 주사위(+폭d)를 만듭니다.';
+  }
+  if(/치명적인\s*힘|즉사|하마|무드/.test(lbl)){
+    return '치명적인 힘(하마/무드): 난이도(약점 3 / 보통 5 / 내성 7 + 권능) 달성 시 일반 섀도 즉사 또는 상급 섀도 부위 1개 즉시 파괴! 대신 시전자도 반동 피해를 입습니다.';
+  }
+  if(/흡수|흡혈|흡마|드레인/.test(lbl)){
+    return '흡수: 다음 공격(또는 동시 복수 행동)이 가한 피해 이내에서 폭−1만큼 자신의 HP를 즉시 흡수 회복합니다.';
+  }
+  if(/거대화|거인화/.test(lbl)){
+    return '거대화: 이번 라운드 동안 모든 부위에 폭−1 강인함, 모든 공격에 폭−1 위력을 얻는 대신 모든 행동 속도가 폭−1 감소합니다.';
+  }
+  if(/불운\s*부여|불운|저주\s*방해/.test(lbl)){
+    return '불운 부여: 대상에게 주사위 페널티(지속 −1d×폭R 또는 강렬 −폭d×1R)를 주고, 투명화·비행·굴착 등 상대의 활용 효과를 즉시 상쇄합니다.';
+  }
+  if(/내비게이션|내비|유도\s*표식/.test(lbl)){
+    return '내비게이션: 적 또는 아군 1명에게 폭 회짜리 표식을 남깁니다. 적 표식을 공격하거나 아군 표식을 도울 때마다 행동자가 1 HP를 회복합니다.';
+  }
+  if(/무효화|테트라칸|마카라칸/.test(lbl)){
+    return '무효화: 지정 속성의 적 공격을 상쇄 판정 없이 완전히 취소합니다(효과 강화당 사용 횟수 +1). 정신/상태이상 무효화 시 즉시 해제 및 폭−1R 보호.';
+  }
+  if(/오버드라이브|히트라이저|한계\s*돌파/.test(lbl)){
+    return '오버드라이브(히트라이저): 다음 폭−1회 행동에 고속×1 · 위력×1 · 중량×1을 부여하는 대신, 매 행동 종료 시 오버드라이브 부위에 1 반동 피해를 입습니다.';
+  }
+  if(/변신|석화|황금의\s*손길|변이/.test(lbl)){
+    return '변신: 난이도 5 달성 시 폭−1라운드 동안 대상을 무해한 형태로 바꿔 모든 속성 내성·약점을 없앱니다. (석화/얼음 등 고정형은 행동 불가 + 강인함 +2)';
+  }
+  if(/부활|리캄|사마리캄|소생/.test(lbl)){
+    return '부활(리캄): HP 0으로 파괴된 부위를 폭 + 보유 치유 등급만큼 복구합니다. 사용마다 난이도가 0→3→6→9로 오르며, 난이도 9에서는 폭×2 반동 피해를 입습니다.';
+  }
+  if(/초인적인\s*힘|괴력/.test(lbl)){
+    return '초인적인 힘: 속성 약점을 맞히지 않고도 대상을 즉시 다운(폭−1R)시킵니다.';
+  }
+  if(/진정|수면|도르미나|자장가/.test(lbl)){
+    return '진정(수면): 대상 두뇌 난이도 돌파 시 폭−1라운드 동안 재웁니다. 잠든 대상은 방어 불가, 공격자는 어썸 +1(+1d) 획득. 피해를 받으면 즉시 깨어납니다.';
+  }
+  if(/워프|순간\s*이동|텔레포트|트래리스트/.test(lbl)){
+    return '워프: 전술 이점 보너스 주사위(+폭d)를 만들거나, 범위 등급만큼 동료를 데리고 전투에서 비상 탈출합니다.';
+  }
+  if(/^(?:분석|탐지)(?:\s|[\[(（]|$)/.test(lbl)||act?.type==='analyze'){
+    return '섀도의 정보를 공개합니다 · 높이 1~3: 약점/내성/특성 1개 · 높이 4~6: 모든 약점/내성 또는 부위 1개 모든 특성 · 높이 7~9: 모든 약점·내성 또는 상급 기믹 1개 · 높이 10: 모든 기믹.';
+  }
+  if(/^(?:강화\s*효과\s*해제|강화\s*해제|해제|데카쟈)(?:\s|[\[(（]|$)|데카쟈|강화\s*(?:효과\s*)?해제/.test(lbl)){
+    const r=Number(ex?.['범위'])||0;
+    return `적 대상에게 적용된 모든 버프(타루/라쿠/스쿠카쟈)의 지속 횟수를 폭−1만큼 줄이고 0 이하 시 즉시 해제합니다.${r>0?` (범위 ×${r}: 대상 최대 ${1+r}명)`:''}`;
+  }
+  if(/^(?:갱신|정화|데쿤다)(?:\s|[\[(（]|$)|데쿤다|정화/.test(lbl)){
+    const r=Number(ex?.['범위'])||0;
+    return `아군 대상에게 적용된 모든 디버프(타룬/라쿤/스쿤다)의 지속 횟수를 폭−1만큼 줄이고 0 이하 시 즉시 해제합니다.${r>0?` (범위 ×${r}: 대상 최대 ${1+r}명)`:''}`;
+  }
+  if(lbl==='상태이상 치료'||/상태이상\s*(?:치료|회복|해제)/.test(lbl)){
+    const r=Number(ex?.['범위'])||0;
+    return `아군 대상의 상태이상을 즉시 해제합니다.${r>0?` (범위 ×${r}: 대상 최대 ${1+r}명)`:''}`;
+  }
+  if(typeof BUFFS==='object'&&BUFFS){
+    const bk=Object.keys(BUFFS).find(k=>lbl.includes(k));
+    if(bk){
+      const ext=BUFFS[bk].t==='buff'?'아군에게 부여합니다. 중첩 시 가산되지 않고 더 큰 지속 횟수로 덮어씁니다.':'적에게 부여합니다. 중첩 시 가산되지 않고 더 큰 지속 횟수로 덮어씁니다.';
+      return `${bk}: ${BUFFS[bk].d}. (${ext})`;
+    }
+  }
+  if(act?.type==='attack'){
+    const r=Number(ex?.['범위'])||0,pw=Number(ex?.['위력'])||0;
+    return r>0
+      ?`범위 공격(범위 ×${r}): 적 전원에게 폭−1+${r}개의 무작위 부위 타격 주사위를 굴려 피해를 줍니다.${pw?` (강인함 ${pw} 무시)`:''}`
+      :`단일 공격: 폭−1${pw?` + 위력 ${pw}`:''} 대미지를 주며, 세트 높이로 피격 부위가 결정됩니다.`;
+  }
+  if(['guard','defense'].includes(act?.type)){
+    const cnt=Number(ex?.['반격 피해'])||0;
+    return `방어: 세트 폭만큼 상쇄 주사위를 생성해 적의 공격 세트를 약화·파괴합니다.${cnt?` 완전 방어 시 반격 피해 ${cnt} 발동.`:''}`;
+  }
+  if(act?.type==='heal'){
+    const rk=Number(ex?.['치유']||tr?.rank)||1;
+    return `치유 ×${rk}: 대상 부위의 체력을 회복합니다. (폭과 치유 단계에 따라 회복량 배분)`;
+  }
+  if(act?.type==='ailment'){
+    return `상태이상(${tr?.ail||lbl}): 대상에게 상태이상을 부여합니다. 지속 라운드는 폭−1 + 등급입니다.`;
+  }
+  if(act?.type==='wait')return '대기: 이번 라운드에 행동을 보류합니다.';
+  if(act?.type==='stand')return '일어나기: 다운 상태에서 회복합니다.';
+  if(act?.type==='escape')return '도주: 전투 이탈을 시도합니다.';
+  return '';
 }
 function openActionDetail(actor,actionId,idx){
   if(!actor)return;
@@ -1291,20 +1454,120 @@ function openActionDetail(actor,actionId,idx){
       flEntries.map(([k,v])=>`<span class="dux-ad-fl">▾ ${esc(k)}${v===true?'':` ${esc(v)}`}</span>`).join('')+
       `</div>`
     :`<div class="dux-ad-tags"><span class="dux-ad-ex" style="opacity:.6">추가 특성(고속·위력·범위 등) 없음</span></div>`;
-  const note=tr.note||tr.desc||act.detail||'';
+  const customNote=tr.note||tr.desc||'';
+  const ruleNote=actionRuleDesc(act,tr,ex);
+  const note=ruleNote&&customNote?`${ruleNote}\n${customNote}`:(ruleNote||customNote);
   const noteHtml=note?`<div class="dux-ad-note">${esc(note)}</div>`:'';
   let box=document.getElementById('vpDuxActDetail');
   if(!box){box=document.createElement('div');box.id='vpDuxActDetail';document.body.appendChild(box);}
   const br=document.getElementById('vpDuxBrHud');
-  if(br){const r=br.getBoundingClientRect();box.style.bottom=Math.max(120,Math.round(innerHeight-r.top+10))+'px';}
+  if(br&&br.classList.contains('on')){const r=br.getBoundingClientRect();box.style.bottom=Math.max(120,Math.round(innerHeight-r.top+10))+'px';}
+  else box.style.bottom='116px';
+  const impactBar=typeof window.__VP_declareImpactHtml==='function'?window.__VP_declareImpactHtml(actor,[act]):'';
   box.innerHTML=`<div class="dux-ad-hd"><div><div class="dux-ad-title">${esc(act.label||act.key||'행동')}</div><div class="dux-ad-sub">${esc(plBtFind(actor,M)?.name||actor)}의 선언 행동 상세</div></div><button type="button" class="dux-ad-x" data-a="duxCloseDetail" title="닫기">✕</button></div>`+
-    `<div class="dux-ad-meta">${pills.join('')}</div>${tagsHtml}${noteHtml}`;
+    `<div class="dux-ad-meta">${pills.join('')}</div>${tagsHtml}${impactBar}${noteHtml}`;
   document.querySelectorAll('#vpDuxBrHud .dux-done-item').forEach(el=>el.classList.toggle('active',el.dataset.actionId===DUX.detailActionId));
+  document.querySelectorAll('#btStage .vp-ore-ribbon').forEach(el=>el.classList.toggle('is-detail-open',el.dataset.actionId===DUX.detailActionId));
 }
 A.duxShowDetail=e=>{
   openActionDetail(e?.dataset?.actor||activeActorId(),e?.dataset?.actionId||'',Number(e?.dataset?.idx));
 };
 A.duxCloseDetail=()=>closeActionDetail();
+
+/* Live skill description card while action wheel (#vdUI) is pointing at an action */
+function syncWheelInfo(item,ui){
+  let box=document.getElementById('vpDuxWheelInfo');
+  const wrap=document.getElementById('btWrap');
+  const visible=!!(ui&&ui.offsetParent&&item&&!wrap?.classList.contains('dux-picking-target')&&!wrap?.classList.contains('dux-folded')&&!ui.classList.contains('dux-picking-target'));
+  if(!visible){box?.classList.remove('on');return;}
+  const actor=activeActorId()||B()?.ownActor?.()||'';
+  const k=String(item.k||''),raw=k.startsWith('sh:')?k.slice(3):k,parts=raw.split(':');
+  const type=parts[0]||'';
+  const ctx=window.__VP_actCtx?.();
+  let act=ctx?.list?.find?.(x=>x.key===k)||null;
+  if(!act&&actor){
+    const M=plBtModel(),r=M&&plBtFind(actor,M);
+    if(r?.kind==='s'&&r.s){
+      const pi=Number(parts[1]),ti=Number(parts[2]);
+      const sp=r.s.parts?.[pi],ts=sp&&typeof parseQualities==='function'?parseQualities(sp.q||'').traits||[]:[];
+      const tr=ts[ti];
+      act={key:k,type:type==='공격'?'attack':type,label:item.label||tr?.name||'',partIndex:Number.isInteger(pi)?pi:null,traitIndex:Number.isInteger(ti)?ti:null};
+    }
+  }
+  act=act||{key:k,type,label:item.label||''};
+  const td=(actor&&B()?.traitData?.(actor,act))||{};
+  const tr=td.trait||{};
+  const part=td.part||null;
+  const ex=(actor&&B()?.actionEx?.(actor,act))||tr.ex||{};
+  const typeNames={attack:'공격',ailment:'상태이상',heal:'치유',useful:'유용 / 보조',guard:'방어',defense:'방어',analyze:'분석',negotiate:'교섭',escape:'도주',wait:'대기',item:'아이템',stand:'일어나기',down:'다운',baton:'배턴 터치',cure:'상태이상 치료'};
+  const kindStr=tr.type||typeNames[act.type]||item.m?.kind||'행동';
+  const elemStr=tr.elem||(act.type==='attack'?'물리':'');
+  const customDesc=tr.note||tr.desc||'';
+  const ruleDesc=actionRuleDesc(act,tr,ex);
+  const desc=ruleDesc&&customDesc?`${ruleDesc} · ${customDesc}`:(ruleDesc||customDesc);
+  const exEntries=Object.entries(ex||{}).filter(([,v])=>v&&Number(v)!==0&&v!==false);
+  const EX_HELP={
+    '위력':v=>`공격 대미지 +${v} (범위 공격 시 강인함 ${v} 무시)`,
+    '고속':v=>`행동 처리 속도 +${v}`,
+    '범위':v=>act.type==='attack'?`적 전원에게 폭−1+${v}d 타격 주사위`:`최대 ${1+Number(v)}명에게 동시 적용`,
+    '효과 강화':v=>`유용·방어 세트의 폭 +1 또는 높이 +2 선택 강화 (${v}회)`,
+    '유연성':v=>`세트 폭 ±1 ↔ 높이 ∓2 조정 (최대 ${v}단계)`,
+    '항상 성공':()=>'굴림에 실패해도 2×1 기본 세트로 성공 가능 (현기증 시 무효)',
+    '반격 피해':v=>`완전 방어 또는 피격 시 물리 반격 ${v}d`,
+    '치유':v=>`회복 단계 ×${v}`,
+    '강인함':v=>`피격 대미지 −${v}`,
+    '중량':v=>`피격 경직 ${v}회 흡수`,
+    '치명타':v=>`추가 치명타 주사위 +${v}d`
+  };
+  const exDetails=exEntries.map(([ek,ev])=>{
+    const fn=EX_HELP[ek];
+    const txt=fn?fn(ev):(typeof EXTRAS==='object'&&EXTRAS[ek]?.d?EXTRAS[ek].d:'');
+    return txt?`<div><b>✦ ${esc(ek)}${ev===true?'':` ×${esc(ev)}`}</b> — ${esc(txt)}</div>`:'';
+  }).filter(Boolean);
+  const pills=[
+    part?.name?`<span class="dwi-pill">부위: ${esc(part.name)}</span>`:'',
+    item.m?.pool?`<span class="dwi-pill">풀 ${esc(item.m.pool)}</span>`:'',
+    ...exEntries.map(([ek,ev])=>`<span class="dwi-pill ex">✦ ${esc(ek)}${ev===true?'':` ${esc(ev)}`}</span>`)
+  ].filter(Boolean);
+  const imp=actor&&typeof window.__VP_declareImpactHtml==='function'?window.__VP_declareImpactHtml(actor,[act]):'';
+  if(!desc&&!pills.length&&!imp){box?.classList.remove('on');return;}
+  if(!box){box=document.createElement('div');box.id='vpDuxWheelInfo';document.body.appendChild(box);}
+  const qd=document.getElementById('vpRsxQuickDock');
+  const qdRect=qd&&qd.classList.contains('on')&&qd.offsetHeight>0?qd.getBoundingClientRect():null;
+  box.style.bottom=(qdRect?Math.max(22,Math.round(innerHeight-qdRect.top+10)):22)+'px';
+  box.innerHTML=`<div class="dwi-hd"><span class="dwi-title">${esc(item.label||act.label||'행동')}</span><span class="dwi-kind">${esc(kindStr)}${elemStr?` · ${esc(elemStr)}`:''}</span></div>`+
+    (pills.length?`<div class="dwi-meta">${pills.join('')}</div>`:'')+
+    (desc?`<div class="dwi-desc">${esc(desc)}</div>`:'')+
+    (exDetails.length?`<div class="dwi-exlist">${exDetails.join('')}</div>`:'')+
+    imp;
+  box.classList.add('on');
+}
+window.__VP_onDialFocus=syncWheelInfo;
+setInterval(()=>{
+  const box=document.getElementById('vpDuxWheelInfo');
+  if(!box||!box.classList.contains('on'))return;
+  const ui=document.getElementById('vdUI'),wrap=document.getElementById('btWrap');
+  if(!ui||!ui.offsetParent||wrap?.classList.contains('dux-picking-target')||wrap?.classList.contains('dux-folded')||ui.classList.contains('dux-picking-target'))box.classList.remove('on');
+},250);
+
+/* Clicking any declared action ribbon on the battlefield opens its skill/rule explanation */
+document.addEventListener('click',e=>{
+  const rib=e.target?.closest?.('#btStage .vp-ore-ribbon[data-action-id]');
+  if(rib){
+    const actor=rib.dataset.actor||'';
+    const aid=rib.dataset.actionId||'';
+    if(actor&&aid){e.stopPropagation();openActionDetail(actor,aid);}
+    return;
+  }
+  if(DUX.detailActionId&&!e.target?.closest?.('#vpDuxActDetail,#vpDuxBrHud .dux-done-item')){
+    closeActionDetail();
+  }
+},true);
+addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&DUX.detailActionId&&!e.isComposing){
+    e.preventDefault();e.stopImmediatePropagation();closeActionDetail();
+  }
+},true);
 
 addEventListener('keydown',e=>{
   if(!inOreDeclare()||!isDialOn()||e.isComposing)return;

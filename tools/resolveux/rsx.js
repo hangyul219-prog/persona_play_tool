@@ -1201,6 +1201,14 @@ function paintAffScreen(inBattle){
     dim.id='vpRsxAffDim';dim.dataset.a='rsxAffClose';
     document.body.appendChild(dim);
   }
+  if(!window.__VP_rsxAffOutBound){
+    window.__VP_rsxAffOutBound=true;
+    document.addEventListener('pointerdown',e=>{
+      if(!AFF_OPEN)return;
+      if(e.target?.closest?.('#vpRsxAffScreen .rsx-aff-canvas,#vpRsxAffScreen .rsx-aff-bar,#vpRsxAffTab,#plOoc,.pl-ooc'))return;
+      AFF_OPEN=false;paintAffinityScreen(plBtModel());
+    },true);
+  }
   if(!scr){
     scr=document.createElement('div');
     scr.id='vpRsxAffScreen';

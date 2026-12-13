@@ -353,12 +353,12 @@ function applyTargetTokenHighlight(focusIds,pickedIds=[]){
 }
 function syncDeclTurnToken(curId){
   const toks=document.getElementById('btToks');if(!toks)return;
-  toks.querySelectorAll('.tk2.dux-decl-turn').forEach(el=>{
-    if(el.dataset.tid!==curId)el.classList.remove('dux-decl-turn');
+  toks.querySelectorAll('.tk2[data-dux-turn="1"]').forEach(el=>{
+    if(el.dataset.tid!==curId)delete el.dataset.duxTurn;
   });
   if(curId){
     const el=PL.tokEls?.get(curId)||toks.querySelector(`[data-tid="${CSS.escape(curId)}"]`);
-    el?.classList.add('dux-decl-turn');
+    if(el&&el.dataset.duxTurn!=='1')el.dataset.duxTurn='1';
   }
 }
 

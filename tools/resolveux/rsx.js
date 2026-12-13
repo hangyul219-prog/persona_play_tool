@@ -531,6 +531,96 @@ function tiltingHtml(cur,M,gm,me){
   `</div>`;
 }
 
+function resolveControlsHtml(cur,d,M,gm,me){
+  if(!cur||cur.status!=='ready'||cur.failed||cur.execution)return '';
+  const bridge=B(),own=gm||cur.actor===me;
+  const blocks=[];
+
+  // 1. Heal part HP distribution & ailment cure
+  if(cur.type==='heal'&&own&&bridge?.healingChoices&&bridge?.supportTargets){
+    const h=bridge.healingChoices(cur),tgts=bridge.supportTargets(cur);
+    let rows='';
+    for(const t of tgts){
+      const r=plBtFind(t,M),p=r?.kind==='c'?PER(r.c):r?.s;
+      const choices=(h.entries||[]).filter(e=>e.target===t);
+      rows+=`<div style="font:800 11px/1.2 sans-serif;color:#7dd3fc;margin-top:2px">${esc(actorLabel(t,M))}</div>`;
+      for(const [pi,part] of (p?.parts||[]).entries()){
+        const val=cur.healSlices?.[t]?.[pi]??(choices.find(e=>e.part===pi&&e.mode!=='cure')?.amount||0);
+        const curHp=r.kind==='c'?partHP(p,part):num(part.hp)+num(part.over)-num(part.dmg);
+        const maxHp=r.kind==='c'?partHPMax(p,part):num(part.hp)+num(part.over);
+        rows+=`<div class="rsx-rule-row"><span>${esc(part.name||`부위 ${pi+1}`)} (${curHp}/${maxHp})</span><span class="rsx-rule-step">`+
+          `<button type="button" data-a="rsxHealSlice" data-action="${esc(cur.id)}" data-target="${esc(t)}" data-part="${pi}" data-v="${Math.max(0,val-1)}" ${val<=0?'disabled':''}>−</button>`+
+          `<b>+${val}</b>`+
+          `<button type="button" data-a="rsxHealSlice" data-action="${esc(cur.id)}" data-target="${esc(t)}" data-part="${pi}" data-v="${Math.min(h.budget,val+1)}" ${val>=h.budget?'disabled':''}>+</button>`+
+        `</span></div>`;
+      }
+      const cured=!!cur.healCures?.[t];
+      rows+=`<div class="rsx-rule-row"><span>상태이상 치료 (1단계 소모)</span><button type="button" class="rsx-tilt-chip${cured?' on':''}" data-a="rsxHealCure" data-action="${esc(cur.id)}" data-target="${esc(t)}" data-v="${cured?0:1}">${cured?'✓ 치료 적용':'치료 안 함'}</button></div>`;
+    }
+    const spendRow=h.rank>1
+      ?`<div class="rsx-rule-row"><span>치유 단계 (총 ${h.budget} HP)</span><span class="rsx-rule-step">`+
+        `<button type="button" data-a="rsxHealSpend" data-action="${esc(cur.id)}" data-v="${Math.max(1,h.spend-1)}" ${h.spend<=1?'disabled':''}>−</button>`+
+        `<b>${h.spend}/${h.rank}</b>`+
+        `<button type="button" data-a="rsxHealSpend" data-action="${esc(cur.id)}" data-v="${Math.min(h.rank,h.spend+1)}" ${h.spend>=h.rank?'disabled':''}>+</button>`+
+      `</span></div>`
+      :`<div class="rsx-tilt-note">회복 총량 ${h.budget} HP (부위별 배분 합계 확인)</div>`;
+    blocks.push(`<div class="rsx-tilt-box"><div class="rsx-tilt-hd"><span>💚 치유 배분</span><small>총 ${h.budget} HP</small></div>${spendRow}${rows}</div>`);
+  }
+
+  // 2. Early Control element selector
+  if(own&&bridge?.isEarlyControl?.(cur)){
+    const elems=['물리','화염','빙결','전격','질풍','염동','핵열','축복','주원','만능'];
+    const curEl=cur.controlElem||bridge?.controlElement?.(cur)||'';
+    blocks.push(`<div class="rsx-tilt-box"><div class="rsx-tilt-hd"><span>⚡ 제어 속성 선택</span><small>${esc(curEl||'미선택')}</small></div><div class="rsx-tilt-chips">${elems.map(el=>`<button type="button" class="rsx-tilt-chip${curEl===el?' on':''}" data-a="rsxRuleChip" data-action="${esc(cur.id)}" data-field="controlElem" data-v="${el}">${el}</button>`).join('')}</div></div>`);
+  }
+
+  // 3. Analyze weak/res reveal choice
+  const tr=bridge?.oreTrait?.(cur.actor,cur)?.trait||{};
+  if(own&&(cur.type==='analyze'||['분석','탐지'].includes(tr.name))){
+    const ak=cur.analysisKind||'weak';
+    blocks.push(`<div class="rsx-tilt-box"><div class="rsx-tilt-hd"><span>🔍 분석 공개 항목</span></div><div class="rsx-tilt-chips"><button type="button" class="rsx-tilt-chip${ak==='weak'?' on':''}" data-a="rsxRuleChip" data-action="${esc(cur.id)}" data-field="analysisKind" data-v="weak">약점 공개</button><button type="button" class="rsx-tilt-chip${ak==='res'?' on':''}" data-a="rsxRuleChip" data-action="${esc(cur.id)}" data-field="analysisKind" data-v="res">저항 공개</button></div></div>`);
+  }
+
+  // 4. Cursed Weakness resistance suppression element
+  if(own&&tr.ail==='저주성 약화'){
+    const elems=['물리','화염','빙결','전격','질풍','염동','핵열','축복','주원'];
+    const curEl=cur.ailResElem||'';
+    blocks.push(`<div class="rsx-tilt-box"><div class="rsx-tilt-hd"><span>☠ 억제할 저항 속성</span></div><div class="rsx-tilt-chips">${elems.map(el=>`<button type="button" class="rsx-tilt-chip${curEl===el?' on':''}" data-a="rsxRuleChip" data-action="${esc(cur.id)}" data-field="ailResElem" data-v="${el}">${el}</button>`).join('')}</div></div>`);
+  }
+
+  // 5. GM manual approval prompt when actionRequiresGM is active
+  const manualReason=gm&&bridge?.actionRequiresGM?bridge.actionRequiresGM({...cur,manualApproved:false}):'';
+  if(manualReason){
+    blocks.push(`<div class="rsx-tilt-box" style="border-left-color:#ffd400"><div class="rsx-tilt-hd"><span>👑 GM 판정 확인 필요</span></div><div class="rsx-tilt-note">${esc(manualReason)}</div><input class="rsx-manual-in" id="oreManualNote_${esc(cur.id)}" placeholder="GM 판정 메모 (선택)" value="${esc(cur.manualNote||'')}"><div class="rsx-btns"><button type="button" class="rsx-btn gold" data-a="oreManualApprove" data-action="${esc(cur.id)}">✓ GM 결과 반영 확인</button></div></div>`);
+  }
+
+  return blocks.join('');
+}
+
+function rallyDistributionHtml(d,M,gm,me){
+  const bridge=B();
+  const pools=bridge?.rallyPools?bridge.rallyPools(d):[];
+  if(!pools.length)return '';
+  const awards=bridge?.rallyAwards?bridge.rallyAwards(d):{};
+  const cards=pools.map(p=>{
+    const canEdit=gm||p.actor===me;
+    const allies=(M?.order||[]).filter(o=>(o.id.startsWith('s_')?'s':'c')===(p.actor.startsWith('s_')?'s':'c'));
+    const used=allies.reduce((s,o)=>s+num(d.rallyAllocation?.[p.id]?.[o.id]??(p.actor===o.id?Math.min(3,p.amount):0)),0);
+    const rem=Math.max(0,p.amount-used);
+    const rows=allies.map(o=>{
+      const v=num(d.rallyAllocation?.[p.id]?.[o.id]??(p.actor===o.id?Math.min(3,p.amount):0));
+      return `<div class="rsx-rule-row"><span>${esc(o.n)}</span><span class="rsx-rule-step">`+
+        (canEdit
+          ?`<button type="button" data-a="rsxRallyStep" data-pool="${esc(p.id)}" data-target="${esc(o.id)}" data-v="${Math.max(0,v-1)}" ${v<=0?'disabled':''}>−</button><b>+${v}d</b><button type="button" data-a="rsxRallyStep" data-pool="${esc(p.id)}" data-target="${esc(o.id)}" data-v="${Math.min(3,v+1)}" ${v>=3||rem<=0?'disabled':''}>+</button>`
+          :`<b>+${v}d</b>`)+
+      `</span></div>`;
+    }).join('');
+    return `<div class="rsx-tilt-box"><div class="rsx-tilt-hd"><span>🛡 ${esc(p.name)} 재정비 ${p.amount}d 배분</span><small>남음 ${rem}d (1인 최대 3d)</small></div>${rows}</div>`;
+  }).join('');
+  const sumTxt=Object.entries(awards).map(([id,n])=>`${actorLabel(id,M)} +${n}d`).join(' · ')||'없음';
+  return cards+`<div class="rsx-tilt-note" style="text-align:right">다음 라운드 수령 예정: ${esc(sumTxt)}</div>`;
+}
+
 function paintResolveBar(){
   let bar=document.getElementById('vpRsxBar');
   if(!inResolve()&&!inDone()){
@@ -550,13 +640,20 @@ function paintResolveBar(){
   const omHtml=oneMorePanelHtml(d,M);
   const q=d?.queue||[];
 
+  const me=bridge?.ownActor?.()||'';
+  const allOutBtn=gm&&bridge?.allOutEligible?.()
+    ?`<div class="rsx-btns"><button type="button" class="rsx-btn crimson" data-a="oreAllOut">💥 총공격! 전투 종료</button></div>`
+    :'';
+
   if(inDone()){
     clearResolveSpotlight();
-    bar.innerHTML=omHtml+`<div class="rsx-hd"><span class="rsx-pill done">✓ 라운드 ${d.round} 처리 완료</span><span class="rsx-prog">${q.length}/${q.length}</span></div>`+
-      `<div class="rsx-now"><div class="rsx-now-who">라운드 정산 단계</div><div class="rsx-now-tgt">남은 방어 주사위는 다음 라운드 재정비 주사위(Rally)로 이월돼요.</div></div>`+
+    const rallyHtml=rallyDistributionHtml(d,M,gm,me);
+    setHtmlIfChanged(bar,omHtml+allOutBtn+`<div class="rsx-hd"><span class="rsx-pill done">✓ 라운드 ${d.round} 처리 완료</span><span class="rsx-prog">${q.length}/${q.length}</span></div>`+
+      `<div class="rsx-now"><div class="rsx-now-who">라운드 정산 단계</div><div class="rsx-now-tgt">${rallyHtml?'남은 방어 주사위를 아군에게 재정비 주사위로 배분하세요.':'다음 라운드로 진행할 수 있어요.'}</div></div>`+
+      rallyHtml+
       (gm
         ?`<div class="rsx-btns"><button type="button" class="rsx-btn" data-a="oreAdvance">▶ 다음 라운드 시작</button></div>`
-        :`<div class="rsx-wait">⏳ GM이 다음 라운드를 시작할 때까지 대기 중</div>`);
+        :`<div class="rsx-wait">⏳ GM이 다음 라운드를 시작할 때까지 대기 중</div>`));
     bar.classList.add('on');
     return;
   }
@@ -590,7 +687,6 @@ function paintResolveBar(){
   const pillTxt=cur.status==='blocked'?'🛡 방어에 막힘 · 보조 세트 선택':isCtrl?'⚡ 최우선 제어 (속도 무관)':`속도 ${cur.speed??cur.w} · ${cur.w}×${cur.h}`;
   const tName=cur.type==='attack'&&num(ex['범위'])>0?'적 전원':actorLabel(cur.target,M);
 
-  const me=bridge?.ownActor?.()||'';
   let btnHtml='';
   if(cur.status==='blocked'){
     const canDecide=gm||cur.actor===me;
@@ -619,12 +715,16 @@ function paintResolveBar(){
   }
 
   const tiltHtml=tiltingHtml(cur,M,gm,me);
+  const extraCtrlHtml=resolveControlsHtml(cur,d,M,gm,me);
+  const myRec=me?d.actors?.[me]:null;
+  const canPostAw=!!(myRec?.rolled&&num(bridge?.entityCombat?.(me)?.awesome)>0&&(d.queue||[]).filter(a=>a.actor===me).every(a=>a.status==='ready'&&!a.oneMore));
+  const postAwBtn=canPostAw?`<button type="button" class="rsx-btn sec" data-a="orePostAwesome" data-actor="${esc(me)}">✨ 남은 주사위 어썸</button>`:'';
 
-  setHtmlIfChanged(bar,omHtml+`<div class="rsx-hd"><span class="${pillCls}">${pillTxt}</span><span class="rsx-prog">${doneCnt+1} / ${q.length}번째 행동</span></div>`+
+  setHtmlIfChanged(bar,omHtml+allOutBtn+`<div class="rsx-hd"><span class="${pillCls}">${pillTxt}</span><span class="rsx-prog">${doneCnt+1} / ${q.length}번째 행동</span></div>`+
     `<div class="rsx-now"><div class="rsx-now-who">${esc(cur.name||actorLabel(cur.actor,M))} · ${esc(cur.label)}</div>`+
     `<div class="rsx-now-tgt">→ ${esc(tName)}</div>`+
     (exTags.length?`<div class="rsx-now-tags">${exTags.join('')}</div>`:'')+
-    `</div>`+tiltHtml+btnHtml);
+    `</div>`+tiltHtml+extraCtrlHtml+(postAwBtn?`<div class="rsx-btns">${postAwBtn}</div>`:'')+btnHtml);
   bar.classList.add('on');
 }
 
@@ -917,6 +1017,31 @@ A.rsxIntercept=async e=>{
   await A.oreIntercept?.({dataset:{action:e.dataset.action},value:String(e.dataset.defense??'')});
   paintResolveBar();
 };
+A.rsxHealSlice=async e=>{
+  if(!e?.dataset)return;
+  await A.oreHealSlice?.({dataset:{action:e.dataset.action,target:e.dataset.target,part:e.dataset.part},value:String(e.dataset.v)});
+  paintResolveBar();
+};
+A.rsxHealCure=async e=>{
+  if(!e?.dataset)return;
+  await A.oreHealCure?.({dataset:{action:e.dataset.action,target:e.dataset.target},checked:e.dataset.v==='1'});
+  paintResolveBar();
+};
+A.rsxHealSpend=async e=>{
+  if(!e?.dataset)return;
+  await A.oreHealSpend?.({dataset:{action:e.dataset.action},value:String(e.dataset.v)});
+  paintResolveBar();
+};
+A.rsxRuleChip=async e=>{
+  if(!e?.dataset)return;
+  await A.oreRuleConfig?.({dataset:{action:e.dataset.action,field:e.dataset.field},type:'select',value:String(e.dataset.v??'')});
+  paintResolveBar();
+};
+A.rsxRallyStep=async e=>{
+  if(!e?.dataset)return;
+  await A.oreRally?.({dataset:{pool:e.dataset.pool,target:e.dataset.target},value:String(e.dataset.v)});
+  paintResolveBar();
+};
 
 /* ---------- Sequential Counter-Attack FX (plays AFTER BLOCK finishes, BEFORE counter damage!) ---------- */
 window.__VP_rsxPlayCounterFx=async function(defense,attack,level){
@@ -1022,11 +1147,42 @@ function paintGuardShields(){
   });
 }
 
+function paintQuickDock(){
+  let dock=document.getElementById('vpRsxQuickDock');
+  const inBattle=typeof PL!=='undefined'&&PL.tab==='battle'&&PL.ui?.bview!=='table'&&!!document.getElementById('btWrap');
+  if(!inBattle){dock?.classList.remove('on');return;}
+  if(!dock){dock=document.createElement('div');dock.id='vpRsxQuickDock';document.body.appendChild(dock);}
+  const d=oreData(),bridge=B(),gm=plIsGM(),me=bridge?.ownActor?.()||'';
+  const live=!!(typeof PL!=='undefined'&&PL.map?.combat);
+  const clean=!!(typeof PL!=='undefined'&&PL.ui?.bclean);
+  const stag=d?.actors?.[me]?.staggerChoice==='width'?'width':'height';
+  const btns=[];
+  btns.push(`<button type="button" class="rsx-qd-btn" data-a="plBtView" data-v="table" title="아군·적 상성표 열기">📊 상성표</button>`);
+  btns.push(`<button type="button" class="rsx-qd-btn" data-a="oreSimOpen" title="ORE 전략 시뮬레이션 열기">⚙ 시뮬</button>`);
+  if(me&&d?.actors?.[me]){
+    btns.push(`<button type="button" class="rsx-qd-btn${stag==='width'?' on':''}" data-a="rsxStaggerToggle" data-actor="${esc(me)}" data-next="${stag==='width'?'height':'width'}" title="경직 시 제거할 내 공격 세트 우선순위 전환 (클릭)">💫 경직:${stag==='width'?'넓은 폭':'높은 높이'}</button>`);
+  }
+  btns.push(`<button type="button" class="rsx-qd-btn${clean?' on':''}" data-a="plBtClean" title="UI 숨기고 맵만 보기">${clean?'◧ UI 보기':'👁 맵만'}</button>`);
+  if(gm){
+    btns.push(`<button type="button" class="rsx-qd-btn ${live?'red':'gold'}" data-a="plCombatToggle">${live?'■ 전투 종료':'⚔ 전투 시작'}</button>`);
+    if(live)btns.push(`<button type="button" class="rsx-qd-btn gold" data-a="plAoaQuick" title="총공격 연출 즉시 실행">⚡ 총공격</button>`);
+    btns.push(`<button type="button" class="rsx-qd-btn gm" data-a="plMapSet">🖼 맵</button>`);
+    btns.push(`<button type="button" class="rsx-qd-btn gm" data-a="vgxGm">🛠 GM</button>`);
+  }
+  setHtmlIfChanged(dock,btns.join(''));
+  dock.classList.add('on');
+}
+
+A.rsxStaggerToggle=el=>{
+  const actor=el?.dataset?.actor||'',value=el?.dataset?.next||'height';
+  if(actor&&typeof A.oreStaggerChoice==='function')A.oreStaggerChoice({dataset:{actor},value});
+};
+
 if(typeof plBattlePaint==='function'){
   const origPaint=plBattlePaint;
   plBattlePaint=function(){
     const r=origPaint.apply(this,arguments);
-    try{detectSetBreaks(oreData());paintResolveBar();paintSharedClash();paintGuardShields();}catch(e){console.warn('vp-rsx',e)}
+    try{detectSetBreaks(oreData());paintResolveBar();paintSharedClash();paintGuardShields();paintQuickDock();}catch(e){console.warn('vp-rsx',e)}
     return r;
   };
 }

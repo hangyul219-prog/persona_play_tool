@@ -872,14 +872,17 @@ function paintRollTray(force=false){
       const ex=bridge?.actionEx?.(actor,a)||{};
       const eff=Math.max(0,num(ex['효과 강화'],0));
       const recoil=Math.max(0,num(ex['반격 피해'],0));
+      const flexMax=Math.max(0,num(ex['유연성'],0));
+      const alwaysOk=!hasSet&&a.type==='useful'&&num(ex['항상 성공'],0)>0&&!sets.length&&bridge?.traitData?.(actor,a)?.ailment!=='현기증';
       const canEff=hasSet&&eff>0&&['useful','guard','defense'].includes(a.type);
       const areaG=['guard','defense'].includes(a.type)&&num(ex['범위'],0)>0;
       const ew=canEff&&!areaG?Math.min(eff,Math.max(0,num(a.mods?.enhanceW,0))):0;
       const eh=canEff?Math.min(eff-ew,Math.max(0,num(a.mods?.enhanceH,0))):0;
       const remEff=Math.max(0,eff-ew-eh);
-      const effW=s?s.w+ew:0,effH=s?Math.min(10,s.h+eh*2):0;
-      const badgeTxt=hasSet?((ew||eh)?`${effW}×${effH}`:`${s.w}×${s.h}`):'미배정';
-      const tagsHtml=(recoil?` <span style="color:#fda4af">⚡반격×${recoil}</span>`:'')+(eff&&!canEff?` <span style="color:#fde047">✦효과강화×${eff}</span>`:'');
+      const flexVal=hasSet&&flexMax>0?num(a.mods?.flex,0):0;
+      const effW=s?s.w+ew+flexVal:0,effH=s?Math.max(1,Math.min(10,s.h+eh*2-flexVal*2)):0;
+      const badgeTxt=hasSet?((ew||eh||flexVal)?`${effW}×${effH}`:`${s.w}×${s.h}`):(si===-2?'2×1 (항상)':'미배정');
+      const tagsHtml=(recoil?` <span style="color:#fda4af">⚡반격×${recoil}</span>`:'')+(eff&&!canEff?` <span style="color:#fde047">✦효과강화×${eff}</span>`:'')+(flexMax&&!hasSet?` <span style="color:#a5f3fc">⇄유연×${flexMax}</span>`:'');
       const effRow=canEff
         ?`<div class="rux-eff-bar">`+
           `<span class="rux-eff-lbl">✦ 효과 강화 <b>(${remEff}/${eff} 남음)</b></span>`+
@@ -889,12 +892,18 @@ function paintRollTray(force=false){
           `</div>`+
         `</div>`
         :'';
+      const flexRow=hasSet&&flexMax>0
+        ?`<div class="rux-eff-bar"><span class="rux-eff-lbl">⇄ 유연성 <b>(높이−2 ↔ 폭+1)</b></span><div class="rux-eff-ctrls"><span>${flexVal>=0?'+':''}${flexVal} <button type="button" data-a="ruxFlex" data-actor="${esc(actor)}" data-action="${esc(a.id)}" data-v="${flexVal-1}" ${flexVal<=-flexMax?'disabled':''}>−</button><button type="button" data-a="ruxFlex" data-actor="${esc(actor)}" data-action="${esc(a.id)}" data-v="${flexVal+1}" ${flexVal>=flexMax?'disabled':''}>+</button></span></div></div>`
+        :'';
+      const alwaysRow=alwaysOk
+        ?`<div class="rux-eff-bar"><span class="rux-eff-lbl">✨ 항상 성공 가능</span><button type="button" class="rux-mini-btn" data-a="ruxAlways" data-actor="${esc(actor)}" data-action="${esc(a.id)}">2×1 배정</button></div>`
+        :'';
       return `<div class="rux-act-wrap"><div class="rux-act-row${readyDrop?' ready-drop':''}" data-a="ruxAssignAct" data-action="${esc(a.id)}" title="선택한 세트를 이 행동에 배정">`+
         `<div><b>${i+1}. ${esc(a.label)}</b><small>→ ${esc(tName)}${tagsHtml}</small></div>`+
         `<div style="display:flex;align-items:center;gap:4px">`+
-          `<span class="rux-act-badge${hasSet?' assigned':''}" ${col?`style="--set-col:${col}"`:''}>${badgeTxt}</span>`+
-          (hasSet?`<button type="button" class="rux-act-clear" data-a="ruxUnassignAct" data-action="${esc(a.id)}" title="배정 해제">✕</button>`:'')+
-        `</div></div>${effRow}</div>`;
+          `<span class="rux-act-badge${hasSet||si===-2?' assigned':''}" ${col?`style="--set-col:${col}"`:''}>${badgeTxt}</span>`+
+          (hasSet||si===-2?`<button type="button" class="rux-act-clear" data-a="ruxUnassignAct" data-action="${esc(a.id)}" title="배정 해제">✕</button>`:'')+
+        `</div></div>${effRow}${flexRow}${alwaysRow}</div>`;
     }).join('');
 
     assignHtml=`<div class="rux-sec-hd"><span>1. 배정할 세트 선택</span><small>${sets.length}개 세트</small></div>`+
@@ -963,6 +972,16 @@ A.ruxToggleTray=()=>{RUX.folded=!RUX.folded;paintRollTray(true);};
 A.ruxEff=async e=>{
   if(!e?.dataset)return;
   await B()?.setEnhance?.(e.dataset.actor,e.dataset.action,e.dataset.f,Number(e.dataset.d||0));
+  paintRollTray(true);
+};
+A.ruxFlex=async e=>{
+  if(!e?.dataset)return;
+  await A.oreFlex?.({dataset:{actor:e.dataset.actor,action:e.dataset.action},value:String(e.dataset.v)});
+  paintRollTray(true);
+};
+A.ruxAlways=async e=>{
+  if(!e?.dataset)return;
+  await B()?.assign?.({dataset:{id:e.dataset.actor,action:e.dataset.action,slot:0},value:'-2'});
   paintRollTray(true);
 };
 A.ruxPickActor=e=>{

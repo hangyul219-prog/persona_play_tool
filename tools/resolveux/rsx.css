@@ -10,14 +10,15 @@
   width:min(360px,90vw);
   display:none;flex-direction:column;gap:7px;
   padding:11px 14px;box-sizing:border-box;
-  background:rgba(7,10,18,.92);color:#f1f5f9;
+  background:rgba(7,10,18,.56);color:#f1f5f9;
   border:2px solid var(--dux-acc,#33b6ff);
   border-right:6px solid var(--dux-acc,#33b6ff);
-  box-shadow:6px 6px 0 rgba(0,0,0,.8);
-  backdrop-filter:blur(8px);
+  box-shadow:6px 6px 0 rgba(0,0,0,.55);
+  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
   font-family:'Noto Sans KR',sans-serif;
-  transition:right .22s ease-out;
+  transition:right .22s ease-out,background-color .18s ease;
 }
+#vpRsxBar:hover{background:rgba(7,10,18,.78)}
 body.ooc-open #vpRsxBar{right:calc(var(--dux-ooc-w,0px) + 18px)}
 #vpRsxBar.on{display:flex}
 
@@ -44,14 +45,14 @@ body.ooc-open #vpRsxBar{right:calc(var(--dux-ooc-w,0px) + 18px)}
 .rsx-tilt-box{
   display:flex;flex-direction:column;gap:5px;
   padding:7px 9px;margin-top:2px;
-  background:rgba(14,24,42,.88);
+  background:rgba(14,24,42,.48);
   border-left:4px solid #38bdf8;border-top:1px solid rgba(56,189,248,.35);
 }
 .rsx-tilt-hd{font:800 11px/1.2 sans-serif;color:#7dd3fc;display:flex;justify-content:space-between;align-items:center}
 .rsx-tilt-hd small{color:#fde68a;font-weight:700}
 .rsx-tilt-chips{display:flex;flex-wrap:wrap;gap:5px}
 .rsx-tilt-chip{
-  border:1.5px solid rgba(255,255,255,.45);background:rgba(15,23,42,.92);color:#e2e8f0;
+  border:1.5px solid rgba(255,255,255,.45);background:rgba(15,23,42,.68);color:#e2e8f0;
   padding:4px 9px;cursor:pointer;transform:skewX(-7deg);
   font:800 11px/1.15 sans-serif;transition:background-color .14s,border-color .14s;
 }
@@ -690,7 +691,7 @@ html #btStage .vp-ore-ribbon.rsx-rib-active{
   100%{transform:scale(.15) rotate(36deg);opacity:0}
 }
 .p3-om-cluster{
-  position:relative;width:min(1180px,96vw);height:560px;
+  position:relative;width:min(1760px,130vw);height:92vh;
   display:flex;align-items:center;justify-content:center;
   transform:rotate(-22deg);
   animation:p3OmCluster 1.32s forwards;
@@ -709,30 +710,30 @@ html #btStage .vp-ore-ribbon.rsx-rib-active{
   transform-origin:center;
 }
 .p3-tri.t1{
-  width:560px;height:480px;left:18%;top:8%;
-  background:linear-gradient(145deg,rgba(12,72,255,.82),rgba(0,162,255,.46));
+  width:92vmax;height:80vmax;left:10%;top:-12%;
+  background:linear-gradient(145deg,rgba(12,72,255,.76),rgba(0,162,255,.42));
   animation:p3Tri1 1.32s forwards;
 }
 .p3-tri.t2{
-  width:460px;height:400px;left:36%;top:2%;
-  background:linear-gradient(160deg,rgba(0,210,255,.68),rgba(10,64,230,.52));
+  width:78vmax;height:68vmax;left:30%;top:-22%;
+  background:linear-gradient(160deg,rgba(0,210,255,.64),rgba(10,64,230,.46));
   mix-blend-mode:screen;
   animation:p3Tri2 1.32s forwards;
 }
 .p3-tri.t3{
-  width:520px;height:430px;left:28%;top:22%;
-  background:linear-gradient(125deg,rgba(14,88,255,.76),rgba(0,130,255,.32));
+  width:86vmax;height:72vmax;left:22%;top:8%;
+  background:linear-gradient(125deg,rgba(14,88,255,.72),rgba(0,130,255,.28));
   animation:p3Tri3 1.32s forwards;
 }
 .p3-tri.t4{
-  width:380px;height:330px;left:46%;top:18%;
-  background:linear-gradient(170deg,rgba(110,242,255,.55),rgba(12,84,255,.28));
+  width:68vmax;height:58vmax;left:42%;top:4%;
+  background:linear-gradient(170deg,rgba(110,242,255,.52),rgba(12,84,255,.24));
   mix-blend-mode:screen;
   animation:p3Tri4 1.32s forwards;
 }
 .p3-tri.t5{
-  width:420px;height:360px;left:12%;top:24%;
-  background:linear-gradient(135deg,rgba(6,52,220,.72),rgba(0,194,255,.22));
+  width:74vmax;height:64vmax;left:2%;top:12%;
+  background:linear-gradient(135deg,rgba(6,52,220,.68),rgba(0,194,255,.2));
   animation:p3Tri5 1.32s forwards;
 }
 @keyframes p3Tri1{
@@ -778,12 +779,12 @@ html #btStage .vp-ore-ribbon.rsx-rib-active{
   animation:p3OmWordThin 1.32s forwards;
 }
 .p3-w1{
-  font:italic 900 clamp(140px,15vw,210px)/.82 'Anton','Impact','Noto Sans KR',sans-serif;
+  font:italic 900 clamp(185px,21vw,290px)/.82 'Anton','Impact','Noto Sans KR',sans-serif;
   letter-spacing:-.04em;
-  display:inline-block;transform:skewX(-10deg) translateY(8px);
+  display:inline-block;transform:skewX(-10deg) translateY(10px);
 }
 .p3-wmore{
-  font:italic 900 clamp(84px,9.2vw,132px)/.88 'Anton','Impact','Noto Sans KR',sans-serif;
+  font:italic 900 clamp(114px,12.8vw,182px)/.88 'Anton','Impact','Noto Sans KR',sans-serif;
   letter-spacing:.02em;
   display:inline-block;transform:skewX(-10deg);
 }

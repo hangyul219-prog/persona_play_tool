@@ -798,6 +798,40 @@ body:has(#vpOtBar) #vpRsxAffTab{top:42px}
 body.ooc-open #vpRsxAffTab{left:calc((100vw - var(--dux-ooc-w,0px)) / 2)}
 #vpRsxAffTab:hover{padding-bottom:10px;background:#38bdf8;color:#050b16;border-bottom-color:#fff}
 
+/* Theme palettes for Pull-Down Affinity Table (P3 / P4 / P5) */
+html[data-theme="p4"] #vpRsxAffTab{
+  background:linear-gradient(180deg,#121216 0%,#1f1b05 100%);color:#ffd400;
+  border-left-color:#ffd400;border-right-color:#ffd400;border-bottom-color:#ffd400;
+}
+html[data-theme="p4"] #vpRsxAffTab:hover{background:#ffd400;color:#0c0c0f;border-bottom-color:#fff}
+html[data-theme="p4"] #vpRsxAffScreen .rsx-aff-canvas{
+  background:linear-gradient(180deg,rgba(14,14,18,.97) 0%,rgba(22,20,10,.96) 100%);
+  border-left-color:#ffd400;border-right-color:#ffd400;border-bottom-color:#ffd400;
+}
+html[data-theme="p4"] #vpRsxAffScreen .rsx-aff-hd{
+  background:linear-gradient(90deg,#ffd400 0%,#3a3004 52%,rgba(14,14,18,.95) 100%);
+}
+html[data-theme="p4"] #vpRsxAffScreen .rsx-aff-hd b{color:#0c0c0f;text-shadow:none}
+html[data-theme="p4"] #vpRsxAffScreen .rsx-aff-hd small{color:#fef08a}
+html[data-theme="p4"] #vpRsxAffScreen .rsx-aff-bar{color:#ffd400;border-bottom-color:#ffd400}
+html[data-theme="p4"] #vpRsxAffScreen .rsx-aff-bar:hover{background:#ffd400;color:#0c0c0f}
+
+html[data-theme="p5"] #vpRsxAffTab{
+  background:linear-gradient(180deg,#09090b 0%,#28040a 100%);color:#fff;
+  border-left-color:#e0001e;border-right-color:#e0001e;border-bottom-color:#e0001e;
+}
+html[data-theme="p5"] #vpRsxAffTab:hover{background:#e0001e;color:#fff;border-bottom-color:#fff}
+html[data-theme="p5"] #vpRsxAffScreen .rsx-aff-canvas{
+  background:linear-gradient(180deg,rgba(10,10,12,.97) 0%,rgba(24,6,10,.96) 100%);
+  border-left-color:#e0001e;border-right-color:#e0001e;border-bottom-color:#e0001e;
+}
+html[data-theme="p5"] #vpRsxAffScreen .rsx-aff-hd{
+  background:linear-gradient(90deg,#e0001e 0%,#3d0610 55%,rgba(10,10,12,.95) 100%);
+}
+html[data-theme="p5"] #vpRsxAffScreen .rsx-aff-hd small{color:#fecdd3}
+html[data-theme="p5"] #vpRsxAffScreen .rsx-aff-bar{color:#ff4d6a;border-bottom-color:#e0001e}
+html[data-theme="p5"] #vpRsxAffScreen .rsx-aff-bar:hover{background:#e0001e;color:#fff}
+
 #vpRsxAffDim{
   position:fixed;top:0;bottom:0;left:0;right:0;z-index:83;
   background:rgba(2,6,14,.55);backdrop-filter:blur(2px);
@@ -849,11 +883,12 @@ body.ooc-open #vpRsxAffScreen{right:var(--dux-ooc-w,0px)}
   border-bottom:1.5px solid rgba(56,189,248,.35);
 }
 #vpRsxAffScreen .pl-h b{
-  font:italic 900 18px/1.15 'Noto Sans KR',sans-serif;color:#fff;letter-spacing:.03em;
-  text-shadow:2px 2px 0 rgba(0,0,0,.85);
+  font:italic 900 17px/1.15 'Noto Sans KR',sans-serif;color:#fff !important;letter-spacing:.04em;
+  padding:3px 12px !important;text-shadow:1.5px 1.5px 0 rgba(0,0,0,.65) !important;
+  box-shadow:3px 3px 0 rgba(0,0,0,.85) !important;
 }
-#vpRsxAffScreen .aff-allies .pl-h b{color:#7dd3fc}
-#vpRsxAffScreen .aff-foes .pl-h b{color:#fda4af}
+#vpRsxAffScreen .aff-allies .pl-h b{background:#0284c7 !important;border:1.5px solid #bae6fd}
+#vpRsxAffScreen .aff-foes .pl-h b{background:#dc2626 !important;border:1.5px solid #fecaca}
 #vpRsxAffScreen .pl-h small,#vpRsxAffScreen .pl-note{
   font:700 11.5px/1.2 'Noto Sans KR',sans-serif;color:#94a3b8;
 }
@@ -884,6 +919,20 @@ body.ooc-open #vpRsxAffScreen{right:var(--dux-ooc-w,0px)}
 #vpRsxAffScreen .rsx-aff-bar:hover{background:#38bdf8;color:#050b16}
 #plOoc .oc-tab{opacity:.42;transition:opacity .18s ease,background .18s ease}
 #plOoc .oc-tab:hover,#plOoc.on .oc-tab{opacity:.95}
+html[data-theme="p4"] #plOoc.on .oc-tab{color:#ffd400 !important}
+
+/* Compact Floating Mini BGM Player (does not cover the whole battlefield) */
+#modal:has(.vp-bgm-mini){
+  background:transparent !important;backdrop-filter:none !important;pointer-events:none;
+}
+#modal .vp-bgm-mini{
+  position:fixed !important;left:18px !important;bottom:92px !important;top:auto !important;right:auto !important;
+  transform:none !important;margin:0 !important;
+  width:min(390px,calc(100vw - 36px)) !important;max-width:390px !important;max-height:62vh !important;
+  pointer-events:auto !important;
+  box-shadow:0 12px 34px rgba(0,0,0,.88) !important;
+}
+#modal .vp-bgm-mini .mb{max-height:46vh;overflow-y:auto}
 body.ooc-open #vpRsxBar,
 body.ooc-open #vpOmHud{right:calc(var(--dux-ooc-w,0px) / var(--vp-ui-k,1) + 18px)}
 body.ooc-open #vpRsxTopBanner,

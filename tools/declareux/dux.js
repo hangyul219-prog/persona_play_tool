@@ -1356,9 +1356,12 @@ function buildArrowSvg(rib,tid,actorId,withRing){
     const dx=tx-sx,dy=ty-sy,dist=Math.hypot(dx,dy)||1;
     const pad=Math.min(rad+12,dist*.45);
     ex=tx-dx/dist*pad;ey=ty-dy/dist*pad;
+    const sdx=ex-sx,sdy=ey-sy,segDist=Math.hypot(sdx,sdy)||1;
     const mx=(sx+ex)/2,my=(sy+ey)/2;
-    const lift=Math.min(110,Math.max(38,dist*.24));
-    cx=mx;cy=my-lift;
+    const bend=segDist<65?0:Math.min(72,(segDist-55)*.22);
+    let nx=-sdy/segDist,ny=sdx/segDist;
+    if(ny>0){nx=-nx;ny=-ny;}
+    cx=mx+nx*bend;cy=my+ny*bend;
   }
   const ang=Math.atan2(ey-cy,ex-cx),hl=27,hw=13;
   const bx=ex-Math.cos(ang)*hl,by=ey-Math.sin(ang)*hl;
@@ -1402,9 +1405,12 @@ function buildTokenToTokenArrowSvg(fromId,toId,theme='blue'){
     sy=fy+dy/dist*Math.min(frad+6,dist*.3);
     ex=tx-dx/dist*Math.min(trad+14,dist*.4);
     ey=ty-dy/dist*Math.min(trad+14,dist*.4);
+    const sdx=ex-sx,sdy=ey-sy,segDist=Math.hypot(sdx,sdy)||1;
     const mx=(sx+ex)/2,my=(sy+ey)/2;
-    const lift=Math.min(110,Math.max(40,dist*.22));
-    cx=mx;cy=my-lift;
+    const bend=segDist<65?0:Math.min(72,(segDist-55)*.22);
+    let nx=-sdy/segDist,ny=sdx/segDist;
+    if(ny>0){nx=-nx;ny=-ny;}
+    cx=mx+nx*bend;cy=my+ny*bend;
   }
   const ang=Math.atan2(ey-cy,ex-cx),hl=27,hw=13;
   const bx=ex-Math.cos(ang)*hl,by=ey-Math.sin(ang)*hl;

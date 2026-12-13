@@ -27977,10 +27977,14 @@ html:root #vgxCon .vgx-b.on{border-color:var(--vp-ui-accent,#e5001a)!important}
 #btWrap.dux-declare-hud #vdUI .vd-roll,
 #btWrap.dux-declare-hud #vdUI .vd-ore,
 #btWrap.dux-declare-hud #vdUI .vc-go,
-#btWrap.dux-declare-hud #btTgt,
+#btWrap:has(#vdUI.dux-picking-target) #btTgt,
 #btWrap #vpPhaseBar,
 #btWrap.dux-hide-roll #vdUI .vd-roll{
   display:none!important;
+}
+html #btStage.vpd-cam #btTgt{
+  opacity:1!important;
+  pointer-events:auto!important;
 }
 
 /* Prevent token clipping when camera zooms/pans on tokens near #btMap edges */
@@ -28585,6 +28589,8 @@ body.ooc-open #vpDuxActDetail{right:calc(var(--dux-ooc-w,0px) + 18px)}
 
 /* Active declaration-turn token radial hard-edge theme drop shadow (away from screen center) */
 #btToks .tk2[data-dux-turn="1"]{z-index:24}
+#btToks .tk2:not(.figure)[data-dux-turn="1"] .tk2-ring{z-index:2}
+#btToks .tk2:not(.figure)[data-dux-turn="1"] .tk2-im{z-index:1}
 #btToks .tk2[data-dux-turn="1"] .tk2-im{
   filter:
     drop-shadow(calc(var(--dux-ds-x,-0.707) * 4px) calc(var(--dux-ds-y,-0.707) * 4px) 0 #fff)
@@ -30000,9 +30006,12 @@ function buildArrowSvg(rib,tid,actorId,withRing){
     const dx=tx-sx,dy=ty-sy,dist=Math.hypot(dx,dy)||1;
     const pad=Math.min(rad+12,dist*.45);
     ex=tx-dx/dist*pad;ey=ty-dy/dist*pad;
+    const sdx=ex-sx,sdy=ey-sy,segDist=Math.hypot(sdx,sdy)||1;
     const mx=(sx+ex)/2,my=(sy+ey)/2;
-    const lift=Math.min(110,Math.max(38,dist*.24));
-    cx=mx;cy=my-lift;
+    const bend=segDist<65?0:Math.min(72,(segDist-55)*.22);
+    let nx=-sdy/segDist,ny=sdx/segDist;
+    if(ny>0){nx=-nx;ny=-ny;}
+    cx=mx+nx*bend;cy=my+ny*bend;
   }
   const ang=Math.atan2(ey-cy,ex-cx),hl=27,hw=13;
   const bx=ex-Math.cos(ang)*hl,by=ey-Math.sin(ang)*hl;
@@ -30046,9 +30055,12 @@ function buildTokenToTokenArrowSvg(fromId,toId,theme='blue'){
     sy=fy+dy/dist*Math.min(frad+6,dist*.3);
     ex=tx-dx/dist*Math.min(trad+14,dist*.4);
     ey=ty-dy/dist*Math.min(trad+14,dist*.4);
+    const sdx=ex-sx,sdy=ey-sy,segDist=Math.hypot(sdx,sdy)||1;
     const mx=(sx+ex)/2,my=(sy+ey)/2;
-    const lift=Math.min(110,Math.max(40,dist*.22));
-    cx=mx;cy=my-lift;
+    const bend=segDist<65?0:Math.min(72,(segDist-55)*.22);
+    let nx=-sdy/segDist,ny=sdx/segDist;
+    if(ny>0){nx=-nx;ny=-ny;}
+    cx=mx+nx*bend;cy=my+ny*bend;
   }
   const ang=Math.atan2(ey-cy,ex-cx),hl=27,hw=13;
   const bx=ex-Math.cos(ang)*hl,by=ey-Math.sin(ang)*hl;

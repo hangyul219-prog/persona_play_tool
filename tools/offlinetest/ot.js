@@ -171,8 +171,8 @@ function buildSamplePCs(room){
   p1.aff={화염:'res',전격:'weak',주원:'weak'};p1.awesome=1;
   p1.parts=[
     {...mkPart('하프의 팔',3),id:'ot_m_p1',traits:[
-      {id:'ot_m_t1',type:'공격',name:'아기',elem:'화염',ex:{위력:1}},
-      {id:'ot_m_t2',type:'유용',name:'타루카쟈',elem:'',ex:{'효과 강화':1}}
+      {id:'ot_m_t1',type:'공격',name:'아기',elem:'화염',ex:{위력:1,유연성:2}},
+      {id:'ot_m_t2',type:'유용',name:'타루카쟈',elem:'',ex:{'효과 강화':1,'항상 성공':1}}
     ]},
     {...mkPart('강철 몸통',3),id:'ot_m_p2',traits:[
       {id:'ot_m_t3',type:'방어',name:'가드',elem:'',ex:{'효과 강화':2,'반격 피해':2}},
@@ -208,7 +208,7 @@ function buildSamplePCs(room){
       {id:'ot_y_t3',type:'치유',name:'메디아',elem:'',ex:{치유:3,범위:1}}
     ]},
     {...mkPart('이오의 왕관',2),id:'ot_y_p4',traits:[
-      {id:'ot_y_t4',type:'유용',name:'스쿠카쟈',elem:'',ex:{}}
+      {id:'ot_y_t4',type:'유용',name:'스쿠카쟈',elem:'',ex:{'항상 성공':1}}
     ]}
   ];
   c2.personas=[p2];c2.ap=0;

@@ -842,7 +842,23 @@ body.ooc-open #vpRsxAffScreen{right:var(--dux-ooc-w,0px)}
 }
 #vpRsxAffScreen .aff-side{
   background:rgba(4,9,20,.72);border:1px solid rgba(148,163,184,.25);padding:10px 12px;
+  font-family:'Noto Sans KR',sans-serif;
 }
+#vpRsxAffScreen .pl-h{
+  display:flex;align-items:baseline;gap:8px;margin-bottom:8px;padding-bottom:6px;
+  border-bottom:1.5px solid rgba(56,189,248,.35);
+}
+#vpRsxAffScreen .pl-h b{
+  font:italic 900 18px/1.15 'Noto Sans KR',sans-serif;color:#fff;letter-spacing:.03em;
+  text-shadow:2px 2px 0 rgba(0,0,0,.85);
+}
+#vpRsxAffScreen .aff-allies .pl-h b{color:#7dd3fc}
+#vpRsxAffScreen .aff-foes .pl-h b{color:#fda4af}
+#vpRsxAffScreen .pl-h small,#vpRsxAffScreen .pl-note{
+  font:700 11.5px/1.2 'Noto Sans KR',sans-serif;color:#94a3b8;
+}
+#vpRsxAffScreen .aff-nm b{font-family:'Noto Sans KR',sans-serif;font-weight:900}
+#vpRsxAffScreen .aff-nm small{font-family:'Noto Sans KR',sans-serif}
 #vpRsxAffScreen .aff-wrap{overflow-x:auto}
 #vpRsxAffScreen .rsx-aff-bar{
   width:min(1184px,calc(100% - 16px));

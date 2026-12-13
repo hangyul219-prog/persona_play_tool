@@ -26489,33 +26489,54 @@ const proxy=sel=>()=>{const e=$(sel);e&&e.click()};
 
 
 
-async function plate(r,i,n,W,Hh,a){// modern sleek Persona-style vector party stat card (top-right, straight vertical)
-  const pw=Math.min(272,W*.195),ph=64,sk=10,c=new P.Container(),turn=curTurn()===r.id,pal=PAL[th()];
+async function plate(r,i,n,W,Hh,a,yPos){// modern sleek Persona-style vector party stat card with per-part HP bars
+  const parts=Array.isArray(r.P?.parts)?r.P.parts:[];
+  const rows=Math.max(1,Math.ceil(parts.length/2));
+  const pw=Math.min(296,W*.22),ph=34+rows*23,sk=10,c=new P.Container(),turn=curTurn()===r.id,pal=PAL[th()];
   const accHex=typeof pal.acc==='number'?pal.acc:0x33b6ff;
 
-  const topY=18/UK(),baseX=W-pw-14-(turn?12:0),x=baseX-(H.oocCur||0),y=topY+i*(ph+8);
+  const baseX=W-pw-14-(turn?12:0),x=baseX-(H.oocCur||0),y=yPos;
   c.x=x;c.y=y;c.alpha=r.dep?1:.55;c.vbh={turn,bx:baseX,i};
   const bg=new P.Graphics();
-  bg.moveTo(sk,0).lineTo(pw,0).lineTo(pw-sk,ph).lineTo(0,ph).closePath().fill({color:0x070d1a,alpha:.88}).stroke({color:turn?0xffffff:accHex,width:turn?2:1.2,alpha:turn?.95:.75});
+  bg.moveTo(sk,0).lineTo(pw,0).lineTo(pw-sk,ph).lineTo(0,ph).closePath().fill({color:0x070d1a,alpha:.9}).stroke({color:turn?0xffffff:accHex,width:turn?2:1.2,alpha:turn?.95:.75});
   bg.moveTo(sk,0).lineTo(sk+5,0).lineTo(5,ph).lineTo(0,ph).closePath().fill({color:accHex,alpha:1});
   c.addChild(bg);
-  const pbox={x:14,y:8,w:46,h:48};
+  const pbox={x:13,y:8,w:44,h:Math.min(54,ph-16)};
   portrait(c,await tex(r.img),pbox,r.name);
   const pf=new P.Graphics();pf.rect(pbox.x,pbox.y,pbox.w,pbox.h).stroke({color:turn?0xffffff:accHex,width:1.8});c.addChild(pf);
-  const [h,t]=r.hp||[0,0],hpPct=t?cl(h/t,0,1):0,bx=70,bw=pw-bx-16;
-  const nm=txt(r.name,15,'#fff',3,{fontStyle:'italic'});nm.x=bx;nm.y=6;c.addChild(nm);
-  const hpVal=txt(`HP ${h}/${t}`,12,hpPct<=.3?'#ff6b6b':'#d8f8ff',3,{fontStyle:'italic'});hpVal.anchor.set(1,0);hpVal.x=bx+bw;hpVal.y=8;c.addChild(hpVal);
-  const bar=new P.Graphics();
-  bar.moveTo(bx+4,26).lineTo(bx+bw,26).lineTo(bx+bw-4,36).lineTo(bx,36).closePath().fill({color:0xffffff,alpha:.14});
-  if(hpPct>0){const fw2=Math.max(6,bw*hpPct);bar.moveTo(bx+4,26).lineTo(bx+fw2,26).lineTo(bx+fw2-4,36).lineTo(bx,36).closePath().fill({color:hpPct<=.3?0xef4444:pal.hp,alpha:1});}
-  c.addChild(bar);
-  const aw=cl(r.aw||0,0,5),awLbl=txt(`AW ${aw}`,11,pal.acc2||'#7fe0ff',3,{fontStyle:'italic'});awLbl.x=bx;awLbl.y=43;c.addChild(awLbl);
+  const bx=65,bw=pw-bx-14;
+  const nm=txt(r.name,14,'#fff',3,{fontStyle:'italic'});nm.x=bx;nm.y=5;c.addChild(nm);
+  const aw=cl(r.aw||0,0,5);
   const pips=new P.Graphics();
-  for(let k2=0;k2<5;k2++){const dx=bx+44+k2*14,dy=49,rr=4.5;pips.moveTo(dx,dy-rr).lineTo(dx+rr,dy).lineTo(dx,dy+rr).lineTo(dx-rr,dy).closePath().fill({color:k2<aw?pal.aw:0xffffff,alpha:k2<aw?1:.18});}
+  for(let k2=0;k2<5;k2++){const dx=bx+bw-4-(4-k2)*11,dy=13,rr=3.8;pips.moveTo(dx,dy-rr).lineTo(dx+rr,dy).lineTo(dx,dy+rr).lineTo(dx-rr,dy).closePath().fill({color:k2<aw?pal.aw:0xffffff,alpha:k2<aw?1:.18});}
   c.addChild(pips);
-  if(r.down){const l=txt('DOWN',14,pal.acc2||'#ff3b4e',4,{fontStyle:'italic'});l.anchor.set(1,1);l.x=bx+bw;l.y=ph-5;c.addChild(l)}
-  if(!r.dep){const l=txt('대기',11,'#cbd5e1',3);l.anchor.set(1,1);l.x=bx+bw;l.y=ph-5;c.addChild(l)}
+  const awLbl=txt(`AW${aw}`,10,pal.acc2||'#7fe0ff',3,{fontStyle:'italic'});awLbl.anchor.set(1,0);awLbl.x=bx+bw-58;awLbl.y=7;c.addChild(awLbl);
+  const bar=new P.Graphics();
+  const cols=parts.length>1?2:1,gap=7,colW=(bw-(cols-1)*gap)/cols;
+  parts.forEach((p,pi)=>{
+    const col=pi%cols,row=Math.floor(pi/cols);
+    const px=bx+col*(colW+gap),py=27+row*23;
+    const cur=Math.max(0,typeof partHP==='function'?partHP(r.P,p):0);
+    const mx=Math.max(1,typeof partHPMax==='function'?partHPMax(r.P,p):1);
+    const pct=cl(cur/mx,0,1);
+    const pName=String(p.name||`부위${pi+1}`).slice(0,5);
+    const lbl=txt(pName,9.5,cur<=0?'#94a3b8':'#e2e8f0',2.5,{fontFamily:"'Noto Sans KR',sans-serif",fontWeight:'800'});
+    lbl.x=px;lbl.y=py;c.addChild(lbl);
+    const val=txt(cur<=0?'파괴':`${cur}/${mx}`,9.5,cur<=0?'#f87171':pct<=.35?'#fca5a5':'#d8f8ff',2.5,{fontStyle:'italic'});
+    val.anchor.set(1,0);val.x=px+colW;val.y=py;c.addChild(val);
+    const by=py+13,bh=5.5;
+    bar.moveTo(px+2.5,by).lineTo(px+colW,by).lineTo(px+colW-2.5,by+bh).lineTo(px,by+bh).closePath().fill({color:0xffffff,alpha:.14});
+    if(pct>0){
+      const fw2=Math.max(4,colW*pct);
+      const colFill=pct<=.35?0xef4444:pct<=.6?0xf59e0b:pal.hp;
+      bar.moveTo(px+2.5,by).lineTo(px+fw2,by).lineTo(px+fw2-2.5,by+bh).lineTo(px,by+bh).closePath().fill({color:colFill,alpha:1});
+    }
+  });
+  c.addChild(bar);
+  if(r.down){const l=txt('DOWN',12,pal.acc2||'#ff3b4e',3,{fontStyle:'italic'});l.anchor.set(.5,1);l.x=pbox.x+pbox.w/2;l.y=ph-3;c.addChild(l)}
+  if(!r.dep){const l=txt('대기',10,'#cbd5e1',3);l.anchor.set(.5,1);l.x=pbox.x+pbox.w/2;l.y=ph-3;c.addChild(l)}
   hit(baseX,y,pw,ph,proxy(`#btParty .hc[data-v="${CSS.escape(r.id)}"]`),'party:'+r.id);
+  c._ph=ph;
   return c}
 async function queue(M,W,a){// declaration order, top; current turn is the big red frame
   const qx=216,top=18/UK();// neatly beside the top-left date widget with clean breathing room (no tangent)
@@ -26593,12 +26614,12 @@ async function build(){const a=A(),M=PL.btM,k=UK(),W=innerWidth/k,Hh=innerHeight
   if(Object.keys(a).some(k=>a[k].u&&!a[k].t)){H.bad=true;setTimeout(()=>{H.bad=false;H.sig=''},3000);return}/* missing art: keep the old DOM controls, retry in 3 s */
   const root=new P.Container();root.scale.set(k);H.hits=[];
   root.addChild(await queue(M,W,a));
-  const al=M.allies.filter(r=>r.dep);for(let i=0;i<al.length;i++)root.addChild(await plate(al[i],i,al.length,W,Hh,a));/* only party members on the field */
+  const al=M.allies.filter(r=>r.dep);let py=18/UK();for(let i=0;i<al.length;i++){const pl=await plate(al[i],i,al.length,W,Hh,a,py);root.addChild(pl);py+=(pl._ph||80)+8;}/* only party members on the field */
   // foeTag suppressed during battle HUD (target info is shown cleanly in #vpDuxTargetHud)
   root.addChild(menu(W,Hh,a));
   if(my!==building){root.destroy({children:true});return}
   const st=H.hud.stage;st.removeChildren().forEach(c=>c.destroy({children:true}));st.addChild(root);if(!H.born)H.born=performance.now()}
-function sig(){const M=PL.btM,ord=window.__VP_duxOrderList?window.__VP_duxOrderList(M):M.order,od=window.__VP_oreBridge?.getData?.(),ph=od?.phase||'',qSig=ph==='resolve'?(od?.queue||[]).map(q=>[q.id,q.status,q.w,q.h,q.speed,q.failed?1:0]):[],st=ord.map(o=>{const rc=od?.actors?.[o.id];if(ph==='declare')return rc?1:0;if(ph==='roll'){if(!rc?.rolled)return 0;const ss=rc.roll?.sets||[],aa=(rc.actions||[]).filter(x=>!['wait','item','stand'].includes(x.type)),asg=aa.filter(x=>x.setIndex!=null&&x.setIndex>=0).length;return ss.length&&aa.length&&asg<Math.min(ss.length,aa.length)?2:1;}return 0;});return JSON.stringify([th(),innerWidth,innerHeight,UK(),curTurn(),cutOn(),PL.sel,M.round,ph,qSig,M.allies.map(r=>[r.id,r.name,r.img&&r.img.length,r.hp,r.aw,r.down,r.dep]),ord.map(o=>o.id),st,M.foes.map(f=>[f.id,f.dep,f.dead,f.hp,f.hpVis]),H.menu,combat()])}
+function sig(){const M=PL.btM,ord=window.__VP_duxOrderList?window.__VP_duxOrderList(M):M.order,od=window.__VP_oreBridge?.getData?.(),ph=od?.phase||'',qSig=ph==='resolve'?(od?.queue||[]).map(q=>[q.id,q.status,q.w,q.h,q.speed,q.failed?1:0]):[],st=ord.map(o=>{const rc=od?.actors?.[o.id];if(ph==='declare')return rc?1:0;if(ph==='roll'){if(!rc?.rolled)return 0;const ss=rc.roll?.sets||[],aa=(rc.actions||[]).filter(x=>!['wait','item','stand'].includes(x.type)),asg=aa.filter(x=>x.setIndex!=null&&x.setIndex>=0).length;return ss.length&&aa.length&&asg<Math.min(ss.length,aa.length)?2:1;}return 0;});return JSON.stringify([th(),innerWidth,innerHeight,UK(),curTurn(),cutOn(),PL.sel,M.round,ph,qSig,M.allies.map(r=>[r.id,r.name,r.img&&r.img.length,r.hp,(r.P?.parts||[]).map(p=>[p.name,typeof partHP==='function'?partHP(r.P,p):0,typeof partHPMax==='function'?partHPMax(r.P,p):0]),r.aw,r.down,r.dep]),ord.map(o=>o.id),st,M.foes.map(f=>[f.id,f.dep,f.dead,f.hp,f.hpVis]),H.menu,combat()])}
 function tick(){if(document.hidden){H.hud?.ticker?.stop();return}const want=active()&&!H.bad,t=performance.now();if(want)H.offT=0;else if(H.on&&!H.offT)H.offT=t;
   // a one-frame gap (battle view re-rendered, model rebuilt) must not switch the HUD off: the old DOM HUD would flash through
   const on=want||(H.on&&t-H.offT<500);if(on!==H.on){H.on=on;document.body.classList.toggle('vbh',on);H.hud.canvas.style.display=on?'':'none';if(!on)document.body.classList.remove('vbh-hand');if(!on){H.menu=false;H.born=0}H.sig='';H.sigT=0}
@@ -29815,8 +29836,8 @@ function buildSamplePCs(room){
   p1.aff={화염:'res',전격:'weak',주원:'weak'};p1.awesome=1;
   p1.parts=[
     {...mkPart('하프의 팔',3),id:'ot_m_p1',traits:[
-      {id:'ot_m_t1',type:'공격',name:'아기',elem:'화염',ex:{위력:1}},
-      {id:'ot_m_t2',type:'유용',name:'타루카쟈',elem:'',ex:{'효과 강화':1}}
+      {id:'ot_m_t1',type:'공격',name:'아기',elem:'화염',ex:{위력:1,유연성:2}},
+      {id:'ot_m_t2',type:'유용',name:'타루카쟈',elem:'',ex:{'효과 강화':1,'항상 성공':1}}
     ]},
     {...mkPart('강철 몸통',3),id:'ot_m_p2',traits:[
       {id:'ot_m_t3',type:'방어',name:'가드',elem:'',ex:{'효과 강화':2,'반격 피해':2}},
@@ -29852,7 +29873,7 @@ function buildSamplePCs(room){
       {id:'ot_y_t3',type:'치유',name:'메디아',elem:'',ex:{치유:3,범위:1}}
     ]},
     {...mkPart('이오의 왕관',2),id:'ot_y_p4',traits:[
-      {id:'ot_y_t4',type:'유용',name:'스쿠카쟈',elem:'',ex:{}}
+      {id:'ot_y_t4',type:'유용',name:'스쿠카쟈',elem:'',ex:{'항상 성공':1}}
     ]}
   ];
   c2.personas=[p2];c2.ap=0;
@@ -32565,7 +32586,23 @@ body.ooc-open #vpRsxAffScreen{right:var(--dux-ooc-w,0px)}
 }
 #vpRsxAffScreen .aff-side{
   background:rgba(4,9,20,.72);border:1px solid rgba(148,163,184,.25);padding:10px 12px;
+  font-family:'Noto Sans KR',sans-serif;
 }
+#vpRsxAffScreen .pl-h{
+  display:flex;align-items:baseline;gap:8px;margin-bottom:8px;padding-bottom:6px;
+  border-bottom:1.5px solid rgba(56,189,248,.35);
+}
+#vpRsxAffScreen .pl-h b{
+  font:italic 900 18px/1.15 'Noto Sans KR',sans-serif;color:#fff;letter-spacing:.03em;
+  text-shadow:2px 2px 0 rgba(0,0,0,.85);
+}
+#vpRsxAffScreen .aff-allies .pl-h b{color:#7dd3fc}
+#vpRsxAffScreen .aff-foes .pl-h b{color:#fda4af}
+#vpRsxAffScreen .pl-h small,#vpRsxAffScreen .pl-note{
+  font:700 11.5px/1.2 'Noto Sans KR',sans-serif;color:#94a3b8;
+}
+#vpRsxAffScreen .aff-nm b{font-family:'Noto Sans KR',sans-serif;font-weight:900}
+#vpRsxAffScreen .aff-nm small{font-family:'Noto Sans KR',sans-serif}
 #vpRsxAffScreen .aff-wrap{overflow-x:auto}
 #vpRsxAffScreen .rsx-aff-bar{
   width:min(1184px,calc(100% - 16px));

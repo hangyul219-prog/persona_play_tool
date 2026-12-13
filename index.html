@@ -6565,13 +6565,28 @@ function hit(c,who,e){
   if(!ps.length||w<(e.single?1:2)||h<1||h>10)throw Error('피격 부위 또는 성공 세트의 폭·높이가 올바르지 않아');
   const index=Number.isInteger(e.tiltPart)?e.tiltPart:Number.isInteger(e.hitPart)?e.hitPart:targetIndex(obj,who,h);if(index<0||index>=ps.length)throw Error('피격 높이에 해당하는 부위가 없어');
   if(e.called){const rs=who==='c'?ranges(obj):ps.map(p=>({lo:p.lo,hi:p.hi}));if(!rs[index]||h<rs[index].lo)throw Error('부위 지정 공격의 최소 높이에 미달했어');}
-  const p=ps[index],elem=(elOf(e.source?.elem)||{}).k||String(e.source?.elem||'물리');let aff=(who==='c'?obj.aff:plAffS(obj))?.[elem]||'';const rawAff=aff;
+  const p=ps[index],elem=(elOf(e.source?.elem)||{}).k||String(e.source?.elem||'물리');
+  if(obj.nullify&&obj.nullify.charges>0&&(obj.nullify.elem===elem||obj.nullify.elem==='전체')){
+    obj.nullify.charges=Math.max(0,number(obj.nullify.charges)-1);
+    if(obj.nullify.charges<=0)obj.nullify=null;
+    const beforeN=Math.max(0,hp(obj,p,who));
+    return {kind:'attack',name:p.name||'부위',index,dmg:0,actual:0,splash:0,before:beforeN,after:beforeN,aff:'',tough:0,base:0,brokenParts:[],ailApplied:false,ail:'',blocked:true,nullified:true,damageInfo:{labels:[`🛡 무효화(${elem}): 공격 완전 취소!`],element:elem,base:0,tough:0,aff:''},revealed:[]};
+  }
+  let aff=obj.polymorph?.rounds>0?'':((who==='c'?obj.aff:plAffS(obj))?.[elem]||'');
+  if(!obj.polymorph?.rounds&&obj.attune&&obj.attune.hits>0&&obj.attune.elem===elem){
+    if(obj.attune.dir==='weak'){aff=aff==='res'?'':(aff===''?'weak':aff);}
+    else if(obj.attune.dir==='res'){aff=aff==='weak'?'':(aff===''?'res':aff);}
+    obj.attune.hits=Math.max(0,number(obj.attune.hits)-1);
+    if(obj.attune.hits<=0)obj.attune=null;
+  }
+  const rawAff=aff;
   if(obj.ailment==='저주성 약화'&&obj.ailResElem===elem&&aff==='res')aff='';
   const tilt=Number.isInteger(e.tiltPart);if(tilt){const traits=who==='c'?p.traits||[]:parseQualities(p.q||'').traits||[];if(hp(obj,p,who)<=0||!traits.some(t=>t.type==='방어'&&!t.sac))throw Error('판세를 기울일 수 있는 온전한 방어 부위를 선택해 줘');}
-  const radial=['oreArea','oreCounter'].includes(e.kind),baseTough=who==='c'?number(p.pex?.['강인함']):number(parseQualities(p.q||'').pex?.['강인함']);
+  const radial=['oreArea','oreCounter'].includes(e.kind),baseTough=(who==='c'?number(p.pex?.['강인함']):number(parseQualities(p.q||'').pex?.['강인함']))+(obj.gigantic?.rounds>0?number(obj.gigantic.bonus):0)+(obj.polymorph?.rounds>0&&obj.polymorph.immobile?2:0);
   const o=damageFor({single:!!e.single,width:w,power:e.source?.power,critical:e.criticalDamage,tough:hp(obj,p,who)>0?baseTough:0,aff,elem,radial,count:e.area?.count,ignoreTough:e.area?.ignoreTough,raku:number((e.targetBuffs||obj.buffs)?.['라쿠카쟈'])>0,rakunda:number((e.targetBuffs||obj.buffs)?.['라쿤다'])>0,frozen:elem==='물리'&&obj.ailment==='동결',tilt});
   const info=damageInfo({single:!!e.single,width:w,power:e.source?.power,critical:e.criticalDamage,tough:hp(obj,p,who)>0?baseTough:0,aff,elem,radial,count:e.area?.count,ignoreTough:e.area?.ignoreTough,raku:number((e.targetBuffs||obj.buffs)?.['라쿠카쟈'])>0,rakunda:number((e.targetBuffs||obj.buffs)?.['라쿤다'])>0,frozen:elem==='물리'&&obj.ailment==='동결',tilt},e,rawAff);
   const before=Math.max(0,hp(obj,p,who)),beforeParts=ps.map(p=>hp(obj,p,who)),actual=takeDamage(c,who,index,o.dmg,damageFor({single:!!e.single,width:w,power:e.source?.power,critical:e.criticalDamage,aff:o.aff,elem,radial,count:e.area?.count,rakunda:number((e.targetBuffs||obj.buffs)?.['라쿤다'])>0,frozen:elem==='물리'&&obj.ailment==='동결'}).dmg),brokenParts=[];
+  if(o.dmg>0&&obj.sleep?.rounds>0){obj.sleep=null;info.labels.push('💤 피격으로 수면 해제');}
   const splash=Math.min(Math.max(0,number(e.splash)),o.dmg),near=[index-1,index+1].find(i=>ps[i]&&hp(obj,ps[i],who)>0)??[index-1,index+1].find(i=>ps[i]);let splashActual=0;if(splash&&near!=null)splashActual=takeDamage(c,who,near,splash,splash);
   brokenParts.push(...ps.map((p,i)=>beforeParts[i]>0&&hp(obj,p,who)<=0?i:null).filter(i=>i!=null));
   const ailApplied=applyAilment(obj,e,String(e.ail||''),(e.ailDice||[]).filter(v=>number(v)>=6).length,index);
@@ -6633,6 +6648,7 @@ function extraEffect(c,who,e){
     const w=Math.max(1,Math.floor(number(e.match?.w,2))),rounds=Math.max(1,w-1);
     obj.immobilize={w,rounds};
     if(obj.uniqueMove)obj.uniqueMove=null;
+    if(obj.flight)obj.flight=null;
     return {kind:'effect',name:`이동 봉쇄 (방어 높이 −${w} · ${rounds}R)`,rounds,immW:w,dmg:0,changed:true};
   }
   if(e.kind==='oreInvis'){
@@ -6662,6 +6678,145 @@ function extraEffect(c,who,e){
     if(w>=number(obj.invisible.w,2)){obj.invisible=null;return {kind:'effect',name:'특이 감각으로 투명화 간파·해제!',dmg:0,changed:true};}
     obj.invisible.w=Math.max(1,number(obj.invisible.w)-w);
     return {kind:'effect',name:`투명화 약화 (남은 폭 ${obj.invisible.w})`,dmg:0,changed:true};
+  }
+  if(e.kind==='oreFlight'){
+    if(obj.immobilize?.rounds>0)return {kind:'effect',name:'이동 봉쇄 중이라 비행 불가',dmg:0,changed:false};
+    const w=Math.max(2,Math.floor(number(e.match?.w,2))),pen=Math.max(1,w-1);
+    obj.flight={penalty:pen,w};
+    return {kind:'effect',name:`비행 이륙 (피격/지상공격 −${pen}d · 범위 면역)`,dmg:0,changed:true};
+  }
+  if(e.kind==='oreMastery'){
+    const w=Math.max(2,Math.floor(number(e.match?.w,2))),rounds=Math.max(1,w-1);
+    obj.mastery={rounds,label:String(e.traitName||'숙련')};
+    return {kind:'effect',name:`${obj.mastery.label} (+1d · 복수 행동 1회 무료 · ${rounds}R)`,rounds,dmg:0,changed:true};
+  }
+  if(e.kind==='oreNegotiate'){
+    const w=Math.max(2,Math.floor(number(e.match?.w,2))),h=Math.max(1,Math.floor(number(e.match?.h,1)));
+    return {kind:'effect',name:`교섭 개시 (${w}×${h} · 대화 성공)`,dmg:0,changed:true};
+  }
+  if(e.kind==='oreAttune'){
+    const w=Math.max(2,Math.floor(number(e.match?.w,2))),hits=Math.max(1,w-1),elem=String(e.attuneElem||'화염'),dir=e.attuneDir==='res'?'res':'weak';
+    if(obj.attune&&obj.attune.elem===elem&&obj.attune.dir===dir){obj.attune.hits=Math.max(number(obj.attune.hits),hits);}
+    else obj.attune={elem,dir,hits};
+    return {kind:'effect',name:`속성 동조 [${elem} ${dir==='res'?'강화(Wall)':'약화(Break)'}] · ${obj.attune.hits}회`,dmg:0,changed:true};
+  }
+  if(e.kind==='oreCreateAdv'){
+    const dice=Math.max(1,Math.floor(number(e.match?.w,2))),label=String(e.traitName||'물체 생성');
+    obj.advantagePool={dice,label};
+    return {kind:'effect',name:`${label} · 전술 이점 (+${dice}d)`,dmg:0,changed:true};
+  }
+  if(e.kind==='oreDeadly'){
+    const h=Math.max(1,Math.floor(number(e.match?.h,1))),elem=String(e.deadlyElem||'축복');
+    const aff=(who==='c'?obj.aff:plAffS(obj))?.[elem]||'';
+    const baseDiff=aff==='weak'?3:aff==='res'?7:5;
+    const auth=who==='s'&&obj.greater?Math.max(1,number(obj.authority,1)):0;
+    const diff=baseDiff+auth;
+    if(h<diff)return {kind:'effect',name:`치명적인 힘(${elem}) 실패 (높이 ${h} < 난이도 ${diff})`,deadlyOk:false,dmg:0,changed:false};
+    const intact=ps.filter(p=>hp(obj,p,who)>0);
+    if(who==='s'&&!obj.greater){
+      const recoilPer=aff==='weak'?1:aff==='res'?3:2;
+      const recoil=intact.length*recoilPer;
+      for(const p of ps){p.dmg=Math.max(number(p.dmg),number(p.hp)+number(p.over));}
+      updateShattered(c,who);
+      return {kind:'effect',name:`치명적인 힘(${elem}) 즉사 성공! (반동 ${recoil})`,deadlyOk:true,recoil,dmg:0,changed:true};
+    }
+    const idx=Math.max(0,targetIndex(obj,who,h)),p=ps[idx];
+    if(!p||hp(obj,p,who)<=0)return {kind:'effect',name:`치명적인 힘(${elem}) — 해당 부위 이미 파괴됨`,deadlyOk:false,dmg:0,changed:false};
+    const locs=Math.max(1,number(p.hi,1)-number(p.lo,1)+1);
+    const recoil=(auth+1)*locs;
+    p.dmg=Math.max(number(p.dmg),number(p.hp)+number(p.over));
+    updateShattered(c,who);
+    return {kind:'effect',name:`치명적인 힘(${elem}) — ${p.name||'부위'} 즉시 파괴! (반동 ${recoil})`,deadlyOk:true,recoil,dmg:0,changed:true};
+  }
+  if(e.kind==='oreRecoil'){
+    const idx=Math.max(0,Math.min(ps.length-1,number(e.partIndex,0))),amt=Math.max(0,Math.floor(number(e.recoil,0)));
+    const actual=amt?takeDamage(c,who,idx,amt,amt):0;
+    return {kind:'maintenance',name:String(e.recoilName||'반동 피해'),index:idx,dmg:amt,actual,changed:actual>0};
+  }
+  if(e.kind==='oreDrainReady'){
+    const cap=Math.max(1,Math.floor(number(e.match?.w,2))-1);
+    obj.drainReady={cap,label:String(e.traitName||'흡수')};
+    return {kind:'effect',name:`${obj.drainReady.label} 준비 (다음 공격 피해 최대 ${cap} HP 흡수)`,dmg:0,changed:true};
+  }
+  if(e.kind==='oreQuickHeal'){
+    const amt=Math.max(1,Math.floor(number(e.amount,1)));
+    const idx=ps.findIndex(p=>hp(obj,p,who)>0&&number(p.dmg)>0);
+    if(idx<0)return {kind:'heal',name:String(e.healName||'회복'),healed:0,dmg:0,changed:false};
+    const p=ps[idx],before=Math.max(0,hp(obj,p,who)),fixed=Math.min(amt,number(p.dmg));
+    p.dmg=Math.max(0,number(p.dmg)-fixed);
+    if(e.consumeDrain)obj.drainReady=null;
+    const after=Math.max(0,hp(obj,p,who));
+    return {kind:'heal',name:`${String(e.healName||'회복')} (${p.name||'부위'} +${after-before} HP)`,index:idx,healed:after-before,before,after,dmg:0,changed:after!==before};
+  }
+  if(e.kind==='oreGigantic'){
+    const bonus=Math.max(1,Math.floor(number(e.match?.w,2))-1);
+    obj.gigantic={bonus,rounds:1,label:String(e.traitName||'거대화')};
+    return {kind:'effect',name:`거대화 (이번 라운드 강인함·위력 +${bonus} / 속도 −${bonus})`,rounds:1,dmg:0,changed:true};
+  }
+  if(e.kind==='oreJinx'){
+    const w=Math.max(2,Math.floor(number(e.match?.w,2))),intense=/강렬|intense/i.test(String(e.traitName||''));
+    const penalty=intense?w:1,rounds=intense?1:w;
+    obj.jinx={penalty,rounds,mode:intense?'intense':'persist',label:String(e.traitName||'불운 부여')};
+    const cleared=[];
+    for(const ck of ['invisible','uniqueMove','flight','gigantic']){if(obj[ck]){obj[ck]=null;cleared.push(ck);}}
+    return {kind:'effect',name:`불운 부여 (−${penalty}d · ${rounds}R${cleared.length?' · 활용 효과 상쇄':''})`,rounds,dmg:0,changed:true};
+  }
+  if(e.kind==='oreNavMark'){
+    const charges=Math.max(1,Math.floor(number(e.match?.w,2))),kind=e.navKind==='friend'?'friend':'foe';
+    obj.navMark={kind,charges,by:String(e.actor||'')};
+    return {kind:'effect',name:`내비게이션 ${kind==='friend'?'아군':'적'} 표식 (${charges}회 · 행동마다 +1 HP)`,dmg:0,changed:true};
+  }
+  if(e.kind==='oreNavConsume'){
+    if(!obj.navMark||number(obj.navMark.charges)<=0)return {kind:'maintenance',name:'표식 없음',dmg:0,changed:false};
+    obj.navMark.charges=Math.max(0,number(obj.navMark.charges)-1);
+    if(obj.navMark.charges<=0)obj.navMark=null;
+    return {kind:'maintenance',name:'내비게이션 표식 소모',dmg:0,changed:true};
+  }
+  if(e.kind==='oreNullify'){
+    const w=Math.max(2,Math.floor(number(e.match?.w,2))),rounds=Math.max(1,w-1),elem=String(e.nullElem||'전체'),charges=Math.max(1,1+number(e.effLevel,0));
+    if(elem==='상태이상'||elem==='정신'){
+      obj.ailment='';obj.ailRounds=0;obj.mental=null;
+      obj.nullify={elem,rounds,charges:99};
+      return {kind:'effect',name:`무효화(${elem}) — 해제 및 ${rounds}R 보호`,rounds,dmg:0,changed:true};
+    }
+    obj.nullify={elem,rounds:99,charges};
+    return {kind:'effect',name:`무효화(${elem}) 준비 (${charges}회 완전 차단)`,dmg:0,changed:true};
+  }
+  if(e.kind==='oreOverdrive'){
+    const uses=Math.max(1,Math.floor(number(e.match?.w,2))-1);
+    obj.overdrive={uses,partIndex:Math.max(0,number(e.partIndex,0)),label:String(e.traitName||'오버드라이브')};
+    return {kind:'effect',name:`오버드라이브 (${uses}회 · 고속/위력/중량 +1 · 매 행동 반동 1)`,dmg:0,changed:true};
+  }
+  if(e.kind==='orePolymorph'){
+    const w=Math.max(2,Math.floor(number(e.match?.w,2))),h=Math.max(1,Math.floor(number(e.match?.h,1))),rounds=Math.max(1,w-1);
+    if(h<5)return {kind:'effect',name:`변신 실패 (높이 ${h} < 난이도 5)`,dmg:0,changed:false};
+    const immobile=/돌|석화|얼음|동상|황금/.test(String(e.traitName||''));
+    obj.polymorph={rounds,immobile,label:String(e.traitName||'변신')};
+    return {kind:'effect',name:`변신 성공! (${rounds}R · 상성 상실${immobile?' · 강인함 +2 / 행동 불가':''})`,rounds,dmg:0,changed:true};
+  }
+  if(e.kind==='oreRevive'){
+    const w=Math.max(2,Math.floor(number(e.match?.w,2))),h=Math.max(1,Math.floor(number(e.match?.h,1))),diff=Math.min(9,number(e.reviveDiff,0)),healRanks=Math.max(0,number(e.healRanks,0));
+    if(h<diff)return {kind:'effect',name:`부활 실패 (높이 ${h} < 난이도 ${diff})`,reviveOk:false,dmg:0,changed:false};
+    const idx=ps.findIndex(p=>hp(obj,p,who)<=0);
+    if(idx<0)return {kind:'effect',name:'부활할 파괴된 부위가 없음',reviveOk:false,dmg:0,changed:false};
+    const p=ps[idx],maxHp=Math.max(1,number(p.hp)+number(p.over)),restore=Math.min(maxHp,w+healRanks);
+    p.dmg=Math.max(0,maxHp-restore);
+    updateShattered(c,who);
+    return {kind:'heal',name:`부활! ${p.name||'부위'} ${restore} HP 복구`,index:idx,healed:restore,reviveOk:true,revived:true,dmg:0,changed:true};
+  }
+  if(e.kind==='oreReviveTrack'){
+    obj.reviveCount=number(obj.reviveCount)+1;
+    const recoil=number(e.recoil,0),idx=Math.max(0,Math.min(ps.length-1,number(e.partIndex,0)));
+    const actual=recoil>0?takeDamage(c,who,idx,recoil,recoil):0;
+    return {kind:'maintenance',name:`부활 누적 (${obj.reviveCount}회 · 다음 난이도 ${Math.min(9,obj.reviveCount*3)})`,dmg:recoil,actual,changed:true};
+  }
+  if(e.kind==='oreSleep'){
+    const w=Math.max(2,Math.floor(number(e.match?.w,2))),h=Math.max(1,Math.floor(number(e.match?.h,1))),rounds=Math.max(1,w-1);
+    const auth=who==='s'&&obj.greater?Math.max(1,number(obj.authority,1)):0;
+    const diff=Math.min(10,Math.max(3,number(e.sleepDiff,4)+auth));
+    if(h<diff)return {kind:'effect',name:`진정(수면) 실패 (높이 ${h} < 난이도 ${diff})`,dmg:0,changed:false};
+    obj.sleep={rounds};
+    return {kind:'effect',name:`진정(수면) 성공! (${rounds}R · 방어 불가 · 피격 시 기상)`,rounds,dmg:0,changed:true};
   }
   if(e.kind==='oreStand'){obj.down=false;obj.downRounds=0;if(who==='c'){c.combat||={};c.combat.down=false;c.combat.downRounds=0;}return {kind:'effect',name:'일어나기',dmg:0,changed:true};}
   if(e.kind==='oreDown'){if(who==='s'&&obj.greater){if(!e.bossDownApproved)throw Error('상급 섀도 다운 조건을 GM이 확인해야 해');if(obj._vpBossDownUsed)throw Error('상급 섀도는 한 전투에 한 번만 다운 가능해');obj._vpBossDownUsed=true;}
@@ -6777,10 +6932,19 @@ function effect(c,who,e){
     const m=e.maintenance||{},keys=Object.keys(m.consume||{});consume(obj,keys,m.consume);
     let extraChanged=false;
     if(m.used&&!m.keepBoost&&obj.boostPower){obj.boostPower=null;extraChanged=true;}
+    if(m.used&&!m.keepAdv&&obj.advantagePool){obj.advantagePool=null;extraChanged=true;}
     if(m.used&&m.breakInvis&&obj.invisible){obj.invisible=null;extraChanged=true;}
+    let odDmg=0;
+    if(m.used&&!m.keepOverdrive&&obj.overdrive&&number(obj.overdrive.uses)>0){
+      obj.overdrive.uses=Math.max(0,number(obj.overdrive.uses)-1);
+      const odIdx=Math.max(0,Math.min(ps.length-1,number(obj.overdrive.partIndex,0)));
+      if(ps[odIdx])odDmg=takeDamage(c,who,odIdx,1,1);
+      if(obj.overdrive.uses<=0)obj.overdrive=null;
+      extraChanged=true;
+    }
     const index=number(m.partIndex,-1),pressure=m.used&&m.ailment==='압박'&&index>=0&&index<ps.length;
-    const dmg=pressure?1:0,actual=dmg?takeDamage(c,who,index,dmg,dmg):0;
-    return {kind:'maintenance',dmg,actual,index,name:pressure?'압박':'행동 효과 정산',changed:keys.length>0||dmg>0||extraChanged};
+    const dmg=(pressure?1:0)+odDmg,actual=(pressure?takeDamage(c,who,index,1,1):0)+odDmg;
+    return {kind:'maintenance',dmg,actual,index,name:pressure?'압박':odDmg?'오버드라이브 반동':'행동 효과 정산',changed:keys.length>0||dmg>0||extraChanged};
   }
   if(e.kind==='oreIncomingEnd'){consume(obj,Object.keys(e.maintenance?.consume||{}),e.maintenance?.consume);return {kind:'maintenance',name:'방어 효과 정산',dmg:0,changed:true};}
   if(e.kind==='oreActorEnd')return {kind:'maintenance',...dot(c,who,e),changed:true};
@@ -6789,7 +6953,7 @@ function effect(c,who,e){
     if(obj._vpAilRound!==round){
       obj._vpAilRound=round;
       if(obj.ailment){obj.ailRounds=Math.max(0,number(obj.ailRounds)-1);if(!obj.ailRounds){obj.ailment='';obj.ailPart=0;obj.ailApplied='';obj.ailResElem='';}}
-      for(const tk of ['immobilize','invisible','mental','uniqueMove','senseMark']){
+      for(const tk of ['immobilize','invisible','mental','uniqueMove','senseMark','mastery','gigantic','jinx','polymorph','sleep','nullify']){
         if(obj[tk]&&number(obj[tk].rounds)>0){
           obj[tk].rounds=Math.max(0,number(obj[tk].rounds)-1);
           if(obj[tk].rounds<=0)obj[tk]=null;
@@ -6809,7 +6973,7 @@ function effect(c,who,e){
 }
 function capture(c,who,out){
   const obj=objFor(c,who);obj._vpCombatAt=Math.max(Date.now(),number(obj._vpCombatAt)+1,number(c.updated));
-  const combat={};for(const k of ['buffs','buffStamp','ailment','ailRounds','ailPart','ailApplied','ailAppliedRound','ailResElem','down','downRounds','awesome','battleAwesome','healsUsed','boostPower','immobilize','invisible','mental','uniqueMove','senseMark','_vpBattleEpoch','_vpBattleEndEpoch','_vpHealUsed','shattered','_vpBossDownUsed','_vpDotRound','_vpAilRound','_vpDownRound','_vpCombatAt'])if(obj[k]!==undefined)combat[k]=obj[k];
+  const combat={};for(const k of ['buffs','buffStamp','ailment','ailRounds','ailPart','ailApplied','ailAppliedRound','ailResElem','down','downRounds','awesome','battleAwesome','healsUsed','boostPower','immobilize','invisible','mental','uniqueMove','senseMark','flight','mastery','attune','advantagePool','deadlySpent','drainReady','gigantic','jinx','navMark','nullify','overdrive','polymorph','reviveCount','sleep','_vpBattleEpoch','_vpBattleEndEpoch','_vpHealUsed','shattered','_vpBossDownUsed','_vpDotRound','_vpAilRound','_vpDownRound','_vpCombatAt'])if(obj[k]!==undefined)combat[k]=obj[k];
   const health=who==='h'?{statDmg:c.statDmg||{},armorDmg:number(c.gear?.armorDmg)}:{parts:safeParts(obj.parts).map(p=>({id:p.id||'',dmg:number(p.dmg),over:number(p.over)})),...(who==='c'?{statDmg:c.statDmg||{}}:{})};return {...out,combat:JSON.parse(JSON.stringify(combat)),combatAt:obj._vpCombatAt,combatMode:who==='h'?'human':'persona',personaId:who==='c'?useP(c)?.id||'':'',personaIndex:who==='c'?number(c.ap):0,health,charUpdated:number(c.updated),charCombat:who==='c'?{down:!!c.combat?.down,downRounds:number(c.combat?.downRounds)}:null};
 }
 function acceptResult(target,result){
@@ -7802,7 +7966,17 @@ window.__VPImpactV3={bind,applyOne,hitForChar,hitForShadow,acceptResult,adjustAw
  }
  function minimumPool(id,actions=getActions(id)){const pools=actions.filter(a=>!a.oneMore).map(a=>poolForAction(id,a)).filter(n=>n!=null);return pools.length?Math.min(...pools):null;}
  function targetRanges(id){const r=actorRef(id);if(r?.kind==='s')return (r.s.parts||[]).map(p=>({lo:nint(p.lo),hi:nint(p.hi),name:p.name}));if(!r?.c)return [];if(defenderMode(id)==='human'){const stats=typeof STATS!=='undefined'?STATS:Object.keys(r.c.stats||{}).map((k,i)=>({k,lo:i*2+1,hi:i*2+2}));return stats.map(s=>({lo:s.lo,hi:s.hi,name:s.k}));}const P=PER(r.c);return P?ranges(P).map((v,i)=>({...v,name:P.parts?.[i]?.name||''})):[];}
- function oreAffinity(id,elem){const p=entityCombat(id),r=actorRef(id),k=(elOf(elem)||{k:elem}).k,aff=r?.kind==='s'?plAffS(r.s)||{}:r?.c&&defenderMode(id)!=='human'?(PER(r.c)?.aff||{}):{};return p.ailment==='저주성 약화'&&p.ailResElem===k?'':aff[k]||'';}
+ function oreAffinity(id,elem){
+   const p=entityCombat(id),r=actorRef(id),k=(elOf(elem)||{k:elem}).k;
+   if(p.polymorph?.rounds>0)return '';
+   const affMap=r?.kind==='s'?plAffS(r.s)||{}:r?.c&&defenderMode(id)!=='human'?(PER(r.c)?.aff||{}):{};
+   let v=p.ailment==='저주성 약화'&&p.ailResElem===k?'':affMap[k]||'';
+   if(p.attune?.hits>0&&p.attune.elem===k){
+     if(p.attune.dir==='weak')v=v==='res'?'':(v===''?'weak':v);
+     else if(p.attune.dir==='res')v=v==='weak'?'':(v===''?'res':v);
+   }
+   return v;
+ }
  function usefulKind(label){
    const s=String(label||'').trim();
    if(!s)return '';
@@ -7812,7 +7986,42 @@ window.__VPImpactV3={bind,applyOne,hitForChar,hitForShadow,acceptResult,adjustAw
    if(/^유발(?:\s|[\[(（]|$)|유발\s*[\[(（]|^(?:매혹|혼란|공포|격노)$/.test(s))return 'induce';
    if(/굴착|특수\s*이동|벽\s*통과|수중\s*기동/.test(s))return 'move';
    if(/특이\s*감각|심연의\s*응시|가치\s*판별/.test(s))return 'sense';
+   if(/비행|공중\s*기동|활강/.test(s))return 'flight';
+   if(/숙련|달인|비스트\s*아이/.test(s))return 'mastery';
+   if(/교섭|설득|회화|유혹|위협/.test(s))return 'negotiate';
+   if(/속성\s*동조|동조|가드\s*킬|브레이크|월(?:\s|$)/.test(s))return 'attune';
+   if(/물체\s*생성|생성|소환물/.test(s))return 'create';
+   if(/치명적인\s*힘|즉사|하마|무드/.test(s))return 'deadly';
+   if(/흡수|흡혈|흡마|드레인/.test(s))return 'drain';
+   if(/거대화|거인화/.test(s))return 'gigantic';
+   if(/불운\s*부여|불운|저주\s*방해/.test(s))return 'jinx';
+   if(/내비게이션|내비|유도\s*표식/.test(s))return 'nav';
+   if(/무효화|테트라칸|마카라칸/.test(s))return 'nullify';
+   if(/오버드라이브|히트라이저|한계\s*돌파/.test(s))return 'overdrive';
+   if(/변신|석화|황금의\s*손길|변이/.test(s))return 'polymorph';
+   if(/부활|리캄|사마리캄|소생/.test(s))return 'revive';
+   if(/초인적인\s*힘|괴력/.test(s))return 'superstr';
+   if(/진정|수면|도르미나|자장가/.test(s))return 'tranquilize';
+   if(/워프|순간\s*이동|텔레포트|트래리스트/.test(s))return 'warp';
    return '';
+ }
+ function extractUsefulElem(label,fallback=''){
+   const s=String(label||'');
+   const m=s.match(/[\[(（]\s*([^\])）]+?)\s*[\])）]/);
+   if(m){const e=elOf(m[1]);if(e?.k)return e.k;if(/상태이상|정신/.test(m[1]))return /정신/.test(m[1])?'정신':'상태이상';}
+   if(/하마/.test(s))return '축복';
+   if(/무드/.test(s))return '주원';
+   if(/화염|불/.test(s))return '화염';
+   if(/빙결|얼음/.test(s))return '빙결';
+   if(/전격|번개|전기/.test(s))return '전격';
+   if(/질풍|바람/.test(s))return '질풍';
+   if(/염동/.test(s))return '염동';
+   if(/핵열/.test(s))return '핵열';
+   if(/축복|빛/.test(s))return '축복';
+   if(/주원|어둠/.test(s))return '주원';
+   if(/물리|타격|참격|관통|총격/.test(s))return '물리';
+   if(/상태이상|정신|공포|매혹/.test(s))return '정신';
+   return (elOf(fallback)||{}).k||fallback||'';
  }
  function induceKind(a,label){
    const s=String(a?.mentalKind||label||'');
@@ -7826,8 +8035,10 @@ window.__VPImpactV3={bind,applyOne,hitForChar,hitForShadow,acceptResult,adjustAw
    const s=String(a?.label||a?.name||'').trim();
    if(!s)return 'any';
    const uk=usefulKind(s);
-   if(uk==='boost'||uk==='invis'||uk==='move')return 'self';
-   if(uk==='immobilize'||uk==='induce'||uk==='sense')return 'enemy';
+   if(['boost','invis','move','flight','mastery','create','drain','gigantic','overdrive','warp'].includes(uk))return 'self';
+   if(['immobilize','induce','sense','negotiate','deadly','jinx','polymorph','superstr','tranquilize'].includes(uk))return 'enemy';
+   if(['nullify','revive'].includes(uk))return 'ally';
+   if(['attune','nav'].includes(uk))return 'any';
    if(/^제어(?:\s|[\[(（]|$)/.test(s))return 'self';
    if(/^(?:분석|탐지)(?:\s|[\[(（]|$)|라쿤다|타룬다|스쿤다|^(?:강화\s*효과\s*해제|강화\s*해제|해제|데카쟈)(?:\s|[\[(（]|$)|데카쟈|강화\s*(?:효과\s*)?해제/.test(s))return 'enemy';
    if(/타루카쟈|라쿠카쟈|스쿠카쟈|^(?:갱신|정화|데쿤다)(?:\s|[\[(（]|$)|데쿤다|정화|상태이상\s*(?:치료|회복|해제)/.test(s))return 'ally';
@@ -8001,6 +8212,7 @@ window.__VPImpactV3={bind,applyOne,hitForChar,hitForShadow,acceptResult,adjustAw
  function defenseCan(def,hit){
    if(!(['guard','defense'].includes(def.type)&&!def.manualOnly&&!def.cancelled&&def.status!=='error'&&!def.interceptUsed&&!def.holdDefense&&!def.failed&&!def.sourceDestroyed&&sourceFunctional(def.actor,def)&&def.w>=2&&def.speed>=hit.speed&&defenseTargets(def).includes(hit.target)))return false;
    const dc=entityCombat(def.actor);
+   if(dc.sleep?.rounds>0||(dc.polymorph?.rounds>0&&dc.polymorph.immobile))return false;
    const imm=dc.immobilize?.rounds>0?nint(dc.immobilize.w):0;
    const umBonus=!imm&&dc.uniqueMove?.rounds>0?nint(dc.uniqueMove.h):0;
    const effH=Math.max(1,Math.min(10,def.h-imm+umBonus));
@@ -8177,9 +8389,62 @@ window.__VPImpactV3={bind,applyOne,hitForChar,hitForShadow,acceptResult,adjustAw
      if(tgt&&entityCombat(tgt).invisible?.rounds>0)await outcomeEvent(a,d,{id:'ore_sensebrk_'+d.epoch+'_'+d.round+'_'+a.id+'_'+tgt,target:tgt,kind:'oreSenseBreak',w:a.w,h:a.h,traitName:uLabel});
      return outcomeEvent(a,d,{id:'ore_sense_'+d.epoch+'_'+d.round+'_'+a.id,target:a.actor,kind:'oreSense',w:a.w,h:a.h,senseTarget:tgt,traitName:uLabel});
    }
+   if(uKind==='flight')return outcomeEvent(a,d,{id:'ore_flight_'+d.epoch+'_'+d.round+'_'+a.id,target:a.actor,kind:'oreFlight',w:a.w,h:a.h,traitName:uLabel});
+   if(uKind==='mastery')return outcomeEvent(a,d,{id:'ore_mastery_'+d.epoch+'_'+d.round+'_'+a.id,target:a.actor,kind:'oreMastery',w:a.w,h:a.h,traitName:uLabel});
+   if(uKind==='negotiate')return outcomeEvent(a,d,{id:'ore_neg_'+d.epoch+'_'+d.round+'_'+a.id,target:a.target||a.actor,kind:'oreNegotiate',w:a.w,h:a.h,traitName:uLabel});
+   if(uKind==='attune'){
+     const tgt=a.target||a.actor,isAlly=sideOf(a.actor)===sideOf(tgt),ae=extractUsefulElem(uLabel,elem)||'화염',dir=isAlly?'res':'weak';
+     return outcomeEvent(a,d,{id:'ore_attune_'+d.epoch+'_'+d.round+'_'+a.id+'_'+tgt,target:tgt,kind:'oreAttune',w:a.w,h:a.h,attuneElem:ae,attuneDir:dir,traitName:uLabel});
+   }
+   if(uKind==='create'||uKind==='warp')return outcomeEvent(a,d,{id:'ore_adv_'+d.epoch+'_'+d.round+'_'+a.id,target:a.actor,kind:'oreCreateAdv',w:a.w,h:a.h,traitName:uLabel});
+   if(uKind==='deadly'){
+     const tgt=a.target,de=extractUsefulElem(uLabel,t.trait?.elem||'축복')||'축복';
+     const res=await outcomeEvent(a,d,{id:'ore_deadly_'+d.epoch+'_'+d.round+'_'+a.id+'_'+tgt,target:tgt,kind:'oreDeadly',w:a.w,h:a.h,deadlyElem:de,traitName:uLabel});
+     if(res?.deadlyOk&&nint(res.recoil)>0)await outcomeEvent(a,d,{id:'ore_deadly_rec_'+d.epoch+'_'+d.round+'_'+a.id,target:a.actor,kind:'oreRecoil',w:2,h:1,partIndex:a.partIndex??0,recoil:nint(res.recoil),recoilName:`치명적인 힘 반동 (${res.recoil})`});
+     return res;
+   }
+   if(uKind==='drain')return outcomeEvent(a,d,{id:'ore_drain_'+d.epoch+'_'+d.round+'_'+a.id,target:a.actor,kind:'oreDrainReady',w:a.w,h:a.h,traitName:uLabel});
+   if(uKind==='gigantic')return outcomeEvent(a,d,{id:'ore_gig_'+d.epoch+'_'+d.round+'_'+a.id,target:a.actor,kind:'oreGigantic',w:a.w,h:a.h,traitName:uLabel});
+   if(uKind==='jinx'){const out=[],tg=supportTargets(a);for(const target of tg)out.push(await outcomeEvent(a,d,{id:'ore_jinx_'+d.epoch+'_'+d.round+'_'+a.id+'_'+target,target,kind:'oreJinx',w:a.w,h:a.h,traitName:uLabel}));return out.length===1?out[0]:out;}
+   if(uKind==='nav'){
+     const tgt=a.target||a.actor,isAlly=sideOf(a.actor)===sideOf(tgt);
+     return outcomeEvent(a,d,{id:'ore_nav_'+d.epoch+'_'+d.round+'_'+a.id+'_'+tgt,target:tgt,kind:'oreNavMark',w:a.w,h:a.h,navKind:isAlly?'friend':'foe',traitName:uLabel});
+   }
+   if(uKind==='nullify'){
+     const tgt=a.target||a.actor,ne=extractUsefulElem(uLabel,t.trait?.elem||'전체')||'전체',effL=nint(ex['효과 강화']);
+     return outcomeEvent(a,d,{id:'ore_null_'+d.epoch+'_'+d.round+'_'+a.id+'_'+tgt,target:tgt,kind:'oreNullify',w:a.w,h:a.h,nullElem:ne,effLevel:effL,traitName:uLabel});
+   }
+   if(uKind==='overdrive')return outcomeEvent(a,d,{id:'ore_od_'+d.epoch+'_'+d.round+'_'+a.id,target:a.actor,kind:'oreOverdrive',w:a.w,h:a.h,partIndex:a.partIndex??0,traitName:uLabel});
+   if(uKind==='polymorph'){const out=[],tg=supportTargets(a);for(const target of tg)out.push(await outcomeEvent(a,d,{id:'ore_poly_'+d.epoch+'_'+d.round+'_'+a.id+'_'+target,target,kind:'orePolymorph',w:a.w,h:a.h,traitName:uLabel}));return out.length===1?out[0]:out;}
+   if(uKind==='revive'){
+     const tgt=a.target||a.actor,ac=entityCombat(a.actor),revDiff=Math.min(9,nint(ac.reviveCount)*3);
+     const ref=actorRef(a.actor),P=ref?.kind==='c'?PER(ref.c):null;
+     const healRanks=P?(P.parts||[]).reduce((sum,pt)=>sum+(pt.traits||[]).reduce((s2,tr)=>s2+nint(tr.ex?.['치유']),0),0):0;
+     const res=await outcomeEvent(a,d,{id:'ore_revive_'+d.epoch+'_'+d.round+'_'+a.id+'_'+tgt,target:tgt,kind:'oreRevive',w:a.w,h:a.h,reviveDiff:revDiff,healRanks,traitName:uLabel});
+     if(res?.reviveOk)await outcomeEvent(a,d,{id:'ore_revtrack_'+d.epoch+'_'+d.round+'_'+a.id,target:a.actor,kind:'oreReviveTrack',w:2,h:1,partIndex:a.partIndex??0,recoil:revDiff>=9?a.w*2:0});
+     return res;
+   }
+   if(uKind==='superstr'){
+     const tgt=a.target;
+     return outcomeEvent(a,d,{id:'ore_sstr_'+d.epoch+'_'+d.round+'_'+a.id+'_'+tgt,target:tgt,kind:'oreDown',w:a.w,h:a.h,bossDownApproved:!!a.manualApproved});
+   }
+   if(uKind==='tranquilize'){
+     const out=[],tg=supportTargets(a);
+     for(const target of tg){
+       const trRef=actorRef(target);
+       const sDiff=trRef?.kind==='s'?Math.min(10,Math.max(3,Math.max(...(trRef.s.parts||[]).map(p=>nint(p.d,4)),4))):4;
+       out.push(await outcomeEvent(a,d,{id:'ore_sleep_'+d.epoch+'_'+d.round+'_'+a.id+'_'+target,target,kind:'oreSleep',w:a.w,h:a.h,sleepDiff:sDiff,traitName:uLabel}));
+     }
+     return out.length===1?out[0]:out;
+   }
    if(a.type==='attack'&&range>0){
      const victims=oreSideTargets(a.actor).filter(id=>!(a.excludedTargets||[]).includes(id)),out=[],buffs=a.executionFrozen?(a.effectBuffs||{}):(a.effectBuffs||traitData(a.actor,a).buffs);
+     const acArea=entityCombat(a.actor),extraPw=(acArea.gigantic?.rounds>0?nint(acArea.gigantic.bonus):0)+(acArea.overdrive?.uses>0?1:0);
      for(const target of victims){
+       if(entityCombat(target).flight&&!(entityCombat(target).immobilize?.rounds>0)){
+         await systemNotice(`🪽 ${actorName(target)} 비행 중 — 범위 공격 회피!`,'fly_area_'+d.epoch+'_'+d.round+'_'+a.id+'_'+target);
+         continue;
+       }
        const width=nint(a.areaWidths?.[target],a.w);if(width<(a.allowSingle?1:2)){await reportBlocked(a,d,target);continue;}
        const tb=a.executionFrozen?(a.incomingBuffs?.[target]?.buffs||{}):(a.incomingBuffs?.[target]?.buffs||entityCombat(target).buffs||{}),tokens=a.executionFrozen?(a.incomingBuffs?.[target]?.consume||{}):(a.incomingBuffs?.[target]?.consume||buffTokens(target,['라쿠카쟈','라쿤다']));
        let count=Math.max(0,width-1+range+(nint(buffs['타루카쟈'])>0?2:0)-(nint(buffs['타룬다'])>0?2:0)+(nint(tb['라쿤다'])>0?2:0)-(nint(tb['라쿠카쟈'])>0?2:0));
@@ -8190,7 +8455,7 @@ window.__VPImpactV3={bind,applyOne,hitForChar,hitForShadow,acceptResult,adjustAw
        for(const h of plan.dice||[]){const index=rs.findIndex(r=>h>=r.lo&&h<=r.hi);if(index>=0)counts.set(index,(counts.get(index)||0)+1);}
        if(!counts.size&&rs.length)counts.set(0,0);
        let first=true;for(const [index,n] of counts){
-         const result=await outcomeEvent(a,d,{id:'ore_area_'+d.epoch+'_'+d.round+'_'+a.id+'_'+target+'_'+index,target,kind:'oreArea',w:Math.max(2,width),h:rs[index].lo,elem,area:{count:n,ignoreTough:Math.max(0,(a.powerBase??nint(ex['위력']))+nint(a.mods?.adjPower))},areaResisted:resisted,ail:first&&!a.mods?.disableAilment?t.trait.ail||'':'',ailDice:first?plan.ailDice||[]:[],ailResElem:a.ailResElem||''});first=false;out.push({...result,target});
+         const result=await outcomeEvent(a,d,{id:'ore_area_'+d.epoch+'_'+d.round+'_'+a.id+'_'+target+'_'+index,target,kind:'oreArea',w:Math.max(2,width),h:rs[index].lo,elem,area:{count:n,ignoreTough:Math.max(0,(a.powerBase??nint(ex['위력']))+nint(a.mods?.adjPower)+extraPw)},areaResisted:resisted,ail:first&&!a.mods?.disableAilment?t.trait.ail||'':'',ailDice:first?plan.ailDice||[]:[],ailResElem:a.ailResElem||''});first=false;out.push({...result,target});
        }
        if(!a.sprayGroup)await outcomeEvent(a,d,{id:'ore_incoming_'+d.epoch+'_'+d.round+'_'+a.id+'_'+target,target,kind:'oreIncomingEnd',w:2,h:1,maintenance:{consume:plan.consume||{}},waitForSave:!softTarget(target)});
      }return out;
@@ -8198,17 +8463,19 @@ window.__VPImpactV3={bind,applyOne,hitForChar,hitForShadow,acceptResult,adjustAw
    if(a.type==='attack'){
      let atkAction=a;
      const ac=entityCombat(a.actor);
+     const extraPw=(ac.gigantic?.rounds>0?nint(ac.gigantic.bonus):0)+(ac.overdrive?.uses>0?1:0);
+     if(extraPw>0)atkAction={...atkAction,mods:{...(atkAction.mods||{}),adjPower:nint(atkAction.mods?.adjPower)+extraPw}};
      if(ac.mental?.kind==='혼란'&&ac.mental.rounds>0){
        const roll=1+Math.floor(Math.random()*10);
        if(roll<=3){
          const allies=oreSideFriends(a.actor).filter(id=>id!==a.actor);
          const pick=allies.length?allies[Math.floor(Math.random()*allies.length)]:a.actor;
-         atkAction={...a,target:pick};
+         atkAction={...atkAction,target:pick};
          await systemNotice(`🌀 ${a.name} 혼란 주사위 ${roll} → 아군 ${actorName(pick)}에게 오폭!`,'conf_'+d.epoch+'_'+d.round+'_'+a.id);
        }else if(roll<=6){
          const foes=oreSideTargets(a.actor);
          const pick=foes.length?foes[Math.floor(Math.random()*foes.length)]:a.target;
-         atkAction={...a,target:pick};
+         atkAction={...atkAction,target:pick};
          await systemNotice(`🌀 ${a.name} 혼란 주사위 ${roll} → 무작위 적 ${actorName(pick)}에게 향함!`,'conf_'+d.epoch+'_'+d.round+'_'+a.id);
        }else{
          await systemNotice(`🌀 ${a.name} 혼란 주사위 ${roll} → 정상 공격`,'conf_'+d.epoch+'_'+d.round+'_'+a.id);
@@ -8216,6 +8483,17 @@ window.__VPImpactV3={bind,applyOne,hitForChar,hitForShadow,acceptResult,adjustAw
      }
      if(downedShadow(atkAction.target))return voidDowned(atkAction,d);
      const result=await window.__VP_oreApply(ruleScopeAction(atkAction,d));
+     if(result&&nint(result.dmg)>0){
+       if(ac.drainReady?.cap>0){
+         const drainAmt=Math.min(nint(ac.drainReady.cap),nint(result.dmg));
+         if(drainAmt>0)await outcomeEvent(a,d,{id:'ore_drainheal_'+d.epoch+'_'+d.round+'_'+a.id,target:a.actor,kind:'oreQuickHeal',w:2,h:1,amount:drainAmt,consumeDrain:true,healName:'흡수 회복'});
+       }
+       const tNav=atkAction.target?entityCombat(atkAction.target).navMark:null;
+       if(tNav?.kind==='foe'&&nint(tNav.charges)>0){
+         await outcomeEvent(a,d,{id:'ore_navheal_'+d.epoch+'_'+d.round+'_'+a.id,target:a.actor,kind:'oreQuickHeal',w:2,h:1,amount:1,healName:'내비게이션 표식 회복'});
+         await outcomeEvent(a,d,{id:'ore_navcons_'+d.epoch+'_'+d.round+'_'+a.id,target:atkAction.target,kind:'oreNavConsume',w:2,h:1});
+       }
+     }
      if(result&&a.target){const target=actorRef(a.target),mode=result.combatMode||a.targetStates?.[a.target]?.mode||defenderMode(a.target),personaId=result.personaId||a.targetStates?.[a.target]?.personaId,p=target?.kind==='c'&&mode!=='human'?(personaId?target.c.personas?.find(p=>p.id===personaId):PER(target.c))?.parts?.[result.index]:target?.kind==='s'?target.s?.parts?.[result.index]:null,pex=target?.kind==='c'?p?.pex||{}:parseQualities(p?.q||'').pex||{},level=nint(pex['반격 피해']);
        if(level>0){
          let n=level;if(oreAffinity(a.actor,'물리')==='res')n=Math.floor(n/2);
@@ -8238,17 +8516,22 @@ window.__VPImpactV3={bind,applyOne,hitForChar,hitForShadow,acceptResult,adjustAw
    for(let i=0;i<points;i++){
      const preference=d.actors?.[victim]?.staggerChoice||'height',candidates=(d.queue||[]).filter(a=>a.actor===victim&&a.type==='attack'&&a.status==='ready'&&!a.failed&&a.w>=(a.allowSingle?1:2));
      candidates.sort((a,b)=>preference==='width'?b.w-a.w||b.h-a.h:b.h-a.h||b.w-a.w);const a=candidates[0];if(!a)break;
-     const rageIgnore=entityCombat(victim).mental?.kind==='격노'&&entityCombat(victim).mental.rounds>0?2:0;
-     const heavy=nint(actionEx(victim,a)['중량'])+(a.mods?.disableHeavy?0:nint(partExtras(victim,a)['중량']))+rageIgnore,used=nint(d.stunAbsorb?.[victim]);
+     const vc=entityCombat(victim);
+     const rageIgnore=vc.mental?.kind==='격노'&&vc.mental.rounds>0?2:0;
+     const odHeavy=vc.overdrive?.uses>0?1:0;
+     const heavy=nint(actionEx(victim,a)['중량'])+(a.mods?.disableHeavy?0:nint(partExtras(victim,a)['중량']))+rageIgnore+odHeavy,used=nint(d.stunAbsorb?.[victim]);
      if(used<heavy){d.stunAbsorb||={};d.stunAbsorb[victim]=used+1;}else{a.w--;a.lostDice=nint(a.lostDice)+1;if(a.w<(a.allowSingle?1:2)){a.failed=true;a.speed=-2;}else a.speed--;}
    }
    for(const a of d.queue||[])if(a.actor===victim)rememberWear(d,a);refreshQueueState(d);
  }
  async function actionMaintenance(a,d){
    if(a.maintenanceDone||a.manualOnly)return;const used=!!((!a.failed||a.defended)&&a.w>=1&&!['wait','item','escape'].includes(a.type));const consume=!a.sprayGroup||a.familyLast;if(!used&&!(a.familyLast&&a.familyUsed))return;
-   const keepBoost=a.type==='useful'&&usefulKind(oreTrait(a.actor,a).trait.name||a.label)==='boost';
+   const ukEnd=a.type==='useful'?usefulKind(oreTrait(a.actor,a).trait.name||a.label):'';
+   const keepBoost=ukEnd==='boost';
+   const keepAdv=ukEnd==='create'||ukEnd==='warp';
+   const keepOverdrive=ukEnd==='overdrive';
    const breakInvis=a.type==='attack';
-   await outcomeEvent(a,d,{id:'ore_action_end_'+d.epoch+'_'+d.round+'_'+a.id,target:a.actor,kind:'oreActionEnd',w:2,h:1,maintenance:{used,partIndex:a.partIndex??-1,ailment:a.ailAtStart||'',consume:!consume?{}:a.consumeBuffs||{},keepBoost,breakInvis},waitForSave:!softTarget(a.actor)});
+   await outcomeEvent(a,d,{id:'ore_action_end_'+d.epoch+'_'+d.round+'_'+a.id,target:a.actor,kind:'oreActionEnd',w:2,h:1,maintenance:{used,partIndex:a.partIndex??-1,ailment:a.ailAtStart||'',consume:!consume?{}:a.consumeBuffs||{},keepBoost,keepAdv,keepOverdrive,breakInvis},waitForSave:!softTarget(a.actor)});
  }
  async function settleRound(d,final=false){
    const snap=(await FB.ref.child('play/oreFlow').once('value')).val();if(!snap||snap.epoch!==d.epoch||snap.round!==d.round||snap.phase!=='resolve')return;
@@ -10214,7 +10497,19 @@ window.__VPImpactV3={bind,applyOne,hitForChar,hitForShadow,acceptResult,adjustAw
    const mental=obj?.mental&&Number(obj.mental.rounds)>0?{kind:String(obj.mental.kind||'혼란'),rounds:Number(obj.mental.rounds),source:String(obj.mental.source||'')}:null;
    const uniqueMove=obj?.uniqueMove&&Number(obj.uniqueMove.rounds)>0&&!immobilize?{w:Number(obj.uniqueMove.w)||2,h:Number(obj.uniqueMove.h)||1,rounds:Number(obj.uniqueMove.rounds),label:String(obj.uniqueMove.label||'굴착')}:null;
    const senseMark=obj?.senseMark&&Number(obj.senseMark.rounds)>0?{target:String(obj.senseMark.target||''),rounds:Number(obj.senseMark.rounds),label:String(obj.senseMark.label||'특이 감각')}:null;
-   return {buffs,debuffs,ail,ailRounds,down,controls,boostPower,immobilize,invisible,mental,uniqueMove,senseMark};
+   const flight=obj?.flight&&Number(obj.flight.penalty)>0&&!immobilize?{penalty:Number(obj.flight.penalty),w:Number(obj.flight.w)||2}:null;
+   const mastery=obj?.mastery&&Number(obj.mastery.rounds)>0?{rounds:Number(obj.mastery.rounds),label:String(obj.mastery.label||'숙련')}:null;
+   const attune=obj?.attune&&Number(obj.attune.hits)>0?{elem:String(obj.attune.elem||'화염'),dir:String(obj.attune.dir||'weak'),hits:Number(obj.attune.hits)}:null;
+   const advantagePool=obj?.advantagePool&&Number(obj.advantagePool.dice)>0?{dice:Number(obj.advantagePool.dice),label:String(obj.advantagePool.label||'전술 이점')}:null;
+   const drainReady=obj?.drainReady&&Number(obj.drainReady.cap)>0?{cap:Number(obj.drainReady.cap),label:String(obj.drainReady.label||'흡수')}:null;
+   const gigantic=obj?.gigantic&&Number(obj.gigantic.rounds)>0?{bonus:Number(obj.gigantic.bonus)||1,rounds:Number(obj.gigantic.rounds)}:null;
+   const jinx=obj?.jinx&&Number(obj.jinx.rounds)>0?{penalty:Number(obj.jinx.penalty)||1,rounds:Number(obj.jinx.rounds),mode:String(obj.jinx.mode||'persist')}:null;
+   const navMark=obj?.navMark&&Number(obj.navMark.charges)>0?{kind:String(obj.navMark.kind||'foe'),charges:Number(obj.navMark.charges)}:null;
+   const nullify=obj?.nullify&&Number(obj.nullify.charges)>0&&Number(obj.nullify.rounds)>0?{elem:String(obj.nullify.elem||'전체'),rounds:Number(obj.nullify.rounds),charges:Number(obj.nullify.charges)}:null;
+   const overdrive=obj?.overdrive&&Number(obj.overdrive.uses)>0?{uses:Number(obj.overdrive.uses)}:null;
+   const polymorph=obj?.polymorph&&Number(obj.polymorph.rounds)>0?{rounds:Number(obj.polymorph.rounds),immobile:!!obj.polymorph.immobile,label:String(obj.polymorph.label||'변신')}:null;
+   const sleep=obj?.sleep&&Number(obj.sleep.rounds)>0?{rounds:Number(obj.sleep.rounds)}:null;
+   return {buffs,debuffs,ail,ailRounds,down,controls,boostPower,immobilize,invisible,mental,uniqueMove,senseMark,flight,mastery,attune,advantagePool,drainReady,gigantic,jinx,navMark,nullify,overdrive,polymorph,sleep};
  }
  window.__VP_combatBadges=combatBadges;
 
@@ -10230,6 +10525,15 @@ window.__VPImpactV3={bind,applyOne,hitForChar,hitForShadow,acceptResult,adjustAw
    if(st.boostPower&&hasAct){
      total+=st.boostPower.dice;allowOver10=true;
      items.push({label:`⚡ ${st.boostPower.label} +${st.boostPower.dice}d (10d 초과 가능)`,dice:st.boostPower.dice});
+   }
+   if(st.advantagePool&&hasAct){
+     total+=st.advantagePool.dice;
+     items.push({label:`🎲 ${st.advantagePool.label} +${st.advantagePool.dice}d`,dice:st.advantagePool.dice});
+   }
+   if(st.mastery&&hasAct){
+     total+=1;
+     items.push({label:`🎓 ${st.mastery.label} +1d`,dice:1});
+     if(list.length>=2){total+=1;items.push({label:`🎓 ${st.mastery.label} 복수 행동 페널티 1회 면제 (+1d)`,dice:1});}
    }
    if(st.invisible&&hasAtk){
      total+=1;
@@ -10247,6 +10551,24 @@ window.__VPImpactV3={bind,applyOne,hitForChar,hitForShadow,acceptResult,adjustAw
    if(st.mental?.kind==='공포'&&hasDef){
      total+=2;
      items.push({label:'😱 공포 방어·도주 +2d',dice:2});
+   }
+   if(st.jinx&&hasAct){
+     total-=st.jinx.penalty;
+     items.push({label:`🎲 불운 부여 −${st.jinx.penalty}d`,dice:-st.jinx.penalty});
+   }
+   if(hasAtk){
+     const hasDive=list.some(a=>a.type==='useful'&&/비행|공중\s*기동|활강/.test(String(a.label||'')));
+     const atkTargets=list.filter(a=>a.type==='attack'&&a.target).map(a=>a.target);
+     if(st.flight&&!hasDive&&!st.senseMark){
+       const grounded=atkTargets.some(tid=>{const tr=plBtFind(tid,M);return tr&&!combatBadges(tr,tid).flight;});
+       if(grounded){total-=st.flight.penalty;items.push({label:`🪽 비행 중 지상 공격 −${st.flight.penalty}d`,dice:-st.flight.penalty});}
+     }
+     for(const tid of new Set(atkTargets)){
+       const tr=plBtFind(tid,M);if(!tr)continue;
+       const tst=combatBadges(tr,tid);
+       if(tst.flight&&!st.flight&&!st.senseMark){total-=tst.flight.penalty;items.push({label:`🪽 비행 대상 공격 −${tst.flight.penalty}d`,dice:-tst.flight.penalty});}
+       if(tst.sleep){total+=1;items.push({label:'💤 수면 대상 공격 (어썸 +1 / +1d)',dice:1});}
+     }
    }
    return {total,allowOver10,items};
  }
@@ -10268,6 +10590,18 @@ window.__VPImpactV3={bind,applyOne,hitForChar,hitForShadow,acceptResult,adjustAw
    if(st.uniqueMove)chips.push(`<span class="vp-st-chip move" data-tip-k="buff" data-tip-t="🕳 ${escS(st.uniqueMove.label)} (${st.uniqueMove.w}×${st.uniqueMove.h})" data-tip-b="특수 이동 기동 중 · 방어 시 높이 보강(+${st.uniqueMove.h}) 또는 공격 시 상대가 먼저 ${st.uniqueMove.w}×${st.uniqueMove.h} 세트를 상쇄해야 합니다.">🕳 ${escS(st.uniqueMove.label)} ${st.uniqueMove.w}×${st.uniqueMove.h}</span>`);
    if(st.senseMark)chips.push(`<span class="vp-st-chip buff" data-tip-k="buff" data-tip-t="👁 ${escS(st.senseMark.label)} 포착 (${st.senseMark.rounds}R)" data-tip-b="포착 대상에 대한 모든 비-범위 공격에 +2d 보너스 주사위를 얻습니다.">👁 포착 +2d (${st.senseMark.rounds}R)</span>`);
    if(st.immobilize)chips.push(`<span class="vp-st-chip imm" data-tip-k="ail" data-tip-t="⛓ 이동 봉쇄 (−${st.immobilize.w}H · ${st.immobilize.rounds}R)" data-tip-b="모든 방어 세트의 높이가 ${st.immobilize.w}만큼 감소하며, 굴착·비행 등 이동 기반 유용 특성이 비활성화됩니다.">⛓ 봉쇄 −${st.immobilize.w}H ${st.immobilize.rounds}R</span>`);
+   if(st.flight)chips.push(`<span class="vp-st-chip buff" data-tip-k="buff" data-tip-t="🪽 비행 중 (피격 −${st.flight.penalty}d · 범위 면역)" data-tip-b="공중 기동 중 · 범위 공격에 면역이며 자신에게 향하는 공격과 지상 대상 공격 모두 −${st.flight.penalty}d 페널티를 받습니다.">🪽 비행 −${st.flight.penalty}d</span>`);
+   if(st.mastery)chips.push(`<span class="vp-st-chip buff" data-tip-k="buff" data-tip-t="🎓 ${escS(st.mastery.label)} (${st.mastery.rounds}R)" data-tip-b="행동 시 +1d 보너스를 얻고, 매 라운드 복수 행동 1회의 주사위 페널티를 면제받습니다.">🎓 숙련 ${st.mastery.rounds}R</span>`);
+   if(st.attune)chips.push(`<span class="vp-st-chip ${st.attune.dir==='res'?'buff':'debuff'}" data-tip-k="${st.attune.dir==='res'?'buff':'debuff'}" data-tip-t="🔥 속성 동조 [${escS(st.attune.elem)} ${st.attune.dir==='res'?'강화':'약화'}] (${st.attune.hits}회)" data-tip-b="다음 ${escS(st.attune.elem)} 피격 ${st.attune.hits}회 동안 상성이 ${st.attune.dir==='res'?'내성 방향(Wall)':'약점 방향(Break)'}으로 1단계 이동합니다.">✦ 동조[${escS(st.attune.elem)}] ×${st.attune.hits}</span>`);
+   if(st.advantagePool)chips.push(`<span class="vp-st-chip boost" data-tip-k="ctrl" data-tip-t="🎲 ${escS(st.advantagePool.label)} (+${st.advantagePool.dice}d)" data-tip-b="전술 이점 보너스 주사위 +${st.advantagePool.dice}d가 다음 행동에 적용됩니다.">🎲 이점 +${st.advantagePool.dice}d</span>`);
+   if(st.drainReady)chips.push(`<span class="vp-st-chip buff" data-tip-k="buff" data-tip-t="🩸 ${escS(st.drainReady.label)} (최대 ${st.drainReady.cap} HP)" data-tip-b="다음 공격이 피해를 주면 가한 피해 이내에서 최대 ${st.drainReady.cap} HP를 자동 흡수 회복합니다.">🩸 흡수 ${st.drainReady.cap}HP</span>`);
+   if(st.gigantic)chips.push(`<span class="vp-st-chip boost" data-tip-k="ctrl" data-tip-t="🗿 거대화 (+${st.gigantic.bonus} 강인함/위력 · −${st.gigantic.bonus} 속도)" data-tip-b="이번 라운드 모든 부위 강인함 +${st.gigantic.bonus}, 모든 공격 위력 +${st.gigantic.bonus}, 모든 행동 속도 −${st.gigantic.bonus}.">🗿 거대 +${st.gigantic.bonus}</span>`);
+   if(st.jinx)chips.push(`<span class="vp-st-chip debuff" data-tip-k="debuff" data-tip-t="🎲 불운 부여 (−${st.jinx.penalty}d · ${st.jinx.rounds}R)" data-tip-b="지속 시간 동안 판정 주사위 −${st.jinx.penalty}d 페널티를 받습니다.">🎲 불운 −${st.jinx.penalty}d ${st.jinx.rounds}R</span>`);
+   if(st.navMark)chips.push(`<span class="vp-st-chip ${st.navMark.kind==='friend'?'buff':'ail'}" data-tip-k="${st.navMark.kind==='friend'?'buff':'ail'}" data-tip-t="📡 내비게이션 ${st.navMark.kind==='friend'?'아군':'적'} 표식 (${st.navMark.charges}회)" data-tip-b="${st.navMark.kind==='friend'?'이 아군을 지원·회복하는':'이 적을 공격하는'} 전투원은 행동마다 1 HP를 회복합니다 (남은 ${st.navMark.charges}회).">📡 표식 ×${st.navMark.charges}</span>`);
+   if(st.nullify)chips.push(`<span class="vp-st-chip boost" data-tip-k="ctrl" data-tip-t="🛡 무효화 [${escS(st.nullify.elem)}] (${st.nullify.charges<50?st.nullify.charges+'회':st.nullify.rounds+'R'})" data-tip-b="${escS(st.nullify.elem)} 위협을 완전히 차단합니다.">🛡 무효[${escS(st.nullify.elem)}]</span>`);
+   if(st.overdrive)chips.push(`<span class="vp-st-chip boost" data-tip-k="ctrl" data-tip-t="🔥 오버드라이브 (남은 ${st.overdrive.uses}회)" data-tip-b="다음 ${st.overdrive.uses}회 행동에 고속·위력·중량 +1을 얻는 대신 행동 종료마다 1 반동 피해를 입습니다.">🔥 OD ×${st.overdrive.uses}</span>`);
+   if(st.polymorph)chips.push(`<span class="vp-st-chip ail" data-tip-k="ail" data-tip-t="🐸 변신 (${st.polymorph.rounds}R)" data-tip-b="모든 속성 내성·약점을 상실합니다.${st.polymorph.immobile?' 행동·방어 불가, 모든 부위 강인함 +2.':''}">🐸 변신 ${st.polymorph.rounds}R</span>`);
+   if(st.sleep)chips.push(`<span class="vp-st-chip ail" data-tip-k="ail" data-tip-t="💤 진정/수면 (${st.sleep.rounds}R)" data-tip-b="공격·방어 불가 · 이 대상을 공격하는 적은 어썸 +1(+1d)을 얻습니다. 피해를 받으면 즉시 깨어납니다.">💤 수면 ${st.sleep.rounds}R</span>`);
    if(st.mental){
      const mDesc={매혹:'시전자를 공격할 수 없습니다. 교섭으로 아군으로 끌어들일 수 있습니다.',혼란:'공격 시 1d10 혼란 주사위를 굴립니다 (1~3: 아군 오폭, 4~6: 무작위 적, 7~10: 정상).',공포:'첫 라운드 및 연속·복수 공격 불가. 방어·도주·은신 판정에 +2d를 얻습니다.',격노:'공격 특성만 사용합니다. 단, 피격 경직을 최대 2점까지 무시합니다.'}[st.mental.kind]||'정신 효과 적용 중';
      const mIco={매혹:'🧠',혼란:'🌀',공포:'😱',격노:'💢'}[st.mental.kind]||'🧠';
@@ -10339,6 +10673,13 @@ window.__VPImpactV3={bind,applyOne,hitForChar,hitForShadow,acceptResult,adjustAw
    if(st.immobilize)pills.push(`<span class="dux-imp-chip ail hot">⛓ 이동 봉쇄: 방어 높이 −${st.immobilize.w} (${st.immobilize.rounds}R)</span>`);
    if(st.uniqueMove)pills.push(`<span class="dux-imp-chip buff hot">🕳 ${escS(st.uniqueMove.label)} ${st.uniqueMove.w}×${st.uniqueMove.h} 기동 중</span>`);
    if(st.mental)pills.push(`<span class="dux-imp-chip debuff hot">🧠 ${escS(st.mental.kind)} (${st.mental.rounds}R)</span>`);
+   if(st.flight)pills.push(`<span class="dux-imp-chip buff hot">🪽 비행 중 (범위 면역 · 원거리 ±${st.flight.penalty}d)</span>`);
+   if(st.drainReady)pills.push(`<span class="dux-imp-chip buff hot">🩸 흡수 준비 (다음 공격 최대 ${st.drainReady.cap} HP 회복)</span>`);
+   if(st.gigantic)pills.push(`<span class="dux-imp-chip dice">🗿 거대화: 강인함·위력 +${st.gigantic.bonus} / 속도 −${st.gigantic.bonus}</span>`);
+   if(st.overdrive)pills.push(`<span class="dux-imp-chip dice">🔥 오버드라이브 ×${st.overdrive.uses}: 고속·위력·중량 +1 (반동 1)</span>`);
+   if(st.nullify)pills.push(`<span class="dux-imp-chip buff hot">🛡 무효화[${escS(st.nullify.elem)}] 대기 중</span>`);
+   if(st.polymorph)pills.push(`<span class="dux-imp-chip ail hot">🐸 변신 중 (${st.polymorph.rounds}R)</span>`);
+   if(st.sleep)pills.push(`<span class="dux-imp-chip ail hot">💤 수면 중 — 방어 불가 (${st.sleep.rounds}R)</span>`);
    return pills.length?`<div class="dux-impact-bar">${pills.join('')}</div>`:'';
  }
  window.__VP_declareImpactHtml=declareImpactHtml;
@@ -10368,6 +10709,18 @@ window.__VPImpactV3={bind,applyOne,hitForChar,hitForShadow,acceptResult,adjustAw
          if(st.uniqueMove)tags.push(`<i class="tk2-st move" data-tip-k="buff" data-tip-t="🕳 ${escS(st.uniqueMove.label)} (${st.uniqueMove.w}×${st.uniqueMove.h})" data-tip-b="특수 이동 기동 중 (방어 높이 +${st.uniqueMove.h})">🕳${st.uniqueMove.w}×${st.uniqueMove.h}</i>`);
          if(st.senseMark)tags.push(`<i class="tk2-st buff" data-tip-k="buff" data-tip-t="👁 ${escS(st.senseMark.label)} 포착 (${st.senseMark.rounds}R)" data-tip-b="포착 대상 비-범위 공격 +2d">👁+2d</i>`);
          if(st.immobilize)tags.push(`<i class="tk2-st imm" data-tip-k="ail" data-tip-t="⛓ 이동 봉쇄 (−${st.immobilize.w}H · ${st.immobilize.rounds}R)" data-tip-b="방어 세트 높이 −${st.immobilize.w} · 이동 유용 특성 비활성화">⛓−${st.immobilize.w}H</i>`);
+         if(st.flight)tags.push(`<i class="tk2-st buff" data-tip-k="buff" data-tip-t="🪽 비행 중" data-tip-b="범위 공격 면역 · 피격/지상공격 −${st.flight.penalty}d">🪽비행</i>`);
+         if(st.mastery)tags.push(`<i class="tk2-st buff" data-tip-k="buff" data-tip-t="🎓 숙련 (${st.mastery.rounds}R)" data-tip-b="+1d 및 복수 행동 1회 무료">🎓숙련</i>`);
+         if(st.attune)tags.push(`<i class="tk2-st ${st.attune.dir==='res'?'buff':'debuff'}" data-tip-k="${st.attune.dir==='res'?'buff':'debuff'}" data-tip-t="✦ 속성 동조 [${escS(st.attune.elem)}]" data-tip-b="${st.attune.dir==='res'?'강화(Wall)':'약화(Break)'} ×${st.attune.hits}">✦${escS(st.attune.elem.slice(0,2))}</i>`);
+         if(st.advantagePool)tags.push(`<i class="tk2-st boost" data-tip-k="ctrl" data-tip-t="🎲 전술 이점 +${st.advantagePool.dice}d" data-tip-b="다음 행동 +${st.advantagePool.dice}d">🎲+${st.advantagePool.dice}d</i>`);
+         if(st.drainReady)tags.push(`<i class="tk2-st buff" data-tip-k="buff" data-tip-t="🩸 흡수 준비 (${st.drainReady.cap}HP)" data-tip-b="다음 공격 피해 흡수 회복">🩸흡수</i>`);
+         if(st.gigantic)tags.push(`<i class="tk2-st boost" data-tip-k="ctrl" data-tip-t="🗿 거대화 (+${st.gigantic.bonus})" data-tip-b="강인함·위력 +${st.gigantic.bonus} / 속도 −${st.gigantic.bonus}">🗿+${st.gigantic.bonus}</i>`);
+         if(st.jinx)tags.push(`<i class="tk2-st debuff" data-tip-k="debuff" data-tip-t="🎲 불운 (−${st.jinx.penalty}d · ${st.jinx.rounds}R)" data-tip-b="판정 주사위 −${st.jinx.penalty}d">🎲−${st.jinx.penalty}d</i>`);
+         if(st.navMark)tags.push(`<i class="tk2-st ${st.navMark.kind==='friend'?'buff':'ail'}" data-tip-k="${st.navMark.kind==='friend'?'buff':'ail'}" data-tip-t="📡 내비 표식 ×${st.navMark.charges}" data-tip-b="대상 행동 시 +1 HP 회복">📡×${st.navMark.charges}</i>`);
+         if(st.nullify)tags.push(`<i class="tk2-st boost" data-tip-k="ctrl" data-tip-t="🛡 무효화[${escS(st.nullify.elem)}]" data-tip-b="${escS(st.nullify.elem)} 완전 차단">🛡무효</i>`);
+         if(st.overdrive)tags.push(`<i class="tk2-st boost" data-tip-k="ctrl" data-tip-t="🔥 오버드라이브 ×${st.overdrive.uses}" data-tip-b="고속·위력·중량 +1 (반동 1)">🔥OD×${st.overdrive.uses}</i>`);
+         if(st.polymorph)tags.push(`<i class="tk2-st ail" data-tip-k="ail" data-tip-t="🐸 변신 (${st.polymorph.rounds}R)" data-tip-b="상성 상실${st.polymorph.immobile?' · 강인함 +2':''}">🐸변신</i>`);
+         if(st.sleep)tags.push(`<i class="tk2-st ail" data-tip-k="ail" data-tip-t="💤 수면 (${st.sleep.rounds}R)" data-tip-b="방어 불가 · 피격 시 기상">💤수면</i>`);
          if(st.mental){const mIco={매혹:'🧠',혼란:'🌀',공포:'😱',격노:'💢'}[st.mental.kind]||'🧠';tags.push(`<i class="tk2-st debuff" data-tip-k="debuff" data-tip-t="${mIco} ${escS(st.mental.kind)} (${st.mental.rounds}R)" data-tip-b="정신 효과 적용 중">${mIco}${escS(st.mental.kind)}</i>`);}
          if(st.ail){const ad=AIL_DESC[st.ail.replace(/\s+/g,'')]||'상태이상 적용 중';tags.push(`<i class="tk2-st ail" data-tip-k="ail" data-tip-t="✦ ${escS(st.ail)}${st.ailRounds>0?` (${st.ailRounds}라운드 남음)`:''}" data-tip-b="${escS(ad)}">${escS(st.ail)}</i>`);}
          for(const b of st.buffs)tags.push(`<i class="tk2-st buff" data-tip-k="buff" data-tip-t="▲ ${escS(b.k)} (남은 ${b.n}회)" data-tip-b="${escS(b.desc)}">▲${escS(b.short)}×${b.n}</i>`);
@@ -19749,7 +20102,7 @@ A.rApply=function(){const post=R.post,c=typeof C==='function'?C():null;if(post?.
  function support(e,r){
    if(!lv()||!live())return;const tid=String(e.target||'').replace(/^v5:/,''),aid=String(e.actor||'');if(!tok(tid))return;
    const nm=String(r.name||e.traitName||''),buff=Object.keys(typeof BUFFS==='object'?BUFFS:{}).find(k=>nm.includes(k)||String(e.traitName||'').includes(k));
-   let kind=r.kind==='heal'?'heal':e.kind==='oreDown'?'down':e.kind==='oreStand'?'stand':e.kind==='oreCure'?'cure':e.kind==='oreRefresh'?'refresh':e.kind==='oreRevoke'?'revoke':e.kind==='oreAnalyze'?'analyze':e.kind==='oreBoostPower'?'buff':e.kind==='oreInvis'?'refresh':e.kind==='oreUniqueMove'?'buff':e.kind==='oreSense'?'analyze':e.kind==='oreSenseBreak'?'revoke':e.kind==='oreImmobilize'?'debuff':e.kind==='oreInduce'?'debuff':e.kind==='oreAwesomeGain'?'baton':buff?(BUFFS[buff].t==='debuff'?'debuff':'buff'):'';
+   let kind=r.kind==='heal'?'heal':e.kind==='oreDown'?'down':e.kind==='oreStand'?'stand':e.kind==='oreCure'?'cure':e.kind==='oreRefresh'?'refresh':e.kind==='oreRevoke'?'revoke':e.kind==='oreAnalyze'?'analyze':['oreBoostPower','oreUniqueMove','oreFlight','oreMastery','oreCreateAdv','oreDrainReady','oreGigantic','oreNullify','oreOverdrive'].includes(e.kind)?'buff':['oreInvis','oreNegotiate'].includes(e.kind)?'refresh':['oreSense','oreNavMark'].includes(e.kind)?'analyze':['oreSenseBreak','oreDeadly'].includes(e.kind)?'revoke':['oreImmobilize','oreInduce','oreJinx','orePolymorph','oreSleep'].includes(e.kind)?'debuff':e.kind==='oreAttune'?(e.attuneDir==='res'?'buff':'debuff'):e.kind==='oreAwesomeGain'?'baton':buff?(BUFFS[buff].t==='debuff'?'debuff':'buff'):'';
    if(!kind||(kind!=='heal'&&kind!=='analyze'&&!r.changed))return;
    const rounds=num(r.rounds);
    const label=e.kind==='oreBoostPower'?`⚡ 위력 증강 +${num(r.boostDice)}d`
@@ -19759,6 +20112,20 @@ A.rApply=function(){const post=R.post,c=typeof C==='function'?C():null;if(post?.
      :e.kind==='oreUniqueMove'?`🕳 ${e.traitName||'굴착'} 기동`
      :e.kind==='oreSense'?`👁 ${e.traitName||'특이 감각'} +2d`
      :e.kind==='oreSenseBreak'?'👁 은폐 간파!'
+     :e.kind==='oreFlight'?'🪽 비행 이륙'
+     :e.kind==='oreMastery'?`🎓 숙련 ${rounds}R`
+     :e.kind==='oreNegotiate'?'💬 교섭 개시'
+     :e.kind==='oreAttune'?`✦ ${e.attuneElem||'속성'} 동조`
+     :e.kind==='oreCreateAdv'?`🎲 이점 +${num(e.match?.w)}d`
+     :e.kind==='oreDeadly'?'💀 치명적인 힘!'
+     :e.kind==='oreDrainReady'?'🩸 흡수 준비'
+     :e.kind==='oreGigantic'?'🗿 거대화!'
+     :e.kind==='oreJinx'?`🎲 불운 ${rounds}R`
+     :e.kind==='oreNavMark'?'📡 내비 표식'
+     :e.kind==='oreNullify'?`🛡 무효화[${e.nullElem||'전체'}]`
+     :e.kind==='oreOverdrive'?'🔥 오버드라이브!'
+     :e.kind==='orePolymorph'?`🐸 변신 ${rounds}R`
+     :e.kind==='oreSleep'?`💤 수면 ${rounds}R`
      :kind==='buff'?`▲ ${buff}${rounds>0?` ×${rounds}`:''}`
      :kind==='debuff'?`▼ ${buff}${rounds>0?` ×${rounds}`:''}`
      :kind==='cure'?(r.curedAilment?`✨ ${r.curedAilment} 해제`:'✨ 상태이상 해제')
@@ -27787,6 +28154,15 @@ async function plate(r,i,n,W,Hh,a,yPos){// 3-theme bespoke frame-breaking Party 
     ...(stInfo.uniqueMove?[{t:`🕳${stInfo.uniqueMove.w}×${stInfo.uniqueMove.h}`,bg:0x78350f,bd:0xfcd34d,fg:'#fef3c7'}]:[]),
     ...(stInfo.senseMark?[{t:`👁+2d`,bg:0x0369a1,bd:0x7dd3fc,fg:'#f0f9ff'}]:[]),
     ...(stInfo.immobilize?[{t:`⛓−${stInfo.immobilize.w}H`,bg:0x991b1b,bd:0xfca5a5,fg:'#ffffff'}]:[]),
+    ...(stInfo.flight?[{t:`🪽비행`,bg:0x0369a1,bd:0x7dd3fc,fg:'#f0f9ff'}]:[]),
+    ...(stInfo.mastery?[{t:`🎓숙련`,bg:0x0f766e,bd:0x5eead4,fg:'#f0fdfa'}]:[]),
+    ...(stInfo.advantagePool?[{t:`🎲+${stInfo.advantagePool.dice}d`,bg:0xb45309,bd:0xfde047,fg:'#ffffff',ctrl:true}]:[]),
+    ...(stInfo.drainReady?[{t:`🩸흡수`,bg:0x9f1239,bd:0xfda4af,fg:'#fff1f2'}]:[]),
+    ...(stInfo.gigantic?[{t:`🗿+${stInfo.gigantic.bonus}`,bg:0xb45309,bd:0xfde047,fg:'#ffffff'}]:[]),
+    ...(stInfo.nullify?[{t:`🛡무효`,bg:0x0f172a,bd:0x38bdf8,fg:'#ffffff',ctrl:true}]:[]),
+    ...(stInfo.overdrive?[{t:`🔥OD×${stInfo.overdrive.uses}`,bg:0x991b1b,bd:0xfde047,fg:'#ffffff',ctrl:true}]:[]),
+    ...(stInfo.sleep?[{t:`💤수면`,bg:0x581c87,bd:0xd8b4fe,fg:'#faf5ff'}]:[]),
+    ...(stInfo.jinx?[{t:`🎲−${stInfo.jinx.penalty}d`,bg:0x7e22ce,bd:0xe9d5ff,fg:'#faf5ff'}]:[]),
     ...(stInfo.mental?[{t:`🧠${stInfo.mental.kind}`,bg:0x7e22ce,bd:0xe9d5ff,fg:'#faf5ff'}]:[]),
     ...(stInfo.ail?[{t:stInfo.ail,bg:0xc2410c,bd:0xfdba74,fg:'#ffffff'}]:[]),
     ...stInfo.buffs.map(x=>({t:`▲${x.short}×${x.n}`,bg:0x0284c7,bd:0x7dd3fc,fg:'#f0f9ff'})),
@@ -31488,6 +31864,57 @@ function actionRuleDesc(act,tr,ex){
   }
   if(/특이\s*감각|심연의\s*응시|가치\s*판별/.test(lbl)){
     return '특이 감각: 대상의 투명화 등 은폐 세트를 높이와 무관하게 폭으로 상쇄하며, 폭−1라운드 동안 포착한 대상에 대한 모든 비-범위 공격에 +2d 보너스 주사위를 얻습니다.';
+  }
+  if(/비행|공중\s*기동|활강/.test(lbl)){
+    return '비행: 공중에 떠올라 범위 공격에 면역이 되며, 자신에게 향하는 공격과 지상 대상 공격 모두 폭−1d 페널티를 받습니다. (비행+공격 복수 행동으로 급강하 시 페널티 회피)';
+  }
+  if(/숙련|달인|비스트\s*아이/.test(lbl)){
+    return '숙련: 폭−1라운드 동안 관련 행동에 +1d를 얻고, 매 라운드 복수 행동 1회를 주사위 페널티 없이 선언할 수 있습니다.';
+  }
+  if(/교섭|설득|회화|유혹|위협/.test(lbl)){
+    return '교섭: 세트 성공 시 적대적인 섀도와 즉시 대화를 개시해 설득·협상을 진행할 수 있습니다.';
+  }
+  if(/속성\s*동조|동조|가드\s*킬|브레이크|월(?:\s|$)/.test(lbl)){
+    return '속성 동조(Break/Wall): 폭−1회 피격 동안 아군에게는 해당 속성 내성 방향(+1단계), 적에게는 약점 방향(−1단계)으로 상성을 바꿉니다.';
+  }
+  if(/물체\s*생성|생성|소환물/.test(lbl)){
+    return '물체 생성: 전장에 구조물·아이템을 생성해 세트 폭만큼의 전술 이점 보너스 주사위(+폭d)를 만듭니다.';
+  }
+  if(/치명적인\s*힘|즉사|하마|무드/.test(lbl)){
+    return '치명적인 힘(하마/무드): 난이도(약점 3 / 보통 5 / 내성 7 + 권능) 달성 시 일반 섀도 즉사 또는 상급 섀도 부위 1개 즉시 파괴! 대신 시전자도 반동 피해를 입습니다.';
+  }
+  if(/흡수|흡혈|흡마|드레인/.test(lbl)){
+    return '흡수: 다음 공격(또는 동시 복수 행동)이 가한 피해 이내에서 폭−1만큼 자신의 HP를 즉시 흡수 회복합니다.';
+  }
+  if(/거대화|거인화/.test(lbl)){
+    return '거대화: 이번 라운드 동안 모든 부위에 폭−1 강인함, 모든 공격에 폭−1 위력을 얻는 대신 모든 행동 속도가 폭−1 감소합니다.';
+  }
+  if(/불운\s*부여|불운|저주\s*방해/.test(lbl)){
+    return '불운 부여: 대상에게 주사위 페널티(지속 −1d×폭R 또는 강렬 −폭d×1R)를 주고, 투명화·비행·굴착 등 상대의 활용 효과를 즉시 상쇄합니다.';
+  }
+  if(/내비게이션|내비|유도\s*표식/.test(lbl)){
+    return '내비게이션: 적 또는 아군 1명에게 폭 회짜리 표식을 남깁니다. 적 표식을 공격하거나 아군 표식을 도울 때마다 행동자가 1 HP를 회복합니다.';
+  }
+  if(/무효화|테트라칸|마카라칸/.test(lbl)){
+    return '무효화: 지정 속성의 적 공격을 상쇄 판정 없이 완전히 취소합니다(효과 강화당 사용 횟수 +1). 정신/상태이상 무효화 시 즉시 해제 및 폭−1R 보호.';
+  }
+  if(/오버드라이브|히트라이저|한계\s*돌파/.test(lbl)){
+    return '오버드라이브(히트라이저): 다음 폭−1회 행동에 고속×1 · 위력×1 · 중량×1을 부여하는 대신, 매 행동 종료 시 오버드라이브 부위에 1 반동 피해를 입습니다.';
+  }
+  if(/변신|석화|황금의\s*손길|변이/.test(lbl)){
+    return '변신: 난이도 5 달성 시 폭−1라운드 동안 대상을 무해한 형태로 바꿔 모든 속성 내성·약점을 없앱니다. (석화/얼음 등 고정형은 행동 불가 + 강인함 +2)';
+  }
+  if(/부활|리캄|사마리캄|소생/.test(lbl)){
+    return '부활(리캄): HP 0으로 파괴된 부위를 폭 + 보유 치유 등급만큼 복구합니다. 사용마다 난이도가 0→3→6→9로 오르며, 난이도 9에서는 폭×2 반동 피해를 입습니다.';
+  }
+  if(/초인적인\s*힘|괴력/.test(lbl)){
+    return '초인적인 힘: 속성 약점을 맞히지 않고도 대상을 즉시 다운(폭−1R)시킵니다.';
+  }
+  if(/진정|수면|도르미나|자장가/.test(lbl)){
+    return '진정(수면): 대상 두뇌 난이도 돌파 시 폭−1라운드 동안 재웁니다. 잠든 대상은 방어 불가, 공격자는 어썸 +1(+1d) 획득. 피해를 받으면 즉시 깨어납니다.';
+  }
+  if(/워프|순간\s*이동|텔레포트|트래리스트/.test(lbl)){
+    return '워프: 전술 이점 보너스 주사위(+폭d)를 만들거나, 범위 등급만큼 동료를 데리고 전투에서 비상 탈출합니다.';
   }
   if(/^(?:분석|탐지)(?:\s|[\[(（]|$)/.test(lbl)||act?.type==='analyze'){
     return '섀도의 정보를 공개합니다 · 높이 1~3: 약점/내성/특성 1개 · 높이 4~6: 모든 약점/내성 또는 부위 1개 모든 특성 · 높이 7~9: 모든 약점·내성 또는 상급 기믹 1개 · 높이 10: 모든 기믹.';

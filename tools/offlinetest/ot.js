@@ -169,6 +169,7 @@ function buildSamplePCs(room){
   const p1=blankPersona(3);
   p1.id='ot_p_orpheus';p1.name='오르페우스';p1.arcana='광대';p1.fav='음악 감상';
   p1.aff={화염:'res',전격:'weak',주원:'weak'};p1.awesome=1;
+  p1.buffs={타룬다:2};p1.ailment='독';p1.ailRounds=2;
   p1.parts=[
     {...mkPart('하프의 팔',3),id:'ot_m_p1',diceAdj:5,traits:[
       {id:'ot_m_t1',type:'공격',name:'아기',elem:'화염',ex:{위력:1,유연성:2}},
@@ -516,15 +517,17 @@ async function seedRollPhasePreset(ref){
     c_ot_makoto:{
       id:'c_ot_makoto',name:'마코토',declaredAt:nowTs,rolled:false,
       actions:[
-        {id:'ot_a_m1',actor:'c_ot_makoto',key:'guard:1:0',type:'guard',label:'가드',target:'c_ot_makoto',partIndex:1,traitIndex:0,personaId:'ot_p_orpheus',partId:'ot_m_p2',traitId:'ot_m_t3'},
-        {id:'ot_a_m2',actor:'c_ot_makoto',key:'attack:0:0',type:'attack',label:'아기',target:'s_ot_sh_frost',partIndex:0,traitIndex:0,personaId:'ot_p_orpheus',partId:'ot_m_p1',traitId:'ot_m_t1'}
+        {id:'ot_a_m1',actor:'c_ot_makoto',key:'useful:0:2',type:'useful',label:'제어(화염)',target:'c_ot_makoto',partIndex:0,traitIndex:2,personaId:'ot_p_orpheus',partId:'ot_m_p1',traitId:'ot_m_t7'},
+        {id:'ot_a_m2',actor:'c_ot_makoto',key:'attack:0:0',type:'attack',label:'아기',target:'s_ot_sh_frost',partIndex:0,traitIndex:0,personaId:'ot_p_orpheus',partId:'ot_m_p1',traitId:'ot_m_t1'},
+        {id:'ot_a_m3',actor:'c_ot_makoto',key:'useful:1:2',type:'useful',label:'강화 해제',target:'s_ot_sh_frost',partIndex:1,traitIndex:2,personaId:'ot_p_orpheus',partId:'ot_m_p2',traitId:'ot_m_t8'}
       ]
     },
     c_ot_yukari:{
       id:'c_ot_yukari',name:'유카리',declaredAt:nowTs+1,rolled:false,
       actions:[
-        {id:'ot_a_y1',actor:'c_ot_yukari',key:'guard:1:0',type:'guard',label:'바람 장막',target:'c_ot_makoto',partIndex:1,traitIndex:0,personaId:'ot_p_io',partId:'ot_y_p2',traitId:'ot_y_t2'},
-        {id:'ot_a_y2',actor:'c_ot_yukari',key:'attack:0:0',type:'attack',label:'갈',target:'s_ot_sh_pixie',partIndex:0,traitIndex:0,personaId:'ot_p_io',partId:'ot_y_p1',traitId:'ot_y_t1'}
+        {id:'ot_a_y1',actor:'c_ot_yukari',key:'useful:2:1',type:'useful',label:'정화',target:'c_ot_makoto',partIndex:2,traitIndex:1,personaId:'ot_p_io',partId:'ot_y_p3',traitId:'ot_y_t7'},
+        {id:'ot_a_y2',actor:'c_ot_yukari',key:'useful:1:1',type:'useful',label:'상태이상 치료',target:'c_ot_makoto',partIndex:1,traitIndex:1,personaId:'ot_p_io',partId:'ot_y_p2',traitId:'ot_y_t6'},
+        {id:'ot_a_y3',actor:'c_ot_yukari',key:'useful:3:0',type:'useful',label:'스쿠카쟈',target:'c_ot_yukari',partIndex:3,traitIndex:0,personaId:'ot_p_io',partId:'ot_y_p4',traitId:'ot_y_t4'}
       ]
     },
     s_ot_sh_frost:{

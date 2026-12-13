@@ -9891,14 +9891,14 @@ window.__VPImpactV3={bind,applyOne,hitForChar,hitForShadow,acceptResult,adjustAw
  css.textContent=`
    /* Shared P5 Ransom-Note Per-Character Cutout Typography */
    .p5-gap{display:inline-block;width:.28em}
-   .p5-ch{display:inline-block;padding:.04em .13em;margin:0 -.02em;line-height:.94;font-weight:900;transform:rotate(var(--r,0deg)) scale(var(--s,1));box-shadow:6px 6px 0 #0a0a0c;opacity:0;animation:p5ChIn .24s cubic-bezier(.16,1.35,.32,1) var(--d,0ms) forwards}
+   .p5-ch{display:inline-block;padding:.06em .16em;margin:0 -.01em;line-height:1.04;font-weight:900;letter-spacing:-.02em;transform:rotate(var(--r,0deg)) scale(var(--s,1));box-shadow:6px 6px 0 #0a0a0c;opacity:0;animation:p5ChIn .24s cubic-bezier(.16,1.35,.32,1) var(--d,0ms) forwards}
    .p5-ch.bk{background:#0a0a0c;color:#ffffff;border:4px solid #ffffff}
    .p5-ch.wh{background:#ffffff;color:#0a0a0c;border:4px solid #0a0a0c;box-shadow:6px 6px 0 #e60012}
    .p5-ch.rd{background:#e60012;color:#ffffff;border:4px solid #ffffff;box-shadow:6px 6px 0 #0a0a0c}
    @keyframes p5ChIn{0%{opacity:0;transform:rotate(calc(var(--r,0deg) * 2.2)) scale(calc(var(--s,1) * 1.75))}100%{opacity:1;transform:rotate(var(--r,0deg)) scale(var(--s,1))}}
 
    /* ===== 1. P5 COLLAGE PHASE BANNER (#vpP5PhaseFx) ===== */
-   #vpP5PhaseFx{position:fixed;inset:0;z-index:2147482600;pointer-events:none;overflow:hidden;font-family:'Black Han Sans','Noto Sans KR',sans-serif}
+   #vpP5PhaseFx{position:fixed;inset:0;z-index:2147482600;pointer-events:none;overflow:hidden;font-family:'Noto Sans KR','Nyang Sans','Malgun Gothic',sans-serif}
    #vpP5PhaseFx .p5p-shards{position:absolute;inset:0}
    #vpP5PhaseFx .p5p-shards .sh-k{position:absolute;left:4vw;right:6vw;top:36vh;height:210px;background:#0a0a0c;clip-path:polygon(4% 14%,96% 0,100% 82%,0 100%);background-image:radial-gradient(rgba(255,255,255,.16) 1.5px,transparent 1.5px);background-size:9px 9px;opacity:0;animation:p5Shard 1.24s cubic-bezier(.16,1,.3,1) forwards}
    #vpP5PhaseFx .p5p-shards .sh-w{position:absolute;left:8vw;right:8vw;top:38vh;height:184px;background:#ffffff;clip-path:polygon(0 8%,100% 0,95% 94%,3% 100%);opacity:0;animation:p5Shard 1.24s cubic-bezier(.16,1,.3,1) 25ms forwards}
@@ -9933,7 +9933,7 @@ window.__VPImpactV3={bind,applyOne,hitForChar,hitForShadow,acceptResult,adjustAw
    }
 
    /* ===== 2. P5 COLLAGE TURN BANNER (#vpP5TurnFx) ===== */
-   #vpP5TurnFx{position:fixed;inset:0;z-index:2147482500;pointer-events:none;overflow:hidden;font-family:'Black Han Sans','Noto Sans KR',sans-serif}
+   #vpP5TurnFx{position:fixed;inset:0;z-index:2147482500;pointer-events:none;overflow:hidden;font-family:'Noto Sans KR','Nyang Sans','Malgun Gothic',sans-serif}
    #vpP5TurnFx .p5t-shards i{position:absolute;opacity:0;animation:p5TurnSh 1.22s cubic-bezier(.16,1,.3,1) forwards}
    #vpP5TurnFx .p5t-shards .ts-r{left:3vw;right:8vw;top:33vh;height:250px;background:#e60012;clip-path:polygon(3% 8%,98% 0,94% 96%,0 88%);box-shadow:10px 10px 0 #0a0a0c}
    #vpP5TurnFx .p5t-shards .ts-w{left:6vw;right:12vw;top:36vh;height:208px;background:#ffffff;clip-path:polygon(0 12%,100% 2%,96% 90%,4% 100%);animation-delay:22ms}
@@ -9967,7 +9967,7 @@ window.__VPImpactV3={bind,applyOne,hitForChar,hitForShadow,acceptResult,adjustAw
    }
 
    /* ===== 3. P5 COLLAGE ATTACK / SKILL CUT-IN (#vpP5AtkFx) ===== */
-   #vpP5AtkFx{position:fixed;inset:0;z-index:2147482400;pointer-events:none;overflow:hidden;font-family:'Black Han Sans','Noto Sans KR',sans-serif}
+   #vpP5AtkFx{position:fixed;inset:0;z-index:2147482400;pointer-events:none;overflow:hidden;font-family:'Noto Sans KR','Nyang Sans','Malgun Gothic',sans-serif}
    #vpP5AtkFx .p5a-shards .as-k{position:absolute;left:5vw;right:5vw;top:29vh;height:200px;background:#0a0a0c;clip-path:polygon(0 18%,97% 0,100% 78%,5% 100%);opacity:0;animation:p5Shard var(--dur,960ms) cubic-bezier(.16,1,.3,1) forwards}
    #vpP5AtkFx .p5-zbolt{position:absolute;left:-4vw;top:18vh;width:108vw;height:44vh;opacity:0;filter:drop-shadow(9px 9px 0 #0a0a0c);animation:p5Bolt var(--dur,960ms) cubic-bezier(.16,1,.3,1) forwards}
    #vpP5AtkFx .p5a-burst{position:absolute;left:52%;top:42%;width:420px;height:420px;transform:translate(-50%,-50%);opacity:0;z-index:2;animation:p5Burst var(--dur,960ms) cubic-bezier(.16,1,.3,1) forwards}

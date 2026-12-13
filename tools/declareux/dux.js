@@ -1332,7 +1332,11 @@ function buildArrowSvg(rib,tid,actorId,withRing){
   const px=-Math.sin(ang)*hw,py=Math.cos(ang)*hw;
   const head=`${ex.toFixed(1)},${ey.toFixed(1)} ${(bx+px).toFixed(1)},${(by+py).toFixed(1)} ${(bx-px).toFixed(1)},${(by-py).toFixed(1)}`;
   const d=`M ${sx.toFixed(1)} ${sy.toFixed(1)} Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${ex.toFixed(1)} ${ey.toFixed(1)}`;
-  return (withRing?`<circle cx="${tx.toFixed(1)}" cy="${ty.toFixed(1)}" r="${(rad+6).toFixed(1)}" fill="none" stroke="rgba(255,30,56,.85)" stroke-width="3" stroke-dasharray="10 6"/>`:'')+
+  const isFig=tok.classList.contains('figure');
+  const ringSvg=!withRing?'':isFig
+    ?`<rect x="${(tr.left-6).toFixed(1)}" y="${(tr.top-6).toFixed(1)}" width="${(tr.width+12).toFixed(1)}" height="${(tr.height+10).toFixed(1)}" rx="6" fill="none" stroke="rgba(255,30,56,.85)" stroke-width="3" stroke-dasharray="12 7"/>`
+    :`<circle cx="${tx.toFixed(1)}" cy="${ty.toFixed(1)}" r="${(rad+6).toFixed(1)}" fill="none" stroke="rgba(255,30,56,.85)" stroke-width="3" stroke-dasharray="10 6"/>`;
+  return ringSvg+
     `<path d="${d}" fill="none" stroke="rgba(255,20,52,.42)" stroke-width="11" stroke-linecap="round"/>`+
     `<path d="${d}" fill="none" stroke="#ff1e38" stroke-width="4.2" stroke-linecap="round"/>`+
     `<path class="dux-arr-dash" d="${d}" fill="none" stroke="#ffe4e8" stroke-width="2" stroke-linecap="round" stroke-dasharray="9 15"/>`+

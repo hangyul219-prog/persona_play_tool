@@ -541,9 +541,22 @@ body.ooc-open #vpOmHud{right:calc(var(--dux-ooc-w,0px) + 18px)}
 
 /* Rotating golden target reticle for 1MORE target selection */
 #btToks .tk2.om-tgt-focus{z-index:26!important;filter:brightness(1.16) drop-shadow(0 0 14px rgba(255,212,0,.9))!important}
-#btToks .tk2.om-tgt-focus::before{
+#btToks .tk2.om-tgt-focus:not(.figure)::before{
   content:'';position:absolute;inset:-14px;border:3px dashed #ffd400;border-radius:50%;
   pointer-events:none;animation:omRetSpin 4s linear infinite;
+}
+#btToks .tk2.om-tgt-focus.figure::before{
+  content:'';position:absolute;inset:-8px -10px;pointer-events:none;
+  background:
+    linear-gradient(#ffd400,#ffd400) top left / 22px 3px no-repeat,
+    linear-gradient(#ffd400,#ffd400) top left / 3px 22px no-repeat,
+    linear-gradient(#ffd400,#ffd400) top right / 22px 3px no-repeat,
+    linear-gradient(#ffd400,#ffd400) top right / 3px 22px no-repeat,
+    linear-gradient(#ffd400,#ffd400) bottom left / 22px 3px no-repeat,
+    linear-gradient(#ffd400,#ffd400) bottom left / 3px 22px no-repeat,
+    linear-gradient(#ffd400,#ffd400) bottom right / 22px 3px no-repeat,
+    linear-gradient(#ffd400,#ffd400) bottom right / 3px 22px no-repeat;
+  filter:drop-shadow(0 0 6px #ffd400);
 }
 @keyframes omRetSpin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
 

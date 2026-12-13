@@ -26249,6 +26249,7 @@ const PAL={p5:{hp:0x6fe36b,aw:0xff2d55,acc:0xd6001c,acc2:'#ff1f3d',sub:'#ff1f3d'
 const cl=(v,a,b)=>Math.max(a,Math.min(b,v)),ease=k=>1-Math.pow(1-cl(k,0,1),3),inq=k=>cl(k,0,1)**3;
 const grad=(x0,y0,x1,y1,stops)=>{const fg=new P.FillGradient(x0,y0,x1,y1);for(const [o,col] of stops)fg.addColorStop(o,col);return fg;};
 const ditherDots=(g,x0,y0,w,h,col,alpha=.45,step=6,dir=1)=>{for(let y=y0+2,row=0;y<y0+h-1;y+=step,row++){const ox=(row%2)*(step*.5);for(let x=x0+ox+2;x<x0+w-1;x+=step){const t=dir>0?(x-x0)/Math.max(1,w):1-(x-x0)/Math.max(1,w);const r=t*2.1;if(r>.55)g.circle(x,y,r).fill({color:col,alpha:alpha*(.35+t*.65)});}}};
+const lensFlare=(g,x,y,rad=16,col=0x7cf6ff)=>{g.circle(x,y,rad).fill({color:col,alpha:.16});g.circle(x,y,rad*.52).fill({color:0xffffff,alpha:.32});g.ellipse(x,y,rad*2.2,rad*.16).fill({color:col,alpha:.55});g.ellipse(x,y,rad*1.3,rad*.1).fill({color:0xffffff,alpha:.9});g.ellipse(x,y,rad*.14,rad*.95).fill({color:0xffffff,alpha:.65});};
 const TX=new Map;// url → Promise<Texture>
 function tex(u){if(!u)return Promise.resolve(null);let t=TX.get(u);if(!t){t=new Promise(r=>{const i=new Image;i.crossOrigin='anonymous';i.onload=()=>{try{r(P.Texture.from(i))}catch(e){r(null)}};i.onerror=()=>{TX.delete(u);r(null)};i.src=u});TX.set(u,t)}return t}
 const A=()=>ART[th()];
@@ -26335,20 +26336,30 @@ async function queue(M,W,a){// Theme-bespoke frame-breaking turn-order strip (P3
   /* ---- 1. Theme-matched ROUND emblem ---- */
   const R=new P.Container();
   if(T==='p3'){
-    // P3 Reload Logo style: luminous cyan->cobalt gradient + soft translucent white slab
-    const bw3=88,bh3=56,sk3=10,g=new P.Graphics();
+    // P3 Reload: Vivid underwater cyan->cobalt, magenta/cyan chromatic aberration, water caustics & anamorphic lens flare
+    const bw3=90,bh3=56,sk3=10,g=new P.Graphics(),fl=new P.Graphics();
     R.y=railY-bh3*.5;
-    const gWhite=grad(0,0,bw3,bh3,[[0,'rgba(255,255,255,0.96)'],[0.7,'rgba(224,242,255,0.9)'],[1,'rgba(190,230,255,0.68)']]);
-    const gCyan=grad(0,0,bw3*.54,bh3,[[0,'#42e3ff'],[0.55,'#14b4ff'],[1,'#1248ff']]);
-    const gSub=grad(0,bh3,bw3,bh3,[[0,'#1248ff'],[0.7,'#22c1ff'],[1,'rgba(34,193,255,0)']]);
+    // Chromatic aberration RGB split shadow (hot magenta bottom-right + electric cyan top-left)
+    g.moveTo(sk3+3,3).lineTo(bw3+3,3).lineTo(bw3-sk3+3,bh3+3).lineTo(3,bh3+3).closePath().fill({color:0xff1e8a,alpha:.68});
+    g.moveTo(sk3-2,-2).lineTo(bw3-2,-2).lineTo(bw3-sk3-2,bh3-2).lineTo(-2,bh3-2).closePath().fill({color:0x00f0ff,alpha:.45});
+    const gWhite=grad(0,0,bw3,bh3,[[0,'rgba(255,255,255,0.98)'],[0.65,'rgba(224,248,255,0.92)'],[1,'rgba(175,235,255,0.75)']]);
+    const gCyan=grad(0,0,bw3*.56,bh3,[[0,'#52f6ff'],[0.45,'#00c2ff'],[1,'#0c4dff']]);
+    const gSub=grad(0,bh3,bw3,bh3,[[0,'#ff1e8a'],[0.45,'#00e5ff'],[1,'rgba(0,229,255,0)']]);
     g.moveTo(sk3,0).lineTo(bw3,0).lineTo(bw3-sk3,bh3).lineTo(0,bh3).closePath().fill(gWhite);
-    g.moveTo(sk3,0).lineTo(bw3*.54,0).lineTo(bw3*.38,bh3).lineTo(0,bh3).closePath().fill(gCyan);
-    g.moveTo(0,bh3).lineTo(bw3-sk3,bh3).lineTo(bw3-sk3-3,bh3+4).lineTo(-3,bh3+4).closePath().fill(gSub);
+    g.moveTo(sk3,0).lineTo(bw3*.55,0).lineTo(bw3*.38,bh3).lineTo(0,bh3).closePath().fill(gCyan);
+    // Water-surface caustic light bands inside cyan wedge
+    g.moveTo(sk3+12,0).lineTo(sk3+22,0).lineTo(14,bh3).lineTo(6,bh3).closePath().fill({color:0xffffff,alpha:.28});
+    g.moveTo(sk3+28,0).lineTo(sk3+33,0).lineTo(24,bh3).lineTo(20,bh3).closePath().fill({color:0x7cf6ff,alpha:.24});
+    g.moveTo(0,bh3).lineTo(bw3-sk3,bh3).lineTo(bw3-sk3-3,bh3+3.5).lineTo(-3,bh3+3.5).closePath().fill(gSub);
     R.addChild(g);
     const t1=txt('ROUND',10,'#ffffff',0,{fontFamily:"'Noto Sans KR',sans-serif",fontWeight:'900',fontStyle:'italic'});
     t1.anchor.set(.5);t1.x=bw3*.27;t1.y=bh3*.5;t1.rotation=-.12;R.addChild(t1);
-    const t2=txt(String(M.round).padStart(2,'0'),28,'#091730',0,{fontWeight:'900',fontStyle:'italic'});
+    const t2=txt(String(M.round).padStart(2,'0'),28,'#061a44',0,{fontWeight:'900',fontStyle:'italic'});
     t2.anchor.set(.5);t2.x=bw3*.68;t2.y=bh3*.52;R.addChild(t2);
+    // Anamorphic lens flare glint at top-left vertex
+    lensFlare(fl,sk3+3,3,13,0x52f6ff);
+    R.addChild(fl);
+    c.vbh={p3Flare:fl};
     x=bw3+20;
   }else if(T==='p4'){
     const bw4=82,bh4=62,g=new P.Graphics();
@@ -26409,28 +26420,38 @@ async function queue(M,W,a){// Theme-bespoke frame-breaking turn-order strip (P3
   const buildCard=async(f,idx,w,h,img,name,big,isFoe,dimHex,stateHex,badgeTxt,badgeCol)=>{
     const g=new P.Graphics();
     if(T==='p3'){
-      // P3 Reload Party-List style: gradient cyan/cobalt/crimson diagonal wedge + right-fading dark ink slab (open top!)
-      const barTop=Math.round(h*.3),sk=10;
+      // P3 Reload: Underwater royal-cobalt/aqua caustics + magenta/cyan chromatic aberration + lens flare!
+      const barTop=Math.round(h*.28),sk=10;
+      // Chromatic aberration edge split (vivid hot magenta on active/big, subtle cyan/magenta on normal)
+      if(big){
+        g.moveTo(sk+3,barTop+3).lineTo(w+3,barTop+3).lineTo(w-sk+3,h+3).lineTo(3,h+3).closePath().fill({color:0xff1e8a,alpha:.82});
+        g.moveTo(sk-2,barTop-2).lineTo(w-2,barTop-2).lineTo(w-sk-2,h-2).lineTo(-2,h-2).closePath().fill({color:0x00f0ff,alpha:.62});
+      }else{
+        g.moveTo(sk+2,barTop+2).lineTo(w+2,barTop+2).lineTo(w-sk+2,h+2).lineTo(2,h+2).closePath().fill({color:isFoe?0xff1e8a:0x00e5ff,alpha:.36});
+      }
       const gSlab=dimHex!=null
-        ?grad(0,0,w,0,[[0,'rgba(8,24,18,0.92)'],[0.75,'rgba(8,24,18,0.68)'],[1,'rgba(8,24,18,0.28)']])
+        ?grad(0,0,w,0,[[0,'rgba(6,28,22,0.92)'],[0.75,'rgba(6,28,22,0.65)'],[1,'rgba(6,28,22,0.22)']])
         :big
-          ?grad(0,0,w,0,[[0,'rgba(255,255,255,0.98)'],[0.72,'rgba(224,242,255,0.88)'],[1,'rgba(186,230,253,0.45)']])
-          :grad(0,0,w,0,[[0,'rgba(4,10,24,0.95)'],[0.7,'rgba(6,16,38,0.78)'],[1,'rgba(6,16,38,0.28)']]);
+          ?grad(0,0,w,0,[[0,'rgba(255,255,255,0.98)'],[0.72,'rgba(220,248,255,0.92)'],[1,'rgba(160,235,255,0.52)']])
+          :isFoe
+            ?grad(0,0,w,0,[[0,'rgba(44,6,26,0.94)'],[0.7,'rgba(26,6,28,0.78)'],[1,'rgba(18,4,22,0.26)']])
+            :grad(0,0,w,0,[[0,'rgba(8,34,98,0.94)'],[0.68,'rgba(6,24,72,0.8)'],[1,'rgba(4,16,52,0.26)']]);
       const gWedge=stateHex
         ?grad(0,barTop,w*.56,h,[[0,'#4ade80'],[1,'#059669']])
         :isFoe
-          ?grad(0,barTop,w*.56,h,[[0,'#ff335c'],[0.6,'#e0002e'],[1,'#7a0822']])
+          ?grad(0,barTop,w*.56,h,[[0,'#ff2a6d'],[0.55,'#e00034'],[1,'#7d0028']])
           :big
-            ?grad(0,barTop,w*.56,h,[[0,'#38e0ff'],[0.5,'#148bff'],[1,'#1248ff']])
-            :grad(0,barTop,w*.56,h,[[0,'#38dcff'],[0.65,'#14a8ff'],[1,'#0d56e6']]);
+            ?grad(0,barTop,w*.56,h,[[0,'#52f6ff'],[0.45,'#00b4ff'],[1,'#1248ff']])
+            :grad(0,barTop,w*.56,h,[[0,'#42ecff'],[0.55,'#009eff'],[1,'#1248ff']]);
       g.moveTo(sk,barTop).lineTo(w,barTop).lineTo(w-sk,h).lineTo(0,h).closePath().fill(gSlab);
       g.moveTo(sk,barTop).lineTo(w*.56,barTop).lineTo(w*.28,h).lineTo(0,h).closePath().fill(gWedge);
-      // Soft diagonal refraction highlight
-      g.moveTo(w*.56,barTop).lineTo(w*.62,barTop).lineTo(w*.34,h).lineTo(w*.28,h).closePath().fill({color:0xffffff,alpha:big?.5:.2});
-      if(big){
-        const gLine=grad(0,h,w,h,[[0,'#38e0ff'],[0.7,'#1248ff'],[1,'rgba(18,72,255,0)']]);
-        g.moveTo(0,h).lineTo(w-sk,h).lineTo(w-sk-3,h+4).lineTo(-3,h+4).closePath().fill(gLine);
-      }
+      // Underwater caustic light bands
+      g.moveTo(w*.56,barTop).lineTo(w*.64,barTop).lineTo(w*.36,h).lineTo(w*.28,h).closePath().fill({color:0xffffff,alpha:big?.55:.28});
+      g.moveTo(w*.7,barTop).lineTo(w*.75,barTop).lineTo(w*.47,h).lineTo(w*.42,h).closePath().fill({color:0x7cf6ff,alpha:big?.32:.18});
+      // Bottom chromatic refraction line
+      const gLine=grad(0,h,w,h,big?[[0,'#ff1e8a'],[0.45,'#00f0ff'],[1,'rgba(0,240,255,0)']]:[[0,isFoe?'#ff2a6d':'#00e5ff'],[0.75,isFoe?'rgba(255,42,109,0.3)':'rgba(18,72,255,0.4)'],[1,'rgba(0,0,0,0)']]);
+      g.moveTo(0,h).lineTo(w-sk,h).lineTo(w-sk-2,h+(big?3.5:2)).lineTo(-2,h+(big?3.5:2)).closePath().fill(gLine);
+      if(big)lensFlare(g,sk+2,barTop+2,11,0x52f6ff);
       f.addChild(g);
       await drawPortraitFree(f,img,name,w*.54,h-2,Math.min(w,h),isFoe,dimHex);
       if(badgeTxt!=null&&badgeTxt!==''){
@@ -26570,51 +26591,62 @@ function menuItems(){const L=[],click=s=>{const b=document.querySelector(s);if(b
   return L}
 function menu(W,Hh,a){const c=new P.Container(),T=th(),isP3=T==='p3';
   if(isP3){
-    // Persona 3 Reload Battle Command style: gradient sky-cyan->cobalt circle + glowing sweeping arc + bold white italic MENU
-    const rad=26,cx=62,cy=Hh-58,b=new P.Container(),arcC=new P.Container(),g=new P.Graphics(),ag=new P.Graphics();
+    // Persona 3 Reload: Luminous underwater cyan->cobalt orb + magenta/cyan chromatic arcs + anamorphic lens flare!
+    const rad=26,cx=62,cy=Hh-58,b=new P.Container(),arcC=new P.Container(),g=new P.Graphics(),ag=new P.Graphics(),fl=new P.Graphics();
     b.x=cx;b.y=cy;
-    // Outer translucent cobalt halo + crisp sweeping crescent arc (rotates & expands on hover!)
-    ag.arc(-2,0,rad+10,Math.PI*.58,Math.PI*1.82).stroke({color:0x22c1ff,width:10,alpha:.22,cap:'round'});
-    ag.arc(-2,0,rad+9,Math.PI*.62,Math.PI*1.78).stroke({color:0x1248ff,width:6,alpha:.95,cap:'butt'});
+    // Chromatic aberration RGB-split outer crescent arcs (magenta + electric cyan + royal cobalt!)
+    ag.arc(1,2,rad+10,Math.PI*.60,Math.PI*1.80).stroke({color:0xff1e8a,width:5,alpha:.58,cap:'butt'});
+    ag.arc(-4,-1,rad+11,Math.PI*.56,Math.PI*1.84).stroke({color:0x00f0ff,width:9,alpha:.24,cap:'round'});
+    ag.arc(-2,0,rad+9,Math.PI*.62,Math.PI*1.78).stroke({color:0x1248ff,width:6,alpha:.96,cap:'butt'});
     arcC.addChild(ag);b.addChild(arcC);
-    // Luminous cyan->cobalt gradient circle
-    const gOrb=grad(-rad,-rad,rad,rad,H.menu?[[0,'#38dcff'],[0.5,'#1248ff'],[1,'#092166']]:[[0,'#5ce6ff'],[0.55,'#14b4ff'],[1,'#1248ff']]);
+    // Luminous underwater cyan->cobalt gradient orb + caustic shimmer
+    const gOrb=grad(-rad,-rad,rad,rad,H.menu?[[0,'#52f6ff'],[0.45,'#0c62ff'],[1,'#091d5c']]:[[0,'#7cf8ff'],[0.48,'#00b4ff'],[1,'#1248ff']]);
     g.circle(0,0,rad).fill(gOrb);
-    // Soft upper gloss crescent
-    g.ellipse(-5,-10,14,7).fill({color:0xffffff,alpha:.22});
-    g.moveTo(-12,14).lineTo(18,14).lineTo(15,17).lineTo(-15,17).closePath().fill(grad(-15,14,18,14,[[0,'rgba(255,255,255,0.95)'],[1,'rgba(255,255,255,0.1)']]));
+    g.ellipse(-6,-10,15,7).fill({color:0xffffff,alpha:.3});
+    g.ellipse(8,10,12,5).fill({color:0x7cf6ff,alpha:.22});
+    g.moveTo(-12,14).lineTo(18,14).lineTo(15,17).lineTo(-15,17).closePath().fill(grad(-15,14,18,14,[[0,'rgba(255,255,255,0.95)'],[0.6,'rgba(0,240,255,0.7)'],[1,'rgba(255,30,138,0)']]));
     b.addChild(g);
     const l=txt('MENU',19,'#ffffff',4,{fontStyle:'italic'});
     l.anchor.set(0,.5);l.x=-16;l.y=-2;b.addChild(l);
-    b.vbh={menuBtn:true,theme:'p3',arc:arcC,bx:cx,by:cy};
+    lensFlare(fl,-14,-15,15,0x7cf6ff);
+    b.addChild(fl);
+    b.vbh={menuBtn:true,theme:'p3',arc:arcC,flare:fl,bx:cx,by:cy};
     c.addChild(b);
     hit(cx-rad-10,cy-rad-10,rad*2+46,rad*2+20,()=>{H.menu=!H.menu;H.menuAt=performance.now();H.menuClickAt=performance.now();H.sig='';try{window.__VPSfx?.('ui')}catch(_){}},'menu');
     if(H.menu){
-      const L=menuItems(),iw=196,ih=35,step=40,sk=10;
+      // P3 Reload Menu (Image 2 ROLLBACK + Image 3 마하갈): underwater royal-cobalt glass blades -> hover snaps to stark white + hot-magenta chromatic fringe + blazing crimson text + lens flare!
+      const L=menuItems(),iw=204,ih=36,step=41,sk=11;
       L.forEach((it,k)=>{
         const r=new P.Container(),rg=new P.Graphics(),hl=new P.Graphics();
-        const bx0=18+k*3,by0=cy-rad-22-(k+1)*step;
+        const bx0=20+k*3,by0=cy-rad-22-(k+1)*step;
         r.x=bx0;r.y=by0;
-        // Right-fading deep ink bar
-        const gBar=grad(0,0,iw,0,[[0,'rgba(2,8,20,0.95)'],[0.68,'rgba(4,14,34,0.82)'],[1,'rgba(4,14,34,0.16)']]);
+        // Translucent underwater cobalt-blue blade fading softly on the right
+        const gBar=grad(0,0,iw,0,[[0,'rgba(8,36,112,0.94)'],[0.62,'rgba(12,54,158,0.8)'],[1,'rgba(10,36,110,0.14)']]);
         rg.moveTo(sk,0).lineTo(iw,0).lineTo(iw-sk,ih).lineTo(0,ih).closePath().fill(gBar);
-        // Gradient cyan/cobalt diagonal left wedge
+        // Luminous cyan->cobalt left wedge + water caustic sheen
         const gW=k%2===0
-          ?grad(0,0,54,ih,[[0,'#42e3ff'],[1,'#0d74ff']])
-          :grad(0,0,54,ih,[[0,'#24b4ff'],[1,'#1248ff']]);
+          ?grad(0,0,56,ih,[[0,'#52f6ff'],[1,'#0e68ff']])
+          :grad(0,0,56,ih,[[0,'#24d4ff'],[1,'#1248ff']]);
         rg.moveTo(sk,0).lineTo(54,0).lineTo(38,ih).lineTo(0,ih).closePath().fill(gW);
-        // Hover highlight sweep overlay (fades in smoothly in tick())
-        hl.moveTo(sk,0).lineTo(iw,0).lineTo(iw-sk,ih).lineTo(0,ih).closePath().fill(grad(0,0,iw,0,[[0,'rgba(56,224,255,0.42)'],[0.65,'rgba(20,180,255,0.22)'],[1,'rgba(20,180,255,0)']]));
-        hl.moveTo(0,ih-2).lineTo(iw-sk,ih-2).lineTo(iw-sk-2,ih).lineTo(-2,ih).closePath().fill(grad(0,ih,iw,ih,[[0,'#ffffff'],[0.7,'#38e0ff'],[1,'rgba(56,224,255,0)']]));
+        rg.moveTo(58,0).lineTo(66,0).lineTo(50,ih).lineTo(42,ih).closePath().fill({color:0x7cf6ff,alpha:.22});
+        // Hover state (Image 2 ROLLBACK / Image 3 마하갈): hot-magenta chromatic shadow + stark white sharp blade + lens flare!
+        hl.moveTo(sk+3,4).lineTo(iw+6,4).lineTo(iw-sk+3,ih+4).lineTo(3,ih+4).closePath().fill({color:0xff1e8a,alpha:.92});
+        hl.moveTo(sk-2,-2).lineTo(iw+2,-2).lineTo(iw-sk-2,ih-2).lineTo(-2,ih-2).closePath().fill({color:0x00f0ff,alpha:.55});
+        hl.moveTo(sk,0).lineTo(iw+4,0).lineTo(iw-sk,ih).lineTo(-4,ih).closePath().fill({color:0xffffff,alpha:.98});
+        lensFlare(hl,sk+4,ih*.5,13,0x52f6ff);
         hl.alpha=0;
         r.addChild(rg,hl);
         const en=txt(it.en||'',9.5,'#ffffff',0,{fontWeight:'900',fontStyle:'italic'});
         en.anchor.set(.5);en.x=25;en.y=ih*.5;en.rotation=-.18;r.addChild(en);
-        const t=txt(it.lab,14,'#ffffff',0,{fontFamily:"'Noto Sans KR',sans-serif",fontWeight:'900',fontStyle:'italic'});
+        const t=txt(it.lab,14,'#d8f8ff',2,{fontFamily:"'Noto Sans KR',sans-serif",fontWeight:'900',fontStyle:'italic'});
         t.anchor.set(0,.5);t.x=62;t.y=ih*.5;r.addChild(t);
+        const tHot=txt(it.lab,14.5,'#d90024',0,{fontFamily:"'Noto Sans KR',sans-serif",fontWeight:'900',fontStyle:'italic'});
+        tHot.anchor.set(0,.5);tHot.x=62;tHot.y=ih*.5;tHot.alpha=0;r.addChild(tHot);
+        const enHot=txt(it.en||'',9.5,'#0a2878',0,{fontWeight:'900',fontStyle:'italic'});
+        enHot.anchor.set(.5);enHot.x=25;enHot.y=ih*.5;enHot.rotation=-.18;enHot.alpha=0;r.addChild(enHot);
         c.addChild(r);
-        r.vbh={menuItem:true,theme:'p3',k,bx:bx0,by:by0,tag:'menu:'+it.lab,hl};
-        hit(bx0,by0,iw+16,ih,()=>{H.menu=false;H.menuClickAt=performance.now();H.sig='';try{window.__VPSfx?.('ui')}catch(_){};it.fn?it.fn():it.e.click()},'menu:'+it.lab);
+        r.vbh={menuItem:true,theme:'p3',k,bx:bx0,by:by0,tag:'menu:'+it.lab,hl,tDark:tHot,enHot};
+        hit(bx0-4,by0,iw+20,ih,()=>{H.menu=false;H.menuClickAt=performance.now();H.sig='';try{window.__VPSfx?.('ui')}catch(_){};it.fn?it.fn():it.e.click()},'menu:'+it.lab);
       });
     }
     return c;
@@ -26763,7 +26795,7 @@ function tick(){if(document.hidden){H.hud?.ticker?.stop();return}const want=acti
   if(PL.btM&&$('#btWrap')&&(H.sig===''||t-(H.sigT||0)>=120)){H.sigT=t;const s=sig();if(s!==H.sig){H.sig=s;build().catch(e=>{console.warn('vbh build',e);H.sig='';H.sigT=0})}}
   const now=performance.now(),k=ease((now-H.born)/600),root=H.hud.stage.children[0];if(!root)return;
   const oocEl=document.querySelector('#plOoc,.pl-ooc'),oocRaw=oocEl?Math.max(0,innerWidth-oocEl.getBoundingClientRect().left):0;H.oocCur=oocRaw>0?(oocRaw+12)/UK():0;
-  for(const c of root.children){if(!c.vbh)continue;if(c.vbh.bx!=null){c.x=c.vbh.bx-(H.oocCur||0)+(1-ease((now-H.born-c.vbh.i*70)/500))*420+(c.vbh.turn?Math.sin(now/260)*3:0)}if(c.vbh.rings){for(const rg of c.vbh.rings){const ph=((now/1500+rg.off)%1),sc=1-.82*ph;rg.g.scale.set(sc);rg.g.alpha=Math.sin(ph*Math.PI)*.9;}}}
+  for(const c of root.children){if(!c.vbh)continue;if(c.vbh.bx!=null){c.x=c.vbh.bx-(H.oocCur||0)+(1-ease((now-H.born-c.vbh.i*70)/500))*420+(c.vbh.turn?Math.sin(now/260)*3:0)}if(c.vbh.p3Flare){c.vbh.p3Flare.alpha=.65+Math.sin(now/480)*.28;c.vbh.p3Flare.scale.set(1+Math.sin(now/620)*.12);}if(c.vbh.rings){for(const rg of c.vbh.rings){const ph=((now/1500+rg.off)%1),sc=1-.82*ph;rg.g.scale.set(sc);rg.g.alpha=Math.sin(ph*Math.PI)*.9;}}}
   // 60fps interactive hover animations on Turn-Order Queue cards (all 3 themes!)
   const qRoot=root.children[0];
   if(qRoot&&qRoot.children){
@@ -26797,6 +26829,7 @@ function tick(){if(document.hidden){H.hud?.ticker?.stop();return}const want=acti
           const aSc=hov||H.menu?1.09:1;
           v.arc.scale.x+=(aSc-v.arc.scale.x)*.18;v.arc.scale.y=v.arc.scale.x;
         }
+        if(v.flare){const fa=(hov||H.menu?1:.62)+Math.sin(now/340)*.22;v.flare.alpha=cl(fa,.25,1);const fs=(hov?1.25:1)+Math.sin(now/420)*.08;v.flare.scale.set(fs);}
         if(v.dial&&v.knob){
           // P4: concentric broadcast rings gently orbit & central TV channel knob physically clicks/turns!
           const dRot=(H.menu?.9:0)+(hov?now/900:now/3200);
@@ -26824,6 +26857,7 @@ function tick(){if(document.hidden){H.hud?.ticker?.stop();return}const want=acti
         mc.rotation+=(tgtRot-mc.rotation)*.22;
         if(v.hl){const tgtA=hov?1:0;v.hl.alpha+=(tgtA-v.hl.alpha)*.28;}
         if(v.tDark){const tgtA=hov?1:0;v.tDark.alpha+=(tgtA-v.tDark.alpha)*.28;}
+        if(v.enHot){const tgtA=hov?1:0;v.enHot.alpha+=(tgtA-v.enHot.alpha)*.28;}
         if(v.redBg){
           const rX=hov?10:0;
           v.redBg.x+=(rX-v.redBg.x)*.26;

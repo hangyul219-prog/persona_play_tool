@@ -1365,7 +1365,7 @@ function paintAffScreen(inBattle){
     document.addEventListener('pointerdown',e=>{
       if(!AFF_OPEN)return;
       if(e.target?.closest?.('#vpRsxAffScreen .rsx-aff-canvas,#vpRsxAffScreen .rsx-aff-bar,#vpRsxAffTab,#plOoc,.pl-ooc'))return;
-      AFF_OPEN=false;paintAffinityScreen(plBtModel());
+      AFF_OPEN=false;paintAffScreen(true);
     },true);
   }
   if(!scr){

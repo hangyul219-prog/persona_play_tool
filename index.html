@@ -30236,18 +30236,18 @@ function buildSamplePCs(room){
   p1.id='ot_p_orpheus';p1.name='오르페우스';p1.arcana='광대';p1.fav='음악 감상';
   p1.aff={화염:'res',전격:'weak',주원:'weak'};p1.awesome=1;
   p1.parts=[
-    {...mkPart('하프의 팔',3),id:'ot_m_p1',traits:[
+    {...mkPart('하프의 팔',3),id:'ot_m_p1',diceAdj:5,traits:[
       {id:'ot_m_t1',type:'공격',name:'아기',elem:'화염',ex:{위력:1,유연성:2}},
       {id:'ot_m_t2',type:'유용',name:'타루카쟈',elem:'',ex:{'효과 강화':1,'항상 성공':1}}
     ]},
-    {...mkPart('강철 몸통',3),id:'ot_m_p2',traits:[
+    {...mkPart('강철 몸통',3),id:'ot_m_p2',diceAdj:4,traits:[
       {id:'ot_m_t3',type:'방어',name:'가드',elem:'',ex:{'효과 강화':2,'반격 피해':2}},
       {id:'ot_m_t4',type:'공격',name:'돌격',elem:'물리',ex:{}}
     ]},
-    {...mkPart('불꽃 망토',2),id:'ot_m_p3',traits:[
+    {...mkPart('불꽃 망토',2),id:'ot_m_p3',diceAdj:4,traits:[
       {id:'ot_m_t5',type:'공격',name:'마하라기',elem:'화염',ex:{범위:2}}
     ]},
-    {...mkPart('가면',2),id:'ot_m_p4',traits:[
+    {...mkPart('가면',2),id:'ot_m_p4',diceAdj:5,traits:[
       {id:'ot_m_t6',type:'치유',name:'디아',elem:'',ex:{치유:2,'효과 강화':1}}
     ]}
   ];
@@ -30264,16 +30264,16 @@ function buildSamplePCs(room){
   p2.id='ot_p_io';p2.name='이오';p2.arcana='연인';p2.fav='궁도';
   p2.aff={질풍:'res',전격:'weak'};p2.awesome=1;
   p2.parts=[
-    {...mkPart('바람의 활',3),id:'ot_y_p1',pex:{'반격 피해':2},traits:[
+    {...mkPart('바람의 활',3),id:'ot_y_p1',diceAdj:2,pex:{'반격 피해':2},traits:[
       {id:'ot_y_t1',type:'공격',name:'갈',elem:'질풍',ex:{고속:1}}
     ]},
-    {...mkPart('날개',3),id:'ot_y_p2',pex:{'반격 피해':2},traits:[
+    {...mkPart('날개',3),id:'ot_y_p2',diceAdj:1,pex:{'반격 피해':2},traits:[
       {id:'ot_y_t2',type:'방어',name:'바람 장막',elem:'',ex:{}}
     ]},
-    {...mkPart('빛의 고리',2),id:'ot_y_p3',traits:[
+    {...mkPart('빛의 고리',2),id:'ot_y_p3',diceAdj:6,traits:[
       {id:'ot_y_t3',type:'치유',name:'메디아',elem:'',ex:{치유:3,범위:1}}
     ]},
-    {...mkPart('이오의 왕관',2),id:'ot_y_p4',traits:[
+    {...mkPart('이오의 왕관',2),id:'ot_y_p4',diceAdj:3,traits:[
       {id:'ot_y_t4',type:'유용',name:'스쿠카쟈',elem:'',ex:{'항상 성공':1}}
     ]}
   ];
@@ -30288,23 +30288,23 @@ function buildSampleShadows(){
       id:'ot_sh_frost',name:'잭 프로스트',arcana:'마법사',ap:9,greater:false,awesome:0,
       weak:'화염',res:'빙결',fav:'농담',down:false,ailment:'',buffs:{라쿠카쟈:2},
       parts:[
-        {lo:1,hi:5,name:'얼음 몸통',dice:6,hp:5,dmg:1,over:0,q:'공격(빙결, 위력 x2, 고속 x1), 공격(화염, 고속 x1), 방어',brains:null},
-        {lo:6,hi:10,name:'개구쟁이 얼굴',dice:5,hp:5,dmg:0,over:0,q:'유용: 라쿠카쟈',brains:5}
+        {lo:1,hi:5,name:'얼음 몸통',dice:7,hp:5,dmg:1,over:0,q:'공격(빙결, 위력 x2, 고속 x1), 공격(화염, 고속 x1), 방어',brains:null},
+        {lo:6,hi:10,name:'개구쟁이 얼굴',dice:6,hp:5,dmg:0,over:0,q:'유용: 라쿠카쟈',brains:5}
       ]
     },
     {
       id:'ot_sh_pixie',name:'픽시',arcana:'연인',ap:6,greater:false,awesome:0,
       weak:'주원',res:'전격',fav:'장난',down:false,ailment:'',buffs:{},
       parts:[
-        {lo:1,hi:5,name:'요정의 날개',dice:5,hp:4,dmg:0,over:0,q:'공격(전격), 치유 x2',brains:5},
-        {lo:6,hi:10,name:'작은 몸',dice:4,hp:4,dmg:0,over:0,q:'방어, 유용: 스쿠카쟈',brains:null}
+        {lo:1,hi:5,name:'요정의 날개',dice:6,hp:4,dmg:0,over:0,q:'공격(전격), 치유 x2',brains:5},
+        {lo:6,hi:10,name:'작은 몸',dice:6,hp:4,dmg:0,over:0,q:'방어, 유용: 스쿠카쟈',brains:null}
       ]
     },
     {
       id:'ot_sh_slime',name:'슬라임',arcana:'전차',ap:4,greater:false,awesome:0,
       weak:'화염, 빙결',res:'물리',fav:'습기',down:true,ailment:'화상',buffs:{타룬다:1},
       parts:[
-        {lo:1,hi:6,name:'점액 몸체',dice:5,hp:6,dmg:2,over:0,q:'공격(물리, 위력 x1), 방어',brains:null},
+        {lo:1,hi:6,name:'점액 몸체',dice:6,hp:6,dmg:2,over:0,q:'공격(물리, 위력 x1), 방어',brains:null},
         {lo:7,hi:10,name:'핵',dice:6,hp:3,dmg:0,over:0,q:'상태이상: 독 x2',brains:6}
       ]
     }

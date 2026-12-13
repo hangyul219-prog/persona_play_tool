@@ -90,72 +90,34 @@ function buildP3OneMoreHtml(actorName,reason){
   `</div>`;
 }
 
-function captureP5BgCanvasDataUrl(){
-  try{
-    const cvs=[...document.querySelectorAll('canvas.vt3d, #vt3d, #btStage canvas, canvas.vt-gl')].filter(c=>{
-      const r=c.getBoundingClientRect();
-      return r.width>100&&r.height>100&&getComputedStyle(c).display!=='none';
-    });
-    if(!cvs.length)return '';
-    const src=cvs[0];
-    const scale=Math.min(1,1280/Math.max(1,src.width||window.innerWidth));
-    const w=Math.max(2,Math.round((src.width||window.innerWidth)*scale));
-    const h=Math.max(2,Math.round((src.height||window.innerHeight)*scale));
-    const tmp=document.createElement('canvas');
-    tmp.width=w;tmp.height=h;
-    const ctx=tmp.getContext('2d');
-    ctx.drawImage(src,0,0,w,h);
-    return tmp.toDataURL('image/jpeg',0.82);
-  }catch(_){return '';}
-}
-
-function buildP5SnapClone(bgUrl){
-  const wrap=document.createElement('div');
-  wrap.className='p5-snap-scene';
-  if(bgUrl){
-    const img=document.createElement('img');
-    img.className='p5-snap-bgimg';
-    img.src=bgUrl;
-    wrap.appendChild(img);
-  }
-  const map=document.getElementById('btMap');
-  if(map){
-    const r=map.getBoundingClientRect();
-    const cl=map.cloneNode(true);
-    cl.removeAttribute('id');
-    cl.querySelectorAll('[id]').forEach(n=>n.removeAttribute('id'));
-    cl.querySelectorAll('canvas,video').forEach(n=>n.remove());
-    cl.style.cssText=`position:fixed;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;margin:0;pointer-events:none;transform:none;`;
-    wrap.appendChild(cl);
-  }
-  return wrap;
-}
-
 function buildP5OneMoreHtml(actorName,reason){
-  const shards=Array.from({length:10},(_,i)=>{
-    const x=16+((i*6.8)%68),y=20+((i*15)%56);
-    const dx=((i%2?1:-1)*(160+(i*47)%220));
-    const dy=((i%3-1)*(120+(i*31)%180));
-    const rot=((i%2?1:-1)*(90+(i*53)%190));
-    const col=i%4===0?'#e60012':i%3===0?'#111216':'#ffffff';
-    const w=22+(i%4)*14,h=12+(i%3)*10;
-    const dl=(0.13+(i%4)*0.03).toFixed(2);
+  const starPath=`M12 0L15.1 8.2L24 9.1L17.2 14.8L19.4 23.5L12 18.7L4.6 23.5L6.8 14.8L0 9.1L8.9 8.2Z`;
+  const stars=[
+    {x:'20%',y:'26%',s:42,c:'#ffffff',d:'.14s',r:-18},
+    {x:'78%',y:'22%',s:50,c:'#e60012',d:'.18s',r:22},
+    {x:'16%',y:'68%',s:36,c:'#e60012',d:'.22s',r:-28},
+    {x:'82%',y:'66%',s:40,c:'#ffffff',d:'.20s',r:16},
+    {x:'34%',y:'18%',s:26,c:'#09090c',d:'.25s',r:12},
+    {x:'66%',y:'74%',s:30,c:'#09090c',d:'.24s',r:-14}
+  ].map(st=>`<i class="p5-om-star" style="left:${st.x};top:${st.y};width:${st.s}px;height:${st.s}px;color:${st.c};--sr:${st.r}deg;animation-delay:${st.d}"><svg viewBox="0 0 24 24" fill="currentColor"><path d="${starPath}"/></svg></i>`).join('');
+  const shards=Array.from({length:12},(_,i)=>{
+    const x=22+((i*5.4)%56),y=28+((i*13)%44);
+    const dx=((i%2?1:-1)*(160+(i*53)%240));
+    const dy=((i%3-1)*(110+(i*37)%160));
+    const rot=((i%2?1:-1)*(95+(i*47)%180));
+    const col=i%3===0?'#e60012':i%3===1?'#ffffff':'#09090c';
+    const w=22+(i%4)*14,h=10+(i%3)*9;
+    const dl=(0.08+(i%5)*0.028).toFixed(2);
     return `<i class="p5-shard" style="left:${x.toFixed(1)}%;top:${y.toFixed(1)}%;width:${w}px;height:${h}px;background:${col};--sx:${dx}px;--sy:${dy}px;--sr:${rot}deg;animation-delay:${dl}s"></i>`;
   }).join('');
-  const edgeTopSvg=`<svg class="p5-edge-svg" viewBox="0 0 1600 900" preserveAspectRatio="none" aria-hidden="true">`+
-    `<path d="M-40,760 L110,660 L225,688 L415,540 L535,568 L740,415 L865,442 L1085,280 L1210,308 L1430,145 L1640,40 L1640,94 L1440,202 L1215,362 L1090,334 L870,498 L745,470 L540,624 L420,596 L230,744 L115,716 L-40,820 Z" fill="#ffffff"/>`+
-  `</svg>`;
-  const edgeBotSvg=`<svg class="p5-edge-svg" viewBox="0 0 1600 900" preserveAspectRatio="none" aria-hidden="true">`+
-    `<path d="M-40,720 L110,620 L225,648 L415,500 L535,528 L740,375 L865,402 L1085,240 L1210,268 L1430,105 L1640,0 L1640,56 L1435,162 L1212,324 L1088,296 L868,458 L742,430 L538,584 L418,556 L228,704 L112,676 L-40,780 Z" fill="#ffffff"/>`+
-  `</svg>`;
   const logoSvg=`<svg class="p5-om-logo-svg" viewBox="0 0 640 420" overflow="visible" aria-hidden="true">`+
     `<g class="p5-logo-1">`+
-      `<polygon points="154,32 238,16 254,40 198,388 112,374 152,150 104,158 112,92" fill="#08080b" transform="translate(14,14)"/>`+
+      `<polygon points="154,32 238,16 254,40 198,388 112,374 152,150 104,158 112,92" fill="#08080b" transform="translate(15,15)"/>`+
       `<polygon points="154,32 238,16 254,40 198,388 112,374 152,150 104,158 112,92" fill="#ffffff"/>`+
       `<polygon points="134,142 152,150 142,202 124,195" fill="#e60012"/>`+
     `</g>`+
     `<g class="p5-logo-more" transform="translate(192,162) rotate(-13)">`+
-      `<polygon points="-14,-22 396,-38 416,128 -2,148" fill="#08080b" transform="translate(10,12)"/>`+
+      `<polygon points="-14,-22 396,-38 416,128 -2,148" fill="#08080b" transform="translate(12,13)"/>`+
       `<polygon points="-10,-16 392,-32 410,122 2,142" fill="#ffffff"/>`+
       `<polygon points="0,-6 106,-14 114,118 8,128" fill="#08080b"/>`+
       `<polygon points="4,-2 102,-10 108,112 12,122" fill="#ffffff"/>`+
@@ -179,24 +141,26 @@ function buildP5OneMoreHtml(actorName,reason){
     `</g>`+
   `</svg>`;
   return `<div class="p5-om-wrap">`+
+    `<div class="p5-slash-stage">`+
+      `<span class="p5-band p5-band-white"></span>`+
+      `<span class="p5-band p5-band-black"></span>`+
+      `<span class="p5-band p5-band-red"></span>`+
+      `<span class="p5-band p5-band-sub"></span>`+
+    `</div>`+
     `<div class="p5-om-reveal">`+
+      `<span class="p5-om-burst-w"></span>`+
       `<span class="p5-om-burst"></span>`+
       `<div class="p5-om-logo">${logoSvg}</div>`+
       `<div class="p5-om-meta"><span class="p5-om-who">${esc(actorName)}</span><span class="p5-om-rsn">${esc(reason||'추가 행동 획득')}</span></div>`+
       `<span class="p5-om-vline"></span>`+
     `</div>`+
-    `<div class="p5-rip-layer">`+
-      `<div class="p5-snap-half p5-snap-top"><div class="p5-snap-clip"></div>${edgeTopSvg}</div>`+
-      `<div class="p5-snap-half p5-snap-bot"><div class="p5-snap-clip"></div>${edgeBotSvg}</div>`+
-      shards+
-    `</div>`+
+    `<div class="p5-om-fx">${stars}${shards}</div>`+
   `</div>`;
 }
 
 function triggerOneMoreCutIn(actorName,reason){
   clearTimeout(omFxTimer);
   document.getElementById('vpRsxOneMoreFx')?.remove();
-  document.body.classList.remove('p5-om-bw');
   const theme=document.documentElement.dataset.theme||'p5';
   const el=document.createElement('div');
   el.id='vpRsxOneMoreFx';
@@ -216,17 +180,8 @@ function triggerOneMoreCutIn(actorName,reason){
     omFxTimer=setTimeout(()=>el.remove(),1920);
     return;
   }
-  const bgUrl=captureP5BgCanvasDataUrl();
   el.className='om-p5';
   el.innerHTML=buildP5OneMoreHtml(actorName,reason);
-  const topSlot=el.querySelector('.p5-snap-top .p5-snap-clip');
-  const botSlot=el.querySelector('.p5-snap-bot .p5-snap-clip');
-  if(topSlot&&botSlot){
-    const snapA=buildP5SnapClone(bgUrl);
-    const snapB=snapA.cloneNode(true);
-    topSlot.appendChild(snapA);
-    botSlot.appendChild(snapB);
-  }
   document.body.appendChild(el);
   try{window.__VPSfx?.('stamp')}catch(_){}
   omFxTimer=setTimeout(()=>el.remove(),1880);

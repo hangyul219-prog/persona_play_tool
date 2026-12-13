@@ -22200,7 +22200,7 @@ void main(){vec3 c=texture(uHdr,vQ).rgb;
   if (!window.VELVET_PLAY || typeof PL === 'undefined') return;
   const MAX = 14000, IDLE = 3000;  // never hold longer than this; release a hold nobody followed up (sortie cancelled)
   let since = 0, seen = 0, poll = 0, bs = false;
-  const bsOn = () => [...document.querySelectorAll('#pl-ov.bs,#pl-ov.bsi')].some(o => !o.classList.contains('out'));
+  const bsOn = () => [...document.querySelectorAll('#pl-ov.bs,#pl-ov.bsi:not(.bsi-phase):not(.bsi-end)')].some(o => !o.classList.contains('out'));
   const busy = () => { const b = bsOn(); if (b) bs = true; return b || !!document.getElementById('vsortieFx') };
   function hold() {
     if (!since) { since = performance.now(); seen = 0; bs = false; document.body.classList.add('vt-hold-toks') }
@@ -22222,7 +22222,7 @@ void main(){vec3 c=texture(uHdr,vQ).rgb;
   new MutationObserver(ms => {
     for (const m of ms) {
       for (const n of m.removedNodes) if (n.id === 'vsortie') hold();  // GM pressed 출격 (or closed the panel)
-      for (const n of m.addedNodes) if (n.id === 'vsortieFx' || n.id === 'pl-ov' && /\bbsi?\b/.test(n.className)) hold();
+      for (const n of m.addedNodes) if (n.id === 'vsortieFx' || n.id === 'pl-ov' && /\bbsi?\b/.test(n.className) && !/\bbsi-(?:phase|end)\b/.test(n.className)) hold();
     }
   }).observe(document.body, { childList: true, subtree: true });
   window.VTDeploy = { hold, drop };

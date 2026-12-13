@@ -26322,88 +26322,220 @@ async function plate(r,i,n,W,Hh,a,yPos){// modern sleek Persona-style vector par
   hit(baseX,y,pw,ph,proxy(`#btParty .hc[data-v="${CSS.escape(r.id)}"]`),'party:'+r.id);
   c._ph=ph;
   return c}
-async function queue(M,W,a){// declaration order, top; current turn is the big red frame
-  const qx=216,top=18/UK();// neatly beside the top-left date widget with clean breathing room (no tangent)
-  const c=new P.Container(),fw=Math.min(66,W*.042),bw=fw*1.5;let x=0;
-  const rw=fw*1.28,rh=rw,R=new P.Container(),pal=PAL[th()],cx=rw*.5,cy=rh*.5,accHex=typeof pal.acc==='number'?pal.acc:0x33b6ff,g=new P.Graphics();g.moveTo(cx,2).lineTo(rw-2,cy).lineTo(cx,rh-2).lineTo(2,cy).closePath().fill({color:0x060b18,alpha:.92}).stroke({color:0xffffff,width:2.5});R.addChild(g);const rings=[];for(let ri=0;ri<3;ri++){const rg=new P.Graphics(),rad=cx-6;rg.moveTo(0,-rad).lineTo(rad,0).lineTo(0,rad).lineTo(-rad,0).closePath().stroke({color:accHex,width:2.2});rg.x=cx;rg.y=cy;R.addChild(rg);rings.push({g:rg,off:ri/3});}c.vbh={rings};R.y=(bw*a.fbig.h/a.fbig.w-rh)/2;
-  const t1=txt('ROUND',Math.max(9,Math.round(rh*.14)),'#fff',3);t1.anchor.set(.5);t1.x=cx;t1.y=cy-rh*.18;R.addChild(t1);const t2=txt(String(M.round).padStart(2,'0'),Math.max(18,Math.round(rh*.34)),pal.acc2||'#fff',4);t2.anchor.set(.5);t2.x=cx;t2.y=cy+rh*.11;R.addChild(t2);
-  c.addChild(R);x=rw+14;
-  const od=window.__VP_oreBridge?.getData?.(),inRes=od?.phase==='resolve'&&Array.isArray(od.queue)&&od.queue.length>0;
-  const isP3=th()==='p3';
-  const railY=R.y+rh*.5;
-  const rail=new P.Graphics();
-  if(isP3){c.addChildAt(rail,0);}
-  const p3Card=async(f,w,h,img,name,big,isFoe,dimHex,stateHex,badgeTxt,badgeCol)=>{
-    const cx=w*.5,cy=h*.5,bg=new P.Graphics();
-    const mainCol=stateHex||(isFoe?0xff2a55:big?0x38bdf8:0x1f8fff);
-    const edgeCol=big?0xffffff:(stateHex||(isFoe?0xff8da1:0x7dd3fc));
-    bg.moveTo(cx+2,4).lineTo(w+2,cy+2).lineTo(cx+2,h+2).lineTo(2,cy+2).closePath().fill({color:mainCol,alpha:big?.55:.28});
-    bg.moveTo(cx,1).lineTo(w-1,cy).lineTo(cx,h-1).lineTo(1,cy).closePath().fill({color:0x060b18,alpha:.95});
-    f.addChild(bg);
-    const wrap=new P.Container(),mk=new P.Graphics();
-    mk.moveTo(cx,4).lineTo(w-4,cy).lineTo(cx,h-4).lineTo(4,cy).closePath().fill(0xffffff);
-    wrap.mask=mk;f.addChild(mk);f.addChild(wrap);
+async function queue(M,W,a){// Theme-bespoke frame-breaking turn-order strip (P3 Reload / P4 Golden / P5 Royal)
+  const qx=214,top=16/UK();
+  const c=new P.Container(),T=th(),pal=PAL[T]||PAL.p3;
+  const rw=78,rh=78,railY=44;
+  let x=0;
+
+  /* ---- 1. Theme-matched ROUND emblem ---- */
+  const R=new P.Container();
+  if(T==='p3'){
+    const cx=rw*.5,cy=rh*.5,g=new P.Graphics();
+    g.moveTo(cx,2).lineTo(rw-2,cy).lineTo(cx,rh-2).lineTo(2,cy).closePath().fill({color:0x04152d,alpha:.94}).stroke({color:0xffffff,width:2.4});
+    R.addChild(g);
+    const rings=[];
+    for(let ri=0;ri<3;ri++){
+      const rg=new P.Graphics(),rad=cx-7;
+      rg.moveTo(0,-rad).lineTo(rad,0).lineTo(0,rad).lineTo(-rad,0).closePath().stroke({color:0x22c1ff,width:1.9});
+      rg.x=cx;rg.y=cy;R.addChild(rg);rings.push({g:rg,off:ri/3});
+    }
+    c.vbh={rings};
+    R.y=railY-cy;
+    const t1=txt('ROUND',10,'#bfefff',3,{fontStyle:'italic'});t1.anchor.set(.5);t1.x=cx;t1.y=cy-14;R.addChild(t1);
+    const t2=txt(String(M.round).padStart(2,'0'),26,'#ffffff',4,{fontStyle:'italic'});t2.anchor.set(.5);t2.x=cx;t2.y=cy+8;R.addChild(t2);
+    x=rw+20;
+  }else if(T==='p4'){
+    const bw4=82,bh4=62,g=new P.Graphics();
+    R.y=railY-bh4*.5;
+    g.roundRect(4,4,bw4,bh4,6).fill({color:0x0c0c0f,alpha:.92});
+    g.roundRect(0,0,bw4,bh4,6).fill({color:0xffd400,alpha:1}).stroke({color:0x0c0c0f,width:3});
+    g.roundRect(5,5,bw4-10,bh4-17,3).fill({color:0x111116,alpha:1});
+    // retro TV broadcast color bars
+    const cbCols=[0xffffff,0xffd400,0x00d8ff,0x4ade80,0xff3b9a,0xe11d48];
+    const cbW=(bw4-10)/cbCols.length;
+    cbCols.forEach((col,ci)=>g.rect(5+ci*cbW,bh4-10,cbW,5).fill(col));
+    R.addChild(g);
+    const t1=txt('ROUND',9.5,'#ffd400',2,{fontStyle:'italic'});t1.anchor.set(.5);t1.x=bw4*.5;t1.y=14;R.addChild(t1);
+    const t2=txt(String(M.round).padStart(2,'0'),24,'#ffffff',3,{fontStyle:'italic'});t2.anchor.set(.5);t2.x=bw4*.5;t2.y=34;R.addChild(t2);
+    x=bw4+20;
+  }else{
+    // P5 Royal: jagged comic cutout plaque
+    const bw5=86,bh5=64,g=new P.Graphics();
+    R.y=railY-bh5*.5;
+    g.moveTo(6,2).lineTo(bw5+2,0).lineTo(bw5-8,bh5+2).lineTo(0,bh5-4).closePath().fill({color:0xffffff,alpha:1});
+    g.moveTo(9,6).lineTo(bw5-3,4).lineTo(bw5-11,bh5-3).lineTo(4,bh5-7).closePath().fill({color:0x09090b,alpha:1});
+    g.moveTo(10,bh5-16).lineTo(bw5-9,bh5-14).lineTo(bw5-11,bh5-4).lineTo(5,bh5-8).closePath().fill({color:0xe0001e,alpha:1});
+    R.addChild(g);
+    const t1=txt('ROUND',10,'#ffffff',3,{fontStyle:'italic'});t1.anchor.set(.5);t1.x=bw5*.48;t1.y=15;t1.rotation=-.08;R.addChild(t1);
+    const t2=txt(String(M.round).padStart(2,'0'),26,'#ffffff',4,{fontStyle:'italic'});t2.anchor.set(.5);t2.x=bw5*.48;t2.y=37;t2.rotation=-.06;R.addChild(t2);
+    x=bw5+22;
+  }
+  c.addChild(R);
+
+  /* ---- 2. Frame-breaking theme card builders ---- */
+  const drawPortraitFree=async(f,img,name,cx,botY,size,isFoe,dimHex)=>{
+    // Portrait rises cleanly OUT of the frame (clipped only at bottom edge, open at top!)
     const tImg=await tex(img||'');
     if(tImg){
-      const s2=new P.Sprite(tImg),k=Math.max((w-6)/tImg.width,(h-6)/tImg.height);
-      s2.scale.set(k);s2.x=cx-tImg.width*k*.5;s2.y=cy-tImg.height*k*.5;
-      wrap.addChild(s2);
+      const sp2=new P.Sprite(tImg);
+      const k=Math.min((size*1.12)/tImg.width,(size*1.18)/tImg.height);
+      sp2.scale.set(k);
+      sp2.anchor.set(.5,1);
+      sp2.x=cx;sp2.y=botY;
+      // Only clip below botY so head breaks freely out the top!
+      const mk=new P.Graphics().rect(cx-size*.68,botY-size*1.45,size*1.36,size*1.45).fill(0xffffff);
+      sp2.mask=mk;f.addChild(mk);f.addChild(sp2);
+      if(dimHex!=null)sp2.alpha=.45;
     }else{
-      const g2=new P.Graphics().rect(0,0,w,h).fill(0x0c162b);wrap.addChild(g2);
-      const ini=txt((name||'?').slice(0,1),Math.round(w*.36),'#fff',3,{fontStyle:'italic'});
-      ini.anchor.set(.5);ini.x=cx;ini.y=cy-2;wrap.addChild(ini);
-    }
-    if(dimHex!=null){const dm=new P.Graphics();dm.moveTo(cx,3).lineTo(w-3,cy).lineTo(cx,h-3).lineTo(3,cy).closePath().fill({color:dimHex,alpha:.58});wrap.addChild(dm);}
-    const fr=new P.Graphics();
-    fr.moveTo(cx,6).lineTo(w-6,cy).lineTo(cx,h-6).lineTo(6,cy).closePath().stroke({color:mainCol,width:1.2,alpha:big?.85:.5});
-    fr.moveTo(cx,1.5).lineTo(w-1.5,cy).lineTo(cx,h-1.5).lineTo(1.5,cy).closePath().stroke({color:edgeCol,width:big?2.8:2});
-    fr.moveTo(cx,-2.5).lineTo(cx+4,1.5).lineTo(cx,5.5).lineTo(cx-4,1.5).closePath().fill({color:big?0xffffff:mainCol,alpha:1});
-    f.addChild(fr);
-    if(badgeTxt!=null&&badgeTxt!==''){
-      const pTxt=txt(String(badgeTxt),Math.max(10.5,Math.round(w*.185)),badgeCol||'#fff',2.5,{fontStyle:'italic'});
-      pTxt.anchor.set(.5);
-      const pw2=Math.max(24,Math.round(pTxt.width+14)),ph2=17,sk2=4;
-      const pb=new P.Graphics();
-      const bx0=cx-pw2*.5,by0=h-ph2*.5-2;
-      pb.moveTo(bx0+sk2,by0).lineTo(bx0+pw2,by0).lineTo(bx0+pw2-sk2,by0+ph2).lineTo(bx0,by0+ph2).closePath()
-        .fill({color:0x050a14,alpha:.96}).stroke({color:edgeCol,width:1.5});
-      f.addChild(pb);
-      pTxt.x=cx;pTxt.y=by0+ph2*.5;
-      f.addChild(pTxt);
+      const ini=txt((name||'?').slice(0,1),Math.round(size*.56),dimHex!=null?'#94a3b8':'#ffffff',4,{fontStyle:'italic'});
+      ini.anchor.set(.5,1);ini.x=cx;ini.y=botY-4;
+      f.addChild(ini);
     }
   };
+
+  const buildCard=async(f,idx,w,h,img,name,big,isFoe,dimHex,stateHex,badgeTxt,badgeCol)=>{
+    const g=new P.Graphics();
+    if(T==='p3'){
+      // P3 Reload: Underwater glass-shard slash (open top, portrait bursts above shard!)
+      const shardTop=Math.round(h*.26),sk=12;
+      const fillCol=dimHex!=null?dimHex:(isFoe?0x2b0a18:0x051a38);
+      const accCol=stateHex||(isFoe?0xe11d48:big?0x38d9ff:0x1b9cff);
+      // Translucent refraction shard behind
+      g.moveTo(sk+6,shardTop-5).lineTo(w+4,shardTop+2).lineTo(w-sk+2,h+2).lineTo(3,h-3).closePath().fill({color:accCol,alpha:big?.52:.26});
+      // Main midnight-ocean shard body
+      g.moveTo(sk,shardTop).lineTo(w,shardTop+6).lineTo(w-sk,h).lineTo(0,h-4).closePath().fill({color:fillCol,alpha:.94});
+      // Crisp white bottom refraction slash (signature P3R accent)
+      g.moveTo(2,h-4).lineTo(w-sk,h).lineTo(w-sk-2,h+3).lineTo(0,h-1).closePath().fill({color:big?0xffffff:accCol,alpha:big?1:.9});
+      // Diagonal inner water glint line
+      g.moveTo(sk+10,shardTop+4).lineTo(sk+18,shardTop+5).lineTo(14,h-3).lineTo(6,h-4).closePath().fill({color:0xffffff,alpha:big?.22:.1});
+      if(big){
+        g.moveTo(sk,shardTop).lineTo(w,shardTop+6).lineTo(w-sk,h).lineTo(0,h-4).closePath().stroke({color:0xffffff,width:2.2});
+      }
+      f.addChild(g);
+      await drawPortraitFree(f,img,name,w*.52,h-4,Math.min(w,h),isFoe,dimHex);
+      // Frame-breaking bottom-left oversized numeral (no box!)
+      if(badgeTxt!=null&&badgeTxt!==''){
+        const bGlow=new P.Graphics();
+        bGlow.moveTo(-2,h-13).lineTo(28,h-11).lineTo(23,h+6).lineTo(-7,h+4).closePath().fill({color:accCol,alpha:.95});
+        f.addChild(bGlow);
+        const bt=txt(String(badgeTxt),Math.max(12,Math.round(w*.22)),badgeCol||'#ffffff',3,{fontStyle:'italic'});
+        bt.anchor.set(.5);bt.x=10;bt.y=h-3;f.addChild(bt);
+      }
+    }else if(T==='p4'){
+      // P4 Golden: Midnight Channel high-voltage yellow & black TV cutout (open top!)
+      const plateTop=Math.round(h*.24);
+      const isDark=isFoe||dimHex!=null;
+      const baseCol=dimHex!=null?dimHex:(isFoe?0x141418:0xffd400);
+      const rimCol=stateHex||(isFoe?0xffd400:big?0xffffff:0x0d0d10);
+      // Hard black pop-art shadow
+      g.roundRect(5,plateTop+5,w,h-plateTop,5).fill({color:0x0a0a0c,alpha:.92});
+      // Main TV plate (yellow for allies, stark black for enemies)
+      g.roundRect(0,plateTop,w,h-plateTop,5).fill({color:baseCol,alpha:1}).stroke({color:rimCol,width:big?3:2});
+      // Subtle CRT scanlines
+      for(let sy=plateTop+5;sy<h-8;sy+=5)g.rect(3,sy,w-6,1.5).fill({color:isDark?0xffffff:0x000000,alpha:.08});
+      // Bottom broadcast signal bar
+      g.rect(4,h-7,w-8,4).fill({color:isFoe?0xe11d48:0x0d0d10,alpha:1});
+      g.rect(4,h-7,Math.round((w-8)*.35),4).fill({color:stateHex||0xffffff,alpha:1});
+      f.addChild(g);
+      await drawPortraitFree(f,img,name,w*.5,h-7,Math.min(w,h),isFoe,dimHex);
+      // Pop-art tilted corner stamp breaking out bottom-right
+      if(badgeTxt!=null&&badgeTxt!==''){
+        const stg=new P.Container();stg.x=w-10;stg.y=h-4;stg.rotation=-.12;
+        const bt=txt(String(badgeTxt),Math.max(11.5,Math.round(w*.21)),badgeCol||(isFoe?'#ffd400':'#ffffff'),2.5,{fontStyle:'italic'});
+        bt.anchor.set(.5);
+        const sw=Math.max(22,bt.width+10),sh=18;
+        const sb=new P.Graphics().roundRect(-sw*.5,-sh*.5,sw,sh,3).fill({color:0x0c0c0f,alpha:1}).stroke({color:0xffd400,width:1.8});
+        stg.addChild(sb,bt);f.addChild(stg);
+      }
+    }else{
+      // P5 Royal: Jagged Phantom Thieves comic cutout (crimson / black / stark white!)
+      const pTop=Math.round(h*.22),tilt=(idx%2===0?-1:1)*3;
+      const accCol=stateHex||(isFoe?0xe0001e:big?0xe0001e:0xffffff);
+      // Stark white jagged cutout backing
+      g.moveTo(4,pTop-2+tilt).lineTo(w+4,pTop+4-tilt).lineTo(w-4,h+4).lineTo(-4,h-2).closePath().fill({color:big?0xe0001e:0xffffff,alpha:1});
+      // Pitch-black comic ink inner plate
+      g.moveTo(7,pTop+2+tilt).lineTo(w-1,pTop+7-tilt).lineTo(w-7,h-1).lineTo(1,h-5).closePath().fill({color:dimHex!=null?dimHex:(isFoe?0x26040a:0x09090b),alpha:1});
+      // Crimson rebel slash across lower edge
+      g.moveTo(2,h-10).lineTo(w-6,h-6).lineTo(w-7,h-1).lineTo(1,h-5).closePath().fill({color:accCol,alpha:1});
+      f.addChild(g);
+      await drawPortraitFree(f,img,name,w*.52,h-6,Math.min(w,h),isFoe,dimHex);
+      // Ransom-note jagged numeral breaking out bottom-left
+      if(badgeTxt!=null&&badgeTxt!==''){
+        const stg=new P.Container();stg.x=10;stg.y=h-2;stg.rotation=-.14;
+        const bt=txt(String(badgeTxt),Math.max(12,Math.round(w*.22)),badgeCol||'#ffffff',3,{fontStyle:'italic'});
+        bt.anchor.set(.5);
+        const sw=Math.max(24,bt.width+10),sh=18;
+        const sb=new P.Graphics().moveTo(-sw*.5,-sh*.5).lineTo(sw*.5+2,-sh*.5-2).lineTo(sw*.5-2,sh*.5).lineTo(-sw*.5-2,sh*.5+1).closePath()
+          .fill({color:0xe0001e,alpha:1}).stroke({color:0xffffff,width:1.8});
+        stg.addChild(sb,bt);f.addChild(stg);
+      }
+    }
+  };
+
+  /* ---- 3. Render Resolve Queue OR Declare/Roll Order ---- */
+  const rail=new P.Graphics();
+  c.addChildAt(rail,0);
+  const cardW=64,cardH=66,bigW=76,bigH=76,gapX=16;
+
   if(inRes){
     const nextReady=od.queue.find(q=>q.status==='ready'||q.status==='processing'||q.status==='blocked');
-    const dNorm=62,dBig=78;
-    for(const q of od.queue){
+    for(let qi=0;qi<od.queue.length;qi++){
+      const q=od.queue[qi];
       const ref=typeof plBtFind==='function'?plBtFind(q.actor,M):null;
-      const big=!!(nextReady&&q.id===nextReady.id),pt=big?a.fbig:a.f1;
-      const w=isP3?(big?dBig:dNorm):(big?bw:fw),h=isP3?w:(w*pt.h/pt.w),f=new P.Container();
-      f.x=x;f.y=isP3?(railY-h*.5):(big?-6:(bw*a.fbig.h/a.fbig.w-h)/2);
+      const big=!!(nextReady&&q.id===nextReady.id);
+      const w=big?bigW:cardW,h=big?bigH:cardH,f=new P.Container();
+      f.x=x;f.y=railY-h*.5-(big?4:0);
       const done=q.status==='done',fail=!!q.failed||!!q.cancelled;
       const isCtrl=!!window.__VP_oreBridge?.isEarlyControl?.(q);
       const badgeStr=isCtrl?'⚡제어':`${q.w}×${q.h}`;
-      if(isP3){await p3Card(f,w,h,ref?.img,q.name||ref?.name,big,ref?.kind==='s',(done||fail)?(fail?0x2a080c:0x041a10):null,fail?0xf87171:done?0x4ade80:null,badgeStr,isCtrl?'#ffd400':'#fff');}
-      else{portrait(f,await tex(ref?.img||''),win(pt,w,0),q.name||ref?.name||'?');if(done||fail){const wb=win(pt,w,0);if(wb){const dm=new P.Graphics().rect(wb.x,wb.y,wb.w,wb.h).fill({color:fail?0x2a080c:0x041a10,alpha:.6});f.addChild(dm);}}f.addChild(spr(pt,w));if(ref?.kind==='s'){f.children.at(-1).tint=0xffd0d0}const sp=txt(badgeStr,Math.max(11,Math.round(w*.21)),isCtrl?'#ffd400':'#fff',4,{fontStyle:'italic'});sp.anchor.set(.5,1);sp.x=w*.5;sp.y=h-2;f.addChild(sp);}
-      if(done||fail){const stTxt=txt(fail?'✕':'✓',Math.max(15,Math.round(w*.28)),fail?'#f87171':'#4ade80',4,{fontStyle:'italic'});stTxt.anchor.set(.5);stTxt.x=w*.5;stTxt.y=h*.44;f.addChild(stTxt);}
+      await buildCard(f,qi,w,h,ref?.img,q.name||ref?.name,big,ref?.kind==='s',(done||fail)?(fail?0x26080c:0x051c12):null,fail?0xf87171:done?0x4ade80:null,badgeStr,isCtrl?'#ffd400':'#ffffff');
+      if(done||fail){
+        const stTxt=txt(fail?'✕':'✓',Math.max(16,Math.round(w*.3)),fail?'#f87171':'#4ade80',4,{fontStyle:'italic'});
+        stTxt.anchor.set(.5);stTxt.x=w*.5;stTxt.y=h*.48;f.addChild(stTxt);
+      }
       const spdDiff=(q.w>=2&&!isCtrl)?((q.speed??q.w)-q.w):0;
       const spdLabel=isCtrl?'선제':spdDiff>0?`⚡S${q.speed??q.w}(+${spdDiff})`:spdDiff<0?`S${q.speed??q.w}(${spdDiff})`:`S${q.speed??q.w}`;
-      const spdCol=isCtrl?'#ffd400':spdDiff>0?'#ffd400':spdDiff<0?'#fca5a5':'#7fe0ff';
-      const spdTag=txt(spdLabel,Math.max(9.5,Math.round(w*.155)),spdCol,3,{fontStyle:'italic'});spdTag.anchor.set(1,0);spdTag.x=w+(isP3?4:6);spdTag.y=isP3?-2:-6;f.addChild(spdTag);
+      const spdCol=isCtrl?'#ffd400':spdDiff>0?'#ffd400':spdDiff<0?'#fca5a5':(T==='p4'?'#ffd400':T==='p5'?'#ff4d6a':'#7fe0ff');
+      const spdTag=txt(spdLabel,10,spdCol,3,{fontStyle:'italic'});spdTag.anchor.set(1,0);spdTag.x=w+4;spdTag.y=2;f.addChild(spdTag);
       const actShort=String(q.label||'행동').slice(0,7);
-      const al=txt(actShort,Math.max(10,Math.round(fw*.165)),big?'#ffd400':'#e2e8f0',3,{fontFamily:"'Noto Sans KR',sans-serif",fontWeight:'800'});al.anchor.set(.5,0);al.x=w*.5;al.y=h+(isP3?9:2);f.addChild(al);
-      c.addChild(f);hit(qx+f.x,top+f.y,w,h+20,proxy(`#btFilm .fm[data-v="${CSS.escape(q.actor)}"]`),'resolve:'+q.id);x+=w+(isP3?10:4);
+      const al=txt(actShort,10.5,big?(T==='p5'?'#ffffff':'#ffd400'):'#e2e8f0',3,{fontFamily:"'Noto Sans KR',sans-serif",fontWeight:'800'});
+      al.anchor.set(.5,0);al.x=w*.5;al.y=h+8;f.addChild(al);
+      c.addChild(f);
+      hit(qx+f.x,top+f.y,w,h+22,proxy(`#btFilm .fm[data-v="${CSS.escape(q.actor)}"]`),'resolve:'+q.id);
+      x+=w+gapX;
     }
-    if(isP3&&x>rw+14){rail.moveTo(rw-2,railY).lineTo(x-16,railY).stroke({color:accHex,width:2.2,alpha:.75});rail.moveTo(rw-2,railY-1).lineTo(x-16,railY-1).stroke({color:0xffffff,width:1,alpha:.45});}
-    c.x=qx;c.y=top;return c;
+  }else{
+    const qState=id=>{const od2=window.__VP_oreBridge?.getData?.(),ph=od2?.phase,rc=od2?.actors?.[id];if(ph==='declare')return rc?'ok':'';if(ph==='roll'){if(!rc?.rolled)return '';const ss=rc.roll?.sets||[],aa=(rc.actions||[]).filter(x=>!['wait','item','stand'].includes(x.type)),asg=aa.filter(x=>x.setIndex!=null&&x.setIndex>=0).length;return ss.length&&aa.length&&asg<Math.min(ss.length,aa.length)?'assigning':'ok';}return '';};
+    const ordList=window.__VP_duxOrderList?window.__VP_duxOrderList(M):M.order;
+    const valCnt=new Map();for(const o of ordList)valCnt.set(o.v,(valCnt.get(o.v)||0)+1);
+    for(let oi=0;oi<ordList.length;oi++){
+      const o=ordList[oi],big=curTurn()===o.id;
+      const w=big?bigW:cardW,h=big?bigH:cardH,f=new P.Container();
+      f.x=x;f.y=railY-h*.5-(big?4:0);
+      const qs=qState(o.id);
+      await buildCard(f,oi,w,h,o.img,o.n,big,!o.pc,qs?(qs==='ok'?0x051c12:0x291804):null,qs==='ok'?0x4ade80:qs==='assigning'?0xfbbf24:null,o.v!=null?String(o.v):'','#ffffff');
+      if(qs){
+        const lbl=qs==='ok'?'✓ OK':'확정중',col=qs==='ok'?'#4ade80':'#fbbf24';
+        const ok=txt(lbl,11.5,col,4,{fontStyle:'italic'});ok.anchor.set(.5);ok.x=w*.5;ok.y=h*.52;ok.rotation=-.12;f.addChild(ok);
+      }
+      if((valCnt.get(o.v)||0)>1){
+        const tb=txt('TIE',11,'#ffd400',3.5,{fontStyle:'italic'});
+        tb.anchor.set(1,0);tb.x=w+4;tb.y=2;tb.rotation=-.08;f.addChild(tb);
+        hit(qx+f.x+w-24,top+f.y-4,34,22,()=>window.__VP_duxTieClick?.(o.id),'tie:'+o.id);
+      }
+      c.addChild(f);
+      hit(qx+f.x,top+f.y,w,h+10,proxy(`#btFilm .fm[data-v="${CSS.escape(o.id)}"]`),'order:'+o.id);
+      x+=w+gapX;
+    }
   }
-  const qState=id=>{const od2=window.__VP_oreBridge?.getData?.(),ph=od2?.phase,rc=od2?.actors?.[id];if(ph==='declare')return rc?'ok':'';if(ph==='roll'){if(!rc?.rolled)return '';const ss=rc.roll?.sets||[],aa=(rc.actions||[]).filter(x=>!['wait','item','stand'].includes(x.type)),asg=aa.filter(x=>x.setIndex!=null&&x.setIndex>=0).length;return ss.length&&aa.length&&asg<Math.min(ss.length,aa.length)?'assigning':'ok';}return '';};
-  const ordList=window.__VP_duxOrderList?window.__VP_duxOrderList(M):M.order;const valCnt=new Map();for(const o of ordList)valCnt.set(o.v,(valCnt.get(o.v)||0)+1);
-  const dNorm=62,dBig=78;
-  for(const o of ordList){const big=curTurn()===o.id,pt=big?a.fbig:a.f1,w=isP3?(big?dBig:dNorm):(big?bw:fw),h=isP3?w:(w*pt.h/pt.w),f=new P.Container();f.x=x;f.y=isP3?(railY-h*.5):(big?-6:(bw*a.fbig.h/a.fbig.w-h)/2);
-    const qs=qState(o.id);if(isP3){await p3Card(f,w,h,o.img,o.n,big,!o.pc,qs?(qs==='ok'?0x041a10:0x291804):null,qs==='ok'?0x4ade80:qs==='assigning'?0xfbbf24:null,o.v!=null?String(o.v):'','#fff');}else{portrait(f,await tex(o.img),win(pt,w,0),o.n);if(qs){const wb=win(pt,w,0);if(wb){const dm=new P.Graphics().rect(wb.x,wb.y,wb.w,wb.h).fill({color:qs==='ok'?0x041a10:0x291804,alpha:.58});f.addChild(dm);}}f.addChild(spr(pt,w));if(!o.pc){f.children.at(-1).tint=0xffd0d0}else if(qs==='ok'){f.children.at(-1).tint=0x9ef0c8}else if(qs==='assigning'){f.children.at(-1).tint=0xfde68a}const sp=txt(String(o.v??''),Math.max(12,Math.round(w*.26)),'#fff',4);sp.anchor.set(.5,1);sp.x=w*.5;sp.y=h-2;f.addChild(sp);}if(qs){const lbl=qs==='ok'?'✓ OK':'확정중',col=qs==='ok'?'#4ade80':'#fbbf24';const ok=txt(lbl,Math.max(10.5,Math.round(w*(qs==='ok'?.2:.18))),col,4,{fontStyle:'italic'});ok.anchor.set(.5);ok.x=w*.5;ok.y=h*.44;ok.rotation=-.14;f.addChild(ok);}
-    if((valCnt.get(o.v)||0)>1){const tb=txt('TIE',Math.max(10,Math.round(w*.185)),'#ffd400',3.5,{fontStyle:'italic'});tb.anchor.set(1,0);tb.x=w+(isP3?3:6);tb.y=isP3?-2:-7;tb.rotation=-.08;f.addChild(tb);hit(qx+f.x+w-26,top+f.y-8,34,22,()=>window.__VP_duxTieClick?.(o.id),'tie:'+o.id)}c.addChild(f);hit(qx+f.x,top+f.y,w,h+8,proxy(`#btFilm .fm[data-v="${CSS.escape(o.id)}"]`),'order:'+o.id);x+=w+(isP3?10:-4)}
-  if(isP3&&x>rw+14){rail.moveTo(rw-2,railY).lineTo(x-16,railY).stroke({color:accHex,width:2.2,alpha:.75});rail.moveTo(rw-2,railY-1).lineTo(x-16,railY-1).stroke({color:0xffffff,width:1,alpha:.45});}
+
+  // Subtle theme-matched connector rail behind cards
+  if(x>rw+24){
+    const rCol=T==='p4'?0xffd400:T==='p5'?0xe0001e:0x22c1ff;
+    rail.moveTo(rw-4,railY+12).lineTo(x-gapX-8,railY+12).stroke({color:rCol,width:2,alpha:.65});
+    rail.moveTo(rw-4,railY+10.5).lineTo(x-gapX-8,railY+10.5).stroke({color:0xffffff,width:1,alpha:.35});
+  }
   c.x=qx;c.y=top;return c}
 function menuItems(){const L=[],click=s=>{const b=document.querySelector(s);if(b)b.click()};
   L.push({lab:'대화 기록',fn:()=>{if(PL.tab!=='talk'){PL.talkLog=true;A.plTab({dataset:{v:'talk'}})}else A.plTalkLog()}});

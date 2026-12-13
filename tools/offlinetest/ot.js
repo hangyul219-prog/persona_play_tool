@@ -198,10 +198,10 @@ function buildSamplePCs(room){
   p2.id='ot_p_io';p2.name='이오';p2.arcana='연인';p2.fav='궁도';
   p2.aff={질풍:'res',전격:'weak'};p2.awesome=1;
   p2.parts=[
-    {...mkPart('바람의 활',3),id:'ot_y_p1',traits:[
+    {...mkPart('바람의 활',3),id:'ot_y_p1',pex:{'반격 피해':2},traits:[
       {id:'ot_y_t1',type:'공격',name:'갈',elem:'질풍',ex:{고속:1}}
     ]},
-    {...mkPart('날개',3),id:'ot_y_p2',traits:[
+    {...mkPart('날개',3),id:'ot_y_p2',pex:{'반격 피해':2},traits:[
       {id:'ot_y_t2',type:'방어',name:'바람 장막',elem:'',ex:{}}
     ]},
     {...mkPart('빛의 고리',2),id:'ot_y_p3',traits:[

@@ -8049,6 +8049,7 @@ window.__VPImpactV3={bind,applyOne,hitForChar,hitForShadow,acceptResult,adjustAw
          let n=level;if(oreAffinity(a.actor,'물리')==='res')n=Math.floor(n/2);
          const path=FB.ref.child('play/oreAreaRolls/'+d.epoch+'_'+d.round+'_'+a.id+'/passive'),tx=await path.transaction(old=>old||{dice:Array.from({length:n},()=>1+Math.floor(Math.random()*10)),at:now()},undefined,false),rs=targetRanges(a.actor),counts=new Map();
          for(const h of tx.snapshot.val()?.dice||[]){const index=rs.findIndex(p=>h>=p.lo&&h<=p.hi);if(index>=0)counts.set(index,(counts.get(index)||0)+1);}
+         if(counts.size&&window.__VP_rsxPlayCounterFx)await window.__VP_rsxPlayCounterFx({actor:a.target,name:actorName(a.target)+' (수동)'},a,n);
          for(const [i,count] of counts)await outcomeEvent({...a,actor:a.target},d,{id:'ore_passive_'+d.epoch+'_'+d.round+'_'+a.id+'_'+i,target:a.actor,kind:'oreCounter',w:2,h:rs[i].lo,elem:'물리',area:{count}});
        }
      }return result;
@@ -29845,10 +29846,10 @@ function buildSamplePCs(room){
   p2.id='ot_p_io';p2.name='이오';p2.arcana='연인';p2.fav='궁도';
   p2.aff={질풍:'res',전격:'weak'};p2.awesome=1;
   p2.parts=[
-    {...mkPart('바람의 활',3),id:'ot_y_p1',traits:[
+    {...mkPart('바람의 활',3),id:'ot_y_p1',pex:{'반격 피해':2},traits:[
       {id:'ot_y_t1',type:'공격',name:'갈',elem:'질풍',ex:{고속:1}}
     ]},
-    {...mkPart('날개',3),id:'ot_y_p2',traits:[
+    {...mkPart('날개',3),id:'ot_y_p2',pex:{'반격 피해':2},traits:[
       {id:'ot_y_t2',type:'방어',name:'바람 장막',elem:'',ex:{}}
     ]},
     {...mkPart('빛의 고리',2),id:'ot_y_p3',traits:[

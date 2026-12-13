@@ -9855,7 +9855,7 @@ window.__VPImpactV3={bind,applyOne,hitForChar,hitForShadow,acceptResult,adjustAw
  }
  window.__VP_p5TurnBanner=playP5TurnBanner;
 
- /* 3. P5 Sharp Collage Attack / Skill Cut-In */
+ /* 3. P5 Comic Eye-Slit Attack / Skill Cut-In */
  let p5AtkT=0;
  function playP5AttackBanner(r,img,label,o={}){
    clearTimeout(p5AtkT);
@@ -9870,15 +9870,26 @@ window.__VPImpactV3={bind,applyOne,hitForChar,hitForShadow,acceptResult,adjustAw
    if(isWeak)el.classList.add('weak');
    el.style.setProperty('--dur',dur+'ms');
    el.innerHTML=`
-     <div class="p5a-shards">
-       <i class="as-k"></i>${ZBOLT_SVG}
+     <div class="p5a-slit">
+       <div class="p5a-slit-sh"></div>
+       <div class="p5a-slit-bd">
+         <div class="p5a-slit-in">
+           <div class="p5a-speed"></div>
+           <div class="p5a-dots"></div>
+           <div class="p5a-slash"></div>
+         </div>
+       </div>
      </div>
-     <div class="p5a-burst">${BURST_SVG}</div>
      <div class="p5a-stage">
-       ${img?`<div class="p5a-port"><div class="p5a-im" style="background-image:url('${escB(img)}')"></div></div>`:`<div class="p5a-emblem">${STAR_SVG('#e60012','#ffffff')}<span>${escB((r?.name||txt).slice(0,1))}</span></div>`}
+       <div class="p5a-hero">
+         ${img?`<div class="p5a-port"><div class="p5a-port-bg"></div><div class="p5a-im" style="background-image:url('${escB(img)}')"></div></div>`:`<div class="p5a-emblem">${NEST_STAR}<span>${escB((r?.name||txt).slice(0,1))}</span></div>`}
+         <div class="p5a-st st1">${STAR_SVG('#e60012','#ffffff')}</div>
+       </div>
        <div class="p5a-copy">
+         <div class="p5a-burst">${BURST_SVG}</div>
          <div class="p5a-sub">${escB(sub)}</div>
          <div class="p5a-tx">${ransomHtml(txt)}</div>
+         <div class="p5a-st st2">${STAR_SVG('#ffffff','#0a0a0c')}</div>
        </div>
      </div>`;
    document.body.appendChild(el);
@@ -9966,29 +9977,60 @@ window.__VPImpactV3={bind,applyOne,hitForChar,hitForShadow,acceptResult,adjustAw
      100%{opacity:0;transform:translateY(-52%) rotate(-6deg) translateX(26vw) scale(1.06,.05)}
    }
 
-   /* ===== 3. P5 COLLAGE ATTACK / SKILL CUT-IN (#vpP5AtkFx) ===== */
+   /* ===== 3. P5 COMIC EYE-SLIT ATTACK / SKILL CUT-IN (#vpP5AtkFx) ===== */
    #vpP5AtkFx{position:fixed;inset:0;z-index:2147482400;pointer-events:none;overflow:hidden;font-family:'Noto Sans KR','Nyang Sans','Malgun Gothic',sans-serif}
-   #vpP5AtkFx .p5a-shards .as-k{position:absolute;left:5vw;right:5vw;top:29vh;height:200px;background:#0a0a0c;clip-path:polygon(0 18%,97% 0,100% 78%,5% 100%);opacity:0;animation:p5Shard var(--dur,960ms) cubic-bezier(.16,1,.3,1) forwards}
-   #vpP5AtkFx .p5-zbolt{position:absolute;left:-4vw;top:18vh;width:108vw;height:44vh;opacity:0;filter:drop-shadow(9px 9px 0 #0a0a0c);animation:p5Bolt var(--dur,960ms) cubic-bezier(.16,1,.3,1) forwards}
-   #vpP5AtkFx .p5a-burst{position:absolute;left:52%;top:42%;width:420px;height:420px;transform:translate(-50%,-50%);opacity:0;z-index:2;animation:p5Burst var(--dur,960ms) cubic-bezier(.16,1,.3,1) forwards}
-   #vpP5AtkFx .p5a-stage{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%) rotate(-9deg);display:flex;align-items:center;gap:38px;z-index:5;animation:p5AtkOut var(--dur,960ms) cubic-bezier(.16,1,.3,1) forwards}
-   #vpP5AtkFx .p5a-port{position:relative;width:290px;height:300px;flex:none;background:#0a0a0c;border:6px solid #ffffff;box-shadow:10px 10px 0 #e60012;clip-path:polygon(8% 0,100% 5%,92% 100%,0 94%);overflow:hidden}
-   #vpP5AtkFx .p5a-im{position:absolute;inset:-8%;background:center 16%/cover no-repeat}
-   #vpP5AtkFx .p5a-emblem{position:relative;width:180px;height:180px;flex:none;display:grid;place-items:center}
+   #vpP5AtkFx .p5a-slit{position:absolute;left:-6vw;right:-6vw;top:50%;height:192px;margin-top:-96px;transform:rotate(-7deg);animation:p5SlitSnap var(--dur,960ms) cubic-bezier(.16,1,.3,1) forwards}
+   #vpP5AtkFx .p5a-slit-sh{position:absolute;inset:12px -10px -12px 10px;background:#0a0a0c;clip-path:polygon(0 16%,100% 0,100% 84%,0 100%)}
+   #vpP5AtkFx .p5a-slit-bd{position:absolute;inset:0;background:#ffffff;clip-path:polygon(0 14%,100% 0,100% 86%,0 100%);padding:8px 0}
+   #vpP5AtkFx .p5a-slit-in{position:relative;width:100%;height:100%;background:linear-gradient(100deg,#0a0a0c 0%,#0a0a0c 36%,#e60012 36.2%,#e60012 100%);clip-path:polygon(0 12%,100% 0,100% 88%,0 100%);overflow:hidden}
+   #vpP5AtkFx.crit .p5a-slit-in{background:linear-gradient(100deg,#e60012 0%,#e60012 40%,#0a0a0c 40.2%,#0a0a0c 100%)}
+   #vpP5AtkFx .p5a-speed{position:absolute;inset:0;background:repeating-linear-gradient(-14deg,rgba(255,255,255,.22) 0 4px,transparent 4px 18px,rgba(10,10,12,.32) 18px 24px,transparent 24px 44px);animation:p5SpeedRun var(--dur,960ms) linear forwards}
+   #vpP5AtkFx .p5a-dots{position:absolute;inset:0;background-image:radial-gradient(rgba(10,10,12,.38) 2px,transparent 2px);background-size:10px 10px;opacity:.75}
+   #vpP5AtkFx .p5a-slash{position:absolute;left:-10%;right:-10%;top:44%;height:10px;background:#ffffff;transform:rotate(-2deg);box-shadow:0 6px 0 #0a0a0c;opacity:.92}
+   #vpP5AtkFx .p5a-stage{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-7deg);display:flex;align-items:center;gap:34px;z-index:5;animation:p5AtkStage var(--dur,960ms) cubic-bezier(.16,1,.3,1) forwards}
+   #vpP5AtkFx .p5a-hero{position:relative;flex:none}
+   #vpP5AtkFx .p5a-port{position:relative;width:270px;height:270px;background:#0a0a0c;border:6px solid #ffffff;box-shadow:10px 10px 0 #0a0a0c,-6px -6px 0 #e60012;clip-path:polygon(10% 0,100% 4%,90% 100%,0 96%);overflow:hidden}
+   #vpP5AtkFx .p5a-port-bg{position:absolute;inset:0;background:repeating-conic-gradient(from -10deg,#e60012 0 15deg,#0a0a0c 15deg 30deg);opacity:.42}
+   #vpP5AtkFx .p5a-im{position:absolute;inset:-6%;background:center 14%/cover no-repeat;animation:p5ImZoom var(--dur,960ms) cubic-bezier(.16,1,.3,1) forwards}
+   #vpP5AtkFx .p5a-emblem{position:relative;width:210px;height:210px;display:grid;place-items:center}
    #vpP5AtkFx .p5a-emblem svg{position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(8px 8px 0 #0a0a0c)}
-   #vpP5AtkFx .p5a-emblem span{position:relative;z-index:2;font-size:74px;font-weight:900;color:#ffffff;text-shadow:4px 4px 0 #0a0a0c}
-   #vpP5AtkFx .p5a-sub{display:inline-block;padding:4px 18px;margin-bottom:10px;background:#ffffff;color:#0a0a0c;border:3.5px solid #0a0a0c;box-shadow:6px 6px 0 #e60012;transform:rotate(-3deg) skewX(-12deg);font-family:'Anton','Rajdhani',sans-serif;font-size:17px;letter-spacing:.22em}
-   #vpP5AtkFx.crit .p5a-sub{background:#e60012;color:#ffffff;border-color:#ffffff;box-shadow:6px 6px 0 #0a0a0c}
-   #vpP5AtkFx .p5a-tx{font-size:clamp(68px,10vw,136px);white-space:nowrap;display:flex;align-items:center}
+   #vpP5AtkFx .p5a-emblem span{position:relative;z-index:2;font-size:84px;font-weight:900;color:#ffffff;text-shadow:5px 5px 0 #0a0a0c}
+   #vpP5AtkFx .p5a-copy{position:relative;z-index:3}
+   #vpP5AtkFx .p5a-burst{position:absolute;left:50%;top:54%;width:310px;height:310px;transform:translate(-50%,-50%);z-index:-1;opacity:0;animation:p5Burst var(--dur,960ms) cubic-bezier(.16,1,.3,1) forwards}
+   #vpP5AtkFx .p5a-sub{display:inline-block;padding:4px 18px;margin-bottom:10px;background:#0a0a0c;color:#ffffff;border:3.5px solid #ffffff;box-shadow:6px 6px 0 #e60012;transform:rotate(-2deg) skewX(-14deg);font-family:'Anton','Rajdhani',sans-serif;font-size:17px;letter-spacing:.22em}
+   #vpP5AtkFx.crit .p5a-sub{background:#ffffff;color:#0a0a0c;border-color:#0a0a0c;box-shadow:6px 6px 0 #e60012}
+   #vpP5AtkFx .p5a-tx{font-size:clamp(64px,9.2vw,126px);white-space:nowrap;display:flex;align-items:center}
+   #vpP5AtkFx .p5a-st{position:absolute;opacity:0;animation:p5Star var(--dur,960ms) cubic-bezier(.16,1,.3,1) forwards}
+   #vpP5AtkFx .p5a-st.st1{width:76px;height:76px;left:-26px;top:-22px;animation-delay:40ms}
+   #vpP5AtkFx .p5a-st.st2{width:64px;height:64px;right:-32px;bottom:-24px;animation-delay:80ms}
+   @keyframes p5SlitSnap{
+     0%{opacity:0;transform:rotate(-7deg) scaleY(.03)}
+     13%{opacity:1;transform:rotate(-7deg) scaleY(1.08)}
+     22%{transform:rotate(-7deg) scaleY(1)}
+     84%{opacity:1;transform:rotate(-7deg) scaleY(1)}
+     100%{opacity:0;transform:rotate(-7deg) scaleY(.02)}
+   }
+   @keyframes p5SpeedRun{
+     0%{transform:translateX(0)}
+     100%{transform:translateX(-140px)}
+   }
+   @keyframes p5ImZoom{
+     0%{transform:scale(1.26)}
+     18%{transform:scale(1.04)}
+     100%{transform:scale(1)}
+   }
    @keyframes p5Burst{
      0%{opacity:0;transform:translate(-50%,-50%) scale(.2) rotate(-25deg)}
-     16%{opacity:.94;transform:translate(-50%,-50%) scale(1.06) rotate(8deg)}
-     82%{opacity:.88;transform:translate(-50%,-50%) scale(1) rotate(18deg)}
-     100%{opacity:0;transform:translate(-50%,-50%) scale(.1) rotate(42deg)}
+     16%{opacity:.96;transform:translate(-50%,-50%) scale(1.05) rotate(8deg)}
+     83%{opacity:.92;transform:translate(-50%,-50%) scale(1) rotate(16deg)}
+     100%{opacity:0;transform:translate(-50%,-50%) scale(.15) rotate(36deg)}
    }
-   @keyframes p5AtkOut{
-     0%,82%{opacity:1;transform:translate(-50%,-50%) rotate(-9deg) scale(1)}
-     100%{opacity:0;transform:translate(-50%,-50%) rotate(-9deg) scale(1.12,.04)}
+   @keyframes p5AtkStage{
+     0%{opacity:0;transform:translate(-50%,-50%) rotate(-7deg) translateX(14vw) scale(.9)}
+     15%{opacity:1;transform:translate(-50%,-50%) rotate(-7deg) translateX(0) scale(1.03)}
+     24%{transform:translate(-50%,-50%) rotate(-7deg) translateX(0) scale(1)}
+     83%{opacity:1;transform:translate(-50%,-50%) rotate(-7deg) translateX(0) scale(1)}
+     100%{opacity:0;transform:translate(-50%,-50%) rotate(-7deg) translateX(-16vw) scaleY(.08)}
    }
  `;
  document.head.append(css);

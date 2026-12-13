@@ -705,7 +705,7 @@ body.ooc-open #vpDuxActDetail{right:calc(var(--dux-ooc-w,0px) + 18px)}
 
 #vpDuxHoverArrow{
   position:fixed;inset:0;width:100vw;height:100vh;
-  pointer-events:none;z-index:47;overflow:visible;
+  pointer-events:none;z-index:29;overflow:visible;
 }
 #vpDuxHoverArrow .dux-arr-dash{
   animation:duxArrowFlow .55s linear infinite;

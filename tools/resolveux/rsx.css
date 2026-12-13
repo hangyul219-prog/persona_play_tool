@@ -712,59 +712,59 @@ html #btStage .vp-ore-ribbon.rsx-rib-active{
 .p3-tri.t1{
   width:84vmax;height:72vmax;left:16%;top:-24%;
   background:linear-gradient(145deg,rgba(12,72,255,.44),rgba(0,162,255,.22));
-  animation:p3Tri1 1.72s 0s cubic-bezier(.08,.94,.18,1) forwards;
+  animation:p3Tri1 1.86s 0s forwards;
 }
 .p3-tri.t2{
   width:72vmax;height:62vmax;left:34%;top:-34%;
   background:linear-gradient(160deg,rgba(0,210,255,.38),rgba(10,64,230,.24));
   mix-blend-mode:screen;
-  animation:p3Tri2 1.84s .07s cubic-bezier(.16,.84,.28,1) forwards;
+  animation:p3Tri2 1.86s 0s forwards;
 }
 .p3-tri.t3{
   width:78vmax;height:64vmax;left:26%;top:-8%;
   background:linear-gradient(125deg,rgba(14,88,255,.42),rgba(0,130,255,.16));
-  animation:p3Tri3 1.94s .13s cubic-bezier(.22,.72,.34,1) forwards;
+  animation:p3Tri3 1.86s 0s forwards;
 }
 .p3-tri.t4{
   width:64vmax;height:54vmax;left:44%;top:-12%;
   background:linear-gradient(170deg,rgba(110,242,255,.34),rgba(12,84,255,.14));
   mix-blend-mode:screen;
-  animation:p3Tri4 1.56s .16s cubic-bezier(.06,.96,.2,1) forwards;
+  animation:p3Tri4 1.86s 0s forwards;
 }
 .p3-tri.t5{
   width:68vmax;height:58vmax;left:8%;top:-6%;
   background:linear-gradient(135deg,rgba(6,52,220,.38),rgba(0,194,255,.12));
-  animation:p3Tri5 2.02s .04s cubic-bezier(.28,.64,.38,1) forwards;
+  animation:p3Tri5 1.86s 0s forwards;
 }
 @keyframes p3Tri1{
-  0%{transform:rotate(-30deg) scale(.55) translate(-420px,90px);opacity:0}
-  18%{transform:rotate(-11deg) scale(1.04) translate(0,0);opacity:.92}
-  76%{transform:rotate(-6deg) scale(1.08) translate(22px,-8px);opacity:.88}
-  100%{transform:rotate(10deg) scale(.9) translate(320px,-22px);opacity:0}
+  0%,6%{transform:rotate(-20deg) scale(.62) translate(-340px,40px);opacity:0}
+  20%{transform:rotate(-11deg) scale(1.04) translate(0,0);opacity:.92}
+  80%{transform:rotate(-8deg) scale(1.06) translate(16px,-6px);opacity:.88}
+  100%{transform:rotate(-4deg) scale(.92) translate(220px,-16px);opacity:0}
 }
 @keyframes p3Tri2{
-  0%{transform:rotate(40deg) scale(.48) translate(-280px,-90px);opacity:0}
-  28%{transform:rotate(19deg) scale(1.02) translate(0,0);opacity:.85}
-  78%{transform:rotate(26deg) scale(1.08) translate(34px,8px);opacity:.8}
-  100%{transform:rotate(48deg) scale(.84) translate(260px,28px);opacity:0}
+  0%,13%{transform:rotate(28deg) scale(.58) translate(-320px,-50px);opacity:0}
+  27%{transform:rotate(19deg) scale(1.02) translate(0,0);opacity:.85}
+  80%{transform:rotate(22deg) scale(1.05) translate(20px,6px);opacity:.8}
+  100%{transform:rotate(26deg) scale(.9) translate(220px,18px);opacity:0}
 }
 @keyframes p3Tri3{
-  0%{transform:rotate(-48deg) scale(.52) translate(-520px,45px);opacity:0}
-  38%{transform:rotate(-26deg) scale(1) translate(0,0);opacity:.88}
-  80%{transform:rotate(-19deg) scale(1.06) translate(16px,12px);opacity:.82}
-  100%{transform:rotate(-4deg) scale(.82) translate(210px,34px);opacity:0}
+  0%,20%{transform:rotate(-35deg) scale(.58) translate(-340px,30px);opacity:0}
+  34%{transform:rotate(-26deg) scale(1) translate(0,0);opacity:.88}
+  80%{transform:rotate(-23deg) scale(1.04) translate(14px,8px);opacity:.82}
+  100%{transform:rotate(-19deg) scale(.9) translate(220px,22px);opacity:0}
 }
 @keyframes p3Tri4{
-  0%{transform:rotate(16deg) scale(.42) translate(-360px,80px);opacity:0}
-  20%{transform:rotate(-4deg) scale(1.08) translate(12px,-4px);opacity:.82}
-  74%{transform:rotate(6deg) scale(1.12) translate(46px,-14px);opacity:.72}
-  100%{transform:rotate(28deg) scale(.78) translate(380px,-32px);opacity:0}
+  0%,27%{transform:rotate(5deg) scale(.56) translate(-320px,45px);opacity:0}
+  41%{transform:rotate(-4deg) scale(1.04) translate(0,0);opacity:.8}
+  80%{transform:rotate(-1deg) scale(1.07) translate(22px,-8px);opacity:.74}
+  100%{transform:rotate(3deg) scale(.88) translate(220px,-18px);opacity:0}
 }
 @keyframes p3Tri5{
-  0%{transform:rotate(52deg) scale(.58) translate(-220px,-40px);opacity:0}
-  44%{transform:rotate(32deg) scale(.96) translate(0,0);opacity:.78}
-  84%{transform:rotate(39deg) scale(1.04) translate(14px,16px);opacity:.68}
-  100%{transform:rotate(56deg) scale(.76) translate(150px,36px);opacity:0}
+  0%,34%{transform:rotate(41deg) scale(.56) translate(-340px,-25px);opacity:0}
+  48%{transform:rotate(32deg) scale(.98) translate(0,0);opacity:.78}
+  80%{transform:rotate(35deg) scale(1.02) translate(12px,10px);opacity:.72}
+  100%{transform:rotate(39deg) scale(.88) translate(220px,24px);opacity:0}
 }
 .p3-om-word{
   position:relative;z-index:5;

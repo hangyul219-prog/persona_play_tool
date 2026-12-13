@@ -26331,20 +26331,21 @@ async function queue(M,W,a){// Theme-bespoke frame-breaking turn-order strip (P3
   /* ---- 1. Theme-matched ROUND emblem ---- */
   const R=new P.Container();
   if(T==='p3'){
-    const cx=rw*.5,cy=rh*.5,g=new P.Graphics();
-    g.moveTo(cx,2).lineTo(rw-2,cy).lineTo(cx,rh-2).lineTo(2,cy).closePath().fill({color:0x04152d,alpha:.94}).stroke({color:0xffffff,width:2.4});
+    // P3 Reload Logo style: flat electric cyan #14b4ff + stark white #ffffff diagonal-split block
+    const bw3=88,bh3=56,sk3=10,g=new P.Graphics();
+    R.y=railY-bh3*.5;
+    // Stark white base slab
+    g.moveTo(sk3,0).lineTo(bw3,0).lineTo(bw3-sk3,bh3).lineTo(0,bh3).closePath().fill({color:0xffffff,alpha:1});
+    // Vivid electric cyan left-diagonal wedge (RELOAD logo motif)
+    g.moveTo(sk3,0).lineTo(bw3*.54,0).lineTo(bw3*.38,bh3).lineTo(0,bh3).closePath().fill({color:0x14b4ff,alpha:1});
+    // Cobalt blue sharp underline accent
+    g.moveTo(0,bh3).lineTo(bw3-sk3,bh3).lineTo(bw3-sk3-3,bh3+4).lineTo(-3,bh3+4).closePath().fill({color:0x1248ff,alpha:1});
     R.addChild(g);
-    const rings=[];
-    for(let ri=0;ri<3;ri++){
-      const rg=new P.Graphics(),rad=cx-7;
-      rg.moveTo(0,-rad).lineTo(rad,0).lineTo(0,rad).lineTo(-rad,0).closePath().stroke({color:0x22c1ff,width:1.9});
-      rg.x=cx;rg.y=cy;R.addChild(rg);rings.push({g:rg,off:ri/3});
-    }
-    c.vbh={rings};
-    R.y=railY-cy;
-    const t1=txt('ROUND',10,'#bfefff',3,{fontStyle:'italic'});t1.anchor.set(.5);t1.x=cx;t1.y=cy-14;R.addChild(t1);
-    const t2=txt(String(M.round).padStart(2,'0'),26,'#ffffff',4,{fontStyle:'italic'});t2.anchor.set(.5);t2.x=cx;t2.y=cy+8;R.addChild(t2);
-    x=rw+20;
+    const t1=txt('ROUND',10,'#ffffff',0,{fontFamily:"'Noto Sans KR',sans-serif",fontWeight:'900',fontStyle:'italic'});
+    t1.anchor.set(.5);t1.x=bw3*.27;t1.y=bh3*.5;t1.rotation=-.12;R.addChild(t1);
+    const t2=txt(String(M.round).padStart(2,'0'),28,'#0a1428',0,{fontWeight:'900',fontStyle:'italic'});
+    t2.anchor.set(.5);t2.x=bw3*.68;t2.y=bh3*.52;R.addChild(t2);
+    x=bw3+20;
   }else if(T==='p4'){
     const bw4=82,bh4=62,g=new P.Graphics();
     R.y=railY-bh4*.5;
@@ -26397,30 +26398,24 @@ async function queue(M,W,a){// Theme-bespoke frame-breaking turn-order strip (P3
   const buildCard=async(f,idx,w,h,img,name,big,isFoe,dimHex,stateHex,badgeTxt,badgeCol)=>{
     const g=new P.Graphics();
     if(T==='p3'){
-      // P3 Reload: Underwater glass-shard slash (open top, portrait bursts above shard!)
-      const shardTop=Math.round(h*.26),sk=12;
-      const fillCol=dimHex!=null?dimHex:(isFoe?0x2b0a18:0x051a38);
-      const accCol=stateHex||(isFoe?0xe11d48:big?0x38d9ff:0x1b9cff);
-      // Translucent refraction shard behind
-      g.moveTo(sk+6,shardTop-5).lineTo(w+4,shardTop+2).lineTo(w-sk+2,h+2).lineTo(3,h-3).closePath().fill({color:accCol,alpha:big?.52:.26});
-      // Main midnight-ocean shard body
-      g.moveTo(sk,shardTop).lineTo(w,shardTop+6).lineTo(w-sk,h).lineTo(0,h-4).closePath().fill({color:fillCol,alpha:.94});
-      // Crisp white bottom refraction slash (signature P3R accent)
-      g.moveTo(2,h-4).lineTo(w-sk,h).lineTo(w-sk-2,h+3).lineTo(0,h-1).closePath().fill({color:big?0xffffff:accCol,alpha:big?1:.9});
-      // Diagonal inner water glint line
-      g.moveTo(sk+10,shardTop+4).lineTo(sk+18,shardTop+5).lineTo(14,h-3).lineTo(6,h-4).closePath().fill({color:0xffffff,alpha:big?.22:.1});
+      // P3 Reload Party-List style: stark pitch-black slanted slab + diagonal electric cyan/cobalt/white slash (open top!)
+      const barTop=Math.round(h*.3),sk=10;
+      const wedgeCol=stateHex||(isFoe?0xe6002e:big?0x1248ff:0x14b4ff);
+      const slabCol=dimHex!=null?dimHex:(big?0xffffff:0x000000);
+      // Main stark black (or stark white when active turn, like selected row in P3R!) slab
+      g.moveTo(sk,barTop).lineTo(w,barTop).lineTo(w-sk,h).lineTo(0,h).closePath().fill({color:slabCol,alpha:.96});
+      // Signature P3R diagonal color wedge slicing left side
+      g.moveTo(sk,barTop).lineTo(w*.56,barTop).lineTo(w*.28,h).lineTo(0,h).closePath().fill({color:wedgeCol,alpha:1});
+      // Thin cobalt accent bar under active card (no gradient, pure flat graphic!)
       if(big){
-        g.moveTo(sk,shardTop).lineTo(w,shardTop+6).lineTo(w-sk,h).lineTo(0,h-4).closePath().stroke({color:0xffffff,width:2.2});
+        g.moveTo(0,h).lineTo(w-sk,h).lineTo(w-sk-3,h+4).lineTo(-3,h+4).closePath().fill({color:0x14b4ff,alpha:1});
       }
       f.addChild(g);
-      await drawPortraitFree(f,img,name,w*.52,h-4,Math.min(w,h),isFoe,dimHex);
-      // Frame-breaking bottom-left oversized numeral (no box!)
+      await drawPortraitFree(f,img,name,w*.54,h-2,Math.min(w,h),isFoe,dimHex);
+      // Bold flat italic numeral breaking over bottom-left diagonal wedge (zero box!)
       if(badgeTxt!=null&&badgeTxt!==''){
-        const bGlow=new P.Graphics();
-        bGlow.moveTo(-2,h-13).lineTo(28,h-11).lineTo(23,h+6).lineTo(-7,h+4).closePath().fill({color:accCol,alpha:.95});
-        f.addChild(bGlow);
-        const bt=txt(String(badgeTxt),Math.max(12,Math.round(w*.22)),badgeCol||'#ffffff',3,{fontStyle:'italic'});
-        bt.anchor.set(.5);bt.x=10;bt.y=h-3;f.addChild(bt);
+        const bt=txt(String(badgeTxt),Math.max(14,Math.round(w*.24)),badgeCol||(big?'#ffffff':'#ffffff'),3.5,{fontStyle:'italic'});
+        bt.anchor.set(0,1);bt.x=2;bt.y=h+4;f.addChild(bt);
       }
     }else if(T==='p4'){
       // P4 Golden: Midnight Channel high-voltage yellow & black TV cutout (open top!)
@@ -26538,37 +26533,44 @@ async function queue(M,W,a){// Theme-bespoke frame-breaking turn-order strip (P3
   }
   c.x=qx;c.y=top;return c}
 function menuItems(){const L=[],click=s=>{const b=document.querySelector(s);if(b)b.click()};
-  L.push({lab:'대화 기록',fn:()=>A.plTalkLogOpen?.()});
-  L.push({lab:'배경음악',fn:()=>click('[data-a=plBgm]')});
-  L.push({lab:'튜토리얼',fn:()=>click('.gx-guide-btn')});
-  L.push({lab:'설정',fn:()=>click('[data-a=plSettings]')});
-  L.push({lab:'나가기',fn:()=>click('[data-a=plExit]')});
+  L.push({lab:'대화 기록',en:'LOG',fn:()=>window.A?.plTalkLogOpen?.()});
+  L.push({lab:'배경음악',en:'BGM',fn:()=>click('[data-a=plBgm]')});
+  L.push({lab:'튜토리얼',en:'HELP',fn:()=>click('.gx-guide-btn')});
+  L.push({lab:'설정',en:'CONFIG',fn:()=>click('[data-a=plSettings]')});
+  L.push({lab:'나가기',en:'EXIT',fn:()=>click('[data-a=plExit]')});
   return L}
 function menu(W,Hh,a){const c=new P.Container(),T=th(),isP3=T==='p3';
   if(isP3){
-    // Sleek Persona 3 Reload geometric shard MENU trigger
-    const bw=76,bh=54,sk=12,b=new P.Container(),g=new P.Graphics();
-    g.moveTo(sk+3,3).lineTo(bw+3,3).lineTo(bw-sk+3,bh+3).lineTo(3,bh+3).closePath().fill({color:0x22c1ff,alpha:H.menu?.85:.38});
-    g.moveTo(sk,0).lineTo(bw,0).lineTo(bw-sk,bh).lineTo(0,bh).closePath().fill({color:0x04152d,alpha:.95}).stroke({color:H.menu?0xffffff:0x22c1ff,width:2});
-    g.moveTo(sk,0).lineTo(sk+6,0).lineTo(6,bh).lineTo(0,bh).closePath().fill({color:0x22c1ff,alpha:1});
-    g.moveTo(sk+12,bh-3).lineTo(bw-sk-2,bh-3).lineTo(bw-sk-3,bh).lineTo(sk+11,bh).closePath().fill({color:0xffffff,alpha:.85});
+    // Persona 3 Reload Battle Command style: flat sky-cyan circle + royal cobalt sweeping crescent arc + bold white italic MENU breaking out!
+    const rad=26,cx=42,cy=Hh-42,b=new P.Container(),g=new P.Graphics();
+    // Sweeping royal-cobalt outer crescent arc (Image 1 motif)
+    g.arc(cx-2,cy,rad+9,Math.PI*.62,Math.PI*1.78).stroke({color:0x1248ff,width:6.5,cap:'butt'});
+    // Solid flat sky-cyan command circle (zero gradient, zero border!)
+    g.circle(cx,cy,rad).fill({color:H.menu?0x1248ff:0x14b4ff,alpha:1});
+    // Crisp white inner accent slash
+    g.moveTo(cx-12,cy+14).lineTo(cx+18,cy+14).lineTo(cx+15,cy+17).lineTo(cx-15,cy+17).closePath().fill({color:0xffffff,alpha:.95});
     b.addChild(g);
-    const l=txt('MENU',15,'#ffffff',3,{fontStyle:'italic'});l.anchor.set(.5);l.x=bw*.52;l.y=bh*.44;b.addChild(l);
-    const s1=txt('ESC',8.5,'#7fe0ff',2,{fontStyle:'italic'});s1.anchor.set(.5);s1.x=bw*.52;s1.y=bh*.74;b.addChild(s1);
-    b.x=14;b.y=Hh-bh-14;c.addChild(b);
-    hit(b.x,b.y,bw,bh,()=>{H.menu=!H.menu;H.sig=''},'menu');
+    // Bold stark-white italic MENU breaking past the right edge of the circle!
+    const l=txt('MENU',19,'#ffffff',4,{fontStyle:'italic'});
+    l.anchor.set(0,.5);l.x=cx-16;l.y=cy-2;b.addChild(l);
+    c.addChild(b);
+    hit(cx-rad-10,cy-rad-10,rad*2+46,rad*2+20,()=>{H.menu=!H.menu;H.sig=''},'menu');
     if(H.menu){
-      const L=menuItems(),iw=186,ih=36,step=42,sk2=10;
+      // Persona 3 Reload Party-List style: stark pure-black horizontal slanted bars + flat cyan/cobalt diagonal split!
+      const L=menuItems(),iw=188,ih=34,step=38,sk=10;
       L.forEach((it,k)=>{
         const r=new P.Container(),rg=new P.Graphics();
-        r.x=16+k*4;r.y=Hh-bh-22-(k+1)*step;
-        rg.moveTo(sk2+3,3).lineTo(iw+3,3).lineTo(iw-sk2+3,ih+3).lineTo(3,ih+3).closePath().fill({color:0x22c1ff,alpha:.28});
-        rg.moveTo(sk2,0).lineTo(iw,0).lineTo(iw-sk2,ih).lineTo(0,ih).closePath().fill({color:0x05152e,alpha:.94}).stroke({color:0x38bdf8,width:1.4,alpha:.85});
-        rg.moveTo(sk2,0).lineTo(sk2+5,0).lineTo(5,ih).lineTo(0,ih).closePath().fill({color:0x22c1ff,alpha:1});
-        rg.moveTo(sk2+8,ih-2).lineTo(iw-sk2-10,ih-2).lineTo(iw-sk2-11,ih).lineTo(sk2+7,ih).closePath().fill({color:0xffffff,alpha:.45});
+        r.x=18+k*3;r.y=cy-rad-20-(k+1)*step;
+        // Stark flat black bar
+        rg.moveTo(sk,0).lineTo(iw,0).lineTo(iw-sk,ih).lineTo(0,ih).closePath().fill({color:0x000000,alpha:.95});
+        // Flat cyan/cobalt diagonal wedge on left
+        rg.moveTo(sk,0).lineTo(54,0).lineTo(38,ih).lineTo(0,ih).closePath().fill({color:k%2===0?0x14b4ff:0x1248ff,alpha:1});
         r.addChild(rg);
-        const t=txt(it.lab,14,'#ffffff',3,{fontFamily:"'Noto Sans KR',sans-serif",fontWeight:'900',fontStyle:'italic'});
-        t.x=22;t.y=9;r.addChild(t);c.addChild(r);
+        const en=txt(it.en||'',9.5,'#ffffff',0,{fontWeight:'900',fontStyle:'italic'});
+        en.anchor.set(.5);en.x=25;en.y=ih*.5;en.rotation=-.18;r.addChild(en);
+        const t=txt(it.lab,14,'#ffffff',0,{fontFamily:"'Noto Sans KR',sans-serif",fontWeight:'900',fontStyle:'italic'});
+        t.anchor.set(0,.5);t.x=62;t.y=ih*.5;r.addChild(t);
+        c.addChild(r);
         r.vbh={k};
         hit(r.x,r.y,iw,ih,()=>{H.menu=false;H.sig='';it.fn?it.fn():it.e.click()},'menu:'+it.lab);
       });
@@ -32634,18 +32636,22 @@ body.ooc-open #vpRsxAffScreen{right:var(--dux-ooc-w,0px)}
 #plOoc .oc-tab:hover,#plOoc.on .oc-tab{opacity:.95}
 html[data-theme="p4"] #plOoc.on .oc-tab{color:#ffd400 !important}
 
-/* Compact Floating Mini BGM Player (does not cover the whole battlefield) */
-#modal:has(.vp-bgm-mini){
-  background:transparent !important;backdrop-filter:none !important;pointer-events:none;
+/* Compact Floating Mini BGM Player (no backdrop blur, does not cover battlefield) */
+#modal:has(.vp-bgm-mini),
+#modal .modal:has(.vp-bgm-mini){
+  background:transparent !important;
+  backdrop-filter:none !important;
+  -webkit-backdrop-filter:none !important;
+  pointer-events:none !important;
 }
-#modal .vp-bgm-mini{
+#modal .mbox.vp-bgm-mini{
   position:fixed !important;left:18px !important;bottom:92px !important;top:auto !important;right:auto !important;
   transform:none !important;margin:0 !important;
-  width:min(390px,calc(100vw - 36px)) !important;max-width:390px !important;max-height:62vh !important;
+  width:min(380px,calc(100vw - 36px)) !important;max-width:380px !important;max-height:62vh !important;
   pointer-events:auto !important;
   box-shadow:0 12px 34px rgba(0,0,0,.88) !important;
 }
-#modal .vp-bgm-mini .mb{max-height:46vh;overflow-y:auto}
+#modal .mbox.vp-bgm-mini .mb{max-height:46vh;overflow-y:auto}
 body.ooc-open #vpRsxBar,
 body.ooc-open #vpOmHud{right:calc(var(--dux-ooc-w,0px) / var(--vp-ui-k,1) + 18px)}
 body.ooc-open #vpRsxTopBanner,

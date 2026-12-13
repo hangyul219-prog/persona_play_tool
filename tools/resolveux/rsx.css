@@ -921,18 +921,22 @@ body.ooc-open #vpRsxAffScreen{right:var(--dux-ooc-w,0px)}
 #plOoc .oc-tab:hover,#plOoc.on .oc-tab{opacity:.95}
 html[data-theme="p4"] #plOoc.on .oc-tab{color:#ffd400 !important}
 
-/* Compact Floating Mini BGM Player (does not cover the whole battlefield) */
-#modal:has(.vp-bgm-mini){
-  background:transparent !important;backdrop-filter:none !important;pointer-events:none;
+/* Compact Floating Mini BGM Player (no backdrop blur, does not cover battlefield) */
+#modal:has(.vp-bgm-mini),
+#modal .modal:has(.vp-bgm-mini){
+  background:transparent !important;
+  backdrop-filter:none !important;
+  -webkit-backdrop-filter:none !important;
+  pointer-events:none !important;
 }
-#modal .vp-bgm-mini{
+#modal .mbox.vp-bgm-mini{
   position:fixed !important;left:18px !important;bottom:92px !important;top:auto !important;right:auto !important;
   transform:none !important;margin:0 !important;
-  width:min(390px,calc(100vw - 36px)) !important;max-width:390px !important;max-height:62vh !important;
+  width:min(380px,calc(100vw - 36px)) !important;max-width:380px !important;max-height:62vh !important;
   pointer-events:auto !important;
   box-shadow:0 12px 34px rgba(0,0,0,.88) !important;
 }
-#modal .vp-bgm-mini .mb{max-height:46vh;overflow-y:auto}
+#modal .mbox.vp-bgm-mini .mb{max-height:46vh;overflow-y:auto}
 body.ooc-open #vpRsxBar,
 body.ooc-open #vpOmHud{right:calc(var(--dux-ooc-w,0px) / var(--vp-ui-k,1) + 18px)}
 body.ooc-open #vpRsxTopBanner,

@@ -638,13 +638,69 @@ function buildTargetCardHtml(r,M,actElem,idxText,mini=false,active=false){
   `</div>`;
 }
 
+function buildNativeTpHtml(r,M,active){
+  const gm=!!M?.gm,[h,t]=r.hp||[0,0],pct=t?Math.max(0,Math.min(1,h/t)):0;
+  const elems=typeof ELEMENTS!=='undefined'?ELEMENTS:[];
+  const base=typeof PL_BASE!=='undefined'?PL_BASE:elems.slice(0,7).map(e=>e.k);
+  const svgMap=typeof PL_EL_SVG!=='undefined'?PL_EL_SVG:{};
+  const aff=r.kind==='x'?'':`<div class="tp-aff">${elems.map(e=>e.k).filter(k=>base.includes(k)||r.aff?.[k]).map(k=>{
+    const e=elems.find(x=>x.k===k)||{c:'#ccc'},v=r.aff?.[k]||'',vis=r.kind!=='s'||(typeof plSeen==='function'&&plSeen(r.s,k));
+    const mark=v==='weak'?'약':v==='res'?'내':'－';
+    return `<span class="ta ${vis?v:gm?v+' gmv':'unk'}" title="${esc(k)}"><svg viewBox="0 0 32 32" fill="currentColor" style="color:${e.c}">${svgMap[k]||'<circle cx="16" cy="16" r="10"/>'}</svg><em>${vis||gm?mark:'?'}</em></span>`;
+  }).join('')}</div>`;
+  return `<div class="tp ${r.kind}${active?' dux-tp-focus':''}" data-tid="${esc(r.id)}">`+
+    `<div class="tp-nm"><span>${esc(r.name||'토큰')}</span></div>`+
+    (r.kind!=='x'?`<div class="tp-hp"><b>HP</b><i class="tp-bar ${r.hpVis?'':'unk'}"><i style="width:${r.hpVis?pct*100:100}%"></i></i><em>${r.hpVis&&t?`${h}/${t}`:'???'}</em></div>`:'')+
+    aff+
+  `</div>`;
+}
+
+function positionAreaTpCards(){
+  const box=document.getElementById('vpDuxAreaTgt'),st=document.getElementById('btStage');
+  if(!box||!st||!box.classList.contains('on'))return;
+  const sr=st.getBoundingClientRect();
+  const oocEl=document.body.classList.contains('ooc-open')&&document.querySelector('#plOoc,.pl-ooc');
+  const oocW=oocEl?Math.max(0,sr.right-oocEl.getBoundingClientRect().left):0;
+  const cards=[...box.querySelectorAll(':scope > .tp[data-tid]')];
+  const items=[];
+  for(const card of cards){
+    const id=card.dataset.tid;
+    const tok=PL.tokEls?.get(id)||document.querySelector(`#btToks [data-tid="${CSS.escape(id)}"]`);
+    if(!tok||!tok.isConnected){card.style.display='none';continue;}
+    card.style.display='';
+    const tr=tok.getBoundingClientRect();
+    const cw=card.offsetWidth||220,ch=card.offsetHeight||92;
+    const maxX=Math.max(12,sr.width-oocW-cw-12);
+    const left=Math.max(12,Math.min(maxX,tr.left-sr.left+tr.width/2-cw/2));
+    const top=Math.max(88,Math.min(sr.height-ch-96,tr.top-sr.top-ch-26));
+    items.push({card,left,top,cw,maxX});
+  }
+  items.sort((a,b)=>a.left-b.left);
+  for(let i=1;i<items.length;i++){
+    const prev=items[i-1],cur=items[i];
+    if(Math.abs(cur.top-prev.top)<86&&cur.left<prev.left+prev.cw+10){
+      cur.left=Math.min(cur.maxX,prev.left+prev.cw+10);
+    }
+  }
+  for(const it of items){
+    it.card.style.left=Math.round(it.left)+'px';
+    it.card.style.top=Math.round(it.top)+'px';
+  }
+}
+
 function renderTargetHud(wrap,M,actor){
   let hud=document.getElementById('vpDuxTargetHud');
   if(!hud){hud=document.createElement('div');hud.id='vpDuxTargetHud';wrap.appendChild(hud);}
   let nav=document.getElementById('vpDuxNavBar');
   if(!nav){nav=document.createElement('div');nav.id='vpDuxNavBar';wrap.appendChild(nav);}
+  const st=document.getElementById('btStage')||wrap;
+  let areaBox=document.getElementById('vpDuxAreaTgt');
+  if(!areaBox){areaBox=document.createElement('div');areaBox.id='vpDuxAreaTgt';st.appendChild(areaBox);}
+  else if(areaBox.parentNode!==st)st.appendChild(areaBox);
   if(DUX.stage!=='picking_target'||!DUX.targetList.length){
     hud.classList.remove('on','dux-area-mode');if(hud.innerHTML)hud.innerHTML='';
+    areaBox.classList.remove('on');if(areaBox.innerHTML)areaBox.innerHTML='';
+    wrap.classList.remove('dux-area-tgt-on');
     nav.classList.remove('on');if(nav.innerHTML)nav.innerHTML='';
     if(cardTrackRaf){cancelAnimationFrame(cardTrackRaf);cardTrackRaf=0;}
     applyTargetTokenHighlight('');
@@ -657,10 +713,9 @@ function renderTargetHud(wrap,M,actor){
   else if(ai.maxTargets>1)applyTargetTokenHighlight([tid,...DUX.pickedTargets],DUX.pickedTargets);
   else applyTargetTokenHighlight(tid);
   const r=plBtFind(tid,M);
-  if(!r){hud.classList.remove('on','dux-area-mode');nav.classList.remove('on');return;}
+  if(!r){hud.classList.remove('on','dux-area-mode');areaBox.classList.remove('on');wrap.classList.remove('dux-area-tgt-on');nav.classList.remove('on');return;}
   const multi=DUX.targetList.length>1;
 
-  // Reuse the native #btTgt stat box instead of a duplicate custom card
   hud.classList.remove('on','dux-area-mode');
   if(hud.innerHTML)hud.innerHTML='';
   if(cardTrackRaf){cancelAnimationFrame(cardTrackRaf);cardTrackRaf=0;}
@@ -668,7 +723,22 @@ function renderTargetHud(wrap,M,actor){
     PL.sel=tid;
     PL.tokenOnlySelection=false;
   }
-  if(typeof plTgtPaint==='function')plTgtPaint(M);
+
+  if(ai.isAreaAttack&&DUX.targetList.length>1){
+    // Show native .tp stat boxes above ALL area targets simultaneously
+    wrap.classList.add('dux-area-tgt-on');
+    areaBox.innerHTML=DUX.targetList.map((id,i)=>{
+      const tr=plBtFind(id,M);
+      return tr?buildNativeTpHtml(tr,M,i===DUX.targetIdx):'';
+    }).join('');
+    areaBox.classList.add('on');
+    positionAreaTpCards();
+  }else{
+    wrap.classList.remove('dux-area-tgt-on');
+    areaBox.classList.remove('on');
+    if(areaBox.innerHTML)areaBox.innerHTML='';
+    if(typeof plTgtPaint==='function')plTgtPaint(M);
+  }
 
   const midSub=ai.isAreaAttack
     ?`범위 공격 · 적 전원 (${DUX.targetList.length}명) · ←/→ 정보 확인`
@@ -880,6 +950,8 @@ function paintDuxOverlays(){
     applyTargetTokenHighlight('');
     document.getElementById('vpDuxTab')?.classList.remove('on');
     document.getElementById('vpDuxTargetHud')?.classList.remove('on');
+    const areaEl=document.getElementById('vpDuxAreaTgt');if(areaEl){areaEl.classList.remove('on');areaEl.innerHTML='';}
+    wrap.classList.remove('dux-area-tgt-on');
     document.getElementById('vpDuxNavBar')?.classList.remove('on');
     document.getElementById('vpDuxBrHud')?.classList.remove('on');
     document.getElementById('vpDuxCamBar')?.classList.remove('on');
@@ -1435,6 +1507,7 @@ function paintFocusAndRibbonArrows(){
   if(camActive||picking){
     if(camActive)window.__VP_layoutTokenRibbons?.();
     if(typeof plTgtPos==='function')plTgtPos();
+    positionAreaTpCards();
   }
   const sr=stage?stage.getBoundingClientRect():{left:0,top:0};
   const ox=sr.left,oy=sr.top;

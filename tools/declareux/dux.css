@@ -118,6 +118,7 @@
 #btWrap.dux-declare-hud #vdUI .vd-roll,
 #btWrap.dux-declare-hud #vdUI .vd-ore,
 #btWrap.dux-declare-hud #vdUI .vc-go,
+#btWrap.dux-area-tgt-on #btTgt,
 #btWrap #vpPhaseBar,
 #btWrap.dux-hide-roll #vdUI .vd-roll{
   display:none!important;
@@ -125,6 +126,17 @@
 html #btStage.vpd-cam #btTgt{
   opacity:1!important;
   pointer-events:auto!important;
+}
+#vpDuxAreaTgt{
+  position:absolute;inset:0;pointer-events:none;z-index:34;display:none;
+}
+#vpDuxAreaTgt.on{display:block}
+#vpDuxAreaTgt > .tp{
+  position:absolute;pointer-events:none;
+  transition:left .1s ease-out,top .1s ease-out;
+}
+#vpDuxAreaTgt > .tp.dux-tp-focus{
+  filter:drop-shadow(0 0 10px rgba(255,255,255,.35));
 }
 
 /* Prevent token clipping when camera zooms/pans on tokens near #btMap edges */

@@ -118,7 +118,6 @@
 #btWrap.dux-declare-hud #vdUI .vd-roll,
 #btWrap.dux-declare-hud #vdUI .vd-ore,
 #btWrap.dux-declare-hud #vdUI .vc-go,
-#btWrap:has(#vdUI.dux-picking-target) #btTgt,
 #btWrap #vpPhaseBar,
 #btWrap.dux-hide-roll #vdUI .vd-roll{
   display:none!important;
@@ -704,7 +703,7 @@ body.ooc-open #vpDuxActDetail{right:calc(var(--dux-ooc-w,0px) + 18px)}
 }
 
 #vpDuxHoverArrow{
-  position:fixed;inset:0;width:100vw;height:100vh;
+  position:absolute;inset:0;width:100%;height:100%;
   pointer-events:none;z-index:29;overflow:visible;
 }
 #vpDuxHoverArrow .dux-arr-dash{

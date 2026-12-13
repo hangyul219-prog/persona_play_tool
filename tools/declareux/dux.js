@@ -658,20 +658,17 @@ function renderTargetHud(wrap,M,actor){
   else applyTargetTokenHighlight(tid);
   const r=plBtFind(tid,M);
   if(!r){hud.classList.remove('on','dux-area-mode');nav.classList.remove('on');return;}
-  const actElem=actionElementOf(actor,act);
   const multi=DUX.targetList.length>1;
 
-  if(ai.isAreaAttack){
-    hud.classList.add('dux-area-mode');
-    hud.innerHTML=DUX.targetList.map((id,i)=>{
-      const tr=plBtFind(id,M);
-      return tr?buildTargetCardHtml(tr,M,actElem,`${i+1}/${DUX.targetList.length}`,true,i===DUX.targetIdx):'';
-    }).join('');
-  }else{
-    hud.classList.remove('dux-area-mode');
-    hud.innerHTML=buildTargetCardHtml(r,M,actElem,`${DUX.targetIdx+1} / ${DUX.targetList.length}`,false,true);
+  // Reuse the native #btTgt stat box instead of a duplicate custom card
+  hud.classList.remove('on','dux-area-mode');
+  if(hud.innerHTML)hud.innerHTML='';
+  if(cardTrackRaf){cancelAnimationFrame(cardTrackRaf);cardTrackRaf=0;}
+  if(PL.sel!==tid||PL.tokenOnlySelection){
+    PL.sel=tid;
+    PL.tokenOnlySelection=false;
   }
-  hud.classList.add('on');
+  if(typeof plTgtPaint==='function')plTgtPaint(M);
 
   const midSub=ai.isAreaAttack
     ?`범위 공격 · 적 전원 (${DUX.targetList.length}명) · ←/→ 정보 확인`
@@ -682,8 +679,6 @@ function renderTargetHud(wrap,M,actor){
     `<div class="dux-nav-mid"><b>${esc(r.name)}</b><small>${midSub}</small></div>`+
     `<button type="button" class="dux-nav" data-a="duxTgtNext" ${multi?'':'disabled'} title="다음 대상 (→)">▶</button>`;
   nav.classList.add('on');
-
-  if(!cardTrackRaf)cardTrackRaf=requestAnimationFrame(positionTargetCardOverToken);
 }
 
 /* ---------- 6. Bottom-Right Unified Confirm / Roll HUD ---------- */
@@ -1337,21 +1332,21 @@ document.addEventListener('click',e=>{
 
 /* Hovering a declared action ribbon OR focusing a token draws vivid crimson arrows */
 let hoverRib=null,hoverArrowRaf=0;
-function buildArrowSvg(rib,tid,actorId,withRing){
+function buildArrowSvg(rib,tid,actorId,withRing,ox=0,oy=0){
   const tok=PL.tokEls?.get(tid)||document.querySelector(`#btToks [data-tid="${CSS.escape(tid)}"]`);
   if(!tok||!tok.isConnected)return '';
   const rr=rib.getBoundingClientRect(),tr=tok.getBoundingClientRect();
-  const tx=tr.left+tr.width/2,ty=tr.top+tr.height/2;
+  const tx=tr.left-ox+tr.width/2,ty=tr.top-oy+tr.height/2;
   const rad=Math.min(tr.width,tr.height)*.48;
   const isSelf=tid===actorId;
   let sx,sy,ex,ey,cx,cy;
   if(isSelf){
-    sx=rr.left+18;sy=rr.top+rr.height*.35;
+    sx=rr.left-ox+18;sy=rr.top-oy+rr.height*.35;
     ex=tx+rad*.68;ey=ty-rad*.68;
     cx=(sx+ex)/2;cy=Math.min(sy,ey)-52;
   }else{
-    const rcx=rr.left+rr.width/2,rcy=rr.top+rr.height/2;
-    sx=tx>=rcx?rr.right-12:rr.left+12;
+    const rcx=rr.left-ox+rr.width/2,rcy=rr.top-oy+rr.height/2;
+    sx=tx>=rcx?rr.right-ox-12:rr.left-ox+12;
     sy=rcy;
     const dx=tx-sx,dy=ty-sy,dist=Math.hypot(dx,dy)||1;
     const pad=Math.min(rad+12,dist*.45);
@@ -1384,13 +1379,13 @@ function clearRibbonVisuals(){
   document.querySelectorAll('#btToks .tk2.dux-hover-tgt').forEach(el=>el.classList.remove('dux-hover-tgt'));
   document.querySelectorAll('#btStage .vp-ore-ribbon.dux-rib-dim,#btStage .vp-ore-ribbon.dux-rib-focused').forEach(el=>el.classList.remove('dux-rib-dim','dux-rib-focused'));
 }
-function buildTokenToTokenArrowSvg(fromId,toId,theme='blue'){
+function buildTokenToTokenArrowSvg(fromId,toId,theme='blue',ox=0,oy=0){
   const fTok=PL.tokEls?.get(fromId)||document.querySelector(`#btToks [data-tid="${CSS.escape(fromId)}"]`);
   const tTok=PL.tokEls?.get(toId)||document.querySelector(`#btToks [data-tid="${CSS.escape(toId)}"]`);
   if(!fTok?.isConnected||!tTok?.isConnected)return '';
   const fr=fTok.getBoundingClientRect(),tr=tTok.getBoundingClientRect();
-  const fx=fr.left+fr.width/2,fy=fr.top+fr.height/2;
-  const tx=tr.left+tr.width/2,ty=tr.top+tr.height/2;
+  const fx=fr.left-ox+fr.width/2,fy=fr.top-oy+fr.height/2;
+  const tx=tr.left-ox+tr.width/2,ty=tr.top-oy+tr.height/2;
   const frad=Math.min(fr.width,fr.height)*.48,trad=Math.min(tr.width,tr.height)*.48;
   const isSelf=fromId===toId;
   let sx,sy,ex,ey,cx,cy;
@@ -1437,10 +1432,12 @@ function paintFocusAndRibbonArrows(){
   const rsxAct=oreData()?.phase==='resolve'?window.__VP_rsxActive:null;
   if(hoverRib&&!hoverRib.isConnected)hoverRib=null;
   if(!hoverRib&&!fid&&!camActive&&!picking&&!rsxAct){clearRibbonVisuals();return;}
-  if(camActive){
-    window.__VP_layoutTokenRibbons?.();
+  if(camActive||picking){
+    if(camActive)window.__VP_layoutTokenRibbons?.();
     if(typeof plTgtPos==='function')plTgtPos();
   }
+  const sr=stage?stage.getBoundingClientRect():{left:0,top:0};
+  const ox=sr.left,oy=sr.top;
   const ribs=stage?[...stage.querySelectorAll('.vp-ore-ribbon')]:[];
   const parts=[];
   const hoverTgts=new Set();
@@ -1453,7 +1450,7 @@ function paintFocusAndRibbonArrows(){
         const hits=ids.includes(actor);
         r.classList.toggle('dux-rib-focused',hits);
         r.classList.toggle('dux-rib-dim',!hits);
-        if(hits)parts.push(buildArrowSvg(r,actor,r.dataset.actor||'',false));
+        if(hits)parts.push(buildArrowSvg(r,actor,r.dataset.actor||'',false,ox,oy));
       }
     }else{
       for(const r of ribs)r.classList.remove('dux-rib-dim','dux-rib-focused');
@@ -1462,7 +1459,7 @@ function paintFocusAndRibbonArrows(){
     const confirmed=getConfirmedDrafts(actor);
     for(const ca of confirmed){
       if(DUX.editIdx>=0&&ca===act)continue;
-      for(const tid of getActionTargetIds(actor,ca))parts.push(buildTokenToTokenArrowSvg(actor,tid,'blue'));
+      for(const tid of getActionTargetIds(actor,ca))parts.push(buildTokenToTokenArrowSvg(actor,tid,'blue',ox,oy));
     }
     // And draw vivid blue preview arrow(s) for the action currently being targeted
     const tgts=ai.isAreaAttack
@@ -1470,7 +1467,7 @@ function paintFocusAndRibbonArrows(){
       :ai.maxTargets>1
         ?[...new Set([...DUX.pickedTargets,...(DUX.previewTarget?[DUX.previewTarget]:[])])]
         :(DUX.previewTarget?[DUX.previewTarget]:[]);
-    for(const tid of tgts)parts.push(buildTokenToTokenArrowSvg(actor,tid,'blue'));
+    for(const tid of tgts)parts.push(buildTokenToTokenArrowSvg(actor,tid,'blue',ox,oy));
   }else if(hoverRib){
     const ids=(hoverRib.dataset.targets||'').split(',').map(s=>s.trim()).filter(Boolean);
     const aid=hoverRib.dataset.actor||'';
@@ -1479,7 +1476,7 @@ function paintFocusAndRibbonArrows(){
       hoverTgts.add(tid);
       const tok=PL.tokEls?.get(tid)||document.querySelector(`#btToks [data-tid="${CSS.escape(tid)}"]`);
       tok?.classList.add('dux-hover-tgt');
-      parts.push(buildArrowSvg(hoverRib,tid,aid,true));
+      parts.push(buildArrowSvg(hoverRib,tid,aid,true,ox,oy));
     }
   }else if(fid){
     let ringDrawn=false;
@@ -1489,7 +1486,7 @@ function paintFocusAndRibbonArrows(){
       r.classList.toggle('dux-rib-focused',hits);
       r.classList.toggle('dux-rib-dim',!hits);
       if(hits){
-        parts.push(buildArrowSvg(r,fid,r.dataset.actor||'',!ringDrawn&&DUX.stage!=='picking_target'));
+        parts.push(buildArrowSvg(r,fid,r.dataset.actor||'',!ringDrawn&&DUX.stage!=='picking_target',ox,oy));
         ringDrawn=true;
       }
     }
@@ -1497,14 +1494,14 @@ function paintFocusAndRibbonArrows(){
     if(inOreDeclare()&&DUX.stage==='picking_action'){
       const actor=activeActorId();
       for(const ca of getConfirmedDrafts(actor)){
-        for(const tid of getActionTargetIds(actor,ca))parts.push(buildTokenToTokenArrowSvg(actor,tid,'blue'));
+        for(const tid of getActionTargetIds(actor,ca))parts.push(buildTokenToTokenArrowSvg(actor,tid,'blue',ox,oy));
       }
     }
   }else if(rsxAct&&rsxAct.targets?.length){
     const actRib=ribs.find(r=>r.dataset.actionId===rsxAct.actionId);
     for(const tid of rsxAct.targets){
-      if(actRib)parts.push(buildArrowSvg(actRib,tid,rsxAct.actor,false));
-      else parts.push(buildTokenToTokenArrowSvg(rsxAct.actor,tid,'red'));
+      if(actRib)parts.push(buildArrowSvg(actRib,tid,rsxAct.actor,false,ox,oy));
+      else parts.push(buildTokenToTokenArrowSvg(rsxAct.actor,tid,'red',ox,oy));
     }
   }else{
     for(const r of ribs)r.classList.remove('dux-rib-dim','dux-rib-focused');

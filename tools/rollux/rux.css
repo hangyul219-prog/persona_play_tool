@@ -1,0 +1,405 @@
+
+/* VELVET Roll Phase UX v2 — compact frame-breaking translucent 2D dice tray,
+   auto-fold + manual toggle tab, non-blocking top dice banner, fixed-height
+   assigned ribbon dice chips, high-contrast loose dice under tokens, and
+   #btTgt z-index priority above declaration ribbons. */
+
+/* 1. Hide radial wheel completely outside Declare phase (except during native 1MORE wheel) */
+body.rux-hide-wheel:not(.rsx-om-wheel-open) #vdUI,
+body.rux-hide-wheel #vpDuxTab{
+  display:none!important;
+}
+#btStage #btTgt,
+#btTgt{
+  z-index:34!important;
+}
+
+/* 2. Keep original screen-crossing #pl-dice-fx slash ribbon BELOW 잡담 (#plOoc z-index 55/61),
+      lower the slash band so it sits directly beneath the dice eyes, remove dark box & duplicates */
+#pl-dice-fx{
+  inset:0!important;
+  pointer-events:none!important;
+  display:flex!important;align-items:flex-start!important;justify-content:center!important;
+  padding-top:128px!important;
+  z-index:52!important;
+  transition:padding-right .22s ease-out!important;
+}
+body.ooc-open #pl-dice-fx{
+  padding-right:var(--dux-ooc-w,0px)!important;
+}
+#pl-dice-fx .dx-wash{display:none!important}
+html.gx #pl-dice-fx .dx-cutin::before{
+  top:104px!important;
+  height:80px!important;
+}
+html.gx #pl-dice-fx .dx-cutin::after{
+  top:76px!important;
+}
+#pl-dice-fx .dx-cutin{
+  background:transparent!important;
+  border:0!important;
+  box-shadow:none!important;
+  backdrop-filter:none!important;
+  padding:4px 12px!important;
+  width:min(680px,90vw)!important;
+  gap:4px!important;
+}
+#pl-dice-fx .dx-heading{
+  position:relative;z-index:8;
+  padding:4px 12px!important;gap:8px!important;
+}
+#pl-dice-fx .dx-kicker{font-size:15px!important}
+#pl-dice-fx .dx-heading b{font-size:14px!important}
+#pl-dice-fx .dx-pool{font-size:16px!important}
+#pl-dice-fx .dx-label{
+  position:relative;z-index:8;
+  margin:4px 0 2px!important;padding:2px 10px!important;
+  font-size:13px!important;
+}
+#pl-dice-fx .dx-dice{
+  position:relative!important;z-index:10!important;
+  display:flex!important;flex-wrap:wrap!important;justify-content:center!important;
+  gap:6px!important;padding:6px 4px!important;
+  width:auto!important;max-height:none!important;overflow:visible!important;
+}
+#pl-dice-fx .dx-die{
+  width:56px!important;height:56px!important;flex:none!important;
+}
+#pl-dice-fx .dx-value{
+  font-size:26px!important;inset:0!important;
+  text-shadow:2px 2px 0 #000,-1.5px -1.5px 0 #000,1.5px -1.5px 0 #000,-1.5px 1.5px 0 #000!important;
+}
+html.gx #pl-dice-fx .dx-die.rux-m .dx-value,
+#pl-dice-fx .dx-die.rux-m .dx-value{
+  color:var(--rux-mcol,#ffd400)!important;
+  -webkit-text-fill-color:var(--rux-mcol,#ffd400)!important;
+}
+html.gx #pl-dice-fx .dx-die.rux-m,
+#pl-dice-fx .dx-die.rux-m{
+  filter:drop-shadow(0 0 9px var(--rux-mcol,#ffd400))!important;
+}
+#pl-dice-fx .dx-result{
+  position:relative;z-index:9;
+  min-height:auto!important;margin-top:4px!important;
+}
+#pl-dice-fx .dx-verdict{
+  font-size:22px!important;padding:3px 16px!important;
+}
+/* Hide duplicate lower set breakdown & raw dice list */
+#pl-dice-fx .dx-sets,
+#pl-dice-fx .dx-raw,
+#pl-dice-fx .dx-matches,
+#pl-dice-fx .dx-loose,
+#pl-dice-fx .dx-result > :not(.dx-verdict){
+  display:none!important;
+}
+
+/* 3. Frameless Floating Persona Kinetic Roll Stage (#vpRuxTray) — NO enclosing box! */
+#vpRuxTray{
+  position:fixed;left:22px;top:52%;z-index:49;
+  width:clamp(306px,24vw,372px);
+  max-height:76vh;
+  display:none;flex-direction:column;gap:8px;
+  padding:4px 0;box-sizing:border-box;
+  background:transparent;
+  color:#f1f5f9;
+  border:0;
+  box-shadow:none;
+  backdrop-filter:none;
+  font-family:'Noto Sans KR',sans-serif;
+  overflow:visible;
+  transform:translate(0,-50%);
+  transition:transform .28s cubic-bezier(.2,.9,.3,1),opacity .22s ease;
+}
+#vpRuxTray::before,#vpRuxTray::after{display:none}
+#vpRuxTray.on{display:flex}
+#vpRuxTray.folded{
+  transform:translate(calc(-100% - 42px),-50%);
+  opacity:0;pointer-events:none;
+}
+
+/* Sharp slanted floating header blade */
+.rux-hd{
+  position:relative;
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  margin:0 0 2px -8px;
+  padding:8px 14px 8px 18px;
+  background:linear-gradient(100deg,#050812 0%,#0c1528 84%,var(--dux-acc,#33b6ff) 84%);
+  border-left:6px solid var(--dux-acc,#33b6ff);
+  border-bottom:2.5px solid #fff;
+  clip-path:polygon(0 0,98% 0,94% 100%,0 100%);
+  transform:rotate(-2.5deg);
+  box-shadow:6px 6px 0 rgba(0,0,0,.85);
+}
+.rux-hd>*{transform:none}
+.rux-hd-who{font:italic 900 18px/1.1 sans-serif;color:#fff;white-space:nowrap;text-shadow:2px 2px 0 #000}
+.rux-hd-sub{font:700 11px/1.2 sans-serif;color:#bae6fd;margin-top:2px}
+.rux-hd-r{display:flex;align-items:center;gap:6px;flex:none;margin-right:10px}
+.rux-aw-pill{
+  padding:3px 9px;background:#0a0e1a;color:#ffe652;
+  border:1.5px solid #ffd400;transform:skewX(-10deg);
+  font:italic 900 11px/1.1 sans-serif;white-space:nowrap;
+  box-shadow:2px 2px 0 #000;
+}
+.rux-fold-btn{
+  border:1.5px solid rgba(255,255,255,.75);background:rgba(8,12,22,.9);
+  color:#fff;padding:3px 9px;cursor:pointer;transform:skewX(-10deg);
+  font:800 11px/1.1 sans-serif;white-space:nowrap;box-shadow:2px 2px 0 #000;
+}
+.rux-fold-btn:hover{background:var(--dux-acc,#33b6ff);color:var(--dux-acc-fg,#031329);border-color:#fff}
+
+.rux-gm-tabs{display:flex;flex-wrap:wrap;gap:5px;padding-left:4px}
+.rux-gm-tabs:empty{display:none}
+.rux-gm-tab{
+  padding:3px 10px;border:1.5px solid rgba(255,255,255,.45);
+  background:rgba(8,12,22,.88);color:#e2e8f0;
+  font:800 11px/1.2 sans-serif;cursor:pointer;transform:skewX(-10deg);
+  box-shadow:2px 2px 0 rgba(0,0,0,.75);
+}
+.rux-gm-tab.on{background:var(--dux-acc,#33b6ff);color:var(--dux-acc-fg,#031329);border-color:#fff}
+.rux-gm-tab.done::after{content:' ✓';color:#4ade80}
+.rux-gm-tab.on.done::after{color:#052e16}
+
+/* Frameless floating 3D/2D rolling floor — NO dashed box! */
+.rux-arena{
+  position:relative;flex:none;
+  height:142px;width:100%;box-sizing:border-box;
+  border:0;
+  background:transparent;
+  overflow:visible;
+}
+.rux-arena::before{
+  content:'';position:absolute;left:-6px;right:0;top:14px;bottom:10px;z-index:0;
+  background:linear-gradient(96deg,rgba(5,9,20,.84) 0%,rgba(12,22,42,.58) 64%,transparent 100%);
+  border-bottom:3px solid var(--dux-acc,#33b6ff);
+  border-left:5px solid #fff;
+  transform:skewX(-12deg) rotate(-2deg);
+  box-shadow:5px 6px 0 rgba(0,0,0,.45);
+  pointer-events:none;
+}
+.rux-arena canvas.rux-3d{
+  position:absolute;inset:-14px -10px;width:calc(100% + 20px)!important;height:calc(100% + 28px)!important;
+  display:block;pointer-events:none;z-index:1;
+  opacity:0;transition:opacity .16s ease;
+}
+.rux-arena.rolling-3d canvas.rux-3d{opacity:1}
+.rux-arena-empty{
+  position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;
+  align-items:flex-start;justify-content:center;gap:5px;
+  padding:10px 18px;
+}
+.rux-arena-empty b{
+  padding:2px 10px;background:rgba(5,9,20,.72);color:#fff;
+  border-left:4px solid var(--dux-acc,#33b6ff);transform:skewX(-10deg);
+  font:italic 900 14px/1.2 sans-serif;text-shadow:1.5px 1.5px 0 #000;
+}
+.rux-arena-empty span{
+  padding:0 4px;background:transparent;color:#e2e8f0;
+  font:700 11.5px/1.35 sans-serif;text-shadow:1.5px 1.5px 0 #000;
+}
+.rux-die{
+  position:absolute;width:54px;height:54px;
+  margin-left:-27px;margin-top:-27px;
+  display:flex;align-items:center;justify-content:center;
+  font:italic 900 32px/1 'Anton','Rajdhani','Noto Sans KR',sans-serif;
+  color:#fff;user-select:none;
+  background:transparent;clip-path:none;overflow:visible;
+  filter:drop-shadow(0 3px 3px rgba(0,0,0,.85));
+  transition:left .52s cubic-bezier(.18,.88,.28,1),top .52s cubic-bezier(.18,.88,.28,1),transform .34s cubic-bezier(.18,.88,.28,1),filter .2s,opacity .18s;
+}
+.rux-die.just-popped{
+  animation:ruxDiePop .26s cubic-bezier(.16,1.25,.3,1);
+}
+@keyframes ruxDiePop{
+  0%{transform:scale(1.55) rotate(-14deg);filter:drop-shadow(0 0 16px #fff)}
+  100%{transform:scale(1) rotate(0deg)}
+}
+.rux-die::after{display:none}
+.rux-die img.rux-die-art{
+  position:absolute;inset:3px;width:calc(100% - 6px);height:calc(100% - 6px);object-fit:contain;pointer-events:none;
+}
+.rux-die span.rux-die-val{
+  position:relative;z-index:2;
+  letter-spacing:-.04em;
+  text-shadow:2.5px 2.5px 0 #000,-2px -2px 0 #000,2px -2px 0 #000,-2px 2px 0 #000,0 0 6px rgba(0,0,0,.9);
+}
+.rux-die.is-set span.rux-die-val{color:var(--set-col,#38bdf8)}
+.rux-die.is-set{filter:drop-shadow(0 0 8px var(--set-col,#38bdf8)) drop-shadow(0 3px 3px rgba(0,0,0,.9))}
+.rux-die.is-loose{opacity:.82}
+.rux-die.is-loose span.rux-die-val{color:#f1f5f9}
+.rux-die.aw-pickable{cursor:pointer}
+.rux-die.aw-pickable:hover{filter:drop-shadow(0 0 11px #ffd400);transform:scale(1.16)!important;z-index:8}
+.rux-die.aw-sel{filter:drop-shadow(0 0 13px #ffd400) drop-shadow(0 0 4px #fff)!important;transform:scale(1.2)!important;z-index:10}
+.rux-die.aw-sel span.rux-die-val{color:#ffd400}
+.rux-die.aw-mod::before{content:'★';position:absolute;top:0;right:4px;z-index:4;font-size:11px;color:#ffd400;text-shadow:0 0 3px #000}
+
+.rux-dyn{display:flex;flex-direction:column;gap:6px;overflow-x:hidden;overflow-y:auto;padding:2px 4px;max-height:calc(72vh - 185px);scrollbar-width:thin}
+
+.rux-aw-bar{
+  padding:7px 12px;background:rgba(12,10,4,.9);
+  border-left:5px solid #ffd400;border-bottom:1.5px solid rgba(255,212,0,.55);
+  transform:skewX(-7deg);box-shadow:4px 4px 0 rgba(0,0,0,.8);
+  display:flex;flex-direction:column;gap:5px;
+}
+.rux-aw-bar>*{transform:skewX(7deg)}
+.rux-aw-bar-hd{font:800 11px/1.2 sans-serif;color:#fef08a;display:flex;justify-content:space-between;align-items:center}
+.rux-aw-vals{display:flex;flex-wrap:wrap;gap:4px}
+.rux-aw-val{min-width:26px;height:25px;border:1.5px solid rgba(255,255,255,.5);background:#111827;color:#fff;font:900 12px/1 sans-serif;cursor:pointer}
+.rux-aw-val:hover{background:#ffd400;color:#111;border-color:#fff}
+.rux-aw-val.match-hint{border-color:#ffd400;color:#ffe652;box-shadow:0 0 5px rgba(255,212,0,.45)}
+
+/* Controls */
+.rux-ctrls{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.rux-btn{
+  border:2px solid #fff;padding:7px 12px;cursor:pointer;
+  background:rgba(16,20,30,.94);color:#fff;
+  font:900 12.5px/1.15 sans-serif;transform:skewX(-7deg);
+  box-shadow:3px 3px 0 rgba(0,0,0,.72);
+  transition:transform .12s,background-color .14s;
+}
+.rux-btn:hover:not(:disabled){transform:skewX(-7deg) translateY(-2px)}
+.rux-btn:disabled{opacity:.42;cursor:not-allowed}
+.rux-btn.pri{flex:1;background:var(--dux-acc,#33b6ff);color:var(--dux-acc-fg,#031329);font-size:13.5px;padding:8px 14px}
+.rux-btn.gold{flex:1;background:#ffd400;color:#111;border-color:#fff;font-size:13px;padding:8px 12px}
+
+/* Set Assignment */
+.rux-sec-hd{display:flex;justify-content:space-between;align-items:center;font:italic 900 11px/1.2 sans-serif;color:var(--dux-acc,#7fe0ff);letter-spacing:.04em}
+.rux-sets{display:flex;flex-wrap:wrap;gap:5px}
+.rux-set-card{
+  display:flex;align-items:center;gap:5px;padding:4px 9px;
+  border:1.5px solid var(--set-col,#33b6ff);
+  background:rgba(10,14,24,.92);color:#fff;
+  cursor:pointer;transform:skewX(-7deg);
+  box-shadow:2px 2px 0 rgba(0,0,0,.68);
+  transition:transform .14s,box-shadow .14s,opacity .14s;
+}
+.rux-set-card:hover{transform:skewX(-7deg) translateY(-2px)}
+.rux-set-card.sel{background:var(--set-col,#33b6ff);color:#060912;border-color:#fff;box-shadow:0 0 10px var(--set-col,#33b6ff),2px 2px 0 #000}
+.rux-set-card.used{opacity:.52}
+.rux-set-card b{font:italic 900 15px/1 'Rajdhani',sans-serif}
+.rux-set-card small{font:700 10px/1 sans-serif;opacity:.85}
+
+.rux-acts{display:flex;flex-direction:column;gap:4px}
+.rux-act-row{
+  display:flex;align-items:center;justify-content:space-between;gap:6px;
+  padding:6px 12px;background:rgba(7,11,22,.9);
+  border-left:4px solid var(--dux-acc,#33b6ff);border-bottom:1.5px solid rgba(255,255,255,.25);
+  transform:skewX(-7deg);box-shadow:3px 3px 0 rgba(0,0,0,.78);
+  cursor:pointer;transition:background-color .14s,border-color .14s,transform .12s;
+}
+.rux-act-row>*{transform:skewX(7deg)}
+.rux-act-row:hover{background:rgba(16,26,48,.96);border-left-color:#ffd400;transform:skewX(-7deg) translateX(3px)}
+.rux-act-row.ready-drop{border-left-color:#ffd400;background:rgba(44,34,6,.92)}
+.rux-act-row b{font:900 12.5px/1.15 sans-serif;color:#fff}
+.rux-act-row small{display:block;font:600 10.5px/1.15 sans-serif;color:#94a3b8}
+.rux-act-badge{
+  display:inline-flex;align-items:center;padding:2px 7px;
+  background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.35);
+  font:italic 900 12.5px/1 'Rajdhani','Noto Sans KR',sans-serif;color:#fff;white-space:nowrap;
+}
+.rux-act-badge.assigned{background:var(--set-col,#33b6ff);color:#060912;border-color:#fff}
+.rux-act-clear{border:0;background:rgba(220,38,38,.78);color:#fff;width:19px;height:19px;cursor:pointer;font:900 10.5px/1 sans-serif}
+.rux-act-wrap{display:flex;flex-direction:column;gap:3px}
+.rux-eff-bar{
+  display:flex;align-items:center;justify-content:space-between;gap:6px;
+  padding:4px 10px;margin-left:10px;
+  background:rgba(24,20,6,.92);border-left:3.5px solid #ffd400;
+  transform:skewX(-7deg);box-shadow:2px 2px 0 rgba(0,0,0,.75);
+  font:800 10.5px/1.2 sans-serif;color:#fef08a;
+}
+.rux-eff-bar>*{transform:skewX(7deg)}
+.rux-eff-ctrls{display:flex;align-items:center;gap:8px}
+.rux-eff-ctrls span{display:inline-flex;align-items:center;gap:3px;color:#fff}
+.rux-eff-ctrls button{
+  width:19px;height:19px;border:1px solid rgba(255,255,255,.55);
+  background:#1e293b;color:#fff;font:900 12px/1 sans-serif;cursor:pointer;padding:0;
+}
+.rux-eff-ctrls button:hover:not(:disabled){background:#ffd400;color:#111;border-color:#fff}
+.rux-eff-ctrls button:disabled{opacity:.35;cursor:not-allowed}
+
+/* Left-edge floating toggle tab when tray is folded */
+#vpRuxTab{
+  position:fixed;left:0;top:50%;transform:translateY(-50%);z-index:49;
+  display:none;align-items:center;gap:8px;
+  padding:10px 18px 10px 12px;border:0;cursor:pointer;
+  background:rgba(8,12,22,.94);color:#fff;
+  border-left:5px solid var(--dux-acc,#33b6ff);
+  box-shadow:4px 4px 0 rgba(0,0,0,.75);
+  clip-path:polygon(0 0,92% 0,100% 100%,0 100%);
+  font:italic 900 12.5px/1.2 sans-serif;
+  transition:transform .18s ease;
+}
+#vpRuxTab.on{display:flex}
+#vpRuxTab:hover{transform:translate(6px,-50%)}
+#vpRuxTab small{display:block;font:600 10px/1.2 sans-serif;font-style:normal;color:#94a3b8}
+
+/* 4. Fixed-height declaration ribbon + out-of-flow assigned dice chips (ZERO stretching!) */
+html #btStage .vp-ore-ribbon{
+  height:70px!important;
+  min-height:70px!important;
+}
+html #btStage .vp-ore-ribbon:has(.vp-rux-rib-dice){
+  margin-bottom:16px!important;
+}
+.vp-rux-rib-dice{
+  position:absolute;left:22px;bottom:-15px;z-index:4;
+  display:flex;flex-wrap:wrap;gap:4px;
+  pointer-events:none;
+}
+.vp-rux-chip-grp{
+  display:inline-flex;gap:3px;padding:2px 6px;
+  background:#060912;
+  border:1.5px solid #fff;
+  box-shadow:2px 2px 0 #000;
+  transform:skewX(-10deg);
+}
+.vp-rux-chip-grp i{
+  font-style:normal;
+  display:inline-flex;align-items:center;justify-content:center;
+  width:18px;height:18px;
+  background:var(--dux-acc,#33b6ff);color:var(--dux-acc-fg,#031329);
+  clip-path:polygon(50% 2%,96% 32%,82% 96%,18% 96%,4% 32%);
+  font:900 11.5px/1 'Rajdhani',sans-serif;
+}
+
+/* 5. High-visibility Loose / Unassigned Dice anchored directly inside .tk2 below .tk2-nm */
+.vp-rux-loose{
+  position:absolute;left:50%;top:calc(100% + 28px);z-index:13;pointer-events:none;
+  display:flex;align-items:center;justify-content:center;gap:4px;
+  padding:3px 8px;
+  background:rgba(6,10,18,.88);
+  border:1.5px solid rgba(255,255,255,.65);
+  box-shadow:2px 3px 0 rgba(0,0,0,.85);
+  transform:translateX(-50%) skewX(-10deg);
+  white-space:nowrap;
+}
+.vp-rux-loose-die{
+  width:24px;height:24px;
+  display:inline-flex;align-items:center;justify-content:center;
+  background:linear-gradient(155deg,#ffffff,#dbeafe);
+  color:#090d16;
+  clip-path:polygon(50% 2%,96% 32%,82% 96%,18% 96%,4% 32%);
+  font:900 13.5px/1 'Rajdhani','Noto Sans KR',sans-serif;
+  filter:drop-shadow(0 1px 1px rgba(0,0,0,.7));
+  transform:skewX(10deg);
+}
+
+/* 6. GM Bottom-Right Advance Bar during Roll Phase */
+#vpRuxGmBar{
+  position:fixed;right:20px;bottom:20px;z-index:50;
+  display:none;flex-direction:column;align-items:flex-end;gap:6px;
+  transition:right .22s ease-out;
+}
+body.ooc-open #vpRuxGmBar{right:calc(var(--dux-ooc-w,0px) + 18px)}
+#vpRuxGmBar.on{display:flex}
+#vpRuxGmBar .rux-gm-stat{
+  padding:6px 10px;background:rgba(8,10,16,.9);color:#e2e8f0;
+  border-right:3px solid var(--dux-acc,#33b6ff);
+  font:700 11.5px/1.35 sans-serif;box-shadow:3px 3px 0 rgba(0,0,0,.6);
+}
+
+/* 7. Responsive UI Scaling (--vp-ui-k) for Roll Tray, GM Bar & Dice Banner */
+#vpRuxTray,#vpRuxTab,#vpRuxGmBar,#pl-dice-fx .dx-cutin{
+  zoom:var(--vp-ui-k,1);
+}
+body.ooc-open #vpRuxGmBar{right:calc(var(--dux-ooc-w,0px) / var(--vp-ui-k,1) + 18px)}

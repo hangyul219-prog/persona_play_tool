@@ -8300,10 +8300,25 @@ window.__VPImpactV3={bind,applyOne,hitForChar,hitForShadow,acceptResult,adjustAw
  function healingInfo(a){const d=oreTrait(a.actor,a),rank=Math.max(1,intRule(d.trait.rank)||intRule(d.ex['치유'])||1),spend=clampRule(a.mods?.healSpend||1,1,rank),per=2+Math.max(0,intRule(d.ex['효과 강화']));return {rank,spend,per,budget:spend*per};}
  function healingChoices(a){
    const h=healingInfo(a),targets=supportTargets(a),entries=[],explicit=!!a.healSlices||!!a.healCures;
+   const defaultPartFor=(r,obj,parts)=>{
+     if(!parts.length)return null;
+     let best=-1,bestDmg=-1;
+     for(let i=0;i<parts.length;i++){
+       const p=parts[i],cur=r.kind==='c'?partHP(obj,p):nint(p.hp)+nint(p.over)-nint(p.dmg),dmg=nint(p.dmg);
+       if(cur>0&&dmg>bestDmg){bestDmg=dmg;best=i;}
+     }
+     if(best>=0&&bestDmg>0)return best;
+     const deadIdx=parts.findIndex(p=>(r.kind==='c'?partHP(obj,p):nint(p.hp)+nint(p.over)-nint(p.dmg))<=0);
+     return deadIdx>=0?deadIdx:0;
+   };
    for(const target of targets){const r=actorRef(target),obj=r?.kind==='c'?PER(r.c):r?.s,parts=obj?.parts||[];
      const add=(part,amount,mode='hp')=>{const p=parts[part],dead=p?(r.kind==='c'?partHP(obj,p):nint(p.hp)+nint(p.over)-nint(p.dmg))<=0:false;entries.push({target,part,amount,mode,dead});};
      if(explicit){for(const [i,n] of Object.entries(a.healSlices?.[target]||{}))if(n>0)add(Number(i),Number(n));if(a.healCures?.[target])add(null,1,'cure');}
-     else add(a.healParts?.[target]??(target===a.target?a.healPart:null),a.healAmounts?.[target]??null,a.healModes?.[target]||'hp');
+     else{
+       const picked=a.healParts?.[target]??(target===a.target?a.healPart:null);
+       const part=Number.isInteger(picked)&&picked>=0&&picked<parts.length?picked:defaultPartFor(r,obj,parts);
+       add(part,a.healAmounts?.[target]??null,a.healModes?.[target]||'hp');
+     }
    }
    if(!explicit&&entries.every(p=>p.amount==null)){let left=h.budget;for(const e of entries){const cost=e.mode==='cure'||e.dead?h.per:1;e.amount=left>=cost?1:0;left-=e.amount?cost:0;}const first=entries.find(p=>p.amount>0&&p.mode!=='cure');if(first)first.amount+=Math.max(0,left);}
    for(const e of entries)if(e.amount==null)e.amount=0;return {entries,...h};
@@ -8342,6 +8357,7 @@ window.__VPImpactV3={bind,applyOne,hitForChar,hitForShadow,acceptResult,adjustAw
      if(field==='amount'){a.healAmounts||={};a.healAmounts[target]=Math.max(0,intRule(el.value));}
      if(field==='mode'){if(!['hp','cure'].includes(el.value))return;a.healModes||={};a.healModes[target]=el.value;}
      if(field==='part'){const value=el.value===''?null:Number(el.value);if(value!=null&&(!Number.isInteger(value)||value<0||value>=orePartCount(target)))return;a.healParts||={};a.healParts[target]=value;if(target===a.target)a.healPart=value;}
+     if(a.status==='error'){a.status='ready';a.error='';}
      return d;
    });
  }
@@ -8352,7 +8368,7 @@ window.__VPImpactV3={bind,applyOne,hitForChar,hitForShadow,acceptResult,adjustAw
    });
  }
 
- async function healSlice(el,cure=false){const s=scopeNow(),id=String(el.dataset.action||''),target=String(el.dataset.target||'');if(!ready()||ore.data.phase!=='resolve')return;await txn(d=>{if(!sameScope(s,d)||d.phase!=='resolve'||d.healPlans?.[id])return;const a=d.queue?.find(a=>a.id===id);if(!a||a.type!=='heal'||!['ready','error'].includes(a.status)||a.actor!==ownActor()&&target!==ownActor()&&!gm()||!supportTargets(a).includes(target))return;if(cure){a.healCures||={};a.healCures[target]=!!el.checked;}else{const part=Number(el.dataset.part),n=Number(el.value);if(!Number.isInteger(part)||part<0||part>=orePartCount(target)||!Number.isInteger(n)||n<0)return;a.healSlices||={};a.healSlices[target]||={};a.healSlices[target][part]=n;}return d;});}
+ async function healSlice(el,cure=false){const s=scopeNow(),id=String(el.dataset.action||''),target=String(el.dataset.target||'');if(!ready()||ore.data.phase!=='resolve')return;await txn(d=>{if(!sameScope(s,d)||d.phase!=='resolve'||d.healPlans?.[id])return;const a=d.queue?.find(a=>a.id===id);if(!a||a.type!=='heal'||!['ready','error'].includes(a.status)||a.actor!==ownActor()&&target!==ownActor()&&!gm()||!supportTargets(a).includes(target))return;if(cure){a.healCures||={};a.healCures[target]=!!el.checked;}else{const part=Number(el.dataset.part),n=Number(el.value);if(!Number.isInteger(part)||part<0||part>=orePartCount(target)||!Number.isInteger(n)||n<0)return;a.healSlices||={};a.healSlices[target]||={};a.healSlices[target][part]=n;}if(a.status==='error'){a.status='ready';a.error='';}return d;});}
 
  async function reportBlocked(a,d,target=a.target){
    const blocks=(a.blockedBy||[]).filter(b=>b.target===target&&nint(b.count)>0);if(!blocks.length)return;
@@ -36572,10 +36588,13 @@ function resolveControlsHtml(cur,d,M,gm,me){
   const blocks=[];
 
   // 1. Heal part HP distribution & ailment cure
-  if(cur.type==='heal'&&own&&bridge?.healingChoices&&bridge?.supportTargets){
+  if(cur.type==='heal'&&bridge?.healingChoices&&bridge?.supportTargets){
     const h=bridge.healingChoices(cur),tgts=bridge.supportTargets(cur);
-    let rows='';
+    if(own||tgts.includes(me)){
+    let rows='',usedCost=0;
+    for(const e of h.entries||[]){if(e.amount>0)usedCost+=e.mode==='cure'||e.dead?h.per+Math.max(0,(e.amount||1)-1):e.amount;}
     for(const t of tgts){
+      const canEdit=own||t===me;
       const r=plBtFind(t,M),p=r?.kind==='c'?PER(r.c):r?.s;
       const choices=(h.entries||[]).filter(e=>e.target===t);
       rows+=`<div style="font:800 11px/1.2 sans-serif;color:#7dd3fc;margin-top:2px">${esc(actorLabel(t,M))}</div>`;
@@ -36584,22 +36603,23 @@ function resolveControlsHtml(cur,d,M,gm,me){
         const curHp=r.kind==='c'?partHP(p,part):num(part.hp)+num(part.over)-num(part.dmg);
         const maxHp=r.kind==='c'?partHPMax(p,part):num(part.hp)+num(part.over);
         rows+=`<div class="rsx-rule-row"><span>${esc(part.name||`부위 ${pi+1}`)} (${curHp}/${maxHp})</span><span class="rsx-rule-step">`+
-          `<button type="button" data-a="rsxHealSlice" data-action="${esc(cur.id)}" data-target="${esc(t)}" data-part="${pi}" data-v="${Math.max(0,val-1)}" ${val<=0?'disabled':''}>−</button>`+
+          `<button type="button" data-a="rsxHealSlice" data-action="${esc(cur.id)}" data-target="${esc(t)}" data-part="${pi}" data-v="${Math.max(0,val-1)}" ${!canEdit||val<=0?'disabled':''}>−</button>`+
           `<b>+${val}</b>`+
-          `<button type="button" data-a="rsxHealSlice" data-action="${esc(cur.id)}" data-target="${esc(t)}" data-part="${pi}" data-v="${Math.min(h.budget,val+1)}" ${val>=h.budget?'disabled':''}>+</button>`+
+          `<button type="button" data-a="rsxHealSlice" data-action="${esc(cur.id)}" data-target="${esc(t)}" data-part="${pi}" data-v="${Math.min(h.budget,val+1)}" ${!canEdit||val>=h.budget?'disabled':''}>+</button>`+
         `</span></div>`;
       }
       const cured=!!cur.healCures?.[t];
-      rows+=`<div class="rsx-rule-row"><span>상태이상 치료 (1단계 소모)</span><button type="button" class="rsx-tilt-chip${cured?' on':''}" data-a="rsxHealCure" data-action="${esc(cur.id)}" data-target="${esc(t)}" data-v="${cured?0:1}">${cured?'✓ 치료 적용':'치료 안 함'}</button></div>`;
+      rows+=`<div class="rsx-rule-row"><span>상태이상 치료 (1단계 소모)</span><button type="button" class="rsx-tilt-chip${cured?' on':''}" data-a="rsxHealCure" data-action="${esc(cur.id)}" data-target="${esc(t)}" data-v="${cured?0:1}" ${!canEdit?'disabled':''}>${cured?'✓ 치료 적용':'치료 안 함'}</button></div>`;
     }
-    const spendRow=h.rank>1
+    const spendRow=h.rank>1&&own
       ?`<div class="rsx-rule-row"><span>치유 단계 (총 ${h.budget} HP)</span><span class="rsx-rule-step">`+
         `<button type="button" data-a="rsxHealSpend" data-action="${esc(cur.id)}" data-v="${Math.max(1,h.spend-1)}" ${h.spend<=1?'disabled':''}>−</button>`+
         `<b>${h.spend}/${h.rank}</b>`+
         `<button type="button" data-a="rsxHealSpend" data-action="${esc(cur.id)}" data-v="${Math.min(h.rank,h.spend+1)}" ${h.spend>=h.rank?'disabled':''}>+</button>`+
       `</span></div>`
-      :`<div class="rsx-tilt-note">회복 총량 ${h.budget} HP (부위별 배분 합계 확인)</div>`;
-    blocks.push(`<div class="rsx-tilt-box"><div class="rsx-tilt-hd"><span>💚 치유 배분</span><small>총 ${h.budget} HP</small></div>${spendRow}${rows}</div>`);
+      :`<div class="rsx-tilt-note">배분 ${usedCost}/${h.budget} HP${usedCost>h.budget?' · ⚠ 총량 초과!':''}</div>`;
+    blocks.push(`<div class="rsx-tilt-box"><div class="rsx-tilt-hd"><span>💚 치유 배분</span><small style="${usedCost>h.budget?'color:#fca5a5':''}">${usedCost}/${h.budget} HP</small></div>${spendRow}${rows}</div>`);
+    }
   }
 
   // 2. Early Control element selector

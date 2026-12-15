@@ -699,10 +699,13 @@ function resolveControlsHtml(cur,d,M,gm,me){
   const blocks=[];
 
   // 1. Heal part HP distribution & ailment cure
-  if(cur.type==='heal'&&own&&bridge?.healingChoices&&bridge?.supportTargets){
+  if(cur.type==='heal'&&bridge?.healingChoices&&bridge?.supportTargets){
     const h=bridge.healingChoices(cur),tgts=bridge.supportTargets(cur);
-    let rows='';
+    if(own||tgts.includes(me)){
+    let rows='',usedCost=0;
+    for(const e of h.entries||[]){if(e.amount>0)usedCost+=e.mode==='cure'||e.dead?h.per+Math.max(0,(e.amount||1)-1):e.amount;}
     for(const t of tgts){
+      const canEdit=own||t===me;
       const r=plBtFind(t,M),p=r?.kind==='c'?PER(r.c):r?.s;
       const choices=(h.entries||[]).filter(e=>e.target===t);
       rows+=`<div style="font:800 11px/1.2 sans-serif;color:#7dd3fc;margin-top:2px">${esc(actorLabel(t,M))}</div>`;
@@ -711,22 +714,23 @@ function resolveControlsHtml(cur,d,M,gm,me){
         const curHp=r.kind==='c'?partHP(p,part):num(part.hp)+num(part.over)-num(part.dmg);
         const maxHp=r.kind==='c'?partHPMax(p,part):num(part.hp)+num(part.over);
         rows+=`<div class="rsx-rule-row"><span>${esc(part.name||`부위 ${pi+1}`)} (${curHp}/${maxHp})</span><span class="rsx-rule-step">`+
-          `<button type="button" data-a="rsxHealSlice" data-action="${esc(cur.id)}" data-target="${esc(t)}" data-part="${pi}" data-v="${Math.max(0,val-1)}" ${val<=0?'disabled':''}>−</button>`+
+          `<button type="button" data-a="rsxHealSlice" data-action="${esc(cur.id)}" data-target="${esc(t)}" data-part="${pi}" data-v="${Math.max(0,val-1)}" ${!canEdit||val<=0?'disabled':''}>−</button>`+
           `<b>+${val}</b>`+
-          `<button type="button" data-a="rsxHealSlice" data-action="${esc(cur.id)}" data-target="${esc(t)}" data-part="${pi}" data-v="${Math.min(h.budget,val+1)}" ${val>=h.budget?'disabled':''}>+</button>`+
+          `<button type="button" data-a="rsxHealSlice" data-action="${esc(cur.id)}" data-target="${esc(t)}" data-part="${pi}" data-v="${Math.min(h.budget,val+1)}" ${!canEdit||val>=h.budget?'disabled':''}>+</button>`+
         `</span></div>`;
       }
       const cured=!!cur.healCures?.[t];
-      rows+=`<div class="rsx-rule-row"><span>상태이상 치료 (1단계 소모)</span><button type="button" class="rsx-tilt-chip${cured?' on':''}" data-a="rsxHealCure" data-action="${esc(cur.id)}" data-target="${esc(t)}" data-v="${cured?0:1}">${cured?'✓ 치료 적용':'치료 안 함'}</button></div>`;
+      rows+=`<div class="rsx-rule-row"><span>상태이상 치료 (1단계 소모)</span><button type="button" class="rsx-tilt-chip${cured?' on':''}" data-a="rsxHealCure" data-action="${esc(cur.id)}" data-target="${esc(t)}" data-v="${cured?0:1}" ${!canEdit?'disabled':''}>${cured?'✓ 치료 적용':'치료 안 함'}</button></div>`;
     }
-    const spendRow=h.rank>1
+    const spendRow=h.rank>1&&own
       ?`<div class="rsx-rule-row"><span>치유 단계 (총 ${h.budget} HP)</span><span class="rsx-rule-step">`+
         `<button type="button" data-a="rsxHealSpend" data-action="${esc(cur.id)}" data-v="${Math.max(1,h.spend-1)}" ${h.spend<=1?'disabled':''}>−</button>`+
         `<b>${h.spend}/${h.rank}</b>`+
         `<button type="button" data-a="rsxHealSpend" data-action="${esc(cur.id)}" data-v="${Math.min(h.rank,h.spend+1)}" ${h.spend>=h.rank?'disabled':''}>+</button>`+
       `</span></div>`
-      :`<div class="rsx-tilt-note">회복 총량 ${h.budget} HP (부위별 배분 합계 확인)</div>`;
-    blocks.push(`<div class="rsx-tilt-box"><div class="rsx-tilt-hd"><span>💚 치유 배분</span><small>총 ${h.budget} HP</small></div>${spendRow}${rows}</div>`);
+      :`<div class="rsx-tilt-note">배분 ${usedCost}/${h.budget} HP${usedCost>h.budget?' · ⚠ 총량 초과!':''}</div>`;
+    blocks.push(`<div class="rsx-tilt-box"><div class="rsx-tilt-hd"><span>💚 치유 배분</span><small style="${usedCost>h.budget?'color:#fca5a5':''}">${usedCost}/${h.budget} HP</small></div>${spendRow}${rows}</div>`);
+    }
   }
 
   // 2. Early Control element selector

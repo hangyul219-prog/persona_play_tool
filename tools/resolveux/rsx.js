@@ -594,6 +594,8 @@ function clearResolveSpotlight(){
   document.getElementById('vpRsxTopBanner')?.classList.remove('on');
   document.querySelectorAll('#btToks .tk2.rsx-tok-dim,#btToks .tk2.rsx-tok-in,#btToks .tk2.rsx-tok-tgt').forEach(el=>el.classList.remove('rsx-tok-dim','rsx-tok-in','rsx-tok-tgt'));
   document.querySelectorAll('#btStage .vp-ore-ribbon.rsx-rib-dim,#btStage .vp-ore-ribbon.rsx-rib-active').forEach(el=>el.classList.remove('rsx-rib-dim','rsx-rib-active'));
+  requestAnimationFrame(()=>window.__VP_layoutTokenRibbons?.());
+  setTimeout(()=>window.__VP_layoutTokenRibbons?.(),420);
 }
 
 function getResolveTargets(cur,M){
@@ -854,12 +856,13 @@ function paintResolveBar(){
     bar.addEventListener('dblclick',e=>{
       if(e.target.closest('.rsx-hd')){bar.classList.remove('rsx-moved');bar.style.left='';bar.style.top='';}
     });
-    addEventListener('resize',()=>{
+    bar._clamp=()=>{
       if(!bar.classList.contains('rsx-moved'))return;
       const r=bar.getBoundingClientRect();
       const [nx,ny]=clampBar(r.left,r.top);
       bar.style.left=Math.round(nx)+'px';bar.style.top=Math.round(ny)+'px';
-    });
+    };
+    addEventListener('resize',bar._clamp);
   }
   const d=oreData(),bridge=B(),M=plBtModel(),gm=plIsGM();
   checkOneMoreTriggers(d,M);
@@ -881,6 +884,7 @@ function paintResolveBar(){
         ?`<div class="rsx-btns"><button type="button" class="rsx-btn" data-a="oreAdvance">▶ 다음 라운드 시작</button></div>`
         :`<div class="rsx-wait">⏳ GM이 다음 라운드를 시작할 때까지 대기 중</div>`));
     bar.classList.add('on');
+    requestAnimationFrame(()=>bar._clamp?.());
     return;
   }
 
@@ -900,6 +904,7 @@ function paintResolveBar(){
         ?`<div class="rsx-btns"><button type="button" class="rsx-btn" data-a="oreAdvance">▶ 라운드 정산으로</button></div>`
         :`<div class="rsx-wait">⏳ GM의 정산을 기다리는 중</div>`);
     bar.classList.add('on');
+    requestAnimationFrame(()=>bar._clamp?.());
     return;
   }
 

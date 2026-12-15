@@ -8860,23 +8860,29 @@ window.__VPImpactV3={bind,applyOne,hitForChar,hitForShadow,acceptResult,adjustAw
  }
  function layoutTokenRibbons(){
    const stage=document.getElementById('btStage');if(!stage)return;
-   const sr=stage.getBoundingClientRect(),placed=[],detail=document.getElementById('btTgt');
-   const hp=detail&&detail.classList.contains('on')?detail.getBoundingClientRect():null;
+   const sr=stage.getBoundingClientRect(),sw=Math.max(1,stage.offsetWidth),sh=Math.max(1,stage.offsetHeight);
+   const stX=sr.width/sw||1,stY=sr.height/sh||1;
+   const toLocal=r=>({left:(r.left-sr.left)/stX,top:(r.top-sr.top)/stY,right:(r.right-sr.left)/stX,bottom:(r.bottom-sr.top)/stY,width:r.width/stX,height:r.height/stY});
+   const placed=[],detail=document.getElementById('btTgt');
+   const hp=detail&&detail.classList.contains('on')?toLocal(detail.getBoundingClientRect()):null;
    const overlap=(a,b)=>Math.max(0,Math.min(a.right,b.right)-Math.max(a.left,b.left))*Math.max(0,Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top));
-   // Read geometry together before writing positions, avoiding repeated layout flushes.
+   // Read geometry together in stage-local coordinates so camera zoom/pan transitions never corrupt ribbon positions.
    const metrics=[...stage.querySelectorAll('.vp-ore-declaration')].map(badge=>{
-     const token=badge._token||badge.parentElement;if(!token?.isConnected){badge.remove();return null;}const tr=token.getBoundingClientRect(),rv=window.__VP_tokenVisualBounds?.(token)||{left:0,top:0,right:token.offsetWidth,bottom:token.offsetHeight},sx=tr.width/Math.max(1,token.offsetWidth),sy=tr.height/Math.max(1,token.offsetHeight);return {badge,tr,v:{left:rv.left*sx,top:rv.top*sy,right:rv.right*sx,bottom:rv.bottom*sy},w:badge.offsetWidth||270,h:badge.offsetHeight||64};
+     const token=badge._token||badge.parentElement;if(!token?.isConnected){badge.remove();return null;}
+     const tr=toLocal(token.getBoundingClientRect()),rv=window.__VP_tokenVisualBounds?.(token)||{left:0,top:0,right:token.offsetWidth,bottom:token.offsetHeight};
+     const sx=tr.width/Math.max(1,token.offsetWidth),sy=tr.height/Math.max(1,token.offsetHeight);
+     return {badge,tr,v:{left:rv.left*sx,top:rv.top*sy,right:rv.right*sx,bottom:rv.bottom*sy},w:badge.offsetWidth||270,h:badge.offsetHeight||64};
    }).filter(Boolean),positions=[];
    for(const {badge,tr,v,w,h} of metrics){
      const baseY=(v.top+v.bottom)/2-h/2,candidates=[];
      for(const [side,x] of [['right',v.right+20],['left',v.left-w-20]])for(const shift of [0,-24,24,h+10,-h-10]){
-       const left=clampRule(tr.left+x,sr.left+8,Math.max(sr.left+8,sr.right-w-8)),top=clampRule(tr.top+baseY+shift,sr.top+12,Math.max(sr.top+12,sr.bottom-h-12));
+       const left=clampRule(tr.left+x,8,Math.max(8,sw-w-8)),top=clampRule(tr.top+baseY+shift,12,Math.max(12,sh-h-12));
        const rect={left,top,right:left+w,bottom:top+h};
        const score=(hp?overlap(rect,hp)*5:0)+placed.reduce((s,p)=>s+overlap(rect,p)*3,0)+Math.abs(left-(tr.left+x))*2+Math.abs(shift)+(side==='left'?8:0);
        candidates.push({rect,score,side});
      }
      candidates.sort((a,b)=>a.score-b.score);const chosen=candidates[0];if(!chosen)continue;
-     positions.push({badge,left:Math.round(chosen.rect.left-sr.left)+'px',top:Math.round(chosen.rect.top-sr.top)+'px',side:chosen.side});placed.push(chosen.rect);
+     positions.push({badge,left:Math.round(chosen.rect.left)+'px',top:Math.round(chosen.rect.top)+'px',side:chosen.side});placed.push(chosen.rect);
    }
    for(const {badge,left,top,side} of positions){if(badge.style.left!==left)badge.style.left=left;if(badge.style.top!==top)badge.style.top=top;if(badge.dataset.side!==side)badge.dataset.side=side}
  }
@@ -36461,6 +36467,8 @@ function clearResolveSpotlight(){
   document.getElementById('vpRsxTopBanner')?.classList.remove('on');
   document.querySelectorAll('#btToks .tk2.rsx-tok-dim,#btToks .tk2.rsx-tok-in,#btToks .tk2.rsx-tok-tgt').forEach(el=>el.classList.remove('rsx-tok-dim','rsx-tok-in','rsx-tok-tgt'));
   document.querySelectorAll('#btStage .vp-ore-ribbon.rsx-rib-dim,#btStage .vp-ore-ribbon.rsx-rib-active').forEach(el=>el.classList.remove('rsx-rib-dim','rsx-rib-active'));
+  requestAnimationFrame(()=>window.__VP_layoutTokenRibbons?.());
+  setTimeout(()=>window.__VP_layoutTokenRibbons?.(),420);
 }
 
 function getResolveTargets(cur,M){
@@ -36721,12 +36729,13 @@ function paintResolveBar(){
     bar.addEventListener('dblclick',e=>{
       if(e.target.closest('.rsx-hd')){bar.classList.remove('rsx-moved');bar.style.left='';bar.style.top='';}
     });
-    addEventListener('resize',()=>{
+    bar._clamp=()=>{
       if(!bar.classList.contains('rsx-moved'))return;
       const r=bar.getBoundingClientRect();
       const [nx,ny]=clampBar(r.left,r.top);
       bar.style.left=Math.round(nx)+'px';bar.style.top=Math.round(ny)+'px';
-    });
+    };
+    addEventListener('resize',bar._clamp);
   }
   const d=oreData(),bridge=B(),M=plBtModel(),gm=plIsGM();
   checkOneMoreTriggers(d,M);
@@ -36748,6 +36757,7 @@ function paintResolveBar(){
         ?`<div class="rsx-btns"><button type="button" class="rsx-btn" data-a="oreAdvance">▶ 다음 라운드 시작</button></div>`
         :`<div class="rsx-wait">⏳ GM이 다음 라운드를 시작할 때까지 대기 중</div>`));
     bar.classList.add('on');
+    requestAnimationFrame(()=>bar._clamp?.());
     return;
   }
 
@@ -36767,6 +36777,7 @@ function paintResolveBar(){
         ?`<div class="rsx-btns"><button type="button" class="rsx-btn" data-a="oreAdvance">▶ 라운드 정산으로</button></div>`
         :`<div class="rsx-wait">⏳ GM의 정산을 기다리는 중</div>`);
     bar.classList.add('on');
+    requestAnimationFrame(()=>bar._clamp?.());
     return;
   }
 

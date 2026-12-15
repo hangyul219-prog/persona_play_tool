@@ -655,24 +655,68 @@ function colorizeCutinSets(knownVals){
 }
 
 let fxTrimTimer=0;
-function triggerCleanCutin(nm,label,rawVals,sets){
+const cutinQueue=[];
+let cutinBusy=false;
+const seenRollKeys=new Set();
+let seenRollScope='';
+
+function runCutinQueue(){
+  if(cutinBusy||!cutinQueue.length)return;
+  const item=cutinQueue.shift();
+  cutinBusy=true;
   try{
     if(typeof plPlayDice==='function'){
       plPlayDice({
-        type:'dice',id:'rux_'+Date.now(),t:Date.now(),who:nm,
-        label:label||'굴림',
-        dice:rawVals,
-        matches:sets.map(s=>({...s,value:s.h})),
-        verdict:sets.length?sets.map(s=>`${s.w}×${s.h}`).join(' · '):'일치 없음'
+        type:'dice',id:'rux_'+Date.now()+'_'+Math.random().toString(36).slice(2,5),t:Date.now(),who:item.nm,
+        label:item.label||'굴림',
+        dice:item.rawVals,
+        matches:(item.sets||[]).map(s=>({...s,value:s.h})),
+        verdict:(item.sets||[]).length?item.sets.map(s=>`${s.w}×${s.h}`).join(' · '):'일치 없음'
       });
-      for(const ms of [0,120,420,820])setTimeout(()=>colorizeCutinSets(rawVals),ms);
+      for(const ms of [0,120,420,820])setTimeout(()=>colorizeCutinSets(item.rawVals),ms);
       clearTimeout(fxTrimTimer);
       fxTrimTimer=setTimeout(()=>{
         const fx=document.getElementById('pl-dice-fx');
         if(fx)fx.remove();
+        cutinBusy=false;
+        if(cutinQueue.length)setTimeout(runCutinQueue,90);
       },2400);
+      return;
     }
   }catch(_){}
+  cutinBusy=false;
+}
+
+function triggerCleanCutin(nm,label,rawVals,sets){
+  cutinQueue.push({nm,label,rawVals,sets});
+  runCutinQueue();
+}
+
+function watchRemoteRolls(){
+  const d=oreData();
+  if(!d||!d.active){seenRollScope='';seenRollKeys.clear();return;}
+  const scope=`${d.epoch||''}:${d.round||0}`;
+  if(seenRollScope!==scope){
+    seenRollScope=scope;
+    seenRollKeys.clear();
+    // Seed already-rolled actors on initial join/refresh so old rolls don't replay
+    for(const [aid,rec] of Object.entries(d.actors||{})){
+      if(rec?.rolled&&Array.isArray(rec.roll?.dice)&&rec.roll.dice.length)seenRollKeys.add(`${scope}:${aid}`);
+    }
+    return;
+  }
+  if(!['roll','resolve'].includes(d.phase))return;
+  for(const [aid,rec] of Object.entries(d.actors||{})){
+    if(!rec?.rolled||!Array.isArray(rec.roll?.dice)||!rec.roll.dice.length)continue;
+    const k=`${scope}:${aid}`;
+    if(seenRollKeys.has(k))continue;
+    seenRollKeys.add(k);
+    const nm=plBtFind(aid)?.name||rec.name||aid;
+    const lbl=(rec.actions||[]).map(a=>a.label).join(' / ')||'굴림';
+    const rawVals=[...rec.roll.dice].sort((a,b)=>a-b);
+    const sets=Array.isArray(rec.roll.sets)?rec.roll.sets:calcSets(rawVals).sets;
+    triggerCleanCutin(nm,lbl,rawVals,sets);
+  }
 }
 
 async function commitRoll(actor){
@@ -688,6 +732,8 @@ async function commitRoll(actor){
   if(ok){
     delete RUX.stashes[actor];
     RUX.selSet=sets.length?0:-1;
+    const dNow=oreData();
+    if(dNow)seenRollKeys.add(`${dNow.epoch||''}:${dNow.round||0}:${actor}`);
     const nm=plBtFind(actor)?.name||actor;
     triggerCleanCutin(nm,(rec.actions||[]).map(a=>a.label).join(' / ')||'굴림',rawVals,sets);
     toast?.('✔ 굴림 확정! 이제 세트를 행동에 배정해 주세요.');
@@ -1048,7 +1094,7 @@ if(typeof plBattlePaint==='function'){
   const origPaint=plBattlePaint;
   plBattlePaint=function(){
     const r=origPaint.apply(this,arguments);
-    try{paintRollTray(false)}catch(e){console.warn('vp-rux',e)}
+    try{watchRemoteRolls();paintRollTray(false)}catch(e){console.warn('vp-rux',e)}
     return r;
   };
 }

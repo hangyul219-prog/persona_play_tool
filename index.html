@@ -6187,7 +6187,7 @@ const AOA_VFX=Object.freeze({impact01:"data:image/avif;base64,AAAAIGZ0eXBhdmlmAA
    let id=String(opt.id||('ore_'+(action.epoch||'x')+'_'+(action.round||0)+'_'+action.id)).replace(/[.#$\/\[\]]/g,'_');if(id.length>180){let hash=2166136261;for(const c of id)hash=Math.imul(hash^c.charCodeAt(0),16777619);id=id.slice(0,145)+'_'+(hash>>>0).toString(36);}
    const fresh=plBtModel(),actor=plBtFind(action.actor,fresh),target=plBtFind(opt.target||action.target,fresh);if(!target)throw Error('적용 대상이 전투맵에 없어');
    const frozenTarget=action.targetStates?.[opt.target||action.target];
-   const event={v:5,id,flowActionId:action.flowActionId||action.id||'',by:ME(),at:Date.now(),actor:action.actor||'',target:'v5:'+(opt.target||action.target),actorName:actor?.name||'',targetName:target?.name||'',kind:opt.kind||action.type,key:action.key||'',traitName:opt.traitName||action.label||'',match:{w:Number(opt.w??action.w),h:Number(opt.h??action.h)},source:{elem:opt.elem||'물리',power:Number(opt.power)||0,damageType:opt.damageType||'x',armor:opt.armor!==false},area:opt.area||null,heal:opt.heal||null,maintenance:opt.maintenance||null,epoch:action.epoch||'',round:action.round||0,ail:opt.ail||'',ailRank:Number(opt.ailRank)||0,ailDice:opt.ailDice||[],targetMode:opt.targetMode||frozenTarget?.mode||'persona',targetPersonaId:target.kind==='c'?(opt.targetPersonaId??frozenTarget?.personaId??PER(target.c)?.id??''):'',targetPersonaIndex:target.kind==='c'?Number(opt.targetPersonaIndex??frozenTarget?.personaIndex??target.c.ap)||0:0,single:!!opt.single,called:!!opt.called,hitPart:Number.isInteger(opt.hitPart)?opt.hitPart:null,tiltPart:Number.isInteger(opt.tiltPart)?opt.tiltPart:null,splash:Number(opt.splash)||0,criticalDice:opt.criticalDice||[],criticalDamage:Number(opt.criticalDamage)||0,ailResElem:opt.ailResElem||'',awesome:Number(opt.awesome)||0,bossDownApproved:!!opt.bossDownApproved,analysisKind:opt.analysisKind||'',manualNote:opt.manualNote||'',deferIncoming:!!opt.deferIncoming,targetBuffs:opt.targetBuffs||null};
+   const event={v:5,id,flowActionId:action.flowActionId||action.id||'',by:ME(),at:Date.now(),actor:action.actor||'',target:'v5:'+(opt.target||action.target),actorName:actor?.name||'',targetName:target?.name||'',kind:opt.kind||action.type,key:action.key||'',traitName:opt.traitName||action.label||'',match:{w:Number(opt.w??action.w),h:Number(opt.h??action.h)},source:{elem:opt.elem||'물리',power:Number(opt.power)||0,damageType:opt.damageType||'x',armor:opt.armor!==false},area:opt.area||null,heal:opt.heal||null,maintenance:opt.maintenance||null,epoch:action.epoch||'',round:action.round||0,ail:opt.ail||'',ailRank:Number(opt.ailRank)||0,ailDice:opt.ailDice||[],targetMode:opt.targetMode||frozenTarget?.mode||'persona',targetPersonaId:target.kind==='c'?(opt.targetPersonaId??frozenTarget?.personaId??PER(target.c)?.id??''):'',targetPersonaIndex:target.kind==='c'?Number(opt.targetPersonaIndex??frozenTarget?.personaIndex??target.c.ap)||0:0,single:!!opt.single,called:!!opt.called,hitPart:Number.isInteger(opt.hitPart)?opt.hitPart:null,tiltPart:Number.isInteger(opt.tiltPart)?opt.tiltPart:null,splash:Number(opt.splash)||0,criticalDice:opt.criticalDice||[],criticalDamage:Number(opt.criticalDamage)||0,ailResElem:opt.ailResElem||'',awesome:Number(opt.awesome)||0,bossDownApproved:!!opt.bossDownApproved,analysisKind:opt.analysisKind||'',manualNote:opt.manualNote||'',deferIncoming:!!opt.deferIncoming,targetBuffs:opt.targetBuffs||null,mentalKind:opt.mentalKind||'',senseTarget:opt.senseTarget||'',attuneElem:opt.attuneElem||'',attuneDir:opt.attuneDir||'',deadlyElem:opt.deadlyElem||'',recoil:Number(opt.recoil)||0,recoilName:opt.recoilName||'',partIndex:Number.isInteger(opt.partIndex)?opt.partIndex:null,amount:Number(opt.amount)||0,consumeDrain:!!opt.consumeDrain,healName:opt.healName||'',navKind:opt.navKind||'',nullElem:opt.nullElem||'',effLevel:Number(opt.effLevel)||0,reviveDiff:Number(opt.reviveDiff)||0,healRanks:Number(opt.healRanks)||0,sleepDiff:Number(opt.sleepDiff)||0};
    const defense=(action.blockedBy||[]).filter(b=>b.target===(opt.target||action.target)).map(b=>({count:Number(b.count)||0,name:String(b.name||''),actor:String(b.actor||'')}));if(defense.length)event.defense=defense;
    if(opt.areaResisted)event.areaResisted=true;
    if(!Number.isInteger(event.match.w)||!Number.isInteger(event.match.h)||event.match.w<1||event.match.h<1||event.match.h>10)throw Error('효과 세트의 폭과 높이를 확인해 줘');
@@ -7985,13 +7985,13 @@ window.__VPImpactV3={bind,applyOne,hitForChar,hitForShadow,acceptResult,adjustAw
    if(/투명화|은신|은폐/.test(s))return 'invis';
    if(/^유발(?:\s|[\[(（]|$)|유발\s*[\[(（]|^(?:매혹|혼란|공포|격노)$/.test(s))return 'induce';
    if(/굴착|특수\s*이동|벽\s*통과|수중\s*기동/.test(s))return 'move';
-   if(/특이\s*감각|심연의\s*응시|가치\s*판별/.test(s))return 'sense';
+   if(/특이\s*감각|가치\s*판별/.test(s))return 'sense';
    if(/비행|공중\s*기동|활강/.test(s))return 'flight';
    if(/숙련|달인|비스트\s*아이/.test(s))return 'mastery';
    if(/교섭|설득|회화|유혹|위협/.test(s))return 'negotiate';
    if(/속성\s*동조|동조|가드\s*킬|브레이크|월(?:\s|$)/.test(s))return 'attune';
    if(/물체\s*생성|생성|소환물/.test(s))return 'create';
-   if(/치명적인\s*힘|즉사|하마|무드/.test(s))return 'deadly';
+   if(/치명적인\s*힘|심연의\s*응시|즉사|하마|무드/.test(s))return 'deadly';
    if(/흡수|흡혈|흡마|드레인/.test(s))return 'drain';
    if(/거대화|거인화/.test(s))return 'gigantic';
    if(/불운\s*부여|불운|저주\s*방해/.test(s))return 'jinx';
@@ -8010,7 +8010,7 @@ window.__VPImpactV3={bind,applyOne,hitForChar,hitForShadow,acceptResult,adjustAw
    const m=s.match(/[\[(（]\s*([^\])）]+?)\s*[\])）]/);
    if(m){const e=elOf(m[1]);if(e?.k)return e.k;if(/상태이상|정신/.test(m[1]))return /정신/.test(m[1])?'정신':'상태이상';}
    if(/하마/.test(s))return '축복';
-   if(/무드/.test(s))return '주원';
+   if(/무드|심연의\s*응시/.test(s))return '주원';
    if(/화염|불/.test(s))return '화염';
    if(/빙결|얼음/.test(s))return '빙결';
    if(/전격|번개|전기/.test(s))return '전격';
@@ -32322,7 +32322,7 @@ function actionRuleDesc(act,tr,ex){
   if(/굴착|특수\s*이동|벽\s*통과|수중\s*기동/.test(lbl)){
     return '특수 이동(굴착): 이번 턴 복수 행동 또는 다음 턴에 전술적 우위를 얻습니다 · 공격 시 상대는 먼저 특수 이동 세트를 상쇄해야 하며, 방어 시 특수 이동 세트의 폭 또는 높이를 보강합니다. (이동 봉쇄 중 사용 불가)';
   }
-  if(/특이\s*감각|심연의\s*응시|가치\s*판별/.test(lbl)){
+  if(/특이\s*감각|가치\s*판별/.test(lbl)){
     return '특이 감각: 대상의 투명화 등 은폐 세트를 높이와 무관하게 폭으로 상쇄하며, 폭−1라운드 동안 포착한 대상에 대한 모든 비-범위 공격에 +2d 보너스 주사위를 얻습니다.';
   }
   if(/비행|공중\s*기동|활강/.test(lbl)){
@@ -32340,7 +32340,7 @@ function actionRuleDesc(act,tr,ex){
   if(/물체\s*생성|생성|소환물/.test(lbl)){
     return '물체 생성: 전장에 구조물·아이템을 생성해 세트 폭만큼의 전술 이점 보너스 주사위(+폭d)를 만듭니다.';
   }
-  if(/치명적인\s*힘|즉사|하마|무드/.test(lbl)){
+  if(/치명적인\s*힘|심연의\s*응시|즉사|하마|무드/.test(lbl)){
     return '치명적인 힘(하마/무드): 난이도(약점 3 / 보통 5 / 내성 7 + 권능) 달성 시 일반 섀도 즉사 또는 상급 섀도 부위 1개 즉시 파괴! 대신 시전자도 반동 피해를 입습니다.';
   }
   if(/흡수|흡혈|흡마|드레인/.test(lbl)){

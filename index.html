@@ -6825,11 +6825,11 @@ function extraEffect(c,who,e){
   }
   if(e.kind==='oreAwesomeGain'){
     const amount=Math.max(0,number(e.awesome));obj.awesome=number(obj.awesome)+amount;obj.battleAwesome=number(obj.battleAwesome)+amount;
-    return {kind:'effect',name:'배턴 터치 · 어썸 +'+amount,dmg:0,changed:amount>0};
+    return {kind:'effect',name:'배턴 터치 · 어썸 +'+amount,dmg:0,changed:amount>0,awesomePool:who==='h'?'human':'persona'};
   }
   if(e.kind==='oreAwesomeSpend'){
     if(number(obj.awesome)<1)throw Error('사용할 어썸이 없어');obj.awesome=Math.max(0,number(obj.awesome)-1);obj.battleAwesome=Math.max(0,number(obj.battleAwesome)-1);
-    return {kind:'maintenance',name:'어썸 1 사용',dmg:0,changed:true};
+    return {kind:'maintenance',name:'어썸 1 사용',dmg:0,changed:true,awesomePool:who==='h'?'human':'persona'};
   }
   if(e.kind==='oreAnalyze'){
     if(who!=='s')throw Error('분석 대상은 섀도여야 해');
@@ -9015,10 +9015,10 @@ window.__VPImpactV3={bind,applyOne,hitForChar,hitForShadow,acceptResult,adjustAw
        return true;
      }
      if(r.kind==='c'){
-       const p=PER(r.c);if(!p||nint(p.awesome)<1)return false;
-       p.awesome=Math.max(0,nint(p.awesome)-1);
-       if(p.battleAwesome!=null)p.battleAwesome=Math.max(0,nint(p.battleAwesome)-1);
-       if(typeof touch==='function')touch();
+       if(id!==ownActor()&&!gm())return false;if(nint(entityCombat(id).awesome)<1)return false;await outcomeEvent({actor:id,target:id,label:'어썸'},ore.data,{id:'ore_rux_aw_'+Date.now()+'_'+Math.random().toString(36).slice(2,6),target:id,kind:'oreAwesomeSpend',w:2,h:1});if(typeof plDirty==='function')plDirty('battle');return true;
+
+
+
        if(typeof plDirty==='function')plDirty('battle');
        return true;
      }

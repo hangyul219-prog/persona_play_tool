@@ -37300,7 +37300,7 @@ document.addEventListener('keydown',e=>{
 
 function paintQuickDock(){
   let dock=document.getElementById('vpRsxQuickDock');
-  const inBattle=typeof PL!=='undefined'&&PL.tab==='battle'&&PL.ui?.bview!=='table'&&!!document.getElementById('btWrap');
+  const inBattle=typeof PL!=='undefined'&&PL.tab==='battle'&&PL.ui?.bview!=='table'&&!!document.getElementById('btWrap')&&!document.getElementById('plvBattle')?.hidden&&document.getElementById('plvBattle')?.style?.display!=='none';
   paintAffScreen(inBattle);
   if(!inBattle){dock?.classList.remove('on');return;}
   const gm=plIsGM();
@@ -37320,6 +37320,39 @@ A.rsxStaggerSet=el=>{
   const actor=el?.dataset?.actor||'',value=el?.dataset?.val||'height';
   if(actor&&typeof A.oreStaggerChoice==='function')A.oreStaggerChoice({dataset:{actor},value});
 };
+
+function cleanupNonBattleOverlays(){
+  const inBattle=typeof PL!=='undefined'&&PL.tab==='battle'&&PL.ui?.bview!=='table'&&!!document.getElementById('btWrap')&&!document.getElementById('plvBattle')?.hidden&&document.getElementById('plvBattle')?.style?.display!=='none';
+  if(inBattle)return;
+  document.getElementById('vpRsxQuickDock')?.classList.remove('on');
+  document.getElementById('vpRsxBar')?.classList.remove('on');
+  document.getElementById('vpRsxTopBanner')?.classList.remove('on');
+  document.getElementById('vpRsxClash')?.classList.remove('on');
+  document.getElementById('vpOmNav')?.classList.remove('on');
+  document.getElementById('vpOmHud')?.classList.remove('on');
+  document.getElementById('vpDuxWheelInfo')?.classList.remove('show');
+  document.getElementById('vpDuxActDetail')?.remove();
+  if(AFF_OPEN){AFF_OPEN=false;paintAffScreen(false);}
+  else document.getElementById('vpRsxAffScreen')?.classList.remove('open');
+}
+
+if(typeof A==='object'&&typeof A.plTab==='function'){
+  const origTab=A.plTab;
+  A.plTab=function(){
+    const r=origTab.apply(this,arguments);
+    try{cleanupNonBattleOverlays();paintQuickDock();}catch(e){console.warn('vp-rsx tab',e)}
+    return r;
+  };
+}
+if(typeof plPaint==='function'){
+  const origPlPaint=plPaint;
+  plPaint=function(){
+    const r=origPlPaint.apply(this,arguments);
+    try{cleanupNonBattleOverlays();}catch(e){console.warn('vp-rsx paint',e)}
+    return r;
+  };
+}
+setInterval(()=>{try{if(typeof PL!=='undefined'&&PL.tab!=='battle')cleanupNonBattleOverlays();}catch(_){}},500);
 
 if(typeof plBattlePaint==='function'){
   const origPaint=plBattlePaint;

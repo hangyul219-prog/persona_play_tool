@@ -8172,9 +8172,9 @@ window.__VPImpactV3={bind,applyOne,hitForChar,hitForShadow,acceptResult,adjustAw
  async function recordRoll(id,payload){
    if(!ready()||!(ore.data.phase==='roll'||payload.editing&&ore.data.phase==='resolve')||!id||id!==ownActor()&&!gm())return false;
    const scope=scopeNow(),dice=payload.dice||[];
-   if(!Array.isArray(dice)||dice.length>10||dice.some(n=>!Number.isInteger(n)||n<1||n>10)){say('ORE 전투 주사위는 1~10의 정수, 최대 10개여야 해',true);return false;}
+   if(!Array.isArray(dice)||dice.length>10||dice.some(n=>!Number.isInteger(n)||n<1||n>20)){say('ORE 전투 주사위는 1~10의 정수, 최대 10개여야 해',true);return false;}
    const vals=(payload.sets||[]).map(s=>({w:intRule(s.w),h:intRule(s.h),naturalH:intRule(s.naturalH??s.value??s.h),ok:s.ok!==false}));
-   if(vals.some(s=>s.w<2||s.w>30||s.h<1||s.h>10||s.naturalH<1||s.naturalH>10)){say('굴림 세트의 폭과 높이가 올바르지 않아',true);return false;}
+   if(vals.some(s=>s.w<2||s.w>30||s.h<1||s.h>10||s.naturalH<1||s.naturalH>20)){say('굴림 세트의 폭과 높이가 올바르지 않아',true);return false;}
    if(dice.length){const real=findSets(dice).sets;if(vals.some(s=>!real.some(r=>r.h===s.naturalH))||new Set(vals.map(s=>s.naturalH)).size!==vals.length){say('실제 주사위와 일치하지 않는 세트는 확정할 수 없어',true);return false;}}
    return await txn(old=>{
      if(!sameScope(scope,old)||!(old?.phase==='roll'||payload.editing&&old.phase==='resolve')||!old.actors?.[id]||old.actors[id].rolled&&!payload.editing)return;if(payload.editing&&(old.queue||[]).some(a=>a.actor===id&&(a.status!=='ready'||a.oneMore)))return;

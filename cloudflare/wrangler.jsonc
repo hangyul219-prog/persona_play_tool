@@ -1,0 +1,8 @@
+{
+  "name": "persona-velvetroom",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "public" },
+  "durable_objects": { "bindings": [{ "name": "GROUP", "class_name": "Group" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Group"] }]
+}

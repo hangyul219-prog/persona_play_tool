@@ -479,8 +479,9 @@ function poolBreakdown(actor){
   const down=actions.some(a=>['attack','humanAttack'].includes(a.type)&&a.target&&bridge.entityCombat?.(a.target)?.down)?1:0;
   const ub=typeof window.__VP_usefulDiceBonus==='function'?window.__VP_usefulDiceBonus(actor,actions):{total:0,allowOver10:false};
   const canNoRoll=actions.length>0&&(minP==null||actions.every(a=>['wait','item','heal','stand'].includes(a.type)));
-  const total=minP==null?0:Math.max(1,Math.min(ub.allowOver10?20:10,minP-multi+rally+down+ub.total));
-  return {base:minP??0,multi,rally,down,usefulBonus:ub.total,allowOver10:ub.allowOver10,total,noPool:minP==null,canNoRoll};
+  const mod=Math.trunc(num(window.__VPModGet?.(actor)?.dice,0));
+  const total=minP==null?0:Math.max(1,Math.min(ub.allowOver10?20:10,minP-multi+rally+down+mod+ub.total));
+  return {base:minP??0,multi,rally,down,mod,usefulBonus:ub.total,allowOver10:ub.allowOver10,total,noPool:minP==null,canNoRoll};
 }
 
 function getStash(actor){
@@ -605,7 +606,7 @@ async function triggerRoll(actor){
         if(getStash(actor)!==st)return;
         st.phase='sorted';
         for(const die of st.dice)die.phase='sorted';
-        paintRollTray(true);
+        paintRollTray(true);autoCommit(actor,st);
       }
     );
   }else{
@@ -613,9 +614,18 @@ async function triggerRoll(actor){
       if(getStash(actor)!==st)return;
       st.phase='sorted';
       for(const die of st.dice)die.phase='sorted';
-      paintRollTray(true);
+      paintRollTray(true);autoCommit(actor,st);
     },900);
   }
+}
+
+/* No awesome left to spend: nothing to decide, so confirm the roll on its own */
+function autoCommit(actor,st){
+  setTimeout(()=>{
+    if(getStash(actor)!==st||st.phase!=='sorted'||st.committing||!inRoll()||B()?.actorData?.(actor)?.rolled)return;
+    if(num(B()?.entityCombat?.(actor)?.awesome,0)>0)return;
+    void commitRoll(actor);
+  },700);
 }
 
 async function applyAwesomeToDie(actor,newVal){
@@ -630,7 +640,7 @@ async function applyAwesomeToDie(actor,newVal){
   st.awSel=-1;
   try{window.__VPSfx?.('cursor')}catch(_){}
   toast?.(`✨ 어썸 적용! 주사위를 ${newVal}(으)로 낮췄어요`);
-  paintRollTray(true);
+  paintRollTray(true);autoCommit(actor,st);
 }
 
 function colorizeCutinSets(knownVals){
@@ -721,14 +731,18 @@ function watchRemoteRolls(){
 
 async function commitRoll(actor){
   const st=getStash(actor),bridge=B(),rec=bridge?.actorData?.(actor);
-  if(!st||!bridge||!rec)return;
+  if(!st||!bridge||!rec||st.committing)return;
+  st.committing=true;
   const rawVals=[...st.dice].sort((a,b)=>a.val-b.val).map(d=>d.val);
   const {sets}=calcSets(rawVals);
   const first=rec.actions?.[0];
-  const ok=await bridge.recordRoll(actor,{
-    dice:rawVals,sets,widthShift:0,heightShift:0,
-    key:first?.key||'',extraFast:0,power:0
-  });
+  let ok=false;
+  try{
+    ok=await bridge.recordRoll(actor,{
+      dice:rawVals,sets,widthShift:0,heightShift:0,
+      key:first?.key||'',extraFast:0,power:0
+    });
+  }finally{st.committing=false;}
   if(ok){
     delete RUX.stashes[actor];
     RUX.selSet=sets.length?0:-1;
@@ -781,13 +795,26 @@ function paintLooseDiceUnderTokens(){
 function paintGmBar(){
   let bar=document.getElementById('vpRuxGmBar');
   if(!bar){bar=document.createElement('div');bar.id='vpRuxGmBar';document.body.appendChild(bar);}
-  if(!inRoll()||!plIsGM()){bar.classList.remove('on');return;}
-  const d=oreData(),ord=d?.order||[];
+  const d=oreData(),ord=d?.order||[],declaring=!!(window.__VP_ORE_flowActive?.()&&d?.phase==='declare');
+  bar.classList.toggle('declaring',declaring);
+  if(!plIsGM()||!declaring&&!inRoll()){bar.classList.remove('on');return;}
+  const name=id=>plBtFind(id)?.name||ord.find(o=>o.id===id)?.name||id;
+  const draw=h=>{if(bar._h!==h){const keep=document.activeElement?.id==='vpRuxGmRoll';bar.innerHTML=h;bar._h=h;const inp=document.getElementById('vpRuxGmRoll');if(inp){inp.value=RUX.gmTxt||'';if(keep)inp.focus();}}bar.classList.add('on');};
+  if(declaring){
+    const left=ord.filter(o=>!d.actors?.[o.id]);
+    if(!left.length){bar.classList.remove('on');return;}
+    return draw(`<div class="rux-gm-stat">📝 선언 전: <b>${esc(left.map(o=>name(o.id)).join(', '))}</b></div>`+
+      `<button type="button" class="rux-btn" data-a="ruxForcePhase">⏭ 미선언 ${left.length}명 대기 처리 · 굴림으로</button>`);
+  }
   const rolledCnt=ord.filter(o=>d.actors?.[o.id]?.rolled).length;
   const allRolled=ord.length>0&&rolledCnt>=ord.length;
-  bar.innerHTML=`<div class="rux-gm-stat">🎲 굴림 완료: <b>${rolledCnt} / ${ord.length}명</b>${allRolled?' · 처리 단계로 넘어갈 수 있어요':''}</div>`+
-    `<button type="button" class="rux-btn pri" data-a="oreAdvance" ${allRolled?'':'disabled'}>▶ 처리 단계로 진행</button>`;
-  bar.classList.add('on');
+  const readyIds=B()?.readyActors?.()||[],who=activeRollActor(),rec=who?d.actors?.[who]:null;
+  const waiting=ord.filter(o=>!d.actors?.[o.id]?.rolled||!isActorAssignDone(o.id)).length;
+  draw((rec?`<div class="rux-gm-judge"><label for="vpRuxGmRoll">👑 ${esc(name(who))} 굴림 직접 정하기</label><div><input id="vpRuxGmRoll" autocomplete="off" placeholder="3x8, 2x5 또는 1 4 4 7" oninput="__VP_rux.gmTxt=this.value" onkeydown="if(event.key==='Enter')A.ruxGmRoll()"><button type="button" class="rux-btn" data-a="ruxGmRoll">확정</button><button type="button" class="rux-btn" data-a="ruxGmFail" title="세트 없음으로 확정">실패</button></div></div>`:'')+
+    (readyIds.length?`<div class="rux-gm-stat">✅ 조정 완료: <b>${esc(readyIds.map(name).join(', '))}</b></div>`:'')+
+    `<div class="rux-gm-stat">🎲 굴림 완료: <b>${rolledCnt} / ${ord.length}명</b>${allRolled?' · 처리 단계로 넘어갈 수 있어요':''}</div>`+
+    `<button type="button" class="rux-btn pri" data-a="oreAdvance" ${allRolled?'':'disabled'}>▶ 처리 단계로 진행</button>`+
+    (waiting?`<button type="button" class="rux-btn" data-a="ruxForcePhase">⏭ 기다리지 않고 처리 단계로</button>`:''));
 }
 
 function hasUnspentEnhance(actor,rec){
@@ -815,6 +842,13 @@ function isActorAssignDone(actor){
   if(assignedCnt<Math.min(sets.length,acts.length))return false;
   if(hasUnspentEnhance(actor,rec))return false;
   return true;
+}
+
+/* 폭 · 높이 · 위력 · 고속 보정 for one action (the same control the classic panel uses) */
+function modPanelHtml(actor,rec,a){
+  const inner=window.__VPActModHTML?.(actor,rec,a)||'';if(!inner)return '';
+  const open=RUX.modOpen===a.id;
+  return `<button type="button" class="rux-mini-btn rux-mod-tg" data-a="ruxModToggle" data-action="${esc(a.id)}" aria-expanded="${open}">🔧 보정 ${open?'▴':'▾'}</button>${open?inner:''}`;
 }
 
 function paintRollTab(actor){
@@ -869,7 +903,7 @@ function paintRollTray(force=false){
 
   const poolDesc=pb.noPool
     ?'굴림 없는 행동'
-    :`기본 ${pb.base}d${pb.multi?` − 복수 ${pb.multi}d`:''}${pb.rally?` + 재정비 ${pb.rally}d`:''}${pb.down?' + 다운 1d':''} = ${pb.total}d`;
+    :`기본 ${pb.base}d${pb.multi?` − 복수 ${pb.multi}d`:''}${pb.rally?` + 재정비 ${pb.rally}d`:''}${pb.down?' + 다운 1d':''}${pb.mod?` ${pb.mod>0?'+':'−'} 보정 ${Math.abs(pb.mod)}d`:''}${pb.usefulBonus?` ${pb.usefulBonus>0?'+':'−'} 유용 ${Math.abs(pb.usefulBonus)}d`:''} = ${pb.total}d`;
 
   let awHtml='',ctrlHtml='',assignHtml='';
   if(!rolled){
@@ -929,7 +963,8 @@ function paintRollTray(force=false){
       const remEff=Math.max(0,eff-ew-eh);
       const flexVal=hasSet&&flexMax>0?num(a.mods?.flex,0):0;
       const effW=s?s.w+ew+flexVal:0,effH=s?Math.max(1,Math.min(10,s.h+eh*2-flexVal*2)):0;
-      const badgeTxt=hasSet?((ew||eh||flexVal)?`${effW}×${effH}`:`${s.w}×${s.h}`):(si===-2?'2×1 (항상)':'미배정');
+      let pv=null;try{pv=hasSet?bridge?.queuePreview?.(actor,a):null;}catch(_){}
+      const badgeTxt=pv&&pv.w>0&&pv.h>0?`${pv.w}×${pv.h}`:hasSet?((ew||eh||flexVal)?`${effW}×${effH}`:`${s.w}×${s.h}`):(si===-2?'2×1 (항상)':'미배정');
       const tagsHtml=(recoil?` <span style="color:#fda4af">⚡반격×${recoil}</span>`:'')+(eff&&!canEff?` <span style="color:#fde047">✦효과강화×${eff}</span>`:'')+(flexMax&&!hasSet?` <span style="color:#a5f3fc">⇄유연×${flexMax}</span>`:'');
       const effRow=canEff
         ?`<div class="rux-eff-bar">`+
@@ -951,13 +986,14 @@ function paintRollTray(force=false){
         `<div style="display:flex;align-items:center;gap:4px">`+
           `<span class="rux-act-badge${hasSet||si===-2?' assigned':''}" ${col?`style="--set-col:${col}"`:''}>${badgeTxt}</span>`+
           (hasSet||si===-2?`<button type="button" class="rux-act-clear" data-a="ruxUnassignAct" data-action="${esc(a.id)}" title="배정 해제">✕</button>`:'')+
-        `</div></div>${effRow}${flexRow}${alwaysRow}</div>`;
+        `</div></div>${effRow}${flexRow}${alwaysRow}${hasSet?modPanelHtml(actor,rec,a):''}</div>`;
     }).join('');
 
     assignHtml=`<div class="rux-sec-hd"><span>1. 배정할 세트 선택</span><small>${sets.length}개 세트</small></div>`+
       `<div class="rux-sets">${setsHtml}</div>`+
       `<div class="rux-sec-hd"><span>2. 행동 클릭으로 세트 배정</span><small>행동바에 즉시 반영</small></div>`+
-      `<div class="rux-acts">${actsHtml}</div>`;
+      `<div class="rux-acts">${actsHtml}</div>`+
+      (actor===bridge?.ownActor?.()?(()=>{const on=bridge.readyActors?.().includes(actor);return `<div class="rux-ctrls"><button type="button" class="rux-btn${on?'':' gold'}" data-a="vpReadyToggle">${on?'✅ 조정 완료 · GM에게 알림 (취소)':'✔ 조정 완료 — GM에게 알리기'}</button></div>`;})():'');
   }
 
   let arena=tray.querySelector('.rux-arena');
@@ -1032,6 +1068,24 @@ A.ruxAlways=async e=>{
   await B()?.assign?.({dataset:{id:e.dataset.actor,action:e.dataset.action,slot:0},value:'-2'});
   paintRollTray(true);
 };
+A.ruxModToggle=e=>{const id=String(e?.dataset?.action||'');RUX.modOpen=RUX.modOpen===id?'':id;paintRollTray(true);};
+A.ruxForcePhase=()=>{
+  const ph=oreData()?.phase;
+  if(confirm(ph==='declare'?'선언하지 않은 전투원을 모두 대기로 두고 굴림 단계로 넘길까?':'굴리지 않은 전투원은 세트 없음(실패), 배정하지 않은 행동은 미배정으로 두고 처리 단계로 넘길까?'))void B()?.gmForcePhase?.();
+};
+A.ruxGmRoll=async()=>{
+  const a=activeRollActor();if(!a)return;
+  if(await B()?.gmSetRoll?.(a,RUX.gmTxt||'')){RUX.gmTxt='';delete RUX.stashes[a];RUX.selSet=0;const i=document.getElementById('vpRuxGmRoll');if(i)i.value='';paintRollTray(true);}
+};
+A.ruxGmFail=async()=>{const a=activeRollActor();if(a&&await B()?.gmSetRoll?.(a,null)){delete RUX.stashes[a];paintRollTray(true);}};
+A.vpReadyToggle=async()=>{const b=B(),me=b?.ownActor?.();if(!me)return;const on=!b.readyActors().includes(me);if(await b.setReady(on))toast?.(on?'✅ GM에게 조정 완료를 알렸어요':'조정 완료를 취소했어요');};
+/* GM side: say it once when a new signal arrives */
+const seenReady=new Set();
+function watchReady(){
+  const b=B(),d=oreData();if(!d||!plIsGM())return;
+  for(const id of b.readyActors?.()||[]){const k=d.epoch+':'+id+':'+d.ready[id].key+':'+d.ready[id].at;if(seenReady.has(k))continue;seenReady.add(k);
+    if(Date.now()-num(d.ready[id].at,0)<20000){toast?.(`✅ ${plBtFind(id)?.name||id} 조정 완료`);try{window.__VPSfx?.('cursor')}catch(_){}}}
+}
 A.ruxPickActor=e=>{
   const id=String(e?.dataset?.id||'');if(!id)return;
   RUX.gmActor=id;RUX.selSet=-1;RUX.folded=false;
@@ -1094,7 +1148,7 @@ if(typeof plBattlePaint==='function'){
   const origPaint=plBattlePaint;
   plBattlePaint=function(){
     const r=origPaint.apply(this,arguments);
-    try{watchRemoteRolls();paintRollTray(false)}catch(e){console.warn('vp-rux',e)}
+    try{watchReady();watchRemoteRolls();paintRollTray(false)}catch(e){console.warn('vp-rux',e)}
     return r;
   };
 }

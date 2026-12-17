@@ -248,7 +248,7 @@ function oneMorePanelHtml(d,M){
       (canAct
         ?`<div class="rsx-btns">`+
           `<button type="button" class="rsx-btn gold" data-a="oreBonusOpen" data-actor="${esc(actor)}" ${canUse?'':'disabled'}>⚡ 1MORE 행동 선택</button>`+
-          `<button type="button" class="rsx-btn sec" data-a="oreBonusPass" data-actor="${esc(actor)}">넘기기</button>`+
+          `<button type="button" class="rsx-btn sec" data-a="oreBonusPass" data-actor="${esc(actor)}">사용 안함</button>`+
         `</div>`
         :`<div class="rsx-wait">⏳ ${esc(nm)}이(가) 1MORE 행동을 선택 중…</div>`)+
     `</div>`;
@@ -701,11 +701,11 @@ function resolveControlsHtml(cur,d,M,gm,me){
   // 1. Heal part HP distribution & ailment cure
   if(cur.type==='heal'&&bridge?.healingChoices&&bridge?.supportTargets){
     const h=bridge.healingChoices(cur),tgts=bridge.supportTargets(cur);
-    if(own||tgts.includes(me)){
+    if(own){
     let rows='',usedCost=0;
     for(const e of h.entries||[]){if(e.amount>0)usedCost+=e.mode==='cure'||e.dead?h.per+Math.max(0,(e.amount||1)-1):e.amount;}
     for(const t of tgts){
-      const canEdit=own||t===me;
+      const canEdit=own;
       const r=plBtFind(t,M),p=r?.kind==='c'?PER(r.c):r?.s;
       const choices=(h.entries||[]).filter(e=>e.target===t);
       rows+=`<div style="font:800 11px/1.2 sans-serif;color:#7dd3fc;margin-top:2px">${esc(actorLabel(t,M))}</div>`;
@@ -814,6 +814,32 @@ function rallyDistributionHtml(d,M,gm,me){
   return cards+`<div class="rsx-tilt-note" style="text-align:right">다음 라운드 수령 예정: ${esc(sumTxt)}</div>`;
 }
 
+/* Player → GM "조정 완료" signal */
+function readyRowHtml(d,M,gm,me){
+  const ids=B()?.readyActors?.()||[];
+  if(gm)return ids.length?`<div class="rsx-tilt-note">✅ 조정 완료: ${esc(ids.map(id=>actorLabel(id,M)).join(', '))}</div>`:'';
+  if(!me||!d?.actors?.[me])return '';
+  const on=ids.includes(me);
+  return `<div class="rsx-btns"><button type="button" class="rsx-btn sec" data-a="vpReadyToggle">${on?'✅ 조정 완료 알림 보냄 (취소)':'✔ 조정 완료 — GM에게 알리기'}</button></div>`;
+}
+
+/* GM override for the action on deck: fix its result, fail it, skip it, or end the phase */
+const GMJ={open:false,id:'',w:2,h:5};
+function gmJudgeHtml(cur,d,gm){
+  if(!gm||!cur)return '';
+  if(GMJ.id!==cur.id){GMJ.id=cur.id;GMJ.w=Math.max(2,num(cur.w,2));GMJ.h=Math.max(1,Math.min(10,num(cur.h,0)||5));}
+  const stuck=(d.pendingDefense||[]).length||(d.pendingControl||[]).length||Object.keys(d.editing||{}).length||cur.status==='blocked';
+  const skip=stuck?`<div class="rsx-btns"><button type="button" class="rsx-btn sec" data-a="oreGmSkipChoices">⏭ 선택 기다리지 않고 진행</button></div>`:'';
+  const step=(k,l,v)=>`<span class="rsx-rule-step"><i style="font-style:normal">${l}</i><button type="button" data-a="rsxGmStep" data-k="${k}" data-d="-1">−</button><b>${v}</b><button type="button" data-a="rsxGmStep" data-k="${k}" data-d="1">+</button></span>`;
+  return skip+`<div class="rsx-btns"><button type="button" class="rsx-mini${GMJ.open?' on':''}" data-a="rsxGmToggle" aria-expanded="${GMJ.open}">👑 GM 임의 판정 ${GMJ.open?'▾':'▸'}</button></div>`+
+    (GMJ.open?`<div class="rsx-tilt-box" style="border-left-color:#ffd400"><div class="rsx-rule-row"><span>결과 세트</span><span style="display:flex;gap:10px">${step('w','폭',GMJ.w)}${step('h','높이',GMJ.h)}</span></div>`+
+      `<div class="rsx-btns" style="flex-wrap:wrap"><button type="button" class="rsx-btn gold" data-a="rsxGmJudge" data-mode="set">✓ ${GMJ.w}×${GMJ.h} 성공으로</button><button type="button" class="rsx-btn sec" data-a="rsxGmJudge" data-mode="fail">✕ 실패로</button><button type="button" class="rsx-btn sec" data-a="rsxGmJudge" data-mode="skip">⏭ 이 행동 건너뛰기</button><button type="button" class="rsx-btn sec" data-a="rsxGmEnd">⏹ 남은 행동 모두 종료</button></div></div>`:'');
+}
+A.rsxGmToggle=()=>{GMJ.open=!GMJ.open;paintResolveBar();};
+A.rsxGmStep=e=>{const k=e.dataset.k==='h'?'h':'w';GMJ[k]=Math.max(k==='w'?2:1,Math.min(k==='w'?20:10,GMJ[k]+Number(e.dataset.d||0)));paintResolveBar();};
+A.rsxGmJudge=async e=>{await B()?.gmJudge?.(GMJ.id,{mode:e.dataset.mode,w:GMJ.w,h:GMJ.h});paintResolveBar();};
+A.rsxGmEnd=()=>{if(confirm('남은 행동과 1MORE를 효과 없이 끝내고 라운드를 정산할까?'))void B()?.gmForcePhase?.();};
+
 function paintResolveBar(){
   let bar=document.getElementById('vpRsxBar');
   if(!inResolve()&&!inDone()){
@@ -830,9 +856,15 @@ function paintResolveBar(){
   if(!bar){
     bar=document.createElement('div');bar.id='vpRsxBar';document.body.appendChild(bar);
     let drag=null;
-    const clampBar=(x,y)=>{
-      const bw=bar.offsetWidth||360,bh=bar.offsetHeight||200;
-      return [Math.max(8,Math.min(innerWidth-bw-8,x)),Math.max(8,Math.min(innerHeight-bh-8,y))];
+    // The bar is CSS-zoomed (--vp-ui-k): rects are screen px while style.left/top are multiplied by the zoom.
+    // pos is the place the user dropped it, in screen px; it is the only source for left/top, so repaints never move it.
+    let pos=null;
+    const place=()=>{
+      if(!pos)return;
+      const r=bar.getBoundingClientRect();if(!r.width)return;
+      const k=bar.currentCSSZoom||parseFloat(getComputedStyle(bar).zoom)||1;
+      const x=Math.max(8,Math.min(innerWidth-r.width-8,pos[0])),y=Math.max(8,Math.min(innerHeight-r.height-8,pos[1]));
+      bar.style.left=(x/k).toFixed(1)+'px';bar.style.top=(y/k).toFixed(1)+'px';
     };
     bar.addEventListener('pointerdown',e=>{
       if(e.button!==0||e.target.closest('button,input,select,textarea,a,label'))return;
@@ -845,9 +877,7 @@ function paintResolveBar(){
       if(!drag.moved&&Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)<4)return;
       drag.moved=true;
       bar.classList.add('rsx-dragging','rsx-moved');
-      const [nx,ny]=clampBar(e.clientX-drag.ox,e.clientY-drag.oy);
-      bar.style.left=Math.round(nx)+'px';
-      bar.style.top=Math.round(ny)+'px';
+      pos=[e.clientX-drag.ox,e.clientY-drag.oy];place();
     });
     const endDrag=e=>{
       if(!drag||(e&&e.pointerId!=null&&e.pointerId!==drag.id))return;
@@ -858,13 +888,10 @@ function paintResolveBar(){
     bar.addEventListener('pointerup',endDrag);
     bar.addEventListener('pointercancel',endDrag);
     bar.addEventListener('dblclick',e=>{
-      if(e.target.closest('.rsx-hd')){bar.classList.remove('rsx-moved');bar.style.left='';bar.style.top='';}
+      if(e.target.closest('.rsx-hd')){pos=null;bar.classList.remove('rsx-moved');bar.style.left='';bar.style.top='';}
     });
     bar._clamp=()=>{
-      if(!bar.classList.contains('rsx-moved'))return;
-      const r=bar.getBoundingClientRect();
-      const [nx,ny]=clampBar(r.left,r.top);
-      bar.style.left=Math.round(nx)+'px';bar.style.top=Math.round(ny)+'px';
+      if(bar.classList.contains('rsx-moved'))place();
     };
     addEventListener('resize',bar._clamp);
   }
@@ -875,7 +902,7 @@ function paintResolveBar(){
 
   const me=bridge?.ownActor?.()||'';
   const allOutBtn=gm&&bridge?.allOutEligible?.()
-    ?`<div class="rsx-btns"><button type="button" class="rsx-btn crimson" data-a="oreAllOut">💥 총공격! 전투 종료</button></div>`
+    ?`<div class="rsx-btns"><button type="button" class="rsx-btn crimson" data-a="oreAllOut">💥 총공격!</button></div>`
     :'';
 
   if(inDone()){
@@ -883,7 +910,7 @@ function paintResolveBar(){
     const rallyHtml=rallyDistributionHtml(d,M,gm,me);
     setHtmlIfChanged(bar,omHtml+allOutBtn+`<div class="rsx-hd"><span class="rsx-pill done">✓ 라운드 ${d.round} 처리 완료</span><span class="rsx-prog">${q.length}/${q.length}</span></div>`+
       `<div class="rsx-now"><div class="rsx-now-who">라운드 정산 단계</div><div class="rsx-now-tgt">${rallyHtml?'남은 방어 주사위를 아군에게 재정비 주사위로 배분하세요.':'다음 라운드로 진행할 수 있어요.'}</div></div>`+
-      rallyHtml+
+      rallyHtml+readyRowHtml(d,M,gm,me)+
       (gm
         ?`<div class="rsx-btns"><button type="button" class="rsx-btn" data-a="oreAdvance">▶ 다음 라운드 시작</button></div>`
         :`<div class="rsx-wait">⏳ GM이 다음 라운드를 시작할 때까지 대기 중</div>`));
@@ -963,7 +990,8 @@ function paintResolveBar(){
     `<div class="rsx-now"><div class="rsx-now-who">${esc(cur.name||actorLabel(cur.actor,M))} · ${esc(cur.label)}</div>`+
     `<div class="rsx-now-tgt">→ ${esc(tName)}</div>`+
     (exTags.length?`<div class="rsx-now-tags">${exTags.join('')}</div>`:'')+
-    `</div>`+tiltHtml+stagHtml+extraCtrlHtml+(postAwBtn?`<div class="rsx-btns">${postAwBtn}</div>`:'')+btnHtml);
+    `</div>`+readyRowHtml(d,M,gm,me)+tiltHtml+stagHtml+extraCtrlHtml+(postAwBtn?`<div class="rsx-btns">${postAwBtn}</div>`:'')+btnHtml+gmJudgeHtml(cur,d,gm));
+  bar._clamp?.();
   bar.classList.add('on');
 }
 

@@ -390,6 +390,12 @@ html #btStage .vp-ore-ribbon:has(.vp-rux-rib-dice){
   display:none;flex-direction:column;align-items:flex-end;gap:6px;
   transition:right .22s ease-out;
 }
+#vpRuxGmBar.declaring{bottom:auto;top:150px}
+#vpRuxGmBar .rux-gm-judge{padding:8px 10px;background:rgba(8,10,16,.92);color:#e2e8f0;border-right:3px solid #ffd400;font:700 11.5px/1.35 sans-serif;box-shadow:3px 3px 0 rgba(0,0,0,.6)}
+#vpRuxGmBar .rux-gm-judge label{display:block;margin-bottom:5px}
+#vpRuxGmBar .rux-gm-judge div{display:flex;gap:6px}
+#vpRuxGmBar .rux-gm-judge input{width:168px;min-width:0;padding:5px 8px;background:#141927;color:#fff;border:1px solid #ffffff55;font:700 12px/1.3 sans-serif}
+#vpRuxTray .rux-mod-tg{margin:4px 0 0;padding:4px 10px;width:auto;align-self:flex-start;background:#141927;color:#e2e8f0;border:1px solid #ffffff55;font:800 11px/1.3 'Noto Sans KR',sans-serif;cursor:pointer}
 body.ooc-open #vpRuxGmBar{right:calc(var(--dux-ooc-w,0px) + 18px)}
 #vpRuxGmBar.on{display:flex}
 #vpRuxGmBar .rux-gm-stat{

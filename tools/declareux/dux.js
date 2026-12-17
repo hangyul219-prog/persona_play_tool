@@ -1475,10 +1475,12 @@ A.duxShowDetail=e=>{
 A.duxCloseDetail=()=>closeActionDetail();
 
 /* Live skill description card while action wheel (#vdUI) is pointing at an action */
+// Closing the command wheel only slides it out (opacity 0), so offsetParent alone still says "visible"
+function wheelShown(ui){return !!(ui&&ui.isConnected&&ui.offsetParent&&!document.getElementById('btWrap')?.classList.contains('vt-cmd-off')&&(!document.body.classList.contains('rux-hide-wheel')||document.body.classList.contains('rsx-om-wheel-open')));}
 function syncWheelInfo(item,ui){
   let box=document.getElementById('vpDuxWheelInfo');
   const wrap=document.getElementById('btWrap');
-  const visible=!!(ui&&ui.offsetParent&&item&&!wrap?.classList.contains('dux-picking-target')&&!wrap?.classList.contains('dux-folded')&&!ui.classList.contains('dux-picking-target'));
+  const visible=!!(wheelShown(ui)&&item&&!wrap?.classList.contains('dux-picking-target')&&!wrap?.classList.contains('dux-folded')&&!ui.classList.contains('dux-picking-target'));
   if(!visible){box?.classList.remove('on');return;}
   const actor=activeActorId()||B()?.ownActor?.()||'';
   const k=String(item.k||''),raw=k.startsWith('sh:')?k.slice(3):k,parts=raw.split(':');
@@ -1547,7 +1549,7 @@ setInterval(()=>{
   const box=document.getElementById('vpDuxWheelInfo');
   if(!box||!box.classList.contains('on'))return;
   const ui=document.getElementById('vdUI'),wrap=document.getElementById('btWrap');
-  if(!ui||!ui.offsetParent||wrap?.classList.contains('dux-picking-target')||wrap?.classList.contains('dux-folded')||ui.classList.contains('dux-picking-target'))box.classList.remove('on');
+  if(!wheelShown(ui)||wrap?.classList.contains('dux-picking-target')||wrap?.classList.contains('dux-folded')||ui.classList.contains('dux-picking-target'))box.classList.remove('on');
 },250);
 
 /* Clicking any declared action ribbon on the battlefield opens its skill/rule explanation */

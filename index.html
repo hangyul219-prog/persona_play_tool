@@ -5361,7 +5361,7 @@ const AOA_VFX=Object.freeze({impact01:"data:image/avif;base64,AAAAIGZ0eXBhdmlmAA
     const j=Number(String(allowed.key).split(':')[2]);
     return Number.isInteger(j)&&j>=0?all[j]||null:null;
   }
-  function gmConfigTotal(g){const active=window.__VP_ORE_flowActive?.(),id='s_'+g.shadowId,base=active?(window.__VP_oreMinimumPool?.(id)??g.n):g.n,multi=active?Math.max(g.multi,window.__VP_oreRequiredMulti?.(id)||0):g.multi;let n=base+g.bonus-multi-(g.called?1:0);return g.over10&&!active?Math.max(0,Math.min(30,n)):clamp(n,0,10);}
+  function gmConfigTotal(g){const active=window.__VP_ORE_flowActive?.(),id='s_'+g.shadowId,base=active?(window.__VP_oreMinimumPool?.(id)??g.n):g.n,multi=active?Math.max(g.multi,window.__VP_oreRequiredMulti?.(id)||0):g.multi;let n=base+g.bonus-multi-(g.called?1:0);if(active)n+=Number(window.__VP_usefulDiceBonus?.(id,window.__VP_oreBridge?.actorData?.(id)?.actions||[])?.total)||0;return g.over10||active&&window.__VP_usefulDiceBonus?.(id,window.__VP_oreBridge?.actorData?.(id)?.actions||[])?.allowOver10?Math.max(0,Math.min(active?20:30,n)):clamp(n,0,10);}
   function gmConfigHTML(g){
     const total=gmConfigTotal(g);
     const step=(id,value,min,max)=>stepper(id,value,{min,max,act:'paGmAdjust'});
@@ -6594,11 +6594,14 @@ function hit(c,who,e){
   if(!radial&&!e.deferIncoming)consume(obj,['라쿠카쟈','라쿤다']);
   return {kind:'attack',name:p.name||'부위',index,dmg:o.dmg,actual,splash:splashActual,before,after:Math.max(0,hp(obj,p,who)),aff:o.aff,tough:o.tough,base:o.base,brokenParts,ailApplied,ail:ailApplied?obj.ailment:'',damageInfo:info,revealed:who==='s'&&['weak','res'].includes(o.aff)?[elem]:[]};
 }
+const BATTLE_STATES=['boostPower','immobilize','invisible','mental','uniqueMove','senseMark','flight','mastery','attune','advantagePool','drainReady','gigantic','jinx','navMark','nullify','overdrive','polymorph','reviveCount','sleep','deadlySpent'];
 function lifecycle(c,who,e){
   const obj=objFor(c,who);
   const marker=e.kind==='oreBattleStart'?'_vpBattleEpoch':'_vpBattleEndEpoch';
   if(e.epoch&&obj[marker]===e.epoch)return {kind:'maintenance',name:'이미 완료한 전투 정리',dmg:0,changed:false};
   obj.buffs={};obj.buffStamp={};obj.ailment='';obj.ailRounds=0;obj.ailPart=0;obj.ailResElem='';obj.down=false;obj.downRounds=0;obj.awesome=Math.max(0,number(obj.awesome)-number(obj.battleAwesome));obj.battleAwesome=0;
+  // Every encounter-long useful-quality state ends with the battle. null (not delete) so synced copies are overwritten too.
+  for(const k of BATTLE_STATES)if(obj[k]!=null)obj[k]=null;
   if(who==='c')c.combat={...(c.combat||{}),down:false,downRounds:0,onemore:0,rally:0};
   for(const p of safeParts(obj.parts))p.over=0;
   if(e.kind==='oreBattleStart'){obj.healsUsed=0;obj._vpHealUsed={};obj._vpBattleEpoch=e.epoch||'';obj._vpBattleEndEpoch='';obj._vpBossDownUsed=false;}
@@ -6606,7 +6609,7 @@ function lifecycle(c,who,e){
   return {kind:'maintenance',name:e.kind==='oreBattleStart'?'새 전투 준비':'전투 종료 정리',dmg:0,changed:true};
 }
 function extraEffect(c,who,e){
-  const obj=objFor(c,who);
+  const obj=objFor(c,who),ps=who==='h'?humanStats(c):safeParts(obj?.parts);
   if(e.kind==='oreAwesomeAdjust'){
     const delta=Number(e.awesomeDelta),human=who==='h';
     if(!Number.isSafeInteger(delta)||!delta)throw Error('어썸 변화량은 0이 아닌 정수여야 해');
@@ -6982,6 +6985,9 @@ function acceptResult(target,result){
   const select=c=>result.combatMode==='human'?(c.combat||={}):result.personaId?safeParts(c.personas).find(p=>p?.id===result.personaId):c.personas?.[result.personaIndex??c.ap??0]||useP(c);
   const apply=(obj,c)=>{if(!obj||number(obj._vpCombatAt)>=number(result.combatAt)||c&&number(c.updated)>number(result.charUpdated))return false;
     Object.assign(obj,JSON.parse(JSON.stringify(result.combat)));
+    // The realtime database stores neither null nor {}: a state missing from a saved result means "cleared", not "unchanged".
+    for(const k of BATTLE_STATES)if(result.combat[k]==null&&obj[k]!=null)obj[k]=null;
+    for(const k of ['buffs','buffStamp','_vpHealUsed'])if(result.combat[k]==null)obj[k]={};
     if(result.health){for(const [i,p] of (result.health.parts||[]).entries()){const q=p.id?safeParts(obj.parts).find(q=>q?.id===p.id):safeParts(obj.parts)[i];if(q){q.dmg=p.dmg;q.over=p.over;}}
       if(c&&result.health.statDmg)c.statDmg=JSON.parse(JSON.stringify(result.health.statDmg));if(c?.gear&&result.health.armorDmg!=null)c.gear.armorDmg=result.health.armorDmg;
     }
@@ -7055,7 +7061,9 @@ async function applyPc(key,e,scope={root:live.ref,generation:live.generation}){
     if(!guard()||live.ref!==scope.root||live.generation!==scope.generation)return;
     const raw=(await ref.once('value')).val();if(!raw)throw Error('시트가 서버에 저장되지 않았어');
     const localBefore=JSON.parse(JSON.stringify(S.chars[id]||{}));const unpacked=await unpackChar(raw);if(!unpacked||unpacked.owner!==me())throw Error('시트 소유권을 확인할 수 없어');
-    const syncBase=typeof SYNC!=='undefined'?SYNC.base?.[id]:null;const c=migrate(syncBase&&typeof merge3==='function'?mergeImpactEdits(syncBase,localBefore,unpacked):unpacked);
+    const syncBase=typeof SYNC!=='undefined'?SYNC.base?.[id]:null;// merge3 may hand back localBefore itself. Work on a copy: effect() mutates c, and a mutated localBefore made the
+    // merge below think the sheet had been edited back, which silently reverted the effect (buffs surviving the battle, lost damage).
+    const c=migrate(JSON.parse(JSON.stringify(syncBase&&typeof merge3==='function'?mergeImpactEdits(syncBase,localBefore,unpacked):unpacked)));
     if(c._vpApplied?.[key]){await mirrorOwner(ref,id,key);const past=c._vpApplied[key]?.result;await saveResult(key,past?{...past,saved:true}:{kind:e.kind,already:true,saved:true},scope);return;}
     if(!await impactAllowed(key,e,scope))return;
     c.updated=Math.max(Date.now(),number(raw.updated),number(c.updated),number(S.chars[id]?.updated))+1;
@@ -7841,7 +7849,7 @@ window.__VPImpactV3={bind,applyOne,hitForChar,hitForShadow,acceptResult,adjustAw
    }catch(e){console.warn('ORE prune',e);return false;}finally{ore.pruneBusy=false;}
  }
 
- function targetActor(){const a=declarationActor();if(ore.pending[a]?.actions?.length)return a;const o=ownActor();return o&&ore.pending[o]?.actions?.length&&canDeclare(o)?o:a;}function selectTarget(id){const actor=targetActor();if(!ready()||ore.data.phase!=='declare'||!canDeclare(actor))return;const p=ore.pending[actor];if(!p?.actions?.length)return;const action=p.actions[p.actions.length-1];if(isValidTarget(actor,id,action.type)){action.target=id;refresh()}}
+ function targetActor(){const a=declarationActor();if(ore.pending[a]?.actions?.length)return a;const o=ownActor();return o&&ore.pending[o]?.actions?.length&&canDeclare(o)?o:a;}function selectTarget(id){const actor=targetActor();if(!ready()||ore.data.phase!=='declare'||!canDeclare(actor))return;const p=ore.pending[actor];if(!p?.actions?.length)return;const action=p.actions[p.actions.length-1];if(isValidTarget(actor,id,action.type,action)){action.target=id;refresh()}}
  function pushAction(e){if(!ready())return;const shadow=e?.dataset?.sh==='1';const m=model();const selected=PL.sel&&plBtFind(PL.sel,m);const id=shadow&&gm()&&selected?.kind==='s'?selected.id:!shadow?ownActor():'';if(!canDeclare(id)){say(declarationError(id),true);return false}const st=id.startsWith('s_')?((selected?.s?.parts)||[]):null;if(!shadow&&id!==ownActor())return false;const action={id:'a_'+now().toString(36)+'_'+Math.random().toString(36).slice(2,7),key:String(e.dataset.k||''),target:'',label:'',type:'',partIndex:null,traitIndex:null};if(shadow){const sh=selected?.s,all=(sh?.parts||[]).flatMap((p,i)=>{const tr=(typeof parseQualities==='function'?parseQualities(p.q||'').traits:[])||[];return tr.map((t,j)=>({t,i,j}))});const entry=all.find(x=>action.key.startsWith(`sh:${x.i}:${x.j}:`));action.label=entry?.t?.name||action.key.split(':').slice(4).join(':')||action.key;action.type=action.key.split(':')[3]||'wait';action.partIndex=entry?.i??null;action.traitIndex=entry?.j??null;if(action.key==='sh:wait'||action.key==='sh:escape'||action.key==='sh:stand'){action.label=action.key==='sh:wait'?'대기':'도주';action.type=action.key==='sh:stand'?'stand':action.key==='sh:wait'?'wait':'escape';if(action.type==='stand')action.label='일어나기'}}else{const c=plBtFind(id,m)?.c||C(),list=window.__VP_ORE_actionList?.(c)||[];const a=list.find(v=>v.key===action.key);action.label=a?.label||action.key;action.type=a?.type||action.key.split(':')[0];action.partIndex=a?.partIndex??null;action.traitIndex=a?.traitIndex??null}
   action.fast=0;action.setIndex=null;action.status='declared';const p=ore.pending[id]||{actions:[]};if(ore.append&&p.actions.length){p.actions.push(action)}else p.actions=[action];ore.pending[id]=p;ore.focus=id;ore.append=false;refresh();return true}
  async function declare(){
@@ -7869,9 +7877,9 @@ window.__VPImpactV3={bind,applyOne,hitForChar,hitForShadow,acceptResult,adjustAw
    });if(ok){ore.pending[target]={actions:(previous.actions||[]).map(a=>({...a}))};ore.focus=target;ore.append=false;await syncTopTurn(currentDeclaration(),s.round);say('선언을 취소했어. 행동을 다시 선택해 줘.');}}
    finally{ore.confirming='';refresh();}
  }
- async function waitDeclare(){
+ async function waitDeclare(who){
    if(!gm()||!ready()||ore.data.phase!=='declare')return;
-   const id=currentDeclaration(),s=scopeNow();if(!id)return;
+   const id=typeof who==='string'&&who?who:currentDeclaration(),s=scopeNow();if(!id)return;
    const ok=await txn(old=>{if(!sameScope(s,old)||!old?.active||old.phase!=='declare'||old.actors?.[id]||!old.order?.some(o=>o.id===id))return;
      old.actors||={};old.actors[id]={id,name:spec(id)?.n||id,actions:[{id:'wait_'+now(),key:'wait',label:'대기',type:'wait',target:id,fast:0,setIndex:null,status:'declared'}],declaredAt:now(),rolled:false};
      old.declareIndex=declarationIndex(old);bumpRevision(old);return old;
@@ -8105,13 +8113,15 @@ window.__VPImpactV3={bind,applyOne,hitForChar,hitForShadow,acceptResult,adjustAw
  function currentControlActor(){return gm()&&ore.focus?.startsWith('s_')?ore.focus:actorForSelection();}
  function registerAuditAPI(){window.__VP_oreScope=scopeNow;window.__VP_oreScopeValid=s=>sameScope(s)&&ore.data?.phase==='roll';window.__VP_oreRequiredMulti=id=>multiPenalty(id);window.__VP_oreMinimumPool=id=>minimumPool(id);window.__VP_orePool=(id,a)=>poolForAction(id,a);window.__VP_oreCalledOptions=(id,key)=>{const a=getActions(id).find(a=>a.key===key)||getActions(id)[0];return a?.target?targetRanges(a.target):[];};window.__VP_oreDefenderMode=defenderMode;window.__VP_oreDownState=id=>!!entityCombat(id).down;window.__VP_oreRallyBonus=id=>nint(ore.data?.rallyBonus?.[id]);window.__VP_oreDownBonus=id=>getActions(id).some(a=>['attack','humanAttack'].includes(a.type)&&entityCombat(a.target).down)?1:0;}
 
+ // The token's 보정 panel (판정 폭 / 판정 높이). The native roll dialog already bakes it into the set (widthShift/heightShift), so skip it there.
+ function tokenAdj(id,rec,k){if(rec.roll?.native||rec.roll?.modBaked)return 0;return clampRule(window.__VPModGet?.(id)?.[k]||0,-5,5);}
  function queueAction(id,rec,a,index,ordinal=0){
    const raw=readRollSet(rec,index),td=traitData(id,a),ex=actionEx(id,a),sets=rec.roll?.sets||[];
    const alwaysEligible=a.type==='useful'&&nint(ex['항상 성공'])>0&&!sets.length&&index===-2;
    const always=alwaysEligible&&td.ailment!=='현기증',single=!!(index<=-1000&&raw),matched=!!(raw&&raw.ok!==false&&(raw.w>=2||single));
    const areaGuard=['guard','defense'].includes(a.type)&&nint(ex['범위'])>0;
    const eff=Math.max(0,intRule(ex['효과 강화'])),eligible=['useful','guard','defense'].includes(a.type),ew=eligible&&!areaGuard&&!always?Math.min(eff,Math.max(0,intRule(a.mods?.enhanceW))):0,eh=eligible&&!always?Math.min(eff-ew,Math.max(0,intRule(a.mods?.enhanceH))):0;
-   const flex=always||!matched?0:clampRule(a.mods?.flex||0,-nint(ex['유연성']),nint(ex['유연성'])),adjW=always||!matched?0:clampRule(a.mods?.adjW||0,-5,5),adjH=always||!matched?0:clampRule(a.mods?.adjH||0,-5,5),rawW=always?2:matched?Math.max(0,intRule(raw.w)+flex+adjW):0,baseH=always?1:matched?Math.min(10,intRule(raw.h)-2*flex+adjH):0,dizzy=td.ailment==='현기증'?2:0;
+   const flex=always||!matched?0:clampRule(a.mods?.flex||0,-nint(ex['유연성']),nint(ex['유연성'])),adjW=always||!matched?0:clampRule(a.mods?.adjW||0,-5,5)+tokenAdj(id,rec,'width'),adjH=always||!matched?0:clampRule(a.mods?.adjH||0,-5,5)+tokenAdj(id,rec,'height'),rawW=always?2:matched?Math.max(0,intRule(raw.w)+flex+adjW):0,baseH=always?1:matched?Math.min(10,intRule(raw.h)-2*flex+adjH):0,dizzy=td.ailment==='현기증'?2:0;
    const h=always?1:matched?Math.min(10,baseH-dizzy+2*eh):0,valid=always||matched&&rawW>=(single?1:2)&&baseH-dizzy>=1&&baseH-dizzy<=10&&h>=nint(rec.roll?.diffH)&&rawW+ew>=nint(rec.roll?.diffW);
    const healing=a.type==='heal',noRoll=!!rec.roll?.noRoll||['wait','item','stand'].includes(a.type)&&!sets.length,extra=(a.key===rec.roll?.key?nint(rec.roll.extraFast):0)+clampRule(a.mods?.adjFast||0,-10,10);
    const fast=always?0:actionFast(id,a,extra),rolledPower=a.key===rec.roll?.key&&rec.roll?.power!=null;
@@ -8172,14 +8182,14 @@ window.__VPImpactV3={bind,applyOne,hitForChar,hitForShadow,acceptResult,adjustAw
  async function recordRoll(id,payload){
    if(!ready()||!(ore.data.phase==='roll'||payload.editing&&ore.data.phase==='resolve')||!id||id!==ownActor()&&!gm())return false;
    const scope=scopeNow(),dice=payload.dice||[];
-   if(!Array.isArray(dice)||dice.length>10||dice.some(n=>!Number.isInteger(n)||n<1||n>20)){say('ORE 전투 주사위는 1~10의 정수, 최대 10개여야 해',true);return false;}
+   if(!Array.isArray(dice)||dice.length>20||dice.some(n=>!Number.isInteger(n)||n<1||n>10)){say('ORE 전투 주사위는 1~10의 정수, 최대 20개(위력 증강 포함)여야 해',true);return false;}
    const vals=(payload.sets||[]).map(s=>({w:intRule(s.w),h:intRule(s.h),naturalH:intRule(s.naturalH??s.value??s.h),ok:s.ok!==false}));
-   if(vals.some(s=>s.w<2||s.w>30||s.h<1||s.h>10||s.naturalH<1||s.naturalH>20)){say('굴림 세트의 폭과 높이가 올바르지 않아',true);return false;}
+   if(vals.some(s=>s.w<2||s.w>30||s.h<1||s.h>10||s.naturalH<1||s.naturalH>10)){say('굴림 세트의 폭과 높이가 올바르지 않아',true);return false;}
    if(dice.length){const real=findSets(dice).sets;if(vals.some(s=>!real.some(r=>r.h===s.naturalH))||new Set(vals.map(s=>s.naturalH)).size!==vals.length){say('실제 주사위와 일치하지 않는 세트는 확정할 수 없어',true);return false;}}
    return await txn(old=>{
      if(!sameScope(scope,old)||!(old?.phase==='roll'||payload.editing&&old.phase==='resolve')||!old.actors?.[id]||old.actors[id].rolled&&!payload.editing)return;if(payload.editing&&(old.queue||[]).some(a=>a.actor===id&&(a.status!=='ready'||a.oneMore)))return;
      const rec=old.actors[id],previousActions=rec.actions.map(a=>({...a})),first=rec.actions.find(a=>a.key===payload.key)||rec.actions[0];
-     rec.roll={dice:[...dice],sets:vals,widthShift:nint(payload.widthShift,vals.length?vals[0].w-dice.filter(n=>n===(vals[0].naturalH??vals[0].h)).length:0),heightShift:nint(payload.heightShift,vals.length?vals[0].h-(vals[0].naturalH??vals[0].h):0),noRoll:!!payload.noRoll,key:payload.key||'',fast:nint(payload.fast),extraFast:nint(payload.extraFast),power:nint(payload.power),powerBuff:nint(traitData(id,first).buffs['타루카쟈']),called:!!payload.called,calledPart:Number.isInteger(payload.calledPart)?payload.calledPart:null,calledKey:payload.key||'',diffH:nint(payload.diffH),diffW:nint(payload.diffW),native:payload.native||null,criticalByAction:payload.criticalByAction||null,at:now()};
+     rec.roll={dice:[...dice],sets:vals,widthShift:nint(payload.widthShift,vals.length?vals[0].w-dice.filter(n=>n===(vals[0].naturalH??vals[0].h)).length:0),heightShift:nint(payload.heightShift,vals.length?vals[0].h-(vals[0].naturalH??vals[0].h):0),noRoll:!!payload.noRoll,key:payload.key||'',fast:nint(payload.fast),extraFast:nint(payload.extraFast),power:nint(payload.power),powerBuff:nint(traitData(id,first).buffs['타루카쟈']),called:!!payload.called,calledPart:Number.isInteger(payload.calledPart)?payload.calledPart:null,calledKey:payload.key||'',diffH:nint(payload.diffH),diffW:nint(payload.diffW),native:payload.native||null,modBaked:!!payload.modBaked,criticalByAction:payload.criticalByAction||null,at:now()};
      const configs=payload.configs||{};for(const a of rec.actions){if(configs[a.id]||configs[a.key])a.mods={...(configs[a.id]||configs[a.key])};a.extraSets=[];a.setIndex=null;}
      rec.rolled=true;
      if(rec.actions.length===1){const a=rec.actions[0],td=traitData(id,a),valid=vals.findIndex(s=>s.ok!==false);a.setIndex=valid>=0?valid:a.type==='useful'&&nint(actionEx(id,a)['항상 성공'])&&!vals.length&&td.ailment!=='현기증'?-2:null;}
@@ -8205,6 +8215,97 @@ window.__VPImpactV3={bind,applyOne,hitForChar,hitForShadow,acceptResult,adjustAw
    if(d.phase==='roll')await pruneMissing(true);
    if(d.phase==='roll'&&ore.data?.phase==='roll')return txn(old=>{if(!sameScope(s,old)||old?.initialized===false||old?.phase!=='roll')return;try{validateAssignments(old);}catch(e){say(e.message,true);return;}old.queue=buildQueue(old);for(const q of old.queue)if(['guard','defense'].includes(q.type))q.choiceRequired=true;old.phase=old.queue.length?'resolve':'done';old.groupIndex=0;bumpRevision(old);awardNaturalUseful(old);return old;});
    if(d.phase==='done')return nextRound();
+ }
+ /* ---------- GM override: 임의 판정 · 단계 강제 진행 ---------- */
+ // A player's "조정 완료" signal is only valid for the step it was sent in.
+ const readyKey=d=>d?d.round+':'+d.phase+(d.phase==='resolve'?':'+(d.queue||[]).filter(a=>a.status==='done').length:''):'';
+ async function setReady(on){const id=ownActor(),s=scopeNow();if(!id||!ready()||!['roll','resolve','done'].includes(ore.data.phase))return false;
+   return txn(d=>{if(!sameScope(s,d)||!d.actors?.[id])return;d.ready||={};if(on)d.ready[id]={key:readyKey(d),at:now()};else delete d.ready[id];return d;});}
+ const readyActors=()=>{const d=ore.data,k=readyKey(d);return Object.entries(d?.ready||{}).filter(([,v])=>v?.key===k).map(([id])=>id);};
+ const onlyNoRoll=rec=>(rec?.actions||[]).length>0&&rec.actions.every(a=>['wait','item','heal','stand'].includes(a.type));
+ const emptyRoll=noRoll=>({dice:[],sets:[],widthShift:0,heightShift:0,noRoll:!!noRoll,key:'',fast:0,extraFast:0,power:0,powerBuff:0,called:false,calledPart:null,calledKey:'',diffH:0,diffW:0,native:null,criticalByAction:null,gmForced:true,at:now()});
+ const waitAction=id=>({id:'wait_'+now()+'_'+Math.random().toString(36).slice(2,6),key:'wait',label:'대기',type:'wait',target:id,fast:0,setIndex:null,status:'declared'});
+ // "3x8, 2x5" = sets, "1 4 4 7" = dice
+ function parseGmRoll(text){
+   const t=String(text||'').trim();if(!t)return null;
+   if(/[x×*]/i.test(t)){const sets=[...t.matchAll(/(\d+)\s*[x×*]\s*(\d+)/gi)].map(m=>({w:+m[1],h:+m[2],naturalH:+m[2],ok:true}));
+     if(!sets.length||t.replace(/(\d+)\s*[x×*]\s*(\d+)/gi,'').replace(/[\s,/·]/g,''))return {error:'세트는 3x8, 2x5 처럼 적어 줘'};
+     if(sets.some(s=>s.w<2||s.w>20||s.h<1||s.h>10))return {error:'폭은 2~20, 높이는 1~10이어야 해'};
+     if(new Set(sets.map(s=>s.h)).size!==sets.length)return {error:'같은 높이의 세트는 하나로 합쳐 줘'};
+     return {dice:sets.flatMap(s=>Array(s.w).fill(s.h)).slice(0,20),sets};}
+   const dice=t.split(/[\s,/]+/).filter(Boolean).map(Number);
+   if(dice.some(n=>!Number.isInteger(n)||n<1||n>10)||dice.length>20)return {error:'주사위는 1~10 사이 숫자를 최대 20개까지 적어 줘'};
+   return {dice,sets:findSets(dice).sets.map(s=>({w:s.w,h:s.h,naturalH:s.h,ok:true}))};
+ }
+ async function gmSetRoll(id,text){
+   if(!gm()||!ready()||ore.data.phase!=='roll'||!actorData(id))return false;
+   const p=text===null?{dice:[],sets:[]}:parseGmRoll(text);if(!p)return say('GM 굴림 값을 적어 줘 (예: 3x8, 2x5 또는 1 4 4 7)',true),false;if(p.error)return say(p.error,true),false;
+   const rec=actorData(id),ok=await recordRoll(id,{...p,key:rec.actions?.[0]?.key||'',noRoll:text===null&&onlyNoRoll(rec),editing:!!rec.rolled});
+   if(ok)await systemNotice('GM 판정 · '+actorName(id)+' 굴림 '+(p.sets.length?p.sets.map(s=>s.w+'×'+s.h).join(', '):'세트 없음'),'gm_roll_'+ore.data.epoch+'_'+ore.data.round+'_'+id+'_'+now());
+   return ok;
+ }
+ // Finish whatever the current phase is waiting for, then advance exactly one phase.
+ async function gmForcePhase(){
+   if(!gm()||!ready()||ore.forcing)return false;if(ore.stepping)return say('지금 처리 중인 효과의 저장이 끝난 뒤 넘겨 줘',true),false;
+   const s=scopeNow(),phase=ore.data.phase,skipped=[];if(ore.data.initialized===false)return say('전투 준비 효과의 저장부터 완료해 줘',true),false;
+   if(phase==='done')return nextRound();
+   let ok=false;
+   if(phase==='declare'){
+     ok=await txn(d=>{skipped.length=0;if(!sameScope(s,d)||d.phase!=='declare')return;d.actors||={};
+       for(const o of d.order||[])if(!d.actors[o.id]){d.actors[o.id]={id:o.id,name:o.name||spec(o.id)?.n||o.id,actions:[waitAction(o.id)],declaredAt:now(),rolled:false};skipped.push(o.id);}
+       if(!Object.keys(d.actors).length)return;d.phase='roll';bumpRevision(d);return d;});
+     if(ok){ore.pending={};ore.focus='';}
+   }else if(phase==='roll'){
+     await pruneMissing(true);
+     ok=await txn(d=>{skipped.length=0;if(!sameScope(s,d)||d.phase!=='roll')return;
+       for(const [id,rec] of Object.entries(d.actors||{})){
+         if(!rec.rolled){rec.roll=emptyRoll(onlyNoRoll(rec));rec.rolled=true;for(const a of rec.actions||[]){a.setIndex=null;a.extraSets=[];}skipped.push(id);}
+         else try{validateAssignments({actors:{[id]:rec}});}catch(_){for(const a of rec.actions||[]){a.setIndex=null;a.extraSets=[];}skipped.push(id);}
+       }
+       d.queue=buildQueue(d);for(const q of d.queue)if(['guard','defense'].includes(q.type))q.choiceRequired=true;d.phase=d.queue.length?'resolve':'done';d.groupIndex=0;bumpRevision(d);awardNaturalUseful(d);return d;});
+   }else if(phase==='resolve'){
+     if((ore.data.queue||[]).some(a=>a.status==='processing'&&nint(a.leaseUntil)>now()))return say('지금 저장 중인 효과가 있어. 끝난 뒤 넘겨 줘',true),false;
+     ok=await txn(d=>{skipped.length=0;if(!sameScope(s,d)||d.phase!=='resolve')return;
+       for(const a of d.queue||[])if(a.status!=='done'){a.status='done';a.cancelled=true;a.cancelNote='GM: 단계 넘기기';delete a.claim;delete a.leaseUntil;delete a.error;skipped.push(a.id);}
+       for(const v of Object.values(d.oneMore||{}))v.credits=0;delete d.pendingDefense;delete d.pendingControl;delete d.editing;bumpRevision(d);return d;});
+     if(ok&&sameScope(s))try{await completeRound(ore.data);}catch(e){say('라운드 정산 저장 실패: '+e.message+' · 다시 눌러 줘',true);return false;}
+   }
+   if(ok&&skipped.length)await systemNotice('GM 단계 넘기기 · '+({declare:'미선언 전투원은 대기',roll:'미확정 굴림·배정은 세트 없음',resolve:'남은 행동은 효과 없이 종료'})[phase]+(phase==='resolve'?' ('+skipped.length+'개)':' ('+skipped.map(actorName).join(', ')+')'),'gm_phase_'+s.epoch+'_'+s.round+'_'+phase+'_'+now());
+   return ok;
+ }
+ // Choices other people still owe (상쇄 · 제어 · 어썸 조정 · 보조 세트): take "use nothing" and go on.
+ async function gmSkipChoices(){
+   if(!gm()||!ready()||ore.data.phase!=='resolve'||ore.stepping)return false;const s=scopeNow();
+   const ok=await txn(d=>{if(!sameScope(s,d)||d.phase!=='resolve')return;
+     for(const p of d.pendingDefense||[]){const g=d.queue?.find(q=>q.id===p.defense);if(g&&g.defenseChoices?.[p.key]==null){g.defenseChoices||={};g.defenseChoices[p.key]=0;}}
+     // only this action goes on without it; the pool itself stays for the next matching roll
+     for(const c of d.pendingControl||[]){const a=d.queue?.find(q=>q.id===c.action);if(a){a.controlSkip||=[];if(!a.controlSkip.includes(c.pool))a.controlSkip.push(c.pool);}}
+     for(const a of d.queue||[])if(a.status==='blocked'){a.status='done';a.backupDeclined=true;delete a.execution;}
+     delete d.pendingDefense;delete d.pendingControl;delete d.editing;bumpRevision(d);return d;});
+   if(ok)await step();return ok;
+ }
+ // Decide one queued action by hand: {mode:'set',w,h} | {mode:'fail'} | {mode:'skip'}
+ async function gmJudge(id,o){
+   if(!gm()||!ready()||ore.data.phase!=='resolve')return false;const s=scopeNow(),mode=o?.mode,w=Number(o?.w),h=Number(o?.h);let why='';
+   if(mode==='set'&&(!Number.isInteger(w)||!Number.isInteger(h)||w<2||w>20||h<1||h>10))return say('폭은 2~20, 높이는 1~10으로 정해 줘',true),false;
+   const ok=await txn(d=>{why='';if(!sameScope(s,d)||d.phase!=='resolve')return;const a=d.queue?.find(q=>q.id===id);if(!a)return;
+     if(a.status==='processing'&&nint(a.leaseUntil)>now()||!['ready','error','blocked','processing'].includes(a.status)){why='이미 처리 중이거나 끝난 행동이야';return;}
+     if(mode!=='skip'&&a.execution&&a.status!=='blocked'&&a.maintenanceDone){why='효과가 이미 반영된 행동이야';return;}
+     delete d.pendingDefense;delete d.pendingControl;delete a.claim;delete a.leaseUntil;delete a.error;
+     if(mode==='skip'){a.status='done';a.cancelled=true;a.cancelNote='GM: 이 행동 넘기기';delete a.execution;bumpRevision(d);return d;}
+     delete a.execution;a.status='ready';a.gmJudged=mode;a.lostDice=0;a.defenseLost=0;a.diffH=0;a.diffW=0;
+     if(mode==='fail')Object.assign(a,{failed:true,baseFailed:true,unrolledHeal:false,w:0,rawW:0,h:0,speed:-2,alwaysEligible:false,always:false});
+     else{
+       if(!sourceFunctional(a.actor,a)){why='행동에 쓰는 부위가 파괴되어 성공으로 바꿀 수 없어. 부위 HP를 먼저 고쳐 줘';return;}
+       const dizzy=traitData(a.actor,a).ailment==='현기증'?2:0;
+       Object.assign(a,{failed:false,baseFailed:false,unrolledHeal:false,sourceDestroyed:false,defended:false,matched:true,alwaysEligible:false,always:false,allowSingle:false,w,rawW:w,h,baseH:h+dizzy,enhanceH:0,naturalH:h});
+       if(a.called){const r=targetRanges(a.target)[a.calledPart];if(!r||h<r.lo){a.called=false;a.calledPart=null;}}
+     }
+     if(a.setIndex==null)a.setIndex=-4;   // marks "decided by GM" so it never counts as an unused roll set
+     refreshQueueState(d);bumpRevision(d);return d;});
+   if(!ok){if(why)say(why,true);return false;}
+   const a=ore.data.queue?.find(q=>q.id===id);if(a)await systemNotice('GM 판정 · '+a.name+' / '+a.label+' '+(mode==='set'?w+'×'+h+' 성공':mode==='fail'?'실패':'넘김'),'gm_judge_'+s.epoch+'_'+s.round+'_'+id+'_'+now());
+   return true;
  }
  async function noRoll(){if(!ready()||ore.data.phase!=='roll')return;const id=currentControlActor(),rec=actorData(id);if(!rec)return;if(rec.actions.some(a=>!['wait','item','heal','stand'].includes(a.type)))return say('선언한 행동에는 실제 굴림이 필요해',true);try{await prepareRollActor(id);if(!ready()||ore.data.phase!=='roll')return false;return recordRoll(id,{noRoll:true,sets:[]});}catch(e){say('전투원 준비 실패: '+e.message,true);return false;}}
 
@@ -8368,7 +8469,7 @@ window.__VPImpactV3={bind,applyOne,hitForChar,hitForShadow,acceptResult,adjustAw
    });
  }
 
- async function healSlice(el,cure=false){const s=scopeNow(),id=String(el.dataset.action||''),target=String(el.dataset.target||'');if(!ready()||ore.data.phase!=='resolve')return;await txn(d=>{if(!sameScope(s,d)||d.phase!=='resolve'||d.healPlans?.[id])return;const a=d.queue?.find(a=>a.id===id);if(!a||a.type!=='heal'||!['ready','error'].includes(a.status)||a.actor!==ownActor()&&target!==ownActor()&&!gm()||!supportTargets(a).includes(target))return;if(cure){a.healCures||={};a.healCures[target]=!!el.checked;}else{const part=Number(el.dataset.part),n=Number(el.value);if(!Number.isInteger(part)||part<0||part>=orePartCount(target)||!Number.isInteger(n)||n<0)return;a.healSlices||={};a.healSlices[target]||={};a.healSlices[target][part]=n;}if(a.status==='error'){a.status='ready';a.error='';}return d;});}
+ async function healSlice(el,cure=false){const s=scopeNow(),id=String(el.dataset.action||''),target=String(el.dataset.target||'');if(!ready()||ore.data.phase!=='resolve')return;await txn(d=>{if(!sameScope(s,d)||d.phase!=='resolve'||d.healPlans?.[id])return;const a=d.queue?.find(a=>a.id===id);if(!a||a.type!=='heal'||!['ready','error'].includes(a.status)||a.actor!==ownActor()&&!gm()||!supportTargets(a).includes(target))return;if(cure){a.healCures||={};a.healCures[target]=!!el.checked;}else{const part=Number(el.dataset.part),n=Number(el.value);if(!Number.isInteger(part)||part<0||part>=orePartCount(target)||!Number.isInteger(n)||n<0)return;a.healSlices||={};a.healSlices[target]||={};a.healSlices[target][part]=n;}if(a.status==='error'){a.status='ready';a.error='';}return d;});}
 
  async function reportBlocked(a,d,target=a.target){
    const blocks=(a.blockedBy||[]).filter(b=>b.target===target&&nint(b.count)>0);if(!blocks.length)return;
@@ -8556,7 +8657,7 @@ window.__VPImpactV3={bind,applyOne,hitForChar,hitForShadow,acceptResult,adjustAw
    }
  }
  async function manualApprove(el){
-   if(!gm())return;const id=String(el.dataset.action||''),scope=scopeNow(),note=String(el.dataset.note||document.getElementById('oreManualNote_'+id)?.value||'').trim();if(!note)return say('GM이 정한 결과와 반영 내용을 적어 줘',true);
+   if(!gm())return;const id=String(el.dataset.action||''),scope=scopeNow(),note=String(el.dataset.note||document.getElementById('oreManualNote_'+id)?.value||'').trim()||'GM 확인';
    return await txn(d=>{if(!sameScope(scope,d)||d.phase!=='resolve')return;const a=d.queue?.find(a=>a.id===id);if(!a||!['ready','error'].includes(a.status))return;a.manualApproved=true;a.manualNote=note.slice(0,400);if(a.status==='error')a.status='ready';return d;});
  }
  async function staggerChoice(el){const id=String(el.dataset.actor||''),value=String(el.value||'');if(!['height','width'].includes(value)||id!==ownActor()&&!gm())return;const scope=scopeNow();await txn(d=>{if(!sameScope(scope,d)||!d.actors?.[id])return;d.actors[id].staggerChoice=value;return d;});}
@@ -8567,10 +8668,10 @@ window.__VPImpactV3={bind,applyOne,hitForChar,hitForShadow,acceptResult,adjustAw
    const actions=simCandidates(id).filter(a=>['attack','guard','useful','heal','ailment'].includes(a.type));
    return [...actions,{key:'bonus:down',label:'다운시키기',type:'down'},{key:'bonus:baton',label:id.startsWith('s_')?'히죽거리기':'배턴 터치',type:'baton'},{key:'bonus:cure',label:'자신의 상태이상 치료',type:'cure'}];
  }
- function bonusTargets(id,type){const all=model().order.map(o=>o.id);if(type==='down')return all.filter(t=>sideOf(t)!==sideOf(id)&&(ore.data?.oneMore?.[id]?.victims||[]).includes(t)&&(!actorRef(t)?.s?.greater||gm())&&!actorRef(t)?.s?._vpBossDownUsed);if(['attack','ailment'].includes(type))return all.filter(t=>sideOf(t)!==sideOf(id));if(type==='cure')return [id];if(type==='baton')return id.startsWith('s_')?[id]:all.filter(t=>sideOf(t)===sideOf(id)&&t!==id);return all.filter(t=>sideOf(t)===sideOf(id));}
+ function bonusTargets(id,type,action){const all=model().order.map(o=>o.id);if(type==='useful'&&action)return all.filter(t=>isValidTarget(id,t,type,action));if(type==='down')return all.filter(t=>sideOf(t)!==sideOf(id)&&(ore.data?.oneMore?.[id]?.victims||[]).includes(t)&&(!actorRef(t)?.s?.greater||gm())&&!actorRef(t)?.s?._vpBossDownUsed);if(['attack','ailment'].includes(type))return all.filter(t=>sideOf(t)!==sideOf(id));if(type==='cure')return [id];if(type==='baton')return id.startsWith('s_')?[id]:all.filter(t=>sideOf(t)===sideOf(id)&&t!==id);return all.filter(t=>sideOf(t)===sideOf(id));}
  function bonusBody(){
    const u=ore.bonusUI,credit=ore.data?.oneMore?.[u.actor],choices=bonusActions(u.actor),selected=choices.find(a=>a.key===u.key)||choices[0];if(!selected)return {title:'1MORE',body:'사용할 수 있는 행동이 없어',foot:'<button class="btn" data-a="mClose">닫기</button>'};
-   const targets=bonusTargets(u.actor,selected.type);if(!targets.includes(u.target))u.target=targets[0]||'';
+   const targets=bonusTargets(u.actor,selected.type,selected);if(!targets.includes(u.target))u.target=targets[0]||'';
    const sets=unusedRollSets(ore.data,u.actor),free=!sets.length&&!credit?.freeUsed;
    return {title:'1MORE · 추가 행동',body:`<div class="vp-ore-panel"><p>남은 1MORE ${nint(credit?.credits)}회 · 남는 세트가 없으면 라운드당 한 번 무료 2×1을 쓸 수 있어.</p><label>행동 <select data-k="key" onchange="A.oreBonusConfig(this)">${choices.map(a=>`<option value="${escOre(a.key)}" ${selected.key===a.key?'selected':''}>${escOre(a.label)}</option>`).join('')}</select></label><label>대상 <select data-k="target" onchange="A.oreBonusConfig(this)">${targets.map(id=>`<option value="${escOre(id)}" ${u.target===id?'selected':''}>${escOre(actorRef(id)?.name||id)}</option>`).join('')}</select></label><label>세트 <select data-k="set" onchange="A.oreBonusConfig(this)">${sets.map(s=>`<option value="${s.index}" ${Number(u.set)===s.index?'selected':''}>${s.w}×${s.h}</option>`).join('')}${free?'<option value="-3">무료 2×1</option>':''}</select></label>${!sets.length&&!free?'<p>추가 세트와 무료 세트를 모두 사용했어.</p>':''}<p>추가 효과와 치유 횟수 제한은 이 행동에도 적용돼.</p></div>`,foot:`<button class="btn" data-a="mClose">닫기</button><button class="btn pri" data-a="oreBonusCommit" ${sets.length||free?'':'disabled'}>1MORE 확정</button>`};
  }
@@ -8580,12 +8681,12 @@ window.__VPImpactV3={bind,applyOne,hitForChar,hitForShadow,acceptResult,adjustAw
  async function bonusCommit(){
    const u=ore.bonusUI;if(!u)return;if(u.actor!==ownActor()&&!gm())return say('1MORE 행동 확정 권한이 없어 (GM 또는 해당 PC만 가능)',true);const scope=scopeNow();
    const ok=await txn(d=>{if(!sameScope(scope,d)||!['resolve','done'].includes(d.phase))return say('현재 처리 단계가 아니어서 1MORE를 확정할 수 없어',true);const credit=d.oneMore?.[u.actor],rec=d.actors?.[u.actor],choice=bonusActions(u.actor).find(a=>a.key===u.key),index=Number(u.set);
-     if(!credit||credit.credits<1)return say('남은 1MORE 횟수가 없어',true);if(!rec||!choice)return say('1MORE 행동 정보를 찾을 수 없어',true);if(!bonusTargets(u.actor,choice.type).includes(u.target))return say('선택한 대상은 이 1MORE 행동에 유효하지 않아',true);
+     if(!credit||credit.credits<1)return say('남은 1MORE 횟수가 없어',true);if(!rec||!choice)return say('1MORE 행동 정보를 찾을 수 없어',true);if(!bonusTargets(u.actor,choice.type,choice).includes(u.target))return say('선택한 대상은 이 1MORE 행동에 유효하지 않아',true);
      const sets=unusedRollSets(d,u.actor);if(index===-3){if(sets.length||credit.freeUsed)return say('남은 미사용 세트를 쓰거나, 무료 2×1을 이미 사용했어',true);credit.freeUsed=true;}else if(!sets.some(s=>s.index===index))return say('선택한 미사용 세트를 찾을 수 없어',true);
      if(choice.type==='down'&&actorRef(u.target)?.s?._vpBossDownUsed)return say('상급 섀도는 한 전투에 한 번만 다운시킬 수 있어',true);
      const isAreaAtk=choice.type==='attack'&&nint(actionEx(u.actor,choice)['범위'])>0;
      if(choice.type==='attack'&&!isAreaAtk&&u.target===(credit.lastTarget||credit.victims?.at(-1)))return say('1MORE 공격은 다른 적에게 사용하거나, 이 대상을 다운시켜 줘',true);
-     const areaTargets=Array.isArray(u.targets)&&u.targets.length?u.targets.filter(t=>bonusTargets(u.actor,choice.type).includes(t)):null;
+     const areaTargets=Array.isArray(u.targets)&&u.targets.length?u.targets.filter(t=>bonusTargets(u.actor,choice.type,choice).includes(t)):null;
      const action={...choice,id:'bonus_'+now().toString(36)+'_'+Math.random().toString(36).slice(2,7),target:areaTargets?.[0]||u.target,targets:areaTargets,oneMore:true,mods:{...(ore.sim[u.actor]?.byKey?.[choice.key]||{})},partIndex:choice.partIndex??null,traitIndex:choice.traitIndex??null};
      const q=queueAction(u.actor,rec,action,index);q.oneMore=true;q.priority=Math.max(0,...(d.queue||[]).map(a=>nint(a.priority)))+1;q.setIndex=index;q.originSetIndex=index;d.queue||=[];d.queue.push(q);d.queue.sort(compareQueue);credit.credits--;d.phase='resolve';bumpRevision(d);return d;
    });if(ok){ore.bonusUI=null;closeModal();refresh();}
@@ -8595,7 +8696,9 @@ window.__VPImpactV3={bind,applyOne,hitForChar,hitForShadow,acceptResult,adjustAw
  async function creditFromOutcome(a,d,result){
    if(a.failed||a.type!=='attack')return;const list=Array.isArray(result)?result:[result],targets=new Map();
    for(const r of list){if(!r||r.blocked)continue;const target=r.target||a.target,weak=nint(r.dmg)>0&&r.aff==='weak';if(weak||r.brokenParts?.length)targets.set(target,{...r,aff:weak||targets.get(target)?.aff==='weak'?'weak':'',brokenParts:[...new Set([...(targets.get(target)?.brokenParts||[]),...(r.brokenParts||[])])]});}
-   if(!targets.size)return;await txn(old=>{if(old?.epoch!==d.epoch||old.round!==d.round)return;for(const [target,r] of targets)awardCredit(old,a.actor,r.aff==='weak'?'약점 공격·부위 파괴':'부위 파괴','hit_'+a.id+'_'+target,target,(r.aff==='weak'&&!actorRef(target)?.s?.greater?1:0)+(r.brokenParts?.length||0));return old;});
+   if(!targets.size)return;
+   if(nint(actionEx(a.actor,a)['범위'])>0){await txn(old=>{if(old?.epoch!==d.epoch||old.round!==d.round)return;const hits=[...targets].filter(([t,r])=>r.aff==='weak'&&!actorRef(t)?.s?.greater||r.brokenParts?.length);if(!hits.length)return;const weak=hits.some(([,r])=>r.aff==='weak');awardCredit(old,a.actor,weak?'범위 공격 · 약점 또는 부위 파괴':'범위 공격 · 부위 파괴','hit_'+a.id+'_area',hits[0][0],1);const rec=old.oneMore[a.actor];rec.victims||=[];for(const [t] of hits)if(!rec.victims.includes(t))rec.victims.push(t);return old;});return;}
+   await txn(old=>{if(old?.epoch!==d.epoch||old.round!==d.round)return;for(const [target,r] of targets)awardCredit(old,a.actor,r.aff==='weak'?'약점 공격·부위 파괴':'부위 파괴','hit_'+a.id+'_'+target,target,(r.aff==='weak'&&!actorRef(target)?.s?.greater?1:0)+(r.brokenParts?.length||0));return old;});
  }
  async function postAwesomeOpen(el){
    const id=String(el?.dataset?.actor||ownActor());if(id!==ownActor())return;const rec=actorData(id),own=(ore.data?.queue||[]).filter(a=>a.actor===id),s=scopeNow();
@@ -8770,8 +8873,18 @@ window.__VPImpactV3={bind,applyOne,hitForChar,hitForShadow,acceptResult,adjustAw
  }
 
  async function allOut(){
-   if(!gm()||!ready()||!allOutEligible())return;plBtEvent('총공격 조건 충족 · GM이 결말을 정하고 전투를 종료했어','turn');await A.plCombatToggle();
+   if(!gm()||!ready()||!allOutEligible())return;openModal(()=>({title:'💥 총공격',body:'<p class="small" style="margin:0 0 10px">총공격 컷인을 보여 준 뒤 전투를 끝낼지 골라 줘. 컷인은 방에 있는 모두에게 보여.</p>',
+     foot:'<button class="btn" data-a="mClose">취소</button><button class="btn" data-a="oreAllOutEnd">연출 없이 전투 종료</button><button class="btn" data-a="plAoaQuick">연출만 (마무리 고르기)</button><button class="btn pri" data-a="oreAllOutGo">⚡ 총공격 연출 후 전투 종료</button>'}));
  }
+ async function allOutEnd(cinema){
+   if(!gm()||!ready())return;closeModal();const s=scopeNow();
+   if(cinema){A.plAoaGo({dataset:{v:''}});
+     // wait until the cut-in has come up and gone again (or was skipped), then end the battle once
+     const up=()=>!!document.getElementById('pl-ov'),t0=now();while(!up()&&now()-t0<4000)await new Promise(r=>setTimeout(r,120));while(up()&&now()-t0<45000)await new Promise(r=>setTimeout(r,200));
+     if(!sameScope(s)||!PL.map?.combat)return;}
+   plBtEvent('총공격 · 전투를 종료했어','turn');await A.plCombatToggle();
+ }
+ A.oreAllOutGo=()=>{void allOutEnd(true)};A.oreAllOutEnd=()=>{void allOutEnd(false)};
  function allOutEligible(){const foes=model().order.filter(o=>o.id.startsWith('s_'));return foes.length>0&&foes.every(o=>{const r=actorRef(o.id);return !(r?.s?.parts||[]).some(p=>nint(p.hp)+nint(p.over)-nint(p.dmg)>0&&(parseQualities(p.q||'').traits||[]).some(t=>t.type==='공격'&&!t.sac));});}
 
  registerAuditAPI();
@@ -8827,7 +8940,7 @@ window.__VPImpactV3={bind,applyOne,hitForChar,hitForShadow,acceptResult,adjustAw
    await txn(d=>{if(!sameScope(s,d)||d.phase!=='resolve')return;const a=d.queue?.find(a=>a.id===id);if(!a||!['ready','error',...(['guard','defense'].includes(a.type)?['done']:[])].includes(a.status)||d.healPlans?.[id])return;if(a.execution&&!(a.status==='done'&&['guard','defense'].includes(a.type)&&!a.locked)){say('처리를 시작한 행동은 설정을 바꿀 수 없어. 같은 설정으로 재시도하거나 남은 효과를 취소해 줘',true);return;}const own=a.actor===ownActor()||gm();
      if(field==='tiltPart'){if(a.target!==ownActor()&&!gm())return;const n=value===''?null:Number(value);if(n!=null&&(!Number.isInteger(n)||n<0||n>=orePartCount(a.target)))return;a.tiltPart=n;}
      else if(!own)return;
-     else if(field==='target'){if(a.locked||!isValidTarget(a.actor,value,a.type)||a.sprayGroup)return;a.target=value;a.tiltPart=null;}
+     else if(field==='target'){if(a.locked||!isValidTarget(a.actor,value,a.type,a)||a.sprayGroup)return;a.target=value;a.tiltPart=null;}
      else if(field==='manualOnly'&&gm()){a.manualOnly=!!value;a.manualApproved=false;}
      else if(field==='holdDefense')a.holdDefense=!!value;
      else if(field==='controlElem'&&isEarlyControl(a)&&['물리','화염','빙결','전격','질풍','염동','핵열','축복','주원','만능'].includes(value))a.controlElem=value;
@@ -8845,7 +8958,7 @@ window.__VPImpactV3={bind,applyOne,hitForChar,hitForShadow,acceptResult,adjustAw
  async function cancelAction(el){const s=scopeNow(),id=String(el.dataset.action||'');if(!gm()||!ready()||ore.data.phase!=='resolve')return;return await txn(d=>{if(!sameScope(s,d)||d.phase!=='resolve')return;const a=d.queue?.find(a=>a.id===id);if(!a||!['ready','error','blocked',...(['guard','defense'].includes(a.type)?['done']:[])].includes(a.status))return;a.cancelled=true;a.cancelNote=String(document.getElementById('oreManualNote_'+id)?.value||'GM: 남은 효과 취소').slice(0,400);a.status='done';return d;});}
  async function healPartChange(el){
    if(!ready()||ore.data.phase!=='resolve'||el.value==='')return;const id=String(el.dataset.action||''),target=String(el.dataset.target||''),ix=Number(el.value),a=ore.data.queue?.find(x=>x.id===id);
-   if(!a||a.type!=='heal'||!Number.isInteger(ix)||ix<0||ix>=orePartCount(target)||!supportTargets(a).includes(target)||!gm()&&a.actor!==ownActor()&&target!==ownActor())return;
+   if(!a||a.type!=='heal'||!Number.isInteger(ix)||ix<0||ix>=orePartCount(target)||!supportTargets(a).includes(target)||!gm()&&a.actor!==ownActor())return;
    await txn(old=>{if(old?.healPlans?.[id])return;const q=old?.queue?.find(x=>x.id===id);if(q?.status!=='ready'&&q?.status!=='error')return;q.healParts||={};q.healParts[target]=ix;if(target===q.target)q.healPart=ix;return old;});
  }
  async function healSpentChange(el){if(!ready()||ore.data.phase!=='resolve')return;const act=String(el.dataset.action||''),v=Number(el.value);const a=ore.data.queue.find(x=>x.id===act);if(!a||!gm()&&a.actor!==ownActor())return;await txn(old=>{const q=old?.queue?.find(x=>x.id===act);if(!old?.healPlans?.[act]&&(q?.status==='ready'||q?.status==='error')){q.mods||={};q.mods.healSpend=v;return old}})}
@@ -8865,6 +8978,8 @@ window.__VPImpactV3={bind,applyOne,hitForChar,hitForShadow,acceptResult,adjustAw
    return actions.map(a=>{
      const tasks=queue.filter(q=>(q.originAction||q.id)===a.id),indices=tasks.length?tasks.map(q=>q.originSetIndex??q.setIndex).filter(i=>i!=null):assignedIndices(a);
      const sets=(tasks.length?tasks.map(q=>q.h>0&&(q.w>0||q.rawW>0)?{w:q.w,origW:Math.max(q.w,nint(q.rawW),q.w+nint(q.lostDice)+nint(q.defenseLost)),h:q.h,failed:!!q.failed}:null):indices.map(i=>{const s=i===-2?{w:2,h:1}:readRollSet(rec,i);return s?{...s,origW:s.w}:null;})).filter(Boolean),label=a.label||a.key||'행동';
+     // before the queue exists, show the set with 효과 강화 · 유연성 · 보정 already applied
+     if(!tasks.length&&rec.rolled&&!rec.roll?.noRoll)sets.forEach((s,i)=>{try{const q=queueAction(id,rec,a,indices[i],i);if(q&&q.w>0){s.w=q.w;s.origW=q.w;s.h=Math.max(1,q.h||s.h);}}catch(_){}});
      let value=sets.map(s=>s.w+'×'+s.h).join(' / '),state='assigned';
      if(!rec.rolled){value='굴림 전';state='pending'}
      else if(rec.roll?.noRoll||!indices.length&&['wait','item','stand'].includes(a.type)){value='굴림 없음';state='no-roll'}
@@ -8975,7 +9090,7 @@ window.__VPImpactV3={bind,applyOne,hitForChar,hitForShadow,acceptResult,adjustAw
  }
  async function gmCommit(){const p=ore.gmPreview;if(!gm()||!p||p.busy||ore.data?.phase!=='roll'||!sameScope(p.scope))return;const id='s_'+p.meta.shadowId,rec=actorData(id);if(!rec||rec.rolled)return;const g=p.meta,rs=targetRanges(rec.actions.find(a=>a.key===g.actionKey)?.target||''),min=g.called?rs[g.calledPart]?.lo:0;if(g.called&&!min)return say('부위 지정 목표를 선택해 줘',true);
    const sets=findSets(p.packet.dice).sets.map(s=>({w:Math.max(1,s.w+nint(g.width)),h:Math.min(10,Math.max(1,s.h+nint(g.height))),naturalH:s.h}));for(const s of sets)s.ok=true;
-   const first=rec.actions.find(a=>a.key===g.actionKey)||rec.actions[0],ok=await recordRoll(id,{dice:p.packet.dice,sets,widthShift:nint(g.width),heightShift:nint(g.height),key:g.actionKey,extraFast:nint(g.fast)-naturalFast(id,first),power:g.power,called:g.called,calledPart:g.calledPart,diffH:g.diffH,diffW:g.diffW,configs:simConfigs(id)});if(ok){const matches=sets.map(s=>({...s,speed:s.w+nint(g.fast),dmg:g.kind==='attack'?s.w-1+nint(g.power):null,value:s.naturalH}));window.__VP_oreGmStore?.(g.shadowId,p.packet.dice,matches,!!g.always);plPlayDice({...p.packet,matches,verdict:matches.length?'최종 세트 확정':g.always?'항상 성공':'일치 없음'});ore.gmPreview=null;closeModal();}
+   const first=rec.actions.find(a=>a.key===g.actionKey)||rec.actions[0],ok=await recordRoll(id,{modBaked:true,dice:p.packet.dice,sets,widthShift:nint(g.width),heightShift:nint(g.height),key:g.actionKey,extraFast:nint(g.fast)-naturalFast(id,first),power:g.power,called:g.called,calledPart:g.calledPart,diffH:g.diffH,diffW:g.diffW,configs:simConfigs(id)});if(ok){const matches=sets.map(s=>({...s,speed:s.w+nint(g.fast),dmg:g.kind==='attack'?s.w-1+nint(g.power):null,value:s.naturalH}));window.__VP_oreGmStore?.(g.shadowId,p.packet.dice,matches,!!g.always);plPlayDice({...p.packet,matches,verdict:matches.length?'최종 세트 확정':g.always?'항상 성공':'일치 없음'});ore.gmPreview=null;closeModal();}
  }
 
  const nativeRollClose=A.rClose;A.rClose=function(){if(R._oreEditing){const s=scopeNow(),id=ownActor();void txn(d=>{if(!sameScope(s,d))return;if(d.editing)delete d.editing[id];return d;});R._oreEditing=false;}return nativeRollClose?.apply(this,arguments);};
@@ -8997,6 +9112,7 @@ window.__VPImpactV3={bind,applyOne,hitForChar,hitForShadow,acceptResult,adjustAw
    }finally{ore.combatBusy=false;refresh();}
  };
  A.oreEndRetry=()=>{void finishBattle()};
+ A.oreGmForce=()=>{void gmForcePhase()};A.oreGmSkipChoices=()=>{void gmSkipChoices()};A.oreGmWaitFor=e=>{void waitDeclare(String(e?.dataset?.actor||e?.dataset?.v||''))};
 
  A.oreForceRound=()=>{void forceNextRound()};A.oreDefenseChoice=e=>{void chooseDefense(e)};A.oreControlOpen=e=>controlOpen(e);A.oreControlDie=e=>{if(ore.controlUI){const i=+e.dataset.i;ore.controlUI.selected=ore.controlUI.selected===i?-1:i;drawModal();}};A.oreControlValue=e=>controlValue(e);A.oreControlSet=e=>{if(ore.controlUI){ore.controlUI.set=+e.value;drawModal();}};A.oreControlSetPick=e=>{if(ore.controlUI){ore.controlUI.set=+e.dataset.i;drawModal();}};A.oreControlUndo=()=>{const u=ore.controlUI;if(!u||!u.changes.length)return;const last=u.changes.pop();u.dice[last.i].n=last.from;u.spent=Math.max(0,u.spent-1);u.selected=last.i;const sets=findSets(u.dice.map(d=>d.n)).sets;u.set=sets.length?0:-1;drawModal();};A.oreControlCommit=()=>{void controlCommit()};A.oreControlPass=e=>{void controlPass(e)};A.oreBegin=()=>{void begin()};A.oreAppend=()=>{ore.append=!ore.append;refresh()};A.oreDeclare=()=>{void declare()};A.oreRollCommit=()=>{void confirmNativeRoll()};A.oreRevoke=()=>{void revokeDeclaration()};A.oreHealPart=e=>{void healPartChange(e)};A.oreHealSpend=e=>{void healSpentChange(e)};A.oreAreaTarget=e=>{void areaExclusion(e)};A.oreRetarget=e=>{void retargetAction(e)};A.oreAssign=e=>{void assign({dataset:{id:e.dataset.oreActor,action:e.dataset.oreAction,slot:e.dataset.slot||0},value:e.value})};A.oreNoRoll=()=>{void noRoll()};A.oreWait=()=>{void waitDeclare()};A.oreRetry=()=>{void retry()};A.oreAdvance=()=>{const p=ore.data?.phase;if(p==='resolve')void step();else void proceed()};
  const oldJoin=FB.join.bind(FB);FB.join=async function(...args){const result=await oldJoin(...args);bind();return result};const oldLeave=FB.leave.bind(FB);FB.leave=function(...args){unbind();return oldLeave(...args)};if(joined())bind();
@@ -9043,7 +9159,8 @@ window.__VPImpactV3={bind,applyOne,hitForChar,hitForShadow,acceptResult,adjustAw
      });
      if(ok){await syncTopTurn(currentDeclaration(),ore.data.round);say('동점 선언 순서를 변경했어');}
      return ok;
-   }
+   },
+   setReady,readyActors,readyKey,gmForcePhase,gmSkipChoices,gmJudge,gmSetRoll,waitDeclare,queuePreview:(id,a)=>{const rec=actorData(id);return rec?.rolled&&a?.setIndex!=null?queueAction(id,rec,a,a.setIndex):null;},tokenAdj:(id,k)=>{const rec=actorData(id);return rec?tokenAdj(id,rec,k):0;}
  };
 
  A.oreBackupPass=e=>{void passBackup(e)};A.oreCancelAction=e=>{void cancelAction(e)};A.oreIntercept=e=>{void interceptConfig(e)};A.oreFlex=e=>{void flexChange(e)};A.oreBackup=e=>{void backupSet(e)};A.oreHealSlice=e=>{void healSlice(e)};A.oreHealCure=e=>{void healSlice(e,true)};A.oreSupportTarget=e=>{void supportTargetChange(e)};A.oreRuleConfig=e=>{void ruleConfig(e)};A.oreManualApprove=e=>{void manualApprove(e)};A.oreStaggerChoice=e=>{void staggerChoice(e)};A.oreRally=e=>{void rallyChange(e)};A.oreBonusOpen=bonusOpen;A.oreBonusPass=e=>{void bonusPass(e)};A.oreBonusCommit=()=>{void bonusCommit()};A.oreBonusConfig=e=>{if(ore.bonusUI){ore.bonusUI[e.dataset.k]=e.value;drawModal();}};A.oreFinishRound=()=>{void finishRound()};A.orePostAwesome=e=>{void postAwesomeOpen(e)};A.oreInit=()=>{void initializeBattle()};A.oreAllOut=()=>{void allOut()};A.oreExpert=e=>{if(!R.rolled)R.expertFace=e.value===''?null:clampRule(e.value,1,10);renderDock()};A.oreCalled=e=>{if(R.rolled)return;R.calledPart=e.value===''?null:Number(e.value);const a=getActions(ownActor()).find(a=>a.key===R._oreContext?.key),rs=targetRanges(a?.target||'');renderDock()};A.oreGmDie=e=>{if(ore.gmPreview&&!ore.gmPreview.busy){ore.gmPreview.selected=Number(e.dataset.i);drawModal();}};A.oreGmAw=e=>{void gmAwesome(e)};A.oreGmCommit=()=>{void gmCommit()};
@@ -9072,7 +9189,7 @@ window.__VPImpactV3={bind,applyOne,hitForChar,hitForShadow,acceptResult,adjustAw
    await txn(d=>{if(!sameScope(s,d)||d.phase!=='resolve')return;const a=d.queue.find(a=>a.id===attack),g=d.queue.find(a=>a.id===id);if(!a||!g||a.status!=='ready'||a.execution||g.actor!==ownActor()&&!gm()||!defenseCan(g,{...a,target}))return;
      const request=defenseRequests(d,[a]).find(p=>p.defense===id&&p.target===target);if(!request)return;if(amount>defenseChoiceCapacity(d,g,a,target)){say('다른 공격에 고른 주사위를 포함하면 방어 세트가 부족해. 사용할 개수를 줄여 줘',true);return;}g.defenseChoices||={};g.defenseChoices[request.key]=amount;return d;});
  }
- function matchingControl(d,a,incoming){if(isEarlyControl(a)||a.manualOnly||a.cancelled||!sourceFunctional(a.actor,a))return [];const elem=['guard','defense'].includes(a.type)?incoming: a.type==='attack'?actionElement(a):'';return Object.values(d.controlPools||{}).filter(p=>p.actor===a.actor&&p.elem===elem&&p.amount>0&&!p.used&&!p.preparedFor);}
+ function matchingControl(d,a,incoming){if(isEarlyControl(a)||a.manualOnly||a.cancelled||!sourceFunctional(a.actor,a))return [];const elem=['guard','defense'].includes(a.type)?incoming: a.type==='attack'?actionElement(a):'';return Object.values(d.controlPools||{}).filter(p=>p.actor===a.actor&&p.elem===elem&&p.amount>0&&!p.used&&!p.preparedFor&&!a.controlSkip?.includes(p.id));}
  function controlEditable(a){return a?.status==='ready'&&!a.execution||['guard','defense'].includes(a?.type)&&a.status==='done'&&!a.locked&&!a.interceptUsed;}
  function controlEligible(d,p,a){if(!p||!a||p.actor!==a.actor||p.used||p.preparedFor||!controlEditable(a))return false;if(a.type==='attack')return matchingControl(d,a).some(x=>x.id===p.id);if(['guard','defense'].includes(a.type))return (d.queue||[]).some(hit=>hit.type==='attack'&&hit.status==='ready'&&!hit.manualOnly&&!hit.cancelled&&defenseTargets(a).includes(hit.target)&&actionElement(hit)===p.elem);return false;}
  function controlRequests(d,group){const out=[];for(const a of group){for(const p of matchingControl(d,a))out.push({pool:p.id,action:a.id,actor:a.actor});if(a.type==='attack')for(const def of d.queue||[])if(['guard','defense'].includes(def.type)&&!def.holdDefense&&!def.cancelled&&!def.interceptUsed&&sourceFunctional(def.actor,def)&&defenseTargets(def).includes(a.target))for(const p of matchingControl(d,def,actionElement(a)))out.push({pool:p.id,action:def.id,actor:def.actor});}return [...new Map(out.map(p=>[p.pool+'|'+p.action,p])).values()];}
@@ -9141,7 +9258,7 @@ window.__VPImpactV3={bind,applyOne,hitForChar,hitForShadow,acceptResult,adjustAw
    const u=ore.controlUI;if(!u||!sameScope(u.scope))return;
    const ok=await txn(d=>{if(!sameScope(u.scope,d)||d.phase!=='resolve')return;const p=d.controlPools?.[u.pool],a=d.queue?.find(a=>a.id===u.action);if(!controlEligible(d,p,a)||a.actor!==ownActor()&&!gm())return;const wasDone=a.status==='done';
      const free=controlDice(d,a),replay=free.map(v=>v.n);if(free.length!==u.dice.length||free.some((v,i)=>v.i!==u.dice[i].i)||u.spent!==u.changes.length||u.spent>p.amount)return;for(const c of u.changes){if(replay[c.i]!==c.from||!Number.isInteger(c.to)||c.to<1||c.to>=c.from)return;replay[c.i]=c.to;}if(replay.some((n,i)=>n!==u.dice[i].n))return;
-     const set=findSets(u.dice.map(v=>v.n)).sets[u.set],rec=d.actors[a.actor];if(set){const adjusted={...set,naturalH:set.h,w:Math.max(1,set.w+nint(rec.roll.widthShift)),h:Math.min(10,Math.max(1,set.h+nint(rec.roll.heightShift)))};const single={...rec,roll:{...rec.roll,sets:[adjusted]}};const next=queueAction(a.actor,single,{...a,personaId:a.personaId},0);Object.assign(a,next,{id:u.action,originAction:a.originAction,setIndex:a.setIndex,originSetIndex:a.originSetIndex,controlAdjusted:true,choiceRequired:a.choiceRequired});a.controlDiceIndices=u.dice.filter(v=>v.n===set.h).map(v=>v.i);}else{a.failed=true;a.baseFailed=true;a.w=0;}
+     const set=findSets(u.dice.map(v=>v.n)).sets[u.set],rec=d.actors[a.actor];if(set){const adjusted={...set,naturalH:set.h,w:Math.max(1,set.w+nint(rec.roll.widthShift)),h:Math.min(10,Math.max(1,set.h+nint(rec.roll.heightShift)))};const single={...rec,roll:{...rec.roll,sets:[adjusted]}};const next=queueAction(a.actor,single,{...a,personaId:a.personaId},0);Object.assign(a,next,{id:u.action,originAction:a.originAction,setIndex:a.setIndex,originSetIndex:a.originSetIndex,controlAdjusted:true,choiceRequired:a.choiceRequired});a.controlDiceIndices=u.dice.filter(v=>v.n===set.h).map(v=>v.i);}else if((a.originSetIndex??a.setIndex)!==-3){a.failed=true;a.baseFailed=true;a.w=0;}
      a.controlFinalDice=u.dice.map(v=>({...v}));if(wasDone){a.status='done';delete a.execution;}
      p.used=true;p.preparedFor=a.id;p.spent=u.spent;p.dice=u.dice.map(v=>v.n);
      if(Array.isArray(d.pendingControl)){
@@ -14046,17 +14163,22 @@ html[data-theme=p5] .vr .vr-bubble .vr-more{--mm:var(--vrx-p5m);--mc:#d4192a;rig
    return nextHTML('bx-b red')+extra+'<button class="bx-b" data-a="vgxMenu" title="전투 도구 더 보기"><span>⋯</span></button>'+auto+html;
  };
 
+ const FORCE={declare:['⏭ 강제로 굴림 단계로','선언 안 한 전투원은 대기로 처리','선언하지 않은 전투원을 모두 대기로 두고 굴림 단계로 넘길까?'],
+   roll:['⏭ 강제로 처리 단계로','안 굴린 전투원 · 미배정은 세트 없음으로 처리','굴리지 않은 전투원을 세트 없음(실패)으로 두고 처리 단계로 넘길까?'],
+   resolve:['⏭ 처리 단계 강제 종료','남은 행동은 효과 없이 종료 · 이미 반영한 효과는 유지','남은 행동과 1MORE를 효과 없이 끝내고 라운드를 정산할까?'],done:['▶ 다음 라운드','','']};
  function menuItems(){
    const d=flow(),x=X(),c=!!PL.map?.combat,act=!!d?.active,L=[];
    const add=(a,t,sub,o={})=>L.push({a,t,sub,...o});
    if(act)add('vpOreAuto',PL.ui.oreAuto?'⏩ 자동 처리 끄기':'⏩ 자동 처리 켜기','굴림이 끝나면 처리 단계로 · 다음 행동 처리도 자동 (선택이 필요한 곳에서 멈춤)');
    if(act&&d.phase==='declare'){add('vgxDeclare','👹 섀도 자동 선언','추천 · 지난 행동 반복 · 대기');add('oreWait','⏭ 대기 선언','선언 안 한 첫 순서를 대기로 확정 · '+nm(x?.currentDeclaration?.()||''))}
    if(act&&d.phase==='roll'){add('vgxRoll','🎲 섀도 일괄 굴림','어썸 쓸 섀도만 조정 창이 떠요');add('vgxAssign','🎯 섀도 세트 자동 배정','복수 행동을 선언한 섀도');if((d.order||[]).some(o=>!isSh(o.id)&&!d.actors?.[o.id]?.rolled&&waitOnly(d,o.id)))add('vgxSkipWait','⏭ 대기한 플레이어 굴림 없이 확정','자리 비운 사람을 대기로 넘겼을 때')}
-   if(act&&['resolve','done'].includes(d.phase)&&shadowOneMore(d)){add('vgxOneMore','👹 섀도 1MORE 추가 행동',nm(shadowOneMore(d)));add('vgxOneMorePass','⏭ 섀도 1MORE 넘기기',nm(shadowOneMore(d))+' · 추가 행동 없이 진행')}
+   if(act&&['resolve','done'].includes(d.phase)&&shadowOneMore(d)){add('vgxOneMore','👹 섀도 1MORE 추가 행동',nm(shadowOneMore(d)));add('vgxOneMorePass','⏭ 섀도 1MORE 사용 안함',nm(shadowOneMore(d))+' · 추가 행동 없이 진행')}
    if(act&&d.phase==='resolve'){
      if((d.queue||[]).some(a=>['error','processing'].includes(a.status)))add('oreRetry','↻ 오류 · 끊긴 처리 복구','');
      if((d.queue||[]).every(a=>a.status==='done'))add('oreFinishRound','⏭ 남은 추가 행동 넘기고 라운드 종료','쓰지 않은 1MORE는 사라져요');
    }
+   if(act&&d.phase==='resolve'&&(d.pendingDefense?.length||d.pendingControl?.length||Object.keys(d.editing||{}).length||(d.queue||[]).some(a=>a.status==='blocked')))add('oreGmSkipChoices','⏭ 선택 대기 건너뛰기','상쇄 · 제어 · 보조 세트를 ‘안 씀’으로 두고 진행');
+   if(act)add('oreGmForce',FORCE[d.phase]?.[0]||'⏭ 단계 넘기기',FORCE[d.phase]?.[1]||'',FORCE[d.phase]?.[2]?{c:FORCE[d.phase][2]}:{});
    if(act)add('oreForceRound','⏭ 다음 라운드 (강제)','남은 행동 · 추가 행동은 취소, 이미 반영한 효과는 유지',{c:'남은 행동을 취소하고 다음 라운드로 넘길까?'});
    if(c&&!act&&!d?.endCleanup?.pending){add('oreBegin','⚔ ORE 라운드 시작','');add('plTurnNext','▶ 차례 넘기기 (ORE 없이)','')}
    if(d?.endCleanup?.pending)add('oreEndRetry','↻ 전투 종료 정리 재시도','');
@@ -14235,7 +14357,7 @@ html[data-theme=p5] .vr .vr-bubble .vr-more{--mm:var(--vrx-p5m);--mc:#d4192a;rig
  let ENC={};
  watch('play/gmx/encounters',v=>{ENC=v||{};setTimeout(()=>{try{conPaint()}catch(e){}},0)});
  const sceneOfScreen=()=>{const bg=PL.map?.screenBg;if(!bg)return '';return Object.entries(PL.scenes||{}).find(([,s])=>s?.bg===bg)?.[0]||''};
- function cleanShadow(s){const n=JSON.parse(JSON.stringify(s));(n.parts||[]).forEach(p=>{p.dmg=0;delete p.over});n.down=0;n.ailment='';n.revealed=false;delete n.buffs;delete n.buffStamp;n.awesome=Math.max(N(n.awesome),N(n.power)*3);return n}
+ function cleanShadow(s){const n=JSON.parse(JSON.stringify(s));(n.parts||[]).forEach(p=>{p.dmg=0;delete p.over});n.down=0;n.ailment='';n.revealed=false;delete n.buffs;delete n.buffStamp;for(const k of ['boostPower','immobilize','invisible','mental','uniqueMove','senseMark','flight','mastery','attune','advantagePool','drainReady','gigantic','jinx','navMark','nullify','overdrive','polymorph','reviveCount','sleep','deadlySpent'])delete n[k];n.awesome=Math.max(N(n.awesome),N(n.power)*3);return n}
  A.vgxEncSave=()=>{
    if(!gm()||!FB.ref)return say('GM으로 방에 들어가야 해',1);
    const list=(S.gm?.shadows||[]).filter(s=>!s.npc);if(!list.length)return say('저장할 적이 없어. 먼저 도감에서 섀도를 추가해 줘',1);
@@ -14428,6 +14550,7 @@ html[data-theme=p5] .vr .vr-bubble .vr-more{--mm:var(--vrx-p5m);--mc:#d4192a;rig
        ${btn('vgxAssign','🎯 섀도 세트 배정','복수 행동 섀도',{dis:ph!=='roll'})}
        ${btn('oreWait','⏭ 대기 선언','자리 비운 사람',{dis:ph!=='declare'})}
        ${btn('oreRetry','↻ 오류 재시도','끊긴 처리 복구',{dis:ph!=='resolve'})}
+       ${btn('oreGmForce',FORCE[ph]?.[0]||'⏭ 단계 강제 넘기기','지금 단계만 끝내기',{dis:!d?.active,...(FORCE[ph]?.[2]?{c:FORCE[ph][2]}:{})})}
        ${btn('oreForceRound','⏭ 강제 다음 라운드','남은 행동 취소',{dis:!d?.active,c:'남은 행동을 취소하고 다음 라운드로 넘길까?'})}
        ${btn('vgxMenu','⋯ 전투 도구 전체','')}
      </div>`)
@@ -32476,10 +32599,12 @@ A.duxShowDetail=e=>{
 A.duxCloseDetail=()=>closeActionDetail();
 
 /* Live skill description card while action wheel (#vdUI) is pointing at an action */
+// Closing the command wheel only slides it out (opacity 0), so offsetParent alone still says "visible"
+function wheelShown(ui){return !!(ui&&ui.isConnected&&ui.offsetParent&&!document.getElementById('btWrap')?.classList.contains('vt-cmd-off')&&(!document.body.classList.contains('rux-hide-wheel')||document.body.classList.contains('rsx-om-wheel-open')));}
 function syncWheelInfo(item,ui){
   let box=document.getElementById('vpDuxWheelInfo');
   const wrap=document.getElementById('btWrap');
-  const visible=!!(ui&&ui.offsetParent&&item&&!wrap?.classList.contains('dux-picking-target')&&!wrap?.classList.contains('dux-folded')&&!ui.classList.contains('dux-picking-target'));
+  const visible=!!(wheelShown(ui)&&item&&!wrap?.classList.contains('dux-picking-target')&&!wrap?.classList.contains('dux-folded')&&!ui.classList.contains('dux-picking-target'));
   if(!visible){box?.classList.remove('on');return;}
   const actor=activeActorId()||B()?.ownActor?.()||'';
   const k=String(item.k||''),raw=k.startsWith('sh:')?k.slice(3):k,parts=raw.split(':');
@@ -32548,7 +32673,7 @@ setInterval(()=>{
   const box=document.getElementById('vpDuxWheelInfo');
   if(!box||!box.classList.contains('on'))return;
   const ui=document.getElementById('vdUI'),wrap=document.getElementById('btWrap');
-  if(!ui||!ui.offsetParent||wrap?.classList.contains('dux-picking-target')||wrap?.classList.contains('dux-folded')||ui.classList.contains('dux-picking-target'))box.classList.remove('on');
+  if(!wheelShown(ui)||wrap?.classList.contains('dux-picking-target')||wrap?.classList.contains('dux-folded')||ui.classList.contains('dux-picking-target'))box.classList.remove('on');
 },250);
 
 /* Clicking any declared action ribbon on the battlefield opens its skill/rule explanation */
@@ -33278,6 +33403,12 @@ html #btStage .vp-ore-ribbon:has(.vp-rux-rib-dice){
   display:none;flex-direction:column;align-items:flex-end;gap:6px;
   transition:right .22s ease-out;
 }
+#vpRuxGmBar.declaring{bottom:auto;top:150px}
+#vpRuxGmBar .rux-gm-judge{padding:8px 10px;background:rgba(8,10,16,.92);color:#e2e8f0;border-right:3px solid #ffd400;font:700 11.5px/1.35 sans-serif;box-shadow:3px 3px 0 rgba(0,0,0,.6)}
+#vpRuxGmBar .rux-gm-judge label{display:block;margin-bottom:5px}
+#vpRuxGmBar .rux-gm-judge div{display:flex;gap:6px}
+#vpRuxGmBar .rux-gm-judge input{width:168px;min-width:0;padding:5px 8px;background:#141927;color:#fff;border:1px solid #ffffff55;font:700 12px/1.3 sans-serif}
+#vpRuxTray .rux-mod-tg{margin:4px 0 0;padding:4px 10px;width:auto;align-self:flex-start;background:#141927;color:#e2e8f0;border:1px solid #ffffff55;font:800 11px/1.3 'Noto Sans KR',sans-serif;cursor:pointer}
 body.ooc-open #vpRuxGmBar{right:calc(var(--dux-ooc-w,0px) + 18px)}
 #vpRuxGmBar.on{display:flex}
 #vpRuxGmBar .rux-gm-stat{
@@ -33772,8 +33903,9 @@ function poolBreakdown(actor){
   const down=actions.some(a=>['attack','humanAttack'].includes(a.type)&&a.target&&bridge.entityCombat?.(a.target)?.down)?1:0;
   const ub=typeof window.__VP_usefulDiceBonus==='function'?window.__VP_usefulDiceBonus(actor,actions):{total:0,allowOver10:false};
   const canNoRoll=actions.length>0&&(minP==null||actions.every(a=>['wait','item','heal','stand'].includes(a.type)));
-  const total=minP==null?0:Math.max(1,Math.min(ub.allowOver10?20:10,minP-multi+rally+down+ub.total));
-  return {base:minP??0,multi,rally,down,usefulBonus:ub.total,allowOver10:ub.allowOver10,total,noPool:minP==null,canNoRoll};
+  const mod=Math.trunc(num(window.__VPModGet?.(actor)?.dice,0));
+  const total=minP==null?0:Math.max(1,Math.min(ub.allowOver10?20:10,minP-multi+rally+down+mod+ub.total));
+  return {base:minP??0,multi,rally,down,mod,usefulBonus:ub.total,allowOver10:ub.allowOver10,total,noPool:minP==null,canNoRoll};
 }
 
 function getStash(actor){
@@ -33898,7 +34030,7 @@ async function triggerRoll(actor){
         if(getStash(actor)!==st)return;
         st.phase='sorted';
         for(const die of st.dice)die.phase='sorted';
-        paintRollTray(true);
+        paintRollTray(true);autoCommit(actor,st);
       }
     );
   }else{
@@ -33906,9 +34038,18 @@ async function triggerRoll(actor){
       if(getStash(actor)!==st)return;
       st.phase='sorted';
       for(const die of st.dice)die.phase='sorted';
-      paintRollTray(true);
+      paintRollTray(true);autoCommit(actor,st);
     },900);
   }
+}
+
+/* No awesome left to spend: nothing to decide, so confirm the roll on its own */
+function autoCommit(actor,st){
+  setTimeout(()=>{
+    if(getStash(actor)!==st||st.phase!=='sorted'||st.committing||!inRoll()||B()?.actorData?.(actor)?.rolled)return;
+    if(num(B()?.entityCombat?.(actor)?.awesome,0)>0)return;
+    void commitRoll(actor);
+  },700);
 }
 
 async function applyAwesomeToDie(actor,newVal){
@@ -33923,7 +34064,7 @@ async function applyAwesomeToDie(actor,newVal){
   st.awSel=-1;
   try{window.__VPSfx?.('cursor')}catch(_){}
   toast?.(`✨ 어썸 적용! 주사위를 ${newVal}(으)로 낮췄어요`);
-  paintRollTray(true);
+  paintRollTray(true);autoCommit(actor,st);
 }
 
 function colorizeCutinSets(knownVals){
@@ -34014,14 +34155,18 @@ function watchRemoteRolls(){
 
 async function commitRoll(actor){
   const st=getStash(actor),bridge=B(),rec=bridge?.actorData?.(actor);
-  if(!st||!bridge||!rec)return;
+  if(!st||!bridge||!rec||st.committing)return;
+  st.committing=true;
   const rawVals=[...st.dice].sort((a,b)=>a.val-b.val).map(d=>d.val);
   const {sets}=calcSets(rawVals);
   const first=rec.actions?.[0];
-  const ok=await bridge.recordRoll(actor,{
-    dice:rawVals,sets,widthShift:0,heightShift:0,
-    key:first?.key||'',extraFast:0,power:0
-  });
+  let ok=false;
+  try{
+    ok=await bridge.recordRoll(actor,{
+      dice:rawVals,sets,widthShift:0,heightShift:0,
+      key:first?.key||'',extraFast:0,power:0
+    });
+  }finally{st.committing=false;}
   if(ok){
     delete RUX.stashes[actor];
     RUX.selSet=sets.length?0:-1;
@@ -34074,13 +34219,26 @@ function paintLooseDiceUnderTokens(){
 function paintGmBar(){
   let bar=document.getElementById('vpRuxGmBar');
   if(!bar){bar=document.createElement('div');bar.id='vpRuxGmBar';document.body.appendChild(bar);}
-  if(!inRoll()||!plIsGM()){bar.classList.remove('on');return;}
-  const d=oreData(),ord=d?.order||[];
+  const d=oreData(),ord=d?.order||[],declaring=!!(window.__VP_ORE_flowActive?.()&&d?.phase==='declare');
+  bar.classList.toggle('declaring',declaring);
+  if(!plIsGM()||!declaring&&!inRoll()){bar.classList.remove('on');return;}
+  const name=id=>plBtFind(id)?.name||ord.find(o=>o.id===id)?.name||id;
+  const draw=h=>{if(bar._h!==h){const keep=document.activeElement?.id==='vpRuxGmRoll';bar.innerHTML=h;bar._h=h;const inp=document.getElementById('vpRuxGmRoll');if(inp){inp.value=RUX.gmTxt||'';if(keep)inp.focus();}}bar.classList.add('on');};
+  if(declaring){
+    const left=ord.filter(o=>!d.actors?.[o.id]);
+    if(!left.length){bar.classList.remove('on');return;}
+    return draw(`<div class="rux-gm-stat">📝 선언 전: <b>${esc(left.map(o=>name(o.id)).join(', '))}</b></div>`+
+      `<button type="button" class="rux-btn" data-a="ruxForcePhase">⏭ 미선언 ${left.length}명 대기 처리 · 굴림으로</button>`);
+  }
   const rolledCnt=ord.filter(o=>d.actors?.[o.id]?.rolled).length;
   const allRolled=ord.length>0&&rolledCnt>=ord.length;
-  bar.innerHTML=`<div class="rux-gm-stat">🎲 굴림 완료: <b>${rolledCnt} / ${ord.length}명</b>${allRolled?' · 처리 단계로 넘어갈 수 있어요':''}</div>`+
-    `<button type="button" class="rux-btn pri" data-a="oreAdvance" ${allRolled?'':'disabled'}>▶ 처리 단계로 진행</button>`;
-  bar.classList.add('on');
+  const readyIds=B()?.readyActors?.()||[],who=activeRollActor(),rec=who?d.actors?.[who]:null;
+  const waiting=ord.filter(o=>!d.actors?.[o.id]?.rolled||!isActorAssignDone(o.id)).length;
+  draw((rec?`<div class="rux-gm-judge"><label for="vpRuxGmRoll">👑 ${esc(name(who))} 굴림 직접 정하기</label><div><input id="vpRuxGmRoll" autocomplete="off" placeholder="3x8, 2x5 또는 1 4 4 7" oninput="__VP_rux.gmTxt=this.value" onkeydown="if(event.key==='Enter')A.ruxGmRoll()"><button type="button" class="rux-btn" data-a="ruxGmRoll">확정</button><button type="button" class="rux-btn" data-a="ruxGmFail" title="세트 없음으로 확정">실패</button></div></div>`:'')+
+    (readyIds.length?`<div class="rux-gm-stat">✅ 조정 완료: <b>${esc(readyIds.map(name).join(', '))}</b></div>`:'')+
+    `<div class="rux-gm-stat">🎲 굴림 완료: <b>${rolledCnt} / ${ord.length}명</b>${allRolled?' · 처리 단계로 넘어갈 수 있어요':''}</div>`+
+    `<button type="button" class="rux-btn pri" data-a="oreAdvance" ${allRolled?'':'disabled'}>▶ 처리 단계로 진행</button>`+
+    (waiting?`<button type="button" class="rux-btn" data-a="ruxForcePhase">⏭ 기다리지 않고 처리 단계로</button>`:''));
 }
 
 function hasUnspentEnhance(actor,rec){
@@ -34108,6 +34266,13 @@ function isActorAssignDone(actor){
   if(assignedCnt<Math.min(sets.length,acts.length))return false;
   if(hasUnspentEnhance(actor,rec))return false;
   return true;
+}
+
+/* 폭 · 높이 · 위력 · 고속 보정 for one action (the same control the classic panel uses) */
+function modPanelHtml(actor,rec,a){
+  const inner=window.__VPActModHTML?.(actor,rec,a)||'';if(!inner)return '';
+  const open=RUX.modOpen===a.id;
+  return `<button type="button" class="rux-mini-btn rux-mod-tg" data-a="ruxModToggle" data-action="${esc(a.id)}" aria-expanded="${open}">🔧 보정 ${open?'▴':'▾'}</button>${open?inner:''}`;
 }
 
 function paintRollTab(actor){
@@ -34162,7 +34327,7 @@ function paintRollTray(force=false){
 
   const poolDesc=pb.noPool
     ?'굴림 없는 행동'
-    :`기본 ${pb.base}d${pb.multi?` − 복수 ${pb.multi}d`:''}${pb.rally?` + 재정비 ${pb.rally}d`:''}${pb.down?' + 다운 1d':''} = ${pb.total}d`;
+    :`기본 ${pb.base}d${pb.multi?` − 복수 ${pb.multi}d`:''}${pb.rally?` + 재정비 ${pb.rally}d`:''}${pb.down?' + 다운 1d':''}${pb.mod?` ${pb.mod>0?'+':'−'} 보정 ${Math.abs(pb.mod)}d`:''}${pb.usefulBonus?` ${pb.usefulBonus>0?'+':'−'} 유용 ${Math.abs(pb.usefulBonus)}d`:''} = ${pb.total}d`;
 
   let awHtml='',ctrlHtml='',assignHtml='';
   if(!rolled){
@@ -34222,7 +34387,8 @@ function paintRollTray(force=false){
       const remEff=Math.max(0,eff-ew-eh);
       const flexVal=hasSet&&flexMax>0?num(a.mods?.flex,0):0;
       const effW=s?s.w+ew+flexVal:0,effH=s?Math.max(1,Math.min(10,s.h+eh*2-flexVal*2)):0;
-      const badgeTxt=hasSet?((ew||eh||flexVal)?`${effW}×${effH}`:`${s.w}×${s.h}`):(si===-2?'2×1 (항상)':'미배정');
+      let pv=null;try{pv=hasSet?bridge?.queuePreview?.(actor,a):null;}catch(_){}
+      const badgeTxt=pv&&pv.w>0&&pv.h>0?`${pv.w}×${pv.h}`:hasSet?((ew||eh||flexVal)?`${effW}×${effH}`:`${s.w}×${s.h}`):(si===-2?'2×1 (항상)':'미배정');
       const tagsHtml=(recoil?` <span style="color:#fda4af">⚡반격×${recoil}</span>`:'')+(eff&&!canEff?` <span style="color:#fde047">✦효과강화×${eff}</span>`:'')+(flexMax&&!hasSet?` <span style="color:#a5f3fc">⇄유연×${flexMax}</span>`:'');
       const effRow=canEff
         ?`<div class="rux-eff-bar">`+
@@ -34244,13 +34410,14 @@ function paintRollTray(force=false){
         `<div style="display:flex;align-items:center;gap:4px">`+
           `<span class="rux-act-badge${hasSet||si===-2?' assigned':''}" ${col?`style="--set-col:${col}"`:''}>${badgeTxt}</span>`+
           (hasSet||si===-2?`<button type="button" class="rux-act-clear" data-a="ruxUnassignAct" data-action="${esc(a.id)}" title="배정 해제">✕</button>`:'')+
-        `</div></div>${effRow}${flexRow}${alwaysRow}</div>`;
+        `</div></div>${effRow}${flexRow}${alwaysRow}${hasSet?modPanelHtml(actor,rec,a):''}</div>`;
     }).join('');
 
     assignHtml=`<div class="rux-sec-hd"><span>1. 배정할 세트 선택</span><small>${sets.length}개 세트</small></div>`+
       `<div class="rux-sets">${setsHtml}</div>`+
       `<div class="rux-sec-hd"><span>2. 행동 클릭으로 세트 배정</span><small>행동바에 즉시 반영</small></div>`+
-      `<div class="rux-acts">${actsHtml}</div>`;
+      `<div class="rux-acts">${actsHtml}</div>`+
+      (actor===bridge?.ownActor?.()?(()=>{const on=bridge.readyActors?.().includes(actor);return `<div class="rux-ctrls"><button type="button" class="rux-btn${on?'':' gold'}" data-a="vpReadyToggle">${on?'✅ 조정 완료 · GM에게 알림 (취소)':'✔ 조정 완료 — GM에게 알리기'}</button></div>`;})():'');
   }
 
   let arena=tray.querySelector('.rux-arena');
@@ -34325,6 +34492,24 @@ A.ruxAlways=async e=>{
   await B()?.assign?.({dataset:{id:e.dataset.actor,action:e.dataset.action,slot:0},value:'-2'});
   paintRollTray(true);
 };
+A.ruxModToggle=e=>{const id=String(e?.dataset?.action||'');RUX.modOpen=RUX.modOpen===id?'':id;paintRollTray(true);};
+A.ruxForcePhase=()=>{
+  const ph=oreData()?.phase;
+  if(confirm(ph==='declare'?'선언하지 않은 전투원을 모두 대기로 두고 굴림 단계로 넘길까?':'굴리지 않은 전투원은 세트 없음(실패), 배정하지 않은 행동은 미배정으로 두고 처리 단계로 넘길까?'))void B()?.gmForcePhase?.();
+};
+A.ruxGmRoll=async()=>{
+  const a=activeRollActor();if(!a)return;
+  if(await B()?.gmSetRoll?.(a,RUX.gmTxt||'')){RUX.gmTxt='';delete RUX.stashes[a];RUX.selSet=0;const i=document.getElementById('vpRuxGmRoll');if(i)i.value='';paintRollTray(true);}
+};
+A.ruxGmFail=async()=>{const a=activeRollActor();if(a&&await B()?.gmSetRoll?.(a,null)){delete RUX.stashes[a];paintRollTray(true);}};
+A.vpReadyToggle=async()=>{const b=B(),me=b?.ownActor?.();if(!me)return;const on=!b.readyActors().includes(me);if(await b.setReady(on))toast?.(on?'✅ GM에게 조정 완료를 알렸어요':'조정 완료를 취소했어요');};
+/* GM side: say it once when a new signal arrives */
+const seenReady=new Set();
+function watchReady(){
+  const b=B(),d=oreData();if(!d||!plIsGM())return;
+  for(const id of b.readyActors?.()||[]){const k=d.epoch+':'+id+':'+d.ready[id].key+':'+d.ready[id].at;if(seenReady.has(k))continue;seenReady.add(k);
+    if(Date.now()-num(d.ready[id].at,0)<20000){toast?.(`✅ ${plBtFind(id)?.name||id} 조정 완료`);try{window.__VPSfx?.('cursor')}catch(_){}}}
+}
 A.ruxPickActor=e=>{
   const id=String(e?.dataset?.id||'');if(!id)return;
   RUX.gmActor=id;RUX.selSet=-1;RUX.folded=false;
@@ -34387,7 +34572,7 @@ if(typeof plBattlePaint==='function'){
   const origPaint=plBattlePaint;
   plBattlePaint=function(){
     const r=origPaint.apply(this,arguments);
-    try{watchRemoteRolls();paintRollTray(false)}catch(e){console.warn('vp-rux',e)}
+    try{watchReady();watchRemoteRolls();paintRollTray(false)}catch(e){console.warn('vp-rux',e)}
     return r;
   };
 }
@@ -36183,7 +36368,7 @@ function oneMorePanelHtml(d,M){
       (canAct
         ?`<div class="rsx-btns">`+
           `<button type="button" class="rsx-btn gold" data-a="oreBonusOpen" data-actor="${esc(actor)}" ${canUse?'':'disabled'}>⚡ 1MORE 행동 선택</button>`+
-          `<button type="button" class="rsx-btn sec" data-a="oreBonusPass" data-actor="${esc(actor)}">넘기기</button>`+
+          `<button type="button" class="rsx-btn sec" data-a="oreBonusPass" data-actor="${esc(actor)}">사용 안함</button>`+
         `</div>`
         :`<div class="rsx-wait">⏳ ${esc(nm)}이(가) 1MORE 행동을 선택 중…</div>`)+
     `</div>`;
@@ -36636,11 +36821,11 @@ function resolveControlsHtml(cur,d,M,gm,me){
   // 1. Heal part HP distribution & ailment cure
   if(cur.type==='heal'&&bridge?.healingChoices&&bridge?.supportTargets){
     const h=bridge.healingChoices(cur),tgts=bridge.supportTargets(cur);
-    if(own||tgts.includes(me)){
+    if(own){
     let rows='',usedCost=0;
     for(const e of h.entries||[]){if(e.amount>0)usedCost+=e.mode==='cure'||e.dead?h.per+Math.max(0,(e.amount||1)-1):e.amount;}
     for(const t of tgts){
-      const canEdit=own||t===me;
+      const canEdit=own;
       const r=plBtFind(t,M),p=r?.kind==='c'?PER(r.c):r?.s;
       const choices=(h.entries||[]).filter(e=>e.target===t);
       rows+=`<div style="font:800 11px/1.2 sans-serif;color:#7dd3fc;margin-top:2px">${esc(actorLabel(t,M))}</div>`;
@@ -36749,6 +36934,32 @@ function rallyDistributionHtml(d,M,gm,me){
   return cards+`<div class="rsx-tilt-note" style="text-align:right">다음 라운드 수령 예정: ${esc(sumTxt)}</div>`;
 }
 
+/* Player → GM "조정 완료" signal */
+function readyRowHtml(d,M,gm,me){
+  const ids=B()?.readyActors?.()||[];
+  if(gm)return ids.length?`<div class="rsx-tilt-note">✅ 조정 완료: ${esc(ids.map(id=>actorLabel(id,M)).join(', '))}</div>`:'';
+  if(!me||!d?.actors?.[me])return '';
+  const on=ids.includes(me);
+  return `<div class="rsx-btns"><button type="button" class="rsx-btn sec" data-a="vpReadyToggle">${on?'✅ 조정 완료 알림 보냄 (취소)':'✔ 조정 완료 — GM에게 알리기'}</button></div>`;
+}
+
+/* GM override for the action on deck: fix its result, fail it, skip it, or end the phase */
+const GMJ={open:false,id:'',w:2,h:5};
+function gmJudgeHtml(cur,d,gm){
+  if(!gm||!cur)return '';
+  if(GMJ.id!==cur.id){GMJ.id=cur.id;GMJ.w=Math.max(2,num(cur.w,2));GMJ.h=Math.max(1,Math.min(10,num(cur.h,0)||5));}
+  const stuck=(d.pendingDefense||[]).length||(d.pendingControl||[]).length||Object.keys(d.editing||{}).length||cur.status==='blocked';
+  const skip=stuck?`<div class="rsx-btns"><button type="button" class="rsx-btn sec" data-a="oreGmSkipChoices">⏭ 선택 기다리지 않고 진행</button></div>`:'';
+  const step=(k,l,v)=>`<span class="rsx-rule-step"><i style="font-style:normal">${l}</i><button type="button" data-a="rsxGmStep" data-k="${k}" data-d="-1">−</button><b>${v}</b><button type="button" data-a="rsxGmStep" data-k="${k}" data-d="1">+</button></span>`;
+  return skip+`<div class="rsx-btns"><button type="button" class="rsx-mini${GMJ.open?' on':''}" data-a="rsxGmToggle" aria-expanded="${GMJ.open}">👑 GM 임의 판정 ${GMJ.open?'▾':'▸'}</button></div>`+
+    (GMJ.open?`<div class="rsx-tilt-box" style="border-left-color:#ffd400"><div class="rsx-rule-row"><span>결과 세트</span><span style="display:flex;gap:10px">${step('w','폭',GMJ.w)}${step('h','높이',GMJ.h)}</span></div>`+
+      `<div class="rsx-btns" style="flex-wrap:wrap"><button type="button" class="rsx-btn gold" data-a="rsxGmJudge" data-mode="set">✓ ${GMJ.w}×${GMJ.h} 성공으로</button><button type="button" class="rsx-btn sec" data-a="rsxGmJudge" data-mode="fail">✕ 실패로</button><button type="button" class="rsx-btn sec" data-a="rsxGmJudge" data-mode="skip">⏭ 이 행동 건너뛰기</button><button type="button" class="rsx-btn sec" data-a="rsxGmEnd">⏹ 남은 행동 모두 종료</button></div></div>`:'');
+}
+A.rsxGmToggle=()=>{GMJ.open=!GMJ.open;paintResolveBar();};
+A.rsxGmStep=e=>{const k=e.dataset.k==='h'?'h':'w';GMJ[k]=Math.max(k==='w'?2:1,Math.min(k==='w'?20:10,GMJ[k]+Number(e.dataset.d||0)));paintResolveBar();};
+A.rsxGmJudge=async e=>{await B()?.gmJudge?.(GMJ.id,{mode:e.dataset.mode,w:GMJ.w,h:GMJ.h});paintResolveBar();};
+A.rsxGmEnd=()=>{if(confirm('남은 행동과 1MORE를 효과 없이 끝내고 라운드를 정산할까?'))void B()?.gmForcePhase?.();};
+
 function paintResolveBar(){
   let bar=document.getElementById('vpRsxBar');
   if(!inResolve()&&!inDone()){
@@ -36765,9 +36976,15 @@ function paintResolveBar(){
   if(!bar){
     bar=document.createElement('div');bar.id='vpRsxBar';document.body.appendChild(bar);
     let drag=null;
-    const clampBar=(x,y)=>{
-      const bw=bar.offsetWidth||360,bh=bar.offsetHeight||200;
-      return [Math.max(8,Math.min(innerWidth-bw-8,x)),Math.max(8,Math.min(innerHeight-bh-8,y))];
+    // The bar is CSS-zoomed (--vp-ui-k): rects are screen px while style.left/top are multiplied by the zoom.
+    // pos is the place the user dropped it, in screen px; it is the only source for left/top, so repaints never move it.
+    let pos=null;
+    const place=()=>{
+      if(!pos)return;
+      const r=bar.getBoundingClientRect();if(!r.width)return;
+      const k=bar.currentCSSZoom||parseFloat(getComputedStyle(bar).zoom)||1;
+      const x=Math.max(8,Math.min(innerWidth-r.width-8,pos[0])),y=Math.max(8,Math.min(innerHeight-r.height-8,pos[1]));
+      bar.style.left=(x/k).toFixed(1)+'px';bar.style.top=(y/k).toFixed(1)+'px';
     };
     bar.addEventListener('pointerdown',e=>{
       if(e.button!==0||e.target.closest('button,input,select,textarea,a,label'))return;
@@ -36780,9 +36997,7 @@ function paintResolveBar(){
       if(!drag.moved&&Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)<4)return;
       drag.moved=true;
       bar.classList.add('rsx-dragging','rsx-moved');
-      const [nx,ny]=clampBar(e.clientX-drag.ox,e.clientY-drag.oy);
-      bar.style.left=Math.round(nx)+'px';
-      bar.style.top=Math.round(ny)+'px';
+      pos=[e.clientX-drag.ox,e.clientY-drag.oy];place();
     });
     const endDrag=e=>{
       if(!drag||(e&&e.pointerId!=null&&e.pointerId!==drag.id))return;
@@ -36793,13 +37008,10 @@ function paintResolveBar(){
     bar.addEventListener('pointerup',endDrag);
     bar.addEventListener('pointercancel',endDrag);
     bar.addEventListener('dblclick',e=>{
-      if(e.target.closest('.rsx-hd')){bar.classList.remove('rsx-moved');bar.style.left='';bar.style.top='';}
+      if(e.target.closest('.rsx-hd')){pos=null;bar.classList.remove('rsx-moved');bar.style.left='';bar.style.top='';}
     });
     bar._clamp=()=>{
-      if(!bar.classList.contains('rsx-moved'))return;
-      const r=bar.getBoundingClientRect();
-      const [nx,ny]=clampBar(r.left,r.top);
-      bar.style.left=Math.round(nx)+'px';bar.style.top=Math.round(ny)+'px';
+      if(bar.classList.contains('rsx-moved'))place();
     };
     addEventListener('resize',bar._clamp);
   }
@@ -36810,7 +37022,7 @@ function paintResolveBar(){
 
   const me=bridge?.ownActor?.()||'';
   const allOutBtn=gm&&bridge?.allOutEligible?.()
-    ?`<div class="rsx-btns"><button type="button" class="rsx-btn crimson" data-a="oreAllOut">💥 총공격! 전투 종료</button></div>`
+    ?`<div class="rsx-btns"><button type="button" class="rsx-btn crimson" data-a="oreAllOut">💥 총공격!</button></div>`
     :'';
 
   if(inDone()){
@@ -36818,7 +37030,7 @@ function paintResolveBar(){
     const rallyHtml=rallyDistributionHtml(d,M,gm,me);
     setHtmlIfChanged(bar,omHtml+allOutBtn+`<div class="rsx-hd"><span class="rsx-pill done">✓ 라운드 ${d.round} 처리 완료</span><span class="rsx-prog">${q.length}/${q.length}</span></div>`+
       `<div class="rsx-now"><div class="rsx-now-who">라운드 정산 단계</div><div class="rsx-now-tgt">${rallyHtml?'남은 방어 주사위를 아군에게 재정비 주사위로 배분하세요.':'다음 라운드로 진행할 수 있어요.'}</div></div>`+
-      rallyHtml+
+      rallyHtml+readyRowHtml(d,M,gm,me)+
       (gm
         ?`<div class="rsx-btns"><button type="button" class="rsx-btn" data-a="oreAdvance">▶ 다음 라운드 시작</button></div>`
         :`<div class="rsx-wait">⏳ GM이 다음 라운드를 시작할 때까지 대기 중</div>`));
@@ -36898,7 +37110,8 @@ function paintResolveBar(){
     `<div class="rsx-now"><div class="rsx-now-who">${esc(cur.name||actorLabel(cur.actor,M))} · ${esc(cur.label)}</div>`+
     `<div class="rsx-now-tgt">→ ${esc(tName)}</div>`+
     (exTags.length?`<div class="rsx-now-tags">${exTags.join('')}</div>`:'')+
-    `</div>`+tiltHtml+stagHtml+extraCtrlHtml+(postAwBtn?`<div class="rsx-btns">${postAwBtn}</div>`:'')+btnHtml);
+    `</div>`+readyRowHtml(d,M,gm,me)+tiltHtml+stagHtml+extraCtrlHtml+(postAwBtn?`<div class="rsx-btns">${postAwBtn}</div>`:'')+btnHtml+gmJudgeHtml(cur,d,gm));
+  bar._clamp?.();
   bar.classList.add('on');
 }
 

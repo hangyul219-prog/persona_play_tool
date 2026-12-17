@@ -693,19 +693,25 @@ function tiltingHtml(cur,M,gm,me){
   `</div>`;
 }
 
+// 아직 차례가 오지 않은 치유도 미리 배분할 수 있게, 나와 관계있는 치유를 이어서 보여 준다
+function pendingHealsHtml(cur,d,M,me){
+  if(!me)return '';
+  return (d?.queue||[]).filter(a=>a.id!==cur?.id&&a.type==='heal'&&a.status==='ready'&&(a.actor===me||(B()?.supportTargets?.(a)||[]).includes(me)))
+    .map(a=>resolveControlsHtml(a,d,M,false,me)).join('');
+}
 function resolveControlsHtml(cur,d,M,gm,me){
-  if(!cur||cur.status!=='ready'||cur.failed||cur.execution)return '';
+  if(!cur||!(cur.status==='ready'||cur.type==='heal'&&cur.status==='error')||cur.failed&&cur.type!=='heal'||cur.execution)return '';
   const bridge=B(),own=gm||cur.actor===me;
   const blocks=[];
 
   // 1. Heal part HP distribution & ailment cure
   if(cur.type==='heal'&&bridge?.healingChoices&&bridge?.supportTargets){
     const h=bridge.healingChoices(cur),tgts=bridge.supportTargets(cur);
-    if(own){
+    if(own||tgts.includes(me)){
     let rows='',usedCost=0;
     for(const e of h.entries||[]){if(e.amount>0)usedCost+=e.mode==='cure'||e.dead?h.per+Math.max(0,(e.amount||1)-1):e.amount;}
     for(const t of tgts){
-      const canEdit=own;
+      const canEdit=own||t===me;   // 치유받는 쪽은 자기 부위 배분만 바꿀 수 있다
       const r=plBtFind(t,M),p=r?.kind==='c'?PER(r.c):r?.s;
       const choices=(h.entries||[]).filter(e=>e.target===t);
       rows+=`<div style="font:800 11px/1.2 sans-serif;color:#7dd3fc;margin-top:2px">${esc(actorLabel(t,M))}</div>`;
@@ -720,7 +726,7 @@ function resolveControlsHtml(cur,d,M,gm,me){
         `</span></div>`;
       }
       const cured=!!cur.healCures?.[t];
-      rows+=`<div class="rsx-rule-row"><span>상태이상 치료 (1단계 소모)</span><button type="button" class="rsx-tilt-chip${cured?' on':''}" data-a="rsxHealCure" data-action="${esc(cur.id)}" data-target="${esc(t)}" data-v="${cured?0:1}" ${!canEdit?'disabled':''}>${cured?'✓ 치료 적용':'치료 안 함'}</button></div>`;
+      rows+=`<div class="rsx-rule-row"><span>상태이상 치료 (1단계 소모)</span><button type="button" class="rsx-tilt-chip${cured?' on':''}" data-a="rsxHealCure" data-action="${esc(cur.id)}" data-target="${esc(t)}" data-v="${cured?0:1}" ${!own?'disabled':''}>${cured?'✓ 치료 적용':'치료 안 함'}</button></div>`;
     }
     const spendRow=h.rank>1&&own
       ?`<div class="rsx-rule-row"><span>치유 단계 (총 ${h.budget} HP)</span><span class="rsx-rule-step">`+
@@ -729,7 +735,7 @@ function resolveControlsHtml(cur,d,M,gm,me){
         `<button type="button" data-a="rsxHealSpend" data-action="${esc(cur.id)}" data-v="${Math.min(h.rank,h.spend+1)}" ${h.spend>=h.rank?'disabled':''}>+</button>`+
       `</span></div>`
       :`<div class="rsx-tilt-note">배분 ${usedCost}/${h.budget} HP${usedCost>h.budget?' · ⚠ 총량 초과!':''}</div>`;
-    blocks.push(`<div class="rsx-tilt-box"><div class="rsx-tilt-hd"><span>💚 치유 배분</span><small style="${usedCost>h.budget?'color:#fca5a5':''}">${usedCost}/${h.budget} HP</small></div>${spendRow}${rows}</div>`);
+    blocks.push(`<div class="rsx-tilt-box"><div class="rsx-tilt-hd"><span>💚 ${cur.actor!==me||gm?esc(actorLabel(cur.actor,M))+'의 ':''}치유 배분</span><small style="${usedCost>h.budget?'color:#fca5a5':''}">${usedCost}/${h.budget} HP</small></div>${!own?'<div class="rsx-tilt-note">내가 회복할 부위를 고를 수 있어요. ＋를 누르면 다른 부위 몫에서 옮겨 와요.</div>':''}${spendRow}${rows}</div>`);
     }
   }
 
@@ -743,8 +749,9 @@ function resolveControlsHtml(cur,d,M,gm,me){
   // 3. Analyze weak/res reveal choice
   const tr=bridge?.oreTrait?.(cur.actor,cur)?.trait||{};
   if(own&&(cur.type==='analyze'||['분석','탐지'].includes(tr.name))){
-    const ak=cur.analysisKind||'weak';
-    blocks.push(`<div class="rsx-tilt-box"><div class="rsx-tilt-hd"><span>🔍 분석 공개 항목</span></div><div class="rsx-tilt-chips"><button type="button" class="rsx-tilt-chip${ak==='weak'?' on':''}" data-a="rsxRuleChip" data-action="${esc(cur.id)}" data-field="analysisKind" data-v="weak">약점 공개</button><button type="button" class="rsx-tilt-chip${ak==='res'?' on':''}" data-a="rsxRuleChip" data-action="${esc(cur.id)}" data-field="analysisKind" data-v="res">저항 공개</button></div></div>`);
+    const opts=cur.h<=3?[['weak','약점 1개'],['res','내성 1개'],['trait','특성 1개']]:cur.h<=6?[['weak','모든 약점'],['res','모든 내성'],['trait','부위 1개 특성']]:cur.h<=9?[['aff','모든 약점·내성'],['gimmick','기믹 1개']]:[['gimmick','모든 기믹 (전체 분석)'],['aff','약점·내성·특성']];
+    const ak=opts.some(([k])=>k===cur.analysisKind)?cur.analysisKind:cur.h>=10?'gimmick':cur.h>=7?'aff':'weak';
+    blocks.push(`<div class="rsx-tilt-box"><div class="rsx-tilt-hd"><span>🔍 분석 공개 항목</span></div><div class="rsx-tilt-chips">${opts.map(([k,l])=>`<button type="button" class="rsx-tilt-chip${ak===k?' on':''}" data-a="rsxRuleChip" data-action="${esc(cur.id)}" data-field="analysisKind" data-v="${k}">${l}</button>`).join('')}</div></div>`);
   }
 
   // 4. Cursed Weakness resistance suppression element
@@ -981,7 +988,7 @@ function paintResolveBar(){
 
   const tiltHtml=tiltingHtml(cur,M,gm,me);
   const stagHtml=staggerChoiceHtml(cur,d,M,gm,me);
-  const extraCtrlHtml=resolveControlsHtml(cur,d,M,gm,me);
+  const extraCtrlHtml=resolveControlsHtml(cur,d,M,gm,me)+pendingHealsHtml(cur,d,M,me);
   const myRec=me?d.actors?.[me]:null;
   const canPostAw=!!(myRec?.rolled&&num(bridge?.entityCombat?.(me)?.awesome)>0&&(d.queue||[]).filter(a=>a.actor===me).every(a=>a.status==='ready'&&!a.oneMore));
   const postAwBtn=canPostAw?`<button type="button" class="rsx-btn sec" data-a="orePostAwesome" data-actor="${esc(me)}">✨ 남은 주사위 어썸</button>`:'';

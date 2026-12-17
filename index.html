@@ -6211,7 +6211,7 @@ const AOA_VFX=Object.freeze({impact01:"data:image/avif;base64,AAAAIGZ0eXBhdmlmAA
  };
  window.__VP_oreApply=async function(action){
    if(!action||!['attack','ailment','useful'].includes(action.type)||action.w<(action.allowSingle?1:2))return {blocked:true};
-   const fresh=plBtModel(),actor=plBtFind(action.actor,fresh),target=plBtFind(action.target,fresh);if(!actor||!target||!targetAllowed(action.actor,action.target,action.type))throw Error('선언된 대상을 확인해 줘');
+   const fresh=plBtModel(),actor=plBtFind(action.actor,fresh),target=plBtFind(action.target,fresh);if(!actor||!target||!action.confused&&!targetAllowed(action.actor,action.target,action.type))throw Error('선언된 대상을 확인해 줘');
    const part=actor.kind==='s'?actor.s.parts?.[action.partIndex]:PER(actor.c).parts?.[action.partIndex],trait=action.traitSnapshot||(actor.kind==='s'?parseQualities(part?.q||'').traits||[]:part?.traits||[])[action.traitIndex]||{},ex={...(trait.ex||{})};
    const buffs=action.executionFrozen?(action.effectBuffs||{}):(action.effectBuffs||(actor.kind==='s'?actor.s:PER(actor.c)).buffs||{}),mod=action.executionFrozen?(action.sourceMods||{}):(window.__VPModGet?.(action.actor)||{}),natural=(action.mods?.disablePower?0:Number(ex['위력'])||0)+(Number(mod.power)||0),configured=action.powerBase==null?NaN:Number(action.powerBase);
    const power=(Number.isFinite(configured)&&(!action.multi||action.key===action.rolledKey)&&!action.mods?.disablePower?configured:natural)+(Number(action.mods?.adjPower)||0);
@@ -8093,7 +8093,10 @@ window.__VPImpactV3={bind,applyOne,hitForChar,hitForShadow,acceptResult,adjustAw
  function readRollSet(rec,index){return index<=-1000?looseSets(rec)[-1000-index]:index>=0?rec.roll?.sets?.[index]:index===-3?{w:2,h:1,naturalH:1,ok:true}:null;}
  function usedSetIndices(d,id,exclude=''){return new Set((d.queue||[]).filter(q=>q.actor===id&&q.id!==exclude).map(q=>q.originSetIndex??q.setIndex).filter(i=>i!=null&&i>=0));}
  function ruleScopeAction(a,d){return {...a,flowActionId:a.id,id:a.id+(a.attempt?'_attempt_'+a.attempt:''),round:d.round,epoch:d.epoch};}
- function outcomeEvent(a,d,opt){return window.__VP_oreEvent(ruleScopeAction(a,d),{...opt,single:opt.single??!!a.allowSingle,targetMode:opt.targetMode||(opt.kind==='heal'?'persona':opt.target===a.actor&&actionIsHuman(a)?'human':a.targetStates?.[opt.target||a.target]?.mode||defenderMode(opt.target||a.target))});}
+ // 대기 · 도구 사용 중인 PC는 그 라운드에 인간으로 맞지만, 지속 효과까지 인간 쪽에 저장하면 다음 라운드에 페르소나로 싸울 때 사라진 것처럼 된다.
+ const PERSONA_STATE_KINDS=new Set(['useful','oreNavMark','oreNullify','oreAttune','oreAwesomeGain','oreJinx','oreImmobilize','oreInduce','oreSleep','orePolymorph','oreRefresh','oreRevoke']);
+ function stateMode(kind,id){const r=actorRef(id),P=r?.kind==='c'?PER(r.c):null;if(!P)return '';if(kind==='oreRevive')return 'persona';if(kind==='oreCure')return P.ailment?'persona':'';return PERSONA_STATE_KINDS.has(kind)&&!oreShattered(P)?'persona':'';}
+ function outcomeEvent(a,d,opt){return window.__VP_oreEvent(ruleScopeAction(a,d),{...opt,single:opt.single??!!a.allowSingle,targetMode:opt.targetMode||stateMode(opt.kind||a.type,opt.target||a.target)||(opt.kind==='heal'?'persona':opt.target===a.actor&&actionIsHuman(a)?'human':a.targetStates?.[opt.target||a.target]?.mode||defenderMode(opt.target||a.target))});}
  function supportTargets(a){
    const primary=a.target||a.actor,cap=a.always?1:1+Math.max(0,nint(actionEx(a.actor,a)['범위'])),pool=model().order.map(o=>o.id).filter(id=>sideOf(id)===sideOf(primary));
    if(Array.isArray(a.targets)&&a.targets.length)return [...new Set([primary,...a.targets.filter(id=>pool.includes(id))])].slice(0,cap);
@@ -8469,7 +8472,18 @@ window.__VPImpactV3={bind,applyOne,hitForChar,hitForShadow,acceptResult,adjustAw
    });
  }
 
- async function healSlice(el,cure=false){const s=scopeNow(),id=String(el.dataset.action||''),target=String(el.dataset.target||'');if(!ready()||ore.data.phase!=='resolve')return;await txn(d=>{if(!sameScope(s,d)||d.phase!=='resolve'||d.healPlans?.[id])return;const a=d.queue?.find(a=>a.id===id);if(!a||a.type!=='heal'||!['ready','error'].includes(a.status)||a.actor!==ownActor()&&!gm()||!supportTargets(a).includes(target))return;if(cure){a.healCures||={};a.healCures[target]=!!el.checked;}else{const part=Number(el.dataset.part),n=Number(el.value);if(!Number.isInteger(part)||part<0||part>=orePartCount(target)||!Number.isInteger(n)||n<0)return;a.healSlices||={};a.healSlices[target]||={};a.healSlices[target][part]=n;}if(a.status==='error'){a.status='ready';a.error='';}return d;});}
+ // 치유 배분: 처음 손댈 때 자동 배분을 그대로 옮겨 담고(다른 부위 · 다른 대상의 몫이 사라지지 않게), 총량을 넘으면 같은 대상의 다른 부위에서 덜어 온다
+ function seedHeal(a){
+   if(a.healSlices||a.healCures)return;const entries=healingChoices(a).entries;a.healSlices={};
+   for(const e of entries){if(!(e.amount>0))continue;if(e.mode==='cure'){a.healCures||={};a.healCures[e.target]=true;}else{a.healSlices[e.target]||={};a.healSlices[e.target][e.part]=e.amount;}}
+ }
+ const healCost=h=>h.entries.reduce((n,e)=>n+(e.amount>0?(e.mode==='cure'?h.per:e.dead?h.per+e.amount-1:e.amount):0),0);
+ function fitHeal(a,target,keep){
+   for(let i=0;i<200;i++){const h=healingChoices(a);if(healCost(h)<=h.budget)return true;
+     const e=h.entries.filter(e=>(target==null||e.target===target)&&e.mode!=='cure'&&e.part!==keep&&e.amount>0).sort((x,y)=>y.amount-x.amount)[0];if(!e)return false;a.healSlices[e.target][e.part]=e.amount-1;}
+   return false;
+ }
+ async function healSlice(el,cure=false){const s=scopeNow(),id=String(el.dataset.action||''),target=String(el.dataset.target||'');if(!ready()||ore.data.phase!=='resolve')return;await txn(d=>{if(!sameScope(s,d)||d.phase!=='resolve'||d.healPlans?.[id])return;const a=d.queue?.find(a=>a.id===id);if(!a||a.type!=='heal'||!['ready','error'].includes(a.status)||a.actor!==ownActor()&&!gm()&&(cure||target!==ownActor())||!supportTargets(a).includes(target))return;seedHeal(a);if(cure){a.healCures||={};a.healCures[target]=!!el.checked;if(el.checked&&!fitHeal(a,target,null))return say('치료에 쓸 치유 단계가 모자라. 치유 단계를 늘리거나 다른 대상의 배분을 줄여 줘',true);}else{const part=Number(el.dataset.part),n=Number(el.value);if(!Number.isInteger(part)||part<0||part>=orePartCount(target)||!Number.isInteger(n)||n<0)return;a.healSlices||={};a.healSlices[target]||={};const was=nint(a.healSlices[target][part]);a.healSlices[target][part]=n;if(n>was&&!fitHeal(a,target,part))return say('남은 회복량이 모자라. 다른 대상에게 배분한 몫을 먼저 줄여 줘',true);}if(a.status==='error'){a.status='ready';a.error='';}return d;});}
 
  async function reportBlocked(a,d,target=a.target){
    const blocks=(a.blockedBy||[]).filter(b=>b.target===target&&nint(b.count)>0);if(!blocks.length)return;
@@ -8536,7 +8550,7 @@ window.__VPImpactV3={bind,applyOne,hitForChar,hitForShadow,acceptResult,adjustAw
    if(uKind==='revive'){
      const tgt=a.target||a.actor,ac=entityCombat(a.actor),revDiff=Math.min(9,nint(ac.reviveCount)*3);
      const ref=actorRef(a.actor),P=ref?.kind==='c'?PER(ref.c):null;
-     const healRanks=P?(P.parts||[]).reduce((sum,pt)=>sum+(pt.traits||[]).reduce((s2,tr)=>s2+nint(tr.ex?.['치유']),0),0):0;
+     const healRanks=P?(P.parts||[]).reduce((sum,pt)=>sum+(pt.traits||[]).reduce((s2,tr)=>s2+(tr.type==='치유'?Math.max(1,intRule(tr.rank)||intRule(tr.ex?.['치유'])):nint(tr.ex?.['치유'])),0),0):0;
      const res=await outcomeEvent(a,d,{id:'ore_revive_'+d.epoch+'_'+d.round+'_'+a.id+'_'+tgt,target:tgt,kind:'oreRevive',w:a.w,h:a.h,reviveDiff:revDiff,healRanks,traitName:uLabel});
      if(res?.reviveOk)await outcomeEvent(a,d,{id:'ore_revtrack_'+d.epoch+'_'+d.round+'_'+a.id,target:a.actor,kind:'oreReviveTrack',w:2,h:1,partIndex:a.partIndex??0,recoil:revDiff>=9?a.w*2:0});
      return res;
@@ -8583,16 +8597,17 @@ window.__VPImpactV3={bind,applyOne,hitForChar,hitForShadow,acceptResult,adjustAw
      const extraPw=(ac.gigantic?.rounds>0?nint(ac.gigantic.bonus):0)+(ac.overdrive?.uses>0?1:0);
      if(extraPw>0)atkAction={...atkAction,mods:{...(atkAction.mods||{}),adjPower:nint(atkAction.mods?.adjPower)+extraPw}};
      if(ac.mental?.kind==='혼란'&&ac.mental.rounds>0){
-       const roll=1+Math.floor(Math.random()*10);
+       // 저장에 실패해 재시도해도 같은 결과가 나오게 한 번만 굴려 기록한다
+       const ctx=await FB.ref.child('play/oreAreaRolls/'+d.epoch+'_'+d.round+'_'+a.id+'/confusion').transaction(old=>old||{roll:1+Math.floor(Math.random()*10),pick:Math.random()},undefined,false),cv=ctx.snapshot.val()||{},roll=nint(cv.roll,10),at=list=>list[Math.min(list.length-1,Math.floor(Number(cv.pick||0)*list.length))];
        if(roll<=3){
          const allies=oreSideFriends(a.actor).filter(id=>id!==a.actor);
-         const pick=allies.length?allies[Math.floor(Math.random()*allies.length)]:a.actor;
-         atkAction={...atkAction,target:pick};
+         const pick=allies.length?at(allies):a.actor;
+         a.target=pick;atkAction={...atkAction,target:pick,confused:true};
          await systemNotice(`🌀 ${a.name} 혼란 주사위 ${roll} → 아군 ${actorName(pick)}에게 오폭!`,'conf_'+d.epoch+'_'+d.round+'_'+a.id);
        }else if(roll<=6){
          const foes=oreSideTargets(a.actor);
-         const pick=foes.length?foes[Math.floor(Math.random()*foes.length)]:a.target;
-         atkAction={...atkAction,target:pick};
+         const pick=foes.length?at(foes):a.target;
+         a.target=pick;atkAction={...atkAction,target:pick};
          await systemNotice(`🌀 ${a.name} 혼란 주사위 ${roll} → 무작위 적 ${actorName(pick)}에게 향함!`,'conf_'+d.epoch+'_'+d.round+'_'+a.id);
        }else{
          await systemNotice(`🌀 ${a.name} 혼란 주사위 ${roll} → 정상 공격`,'conf_'+d.epoch+'_'+d.round+'_'+a.id);
@@ -8695,7 +8710,7 @@ window.__VPImpactV3={bind,applyOne,hitForChar,hitForShadow,acceptResult,adjustAw
  async function finishRound(){if(!gm()||!ready()||ore.data.phase!=='resolve')return;if((ore.data.queue||[]).some(a=>a.status!=='done'))return say('남은 행동을 먼저 처리해 줘',true);const scope=scopeNow();await txn(d=>{if(!sameScope(scope,d))return;for(const v of Object.values(d.oneMore||{}))v.credits=0;return d;});await step();}
  async function creditFromOutcome(a,d,result){
    if(a.failed||a.type!=='attack')return;const list=Array.isArray(result)?result:[result],targets=new Map();
-   for(const r of list){if(!r||r.blocked)continue;const target=r.target||a.target,weak=nint(r.dmg)>0&&r.aff==='weak';if(weak||r.brokenParts?.length)targets.set(target,{...r,aff:weak||targets.get(target)?.aff==='weak'?'weak':'',brokenParts:[...new Set([...(targets.get(target)?.brokenParts||[]),...(r.brokenParts||[])])]});}
+   for(const r of list){if(!r||r.blocked)continue;const target=r.target||a.target,weak=nint(r.dmg)>0&&r.aff==='weak';if(sideOf(target)===sideOf(a.actor))continue;if(weak||r.brokenParts?.length)targets.set(target,{...r,aff:weak||targets.get(target)?.aff==='weak'?'weak':'',brokenParts:[...new Set([...(targets.get(target)?.brokenParts||[]),...(r.brokenParts||[])])]});}
    if(!targets.size)return;
    if(nint(actionEx(a.actor,a)['범위'])>0){await txn(old=>{if(old?.epoch!==d.epoch||old.round!==d.round)return;const hits=[...targets].filter(([t,r])=>r.aff==='weak'&&!actorRef(t)?.s?.greater||r.brokenParts?.length);if(!hits.length)return;const weak=hits.some(([,r])=>r.aff==='weak');awardCredit(old,a.actor,weak?'범위 공격 · 약점 또는 부위 파괴':'범위 공격 · 부위 파괴','hit_'+a.id+'_area',hits[0][0],1);const rec=old.oneMore[a.actor];rec.victims||=[];for(const [t] of hits)if(!rec.victims.includes(t))rec.victims.push(t);return old;});return;}
    await txn(old=>{if(old?.epoch!==d.epoch||old.round!==d.round)return;for(const [target,r] of targets)awardCredit(old,a.actor,r.aff==='weak'?'약점 공격·부위 파괴':'부위 파괴','hit_'+a.id+'_'+target,target,(r.aff==='weak'&&!actorRef(target)?.s?.greater?1:0)+(r.brokenParts?.length||0));return old;});
@@ -8734,7 +8749,9 @@ window.__VPImpactV3={bind,applyOne,hitForChar,hitForShadow,acceptResult,adjustAw
      const family=actionFamily(next),speed=next.chainSpeed??next.speed,height=next.chainHeight??next.h,priority=nint(next.priority);
      const ids=new Set((d.queue||[]).filter(a=>a.status==='ready'&&(a.id===next.id||actionFamily(a)===family)).map(a=>a.id));
      for(const a of d.queue||[])if(a.status==='ready'&&a.sprayGroup&&ids.has(a.id))for(const b of d.queue)if(actionFamily(b)===actionFamily(a)&&b.status==='ready')ids.add(b.id);
-     for(const a of d.queue||[])if(ids.has(a.id)&&!a.failed){const reason=actionRequiresGM(a);if(reason)return say(a.name+' · '+reason,true);}
+     for(const a of d.queue||[])if(ids.has(a.id)&&!a.failed){const reason=actionRequiresGM(a);if(reason)return say(a.name+' · '+reason,true);
+       // 처리를 시작한 뒤에는 설정을 못 바꾸므로, 속성이 비어 있으면 시작하기 전에 멈춰 세운다
+       if(isEarlyControl(a)&&!a.execution&&!controlReady(a))return say(a.name+' · 제어할 속성을 먼저 골라 줘 (예: 화염)',true);}
      const controlWait=controlRequests(d,(d.queue||[]).filter(a=>ids.has(a.id)));if(controlWait.length){await txn(old=>{if(!sameScope(s,old))return;old.pendingControl=controlWait;return old;});return say('제어 어썸을 조정하거나 사용하지 않고 넘겨 줘');}
      const pending=defenseRequests(d,(d.queue||[]).filter(a=>ids.has(a.id)));if(pending.some(p=>p.choice==null)){await txn(old=>{if(!sameScope(s,old))return;old.pendingDefense=pending;return old;});return say('방어 · 방어자가 상쇄할 주사위 또는 넘기기를 선택해 줘');}
      const claim='claim_'+now().toString(36)+'_'+Math.random().toString(36).slice(2),reserved=[];
@@ -8902,18 +8919,18 @@ window.__VPImpactV3={bind,applyOne,hitForChar,hitForShadow,acceptResult,adjustAw
    }return html;
  }
  function healingUI(a){
-   const h=healingChoices(a);let html=`<p>회복 총량 ${h.budget} HP (${h.spend}단계 × ${h.per}) · 소생 1 HP와 치료는 각각 1단계를 써. 여러 부위에 배분한 합계를 확인해 줘.</p>`;
+   const h=healingChoices(a),mine=a.actor===ownActor()||gm(),off=t=>mine||t===ownActor()?'':'disabled';let html=`<p>회복 총량 ${h.budget} HP (${h.spend}단계 × ${h.per}) · 소생 1 HP와 치료는 각각 1단계를 써. 여러 부위에 배분한 합계를 확인해 줘.</p>`;
    for(const target of supportTargets(a)){const r=actorRef(target),p=r?.kind==='c'?PER(r.c):r?.s,choices=h.entries.filter(e=>e.target===target);
      html+=`<div><b>${escOre(actorName(target))}</b>`;
-     for(const [i,part] of (p?.parts||[]).entries()){const value=a.healSlices?.[target]?.[i]??(choices.find(e=>e.part===i&&e.mode!=='cure')?.amount||0);html+=`<label>${escOre(part.name||'부위 '+(i+1))} HP <input type="number" min="0" max="${h.budget}" value="${value}" data-action="${escOre(a.id)}" data-target="${escOre(target)}" data-part="${i}" onchange="A.oreHealSlice(this)"></label>`;}
-     html+=`<label><input type="checkbox" data-action="${escOre(a.id)}" data-target="${escOre(target)}" ${a.healCures?.[target]?'checked':''} onchange="A.oreHealCure(this)"> 상태이상 치료</label></div>`;
+     for(const [i,part] of (p?.parts||[]).entries()){const value=a.healSlices?.[target]?.[i]??(choices.find(e=>e.part===i&&e.mode!=='cure')?.amount||0);html+=`<label>${escOre(part.name||'부위 '+(i+1))} HP <input type="number" min="0" max="${h.budget}" value="${value}" data-action="${escOre(a.id)}" data-target="${escOre(target)}" data-part="${i}" onchange="A.oreHealSlice(this)" ${off(target)}></label>`;}
+     html+=`<label><input type="checkbox" data-action="${escOre(a.id)}" data-target="${escOre(target)}" ${a.healCures?.[target]?'checked':''} ${mine?'':'disabled'} onchange="A.oreHealCure(this)"> 상태이상 치료</label></div>`;
    }
-   html+=`<label>치유 단계 <input type="number" min="1" max="${h.rank}" value="${h.spend}" data-action="${escOre(a.id)}" onchange="A.oreHealSpend(this)"></label>`;return html;
+   html+=`<label>치유 단계 <input type="number" min="1" max="${h.rank}" value="${h.spend}" data-action="${escOre(a.id)}" ${mine?'':'disabled'} onchange="A.oreHealSpend(this)"></label>`;return html;
  }
  function taskRulesUI(a,d){
    const own=a.actor===ownActor()||gm(),targetMine=a.target===ownActor()||gm(),ex=actionEx(a.actor,a);let html='';
+   if(a.type==='heal'&&(own||supportTargets(a).includes(ownActor())))html+=healingUI(a);
    if(own){
-     if(a.type==='heal')html+=healingUI(a);
      if(isEarlyControl(a))html+=`<label>제어 속성 ${ruleSelect(a,'controlElem',[['','속성 선택'],...['물리','화염','빙결','전격','질풍','염동','핵열','축복','주원','만능'].map(k=>[k,k])],a.controlElem||controlElement(a))}</label>`;
      if(['guard','defense'].includes(a.type))html+=`<label><input type="checkbox" data-action="${escOre(a.id)}" data-field="holdDefense" ${a.holdDefense?'checked':''} onchange="A.oreRuleConfig(this)"> 이 방어 세트를 자동 소모하지 않기</label>`;
      if(a.status==='blocked')html+=`<p>방어로 막혔어. 보조 세트를 사용하거나 남은 공격을 넘겨 줘.</p><button data-a="oreBackupPass" data-action="${escOre(a.id)}">이 공격 넘기기</button>`;
@@ -8960,10 +8977,10 @@ window.__VPImpactV3={bind,applyOne,hitForChar,hitForShadow,acceptResult,adjustAw
  async function cancelAction(el){const s=scopeNow(),id=String(el.dataset.action||'');if(!gm()||!ready()||ore.data.phase!=='resolve')return;return await txn(d=>{if(!sameScope(s,d)||d.phase!=='resolve')return;const a=d.queue?.find(a=>a.id===id);if(!a||!['ready','error','blocked',...(['guard','defense'].includes(a.type)?['done']:[])].includes(a.status))return;a.cancelled=true;a.cancelNote=String(document.getElementById('oreManualNote_'+id)?.value||'GM: 남은 효과 취소').slice(0,400);a.status='done';return d;});}
  async function healPartChange(el){
    if(!ready()||ore.data.phase!=='resolve'||el.value==='')return;const id=String(el.dataset.action||''),target=String(el.dataset.target||''),ix=Number(el.value),a=ore.data.queue?.find(x=>x.id===id);
-   if(!a||a.type!=='heal'||!Number.isInteger(ix)||ix<0||ix>=orePartCount(target)||!supportTargets(a).includes(target)||!gm()&&a.actor!==ownActor())return;
+   if(!a||a.type!=='heal'||!Number.isInteger(ix)||ix<0||ix>=orePartCount(target)||!supportTargets(a).includes(target)||!gm()&&a.actor!==ownActor()&&target!==ownActor())return;
    await txn(old=>{if(old?.healPlans?.[id])return;const q=old?.queue?.find(x=>x.id===id);if(q?.status!=='ready'&&q?.status!=='error')return;q.healParts||={};q.healParts[target]=ix;if(target===q.target)q.healPart=ix;return old;});
  }
- async function healSpentChange(el){if(!ready()||ore.data.phase!=='resolve')return;const act=String(el.dataset.action||''),v=Number(el.value);const a=ore.data.queue.find(x=>x.id===act);if(!a||!gm()&&a.actor!==ownActor())return;await txn(old=>{const q=old?.queue?.find(x=>x.id===act);if(!old?.healPlans?.[act]&&(q?.status==='ready'||q?.status==='error')){q.mods||={};q.mods.healSpend=v;return old}})}
+ async function healSpentChange(el){if(!ready()||ore.data.phase!=='resolve')return;const act=String(el.dataset.action||''),v=Number(el.value);const a=ore.data.queue.find(x=>x.id===act);if(!a||!gm()&&a.actor!==ownActor())return;await txn(old=>{const q=old?.queue?.find(x=>x.id===act);if(!old?.healPlans?.[act]&&(q?.status==='ready'||q?.status==='error')){q.mods||={};q.mods.healSpend=v;if(q.healSlices)fitHeal(q,null,null);return old}})}
  async function retargetAction(el){if(!ready()||ore.data.phase!=='resolve')return;
    const actionId=String(el.dataset.action||''),target=String(el.value||'');const a=(ore.data.queue||[]).find(x=>x.id===actionId);
    if(!a||a.type!=='attack'||a.status!=='ready'||(!gm()&&a.actor!==ownActor())||!oreSideTargets(a.actor).includes(target))return say('처리 전 공격 대상만 변경할 수 있어',true);
@@ -9172,8 +9189,9 @@ window.__VPImpactV3={bind,applyOne,hitForChar,hitForShadow,acceptResult,adjustAw
  function controlElement(a){const t=oreTrait(a.actor,a).trait,n=String(t.name||a.label||''),m=n.match(/^제어\s*[\[(（]([^\])）]+)[\])）]/);return String(a.controlElem||t.controlElem||m?.[1]||n.replace(/^제어\s*/,'')||t.elem||'').trim();}
  function actionElement(a){return String(oreTrait(a.actor,a).trait.elem||'물리');}
  async function systemNotice(text,id){try{await window.__VPSystemNotice?.send(text,{id,round:ore.data?.round});}catch(e){say('공유 알림 저장 실패: '+e.message,true);}}
+ const controlReady=a=>{const e=controlElement(a);return !!e&&!/^(?:속성|속성\s*또는\s*힘|힘)$/.test(e);};
  async function applyControl(a,d){
-   const elem=controlElement(a);if(!elem||/^(?:속성|속성\s*또는\s*힘|힘)$/.test(elem))throw Error('제어할 실제 속성을 선택해 줘 (예: 화염)');
+   const elem=controlElement(a);if(!controlReady(a))throw Error('제어할 실제 속성을 선택해 줘 (예: 화염)');
    const poolId='control_'+d.epoch+'_'+d.round+'_'+a.id;
    const ok=await txn(old=>{if(old?.epoch!==d.epoch||old.round!==d.round||old.phase!=='resolve')return;old.controlPools||={};if(!old.controlPools[poolId])old.controlPools[poolId]={id:poolId,actor:a.actor,elem,amount:Math.max(0,a.w-1),source:a.id,at:now()};return old;});
    if(ok)await systemNotice(`${a.name} · 제어 [${elem}] 즉시 발동 · 다음 ${elem} 공격/방어 1회에 어썸 ${Math.max(0,a.w-1)}개`,poolId);
@@ -36829,19 +36847,25 @@ function tiltingHtml(cur,M,gm,me){
   `</div>`;
 }
 
+// 아직 차례가 오지 않은 치유도 미리 배분할 수 있게, 나와 관계있는 치유를 이어서 보여 준다
+function pendingHealsHtml(cur,d,M,me){
+  if(!me)return '';
+  return (d?.queue||[]).filter(a=>a.id!==cur?.id&&a.type==='heal'&&a.status==='ready'&&(a.actor===me||(B()?.supportTargets?.(a)||[]).includes(me)))
+    .map(a=>resolveControlsHtml(a,d,M,false,me)).join('');
+}
 function resolveControlsHtml(cur,d,M,gm,me){
-  if(!cur||cur.status!=='ready'||cur.failed||cur.execution)return '';
+  if(!cur||!(cur.status==='ready'||cur.type==='heal'&&cur.status==='error')||cur.failed&&cur.type!=='heal'||cur.execution)return '';
   const bridge=B(),own=gm||cur.actor===me;
   const blocks=[];
 
   // 1. Heal part HP distribution & ailment cure
   if(cur.type==='heal'&&bridge?.healingChoices&&bridge?.supportTargets){
     const h=bridge.healingChoices(cur),tgts=bridge.supportTargets(cur);
-    if(own){
+    if(own||tgts.includes(me)){
     let rows='',usedCost=0;
     for(const e of h.entries||[]){if(e.amount>0)usedCost+=e.mode==='cure'||e.dead?h.per+Math.max(0,(e.amount||1)-1):e.amount;}
     for(const t of tgts){
-      const canEdit=own;
+      const canEdit=own||t===me;   // 치유받는 쪽은 자기 부위 배분만 바꿀 수 있다
       const r=plBtFind(t,M),p=r?.kind==='c'?PER(r.c):r?.s;
       const choices=(h.entries||[]).filter(e=>e.target===t);
       rows+=`<div style="font:800 11px/1.2 sans-serif;color:#7dd3fc;margin-top:2px">${esc(actorLabel(t,M))}</div>`;
@@ -36856,7 +36880,7 @@ function resolveControlsHtml(cur,d,M,gm,me){
         `</span></div>`;
       }
       const cured=!!cur.healCures?.[t];
-      rows+=`<div class="rsx-rule-row"><span>상태이상 치료 (1단계 소모)</span><button type="button" class="rsx-tilt-chip${cured?' on':''}" data-a="rsxHealCure" data-action="${esc(cur.id)}" data-target="${esc(t)}" data-v="${cured?0:1}" ${!canEdit?'disabled':''}>${cured?'✓ 치료 적용':'치료 안 함'}</button></div>`;
+      rows+=`<div class="rsx-rule-row"><span>상태이상 치료 (1단계 소모)</span><button type="button" class="rsx-tilt-chip${cured?' on':''}" data-a="rsxHealCure" data-action="${esc(cur.id)}" data-target="${esc(t)}" data-v="${cured?0:1}" ${!own?'disabled':''}>${cured?'✓ 치료 적용':'치료 안 함'}</button></div>`;
     }
     const spendRow=h.rank>1&&own
       ?`<div class="rsx-rule-row"><span>치유 단계 (총 ${h.budget} HP)</span><span class="rsx-rule-step">`+
@@ -36865,7 +36889,7 @@ function resolveControlsHtml(cur,d,M,gm,me){
         `<button type="button" data-a="rsxHealSpend" data-action="${esc(cur.id)}" data-v="${Math.min(h.rank,h.spend+1)}" ${h.spend>=h.rank?'disabled':''}>+</button>`+
       `</span></div>`
       :`<div class="rsx-tilt-note">배분 ${usedCost}/${h.budget} HP${usedCost>h.budget?' · ⚠ 총량 초과!':''}</div>`;
-    blocks.push(`<div class="rsx-tilt-box"><div class="rsx-tilt-hd"><span>💚 치유 배분</span><small style="${usedCost>h.budget?'color:#fca5a5':''}">${usedCost}/${h.budget} HP</small></div>${spendRow}${rows}</div>`);
+    blocks.push(`<div class="rsx-tilt-box"><div class="rsx-tilt-hd"><span>💚 ${cur.actor!==me||gm?esc(actorLabel(cur.actor,M))+'의 ':''}치유 배분</span><small style="${usedCost>h.budget?'color:#fca5a5':''}">${usedCost}/${h.budget} HP</small></div>${!own?'<div class="rsx-tilt-note">내가 회복할 부위를 고를 수 있어요. ＋를 누르면 다른 부위 몫에서 옮겨 와요.</div>':''}${spendRow}${rows}</div>`);
     }
   }
 
@@ -36879,8 +36903,9 @@ function resolveControlsHtml(cur,d,M,gm,me){
   // 3. Analyze weak/res reveal choice
   const tr=bridge?.oreTrait?.(cur.actor,cur)?.trait||{};
   if(own&&(cur.type==='analyze'||['분석','탐지'].includes(tr.name))){
-    const ak=cur.analysisKind||'weak';
-    blocks.push(`<div class="rsx-tilt-box"><div class="rsx-tilt-hd"><span>🔍 분석 공개 항목</span></div><div class="rsx-tilt-chips"><button type="button" class="rsx-tilt-chip${ak==='weak'?' on':''}" data-a="rsxRuleChip" data-action="${esc(cur.id)}" data-field="analysisKind" data-v="weak">약점 공개</button><button type="button" class="rsx-tilt-chip${ak==='res'?' on':''}" data-a="rsxRuleChip" data-action="${esc(cur.id)}" data-field="analysisKind" data-v="res">저항 공개</button></div></div>`);
+    const opts=cur.h<=3?[['weak','약점 1개'],['res','내성 1개'],['trait','특성 1개']]:cur.h<=6?[['weak','모든 약점'],['res','모든 내성'],['trait','부위 1개 특성']]:cur.h<=9?[['aff','모든 약점·내성'],['gimmick','기믹 1개']]:[['gimmick','모든 기믹 (전체 분석)'],['aff','약점·내성·특성']];
+    const ak=opts.some(([k])=>k===cur.analysisKind)?cur.analysisKind:cur.h>=10?'gimmick':cur.h>=7?'aff':'weak';
+    blocks.push(`<div class="rsx-tilt-box"><div class="rsx-tilt-hd"><span>🔍 분석 공개 항목</span></div><div class="rsx-tilt-chips">${opts.map(([k,l])=>`<button type="button" class="rsx-tilt-chip${ak===k?' on':''}" data-a="rsxRuleChip" data-action="${esc(cur.id)}" data-field="analysisKind" data-v="${k}">${l}</button>`).join('')}</div></div>`);
   }
 
   // 4. Cursed Weakness resistance suppression element
@@ -37117,7 +37142,7 @@ function paintResolveBar(){
 
   const tiltHtml=tiltingHtml(cur,M,gm,me);
   const stagHtml=staggerChoiceHtml(cur,d,M,gm,me);
-  const extraCtrlHtml=resolveControlsHtml(cur,d,M,gm,me);
+  const extraCtrlHtml=resolveControlsHtml(cur,d,M,gm,me)+pendingHealsHtml(cur,d,M,me);
   const myRec=me?d.actors?.[me]:null;
   const canPostAw=!!(myRec?.rolled&&num(bridge?.entityCombat?.(me)?.awesome)>0&&(d.queue||[]).filter(a=>a.actor===me).every(a=>a.status==='ready'&&!a.oneMore));
   const postAwBtn=canPostAw?`<button type="button" class="rsx-btn sec" data-a="orePostAwesome" data-actor="${esc(me)}">✨ 남은 주사위 어썸</button>`:'';

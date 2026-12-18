@@ -20660,10 +20660,10 @@ Object.assign(window.VPD_ART||(window.VPD_ART={}),{"cut-p3": "assets/dial-cut-p3
    if(DEX.el)return;const th=V.theme(),o=document.createElement('div');o.id='vdex';o.className='vp11-ov vdex th-'+th;o.setAttribute('role','dialog');o.setAttribute('aria-label','인물전서');
    o.innerHTML=`<div class="vb">${V.backdrop(th,'dex')}</div><div class="vd-in"><section class="vd-left"><header class="vd-hd"><h2>인물전서</h2><div class="vd-chipsbar"></div></header><div class="vd-grid"></div><footer class="vd-pager"></footer></section>
      <section class="vd-detail" aria-live="polite"></section><button type="button" class="vp11-btn vd-x" data-a="vdClose"><span>닫기</span></button></div>`;
-   o.style.setProperty('--vdex-top',topOff()+'px');V.wipe(()=>{document.body.append(o);DEX.el=o;document.documentElement.classList.add('vdex-on');tabMark();paint(true)},{theme:th});
+   o.style.setProperty('--vdex-top',topOff()+'px');(window.__VT_swap?f=>window.__VT_swap('dex',f):f=>V.wipe(f,{theme:th}))(()=>{document.body.append(o);DEX.el=o;document.documentElement.classList.add('vdex-on');tabMark();paint(true)});
  }
  // quick: another screen's own transition already covers the change, so no second wipe
- const close=quick=>{const o=DEX.el;if(!o)return;DEX.el=null;DEX.scroll++;tabMark();const gone=()=>{o.remove();if(!DEX.el)document.documentElement.classList.remove('vdex-on')};if(quick===true)gone();else V.wipe(gone,{theme:o.className.match(/th-(p\d)/)?.[1]})};
+ const close=quick=>{const o=DEX.el;if(!o)return;DEX.el=null;DEX.scroll++;tabMark();const gone=()=>{o.remove();if(!DEX.el)document.documentElement.classList.remove('vdex-on')};if(quick===true)gone();else if(window.__VT_swap)window.__VT_swap(PL.tab,gone);else V.wipe(gone,{theme:o.className.match(/th-(p\d)/)?.[1]})};// same themed change as switching screens, labelled with the screen you go back to
  addEventListener('keydown',ev=>{if(!DEX.el||M.open)return;if(ev.key==='Escape')close();else if(ev.key==='ArrowRight')A.vdPage({dataset:{v:'1'}});else if(ev.key==='ArrowLeft')A.vdPage({dataset:{v:'-1'}})});
  V.onTheme(()=>{if(DEX.el){DEX.el.className='vp11-ov vdex th-'+V.theme();DEX.el.querySelector('.vd-grid')._sig='';paint(true)}});
 
@@ -21813,16 +21813,16 @@ Object.assign(window.VPD_ART||(window.VPD_ART={}),{"cut-p3": "assets/dial-cut-p3
   }
   /* themed screen change (desktop): P5 red slash bands, P3 a water ripple, P4 a TV switching channel.
      `then` runs while the screen is fully covered; phones keep the plain card. */
-  const SWAP = { talk: ['STANDING', '스탠딩'], battle: ['BATTLE', '전투'], town: ['TOWN MAP', '타운맵'], cal: ['CALENDAR', '캘린더'] };
+  const SWAP = { talk: ['STANDING', '스탠딩'], battle: ['BATTLE', '전투'], town: ['TOWN MAP', '타운맵'], cal: ['CALENDAR', '캘린더'], dex: ['ARCHIVE', '인물전서'] };
   function swap(to, then) {
     const th = ['p3', 'p4', 'p5'].includes(document.documentElement.dataset.theme) ? document.documentElement.dataset.theme : 'p5';
-    if (innerWidth <= 760 || matchMedia('(prefers-reduced-motion:reduce)').matches || !SWAP[to]) return cut(NAMES[to] || '', then);
+    if (innerWidth <= 760 || matchMedia('(prefers-reduced-motion:reduce)').matches || !SWAP[to]) return cut(NAMES[to] || SWAP[to]?.[1] || '', then);
     document.querySelector('.vt-swap')?.remove();
     const el = document.createElement('div'); el.className = `vt-swap th-${th}`; el.setAttribute('aria-hidden', 'true');
     const [en, ko] = SWAP[to];
     el.innerHTML = th === 'p5' ? `<i class="b r"></i><i class="b k"></i><i class="b w"></i><b class="lb"><span>${en}</span><small>${ko}</small></b>`
       : th === 'p3' ? `<i class="fill"></i><i class="ring"></i><i class="ring r2"></i><i class="ring r3"></i><b class="lb"><span>${en}</span><small>${ko}</small></b>`
-      : `<canvas></canvas><i class="scan"></i><b class="lb"><em>CH ${({ talk: 1, battle: 2, town: 3, cal: 4 })[to]}</em><span>${en}</span><small>${ko}</small></b>`;
+      : `<canvas></canvas><i class="scan"></i><b class="lb"><em>CH ${({ talk: 1, battle: 2, town: 3, cal: 4, dex: 5 })[to]}</em><span>${en}</span><small>${ko}</small></b>`;
     document.body.append(el);
     let raf = 0;
     if (th === 'p4') {  // static noise for the channel change
@@ -21836,6 +21836,7 @@ Object.assign(window.VPD_ART||(window.VPD_ART={}),{"cut-p3": "assets/dial-cut-p3
     setTimeout(() => { try { then() } finally { el.classList.add('out') } }, T[0]);
     setTimeout(() => { cancelAnimationFrame(raf); el.remove() }, T[1]);
   }
+  window.__VT_swap = swap;  // 인물전서 (vp11-dex) opens and closes with this same themed change
   function follow() {
     if (master() || PL.tab === live || !shown()) return plDirty('all');
     const to = live, f = document.activeElement, typing = f && /^(INPUT|TEXTAREA)$/.test(f.tagName);

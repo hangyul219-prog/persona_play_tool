@@ -29609,6 +29609,34 @@ html[data-theme="p3"] #vpMenu .vc.on .pm-ko::after{content:"";position:absolute;
 @media (prefers-reduced-motion:reduce){html[data-theme="p3"] #vpMenu .vc.on::after,html[data-theme="p3"] #vpMenu .vc.on .pm-no::after{animation:none}}
 html[data-theme="p3"] #vpMenu .vc.on .vc-sub{display:block;position:absolute;left:100%;top:50%;translate:-30px -50%;white-space:nowrap;font:700 11px/1 'Noto Sans KR',sans-serif;color:#1d4fb8;opacity:.9}
 @keyframes pmInP3{from{opacity:0;translate:-40px 0}}
+.pm-big{display:none}
+html[data-theme="p3"] .pm-big{display:block;position:fixed;inset:0;pointer-events:none;z-index:2147480499;overflow:hidden}
+html[data-theme="p3"] #vpMenu .pm-big.in{position:absolute;z-index:0}
+html[data-theme="p3"] #vpMenu .pm-head{display:none}
+html[data-theme="p3"] .pm-big b,html[data-theme="p3"] .pm-big em{position:absolute;font:italic 400 34vh/.8 "Anton",sans-serif;white-space:nowrap;letter-spacing:-.01em;color:rgba(3,10,32,.9);-webkit-text-stroke:2px rgba(110,200,255,.4)}
+html[data-theme="p3"] .pm-big em{display:none}
+html[data-theme="p3"] .pm-big small{position:absolute;font:800 min(18px,2vh)/1 "Rajdhani",sans-serif;letter-spacing:.55em;color:#cdefff;text-shadow:0 0 8px rgba(0,40,120,.8)}
+html[data-theme="p3"] .pm-big .s2{display:none}
+html[data-theme="p3"] .pm-big.in b,html[data-theme="p3"] .pm-big.in em{color:rgba(170,235,255,.5);-webkit-text-stroke:0;mix-blend-mode:screen}
+html[data-theme="p3"] .pm-big.in small{display:none}
+/* A: vertical along the left, reading bottom to top, bleeding off the left edge */
+html[data-theme="p3"] .pm-big[data-v="A"] b{writing-mode:vertical-rl;rotate:180deg;left:-4vh;bottom:-3vh;font-size:52vh}
+html[data-theme="p3"] .pm-big[data-v="A"] small{left:calc(52vh * .78);bottom:4vh;writing-mode:vertical-rl;rotate:180deg}
+/* B: across the top, cut by the screen top, behind the water light */
+html[data-theme="p3"] .pm-big[data-v="B"] b{left:24vw;top:-11vh;font-size:44vh;letter-spacing:.03em}
+html[data-theme="p3"] .pm-big[data-v="B"] small{left:26vw;top:27vh}
+/* C: laid along the band's left edge, half over the game (dark), half inside the band (light) */
+html[data-theme="p3"] .pm-big[data-v="C"] b{left:37vw;top:50vh;translate:-50% -50%;rotate:var(--ba);font-size:38vh}
+html[data-theme="p3"] .pm-big[data-v="C"] small{left:43vw;top:6vh;rotate:var(--ba);transform-origin:0 50%}
+/* D: ghost outline behind the list, only inside the band */
+html[data-theme="p3"] .pm-big[data-v="D"]:not(.in) b{display:none}
+html[data-theme="p3"] .pm-big.in[data-v="D"] b{left:56vw;top:52vh;translate:-50% -50%;rotate:-11deg;font-size:56vh;color:transparent;-webkit-text-stroke:2px rgba(140,220,255,.5)}
+html[data-theme="p3"] .pm-big[data-v="D"] small{left:66vw;top:16vh;rotate:-11deg}
+/* E: giant PAUSE standing down the right side, MENU as the small label */
+html[data-theme="p3"] .pm-big[data-v="E"] b{display:none}
+html[data-theme="p3"] .pm-big[data-v="E"] em{display:block;writing-mode:vertical-rl;right:-6vh;top:-4vh;font-size:46vh}
+html[data-theme="p3"] .pm-big[data-v="E"] .s1{display:none}
+html[data-theme="p3"] .pm-big[data-v="E"] .s2{display:block;right:calc(46vh * .8);top:5vh;writing-mode:vertical-rl}
 /* the sub label sits outside the flow (above), so selecting a row never changes the list width and the centred menu never slides sideways */
 /* shard shape varies per row (5 presets); the shard, its red/cyan copies and the cherry overlap all read the same --sh/--sr, so they stay in sync */
 html[data-theme="p3"] #vpMenu .vc:nth-child(5n+1){--sh:polygon(0 34%,100% 0,92% 100%,0 100%);--sr:-46px;--rt:-2deg;--sc:#f4fbff}
@@ -29720,7 +29748,14 @@ function open(){close();G.items=items();G.sel=0;const m=document.createElement('
   m.addEventListener('click',e=>{const c=e.target.closest('.vc');if(!c){if(e.target.classList.contains('vp-gf-dim')||e.target===m)close();return}G.sel=+c.dataset.i;pick()});
   m.addEventListener('mouseover',e=>{const c=e.target.closest('.vc');if(c&&+c.dataset.i!==G.sel){G.sel=+c.dataset.i;paint()}});
   m.addEventListener('wheel',e=>{e.preventDefault();move(e.deltaY>0?1:-1)},{passive:false});
-  document.body.append(m);G.menu=m;paint();pmGL(m)}
+  document.body.append(m);G.menu=m;paint();pmGL(m);pmBig(m)}
+/* P3 giant section title (MENU / PAUSE): one copy behind the menu over the live game (dark, the band recolours it) and one inside the band (light, additive),
+   so the word reads dark outside the band and light inside. Variant A-E: ?p3title=X or localStorage "p3title" */
+function pmBig(m){const q=new URLSearchParams(location.search).get('p3title');if(q)try{localStorage.setItem('p3title',q.toUpperCase())}catch(e){}
+  let v='C';try{v=(localStorage.getItem('p3title')||'C').toUpperCase()}catch(e){};if(!'ABCDE'.includes(v)||v.length!==1)v='C';
+  const ba=-Math.atan2(innerHeight,.34*innerWidth)*180/Math.PI;
+  const mk=cls=>{const d=document.createElement('div');d.className=cls;d.dataset.v=v;d.setAttribute('aria-hidden','true');d.style.setProperty('--ba',ba.toFixed(2)+'deg');d.innerHTML='<b>MENU</b><em>PAUSE</em><small class="s1">PAUSE</small><small class="s2">MENU</small>';return d};
+  G.menuBig?.remove();G.menuBig=mk('pm-big');document.body.append(G.menuBig);m.prepend(mk('pm-big in'))}
 /* P3 water as a real shader: caustics from an iterated sine warp, cut into three flat tone steps (crisp, cel-shaded), brightest and densest
    at the top and thinning into small slivers lower down, a hair of per-channel offset at the edges. Drawn on a canvas in the screen-blended
    .pm-ring over the CSS blue duotone (the DOM itself can't be sampled). Stops when the menu closes; one still frame with reduced motion;
@@ -29765,7 +29800,7 @@ function pmGL(m){if(document.documentElement.dataset.theme!=='p3')return;const r
   const still=matchMedia('(prefers-reduced-motion: reduce)').matches,t0=performance.now()-Math.random()*4e4;
   const draw=now=>{if(!cv.isConnected)return;size();gl.uniform1f(uT,(now-t0)/1000);gl.drawArrays(gl.TRIANGLES,0,3);if(!still)requestAnimationFrame(draw)};
   requestAnimationFrame(draw)}
-function close(){G.menu?.remove();G.menu=null}
+function close(){G.menu?.remove();G.menu=null;G.menuBig?.remove();G.menuBig=null}
 function move(n){G.sel=(G.sel+n+G.items.length)%G.items.length;paint()}
 function pick(){const it=G.items[G.sel];close();it&&it[3]()}
 addEventListener('keydown',e=>{if(e.isComposing||!ON())return;

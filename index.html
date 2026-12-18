@@ -29609,6 +29609,24 @@ html[data-theme="p3"] #vpMenu .vc.on .pm-ko::after{content:"";position:absolute;
 @media (prefers-reduced-motion:reduce){html[data-theme="p3"] #vpMenu .vc.on::after,html[data-theme="p3"] #vpMenu .vc.on .pm-no::after{animation:none}}
 html[data-theme="p3"] #vpMenu .vc.on .vc-sub{display:block;position:absolute;left:100%;top:50%;translate:-30px -50%;white-space:nowrap;font:700 11px/1 'Noto Sans KR',sans-serif;color:#1d4fb8;opacity:.9}
 @keyframes pmInP3{from{opacity:0;translate:-40px 0}}
+/* open / close transition (P3) */
+#vpMenu.vp-gf-menu.pm-out,#vpMenu.pm-out *{pointer-events:none!important}
+.pm-splash{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:2147480502}
+html[data-theme="p3"] #vpMenu.pm-in{animation:pmBandIn .18s .04s both linear}
+html[data-theme="p3"] #vpMenu.pm-in .pm-ring{animation:pmFade .3s .14s both}
+html[data-theme="p3"] #vpMenu.pm-in .vc{animation-delay:calc(.2s + var(--i) * 24ms);animation-fill-mode:backwards}
+html[data-theme="p3"] #vpMenu.pm-in .vc.on{animation-delay:.2s,.2s}
+html[data-theme="p3"] #vpMenu.pm-in .vc.on::before,html[data-theme="p3"] #vpMenu.pm-in .vc.on::after,html[data-theme="p3"] #vpMenu.pm-in .vc.on .pm-no::after,html[data-theme="p3"] #vpMenu.pm-in .vc.on .pm-ko::after{animation:pmShardIn .16s .46s both cubic-bezier(.2,.9,.2,1.15)}
+html[data-theme="p3"] .pm-big.pm-in b{animation:pmTitleIn .34s .14s both cubic-bezier(.15,.85,.2,1)}
+html[data-theme="p3"] .vp-gf-menu.pm-out{animation:pmBandOut .22s both cubic-bezier(.5,0,.8,.4)}
+html[data-theme="p3"] .pm-big.pm-out b{animation:pmTitleOut .2s both cubic-bezier(.5,0,.8,.4)}
+@keyframes pmBandIn{from{opacity:0}}
+@keyframes pmFade{from{opacity:0}}
+@keyframes pmShardIn{from{scale:0 1;transform-origin:0 50%;opacity:0}to{transform-origin:0 50%}}
+@keyframes pmTitleIn{from{transform:translateX(-70vh);opacity:0}60%{opacity:1}}
+@keyframes pmTitleOut{to{transform:translateX(60vh);opacity:0}}
+@keyframes pmBandOut{to{opacity:0;transform:translate(-14vw,10vh)}}
+@media (prefers-reduced-motion:reduce){html[data-theme="p3"] #vpMenu.pm-in,html[data-theme="p3"] #vpMenu.pm-in .pm-ring,html[data-theme="p3"] .pm-big.pm-in b{animation:pmFade .15s both}html[data-theme="p3"] #vpMenu.pm-in .vc{animation-delay:0s}html[data-theme="p3"] #vpMenu.pm-in .vc.on::before,html[data-theme="p3"] #vpMenu.pm-in .vc.on::after,html[data-theme="p3"] #vpMenu.pm-in .vc.on .pm-no::after,html[data-theme="p3"] #vpMenu.pm-in .vc.on .pm-ko::after{animation:none}html[data-theme="p3"] .vp-gf-menu.pm-out,html[data-theme="p3"] .pm-big.pm-out b{animation:pmFadeOut .15s both}@keyframes pmFadeOut{to{opacity:0}}}
 .pm-big{display:none}
 html[data-theme="p3"] .pm-big{display:block;position:fixed;inset:0;pointer-events:none;z-index:2147480499;overflow:hidden}
 html[data-theme="p3"] #vpMenu .pm-big.in{position:absolute;z-index:0}
@@ -29732,12 +29750,42 @@ function joinRoom(){const v=(prompt('들어갈 방 코드를 입력해 줘')||''
 function leaveRoom(){const room=S.settings.room;if(!room||!confirm(`방 "${room}"에서 나갈까?\n다시 들어오려면 방 코드를 입력하면 돼.`))return;
   try{FB.leave()}catch(e){toast?.('방 나가기 실패: '+e.message,1)}}
 function paint(){const m=G.menu;if(!m)return;m.querySelectorAll('.vc').forEach((c,i)=>c.classList.toggle('on',i===G.sel))}
-function open(){close();G.items=items();G.sel=0;const m=document.createElement('div');m.id='vpMenu';m.className='vp-gf-menu';
+function open(){pmKill();close(true);G.items=items();G.sel=0;const m=document.createElement('div');m.id='vpMenu';m.className='vp-gf-menu';
   m.innerHTML=`<svg class="pm-defs" width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="pmDuo" color-interpolation-filters="sRGB"><feColorMatrix values=".3 .59 .11 0 0  .3 .59 .11 0 0  .3 .59 .11 0 0  0 0 0 1 0"/><feComponentTransfer><feFuncR type="table" tableValues=".02 .05 .1 .22 .42"/><feFuncG type="table" tableValues=".1 .2 .34 .52 .7"/><feFuncB type="table" tableValues=".38 .56 .78 .92 .98"/></feComponentTransfer></filter></svg><div class="vp-gf-dim"></div><div class="pm-ring"><i></i><i></i><i></i></div><div class="pm-box"><div class="pm-head"><b>${[...'MENU'].map(c=>`<i>${c}</i>`).join('')}</b></div><div class="pm-list">${G.items.map(([en,ko,k],i)=>`<div class="vc" role="button" data-i="${i}" style="--i:${i};--o:${[0,26,8,40,16,34,4,30,12,44,6,22][i%12]}px"><span class="pm-no">${String(i+1).padStart(2,'0')}</span><b class="pm-ko">${esc(ko)}</b><span class="vc-sub">${esc(k)}</span><span class="pm-en">${en}</span></div>`).join('')}</div></div>`;
   m.addEventListener('click',e=>{const c=e.target.closest('.vc');if(!c){if(e.target.classList.contains('vp-gf-dim')||e.target===m)close();return}G.sel=+c.dataset.i;pick()});
   m.addEventListener('mouseover',e=>{const c=e.target.closest('.vc');if(c&&+c.dataset.i!==G.sel){G.sel=+c.dataset.i;paint()}});
   m.addEventListener('wheel',e=>{e.preventDefault();move(e.deltaY>0?1:-1)},{passive:false});
-  document.body.append(m);G.menu=m;paint();pmGL(m);pmBig(m)}
+  document.body.append(m);G.menu=m;paint();pmGL(m);pmBig(m);pmTrans(m,true)}
+/* P3 open/close transition, after the ref: a light-cyan water splash pours in from the top right, the band appears under it, then the splash drains away
+   leaving bubbles; the giant title whips in along its diagonal, rows stagger in top to bottom, the selection shard snaps in last. Close: a small splash and the
+   band/title swept out along the diagonal. Input works at once (G.menu is set before any of this); open() kills a closing menu so Esc spam never stacks. */
+const pmP3=()=>document.documentElement.dataset.theme==='p3';
+const pmRM=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+function pmKill(){document.querySelectorAll('.vp-gf-menu.pm-out,.pm-big.pm-out,.pm-splash').forEach(e=>e.remove())}
+function pmTrans(m,inn,big=G.menuBig){if(!pmP3())return;const cls=inn?'pm-in':'pm-out';
+  m.classList.add(cls);big?.classList.add(cls);if(pmRM())return inn?setTimeout(()=>{m.classList.remove(cls);big?.classList.remove(cls)},400):0;
+  if(inn)setTimeout(()=>{m.classList.remove('pm-in');big?.classList.remove('pm-in')},900);
+  pmSplash(inn)}
+function pmSplash(inn){const cv=document.createElement('canvas');cv.className='pm-splash';cv.setAttribute('aria-hidden','true');document.body.append(cv);
+  const k=.5,W=cv.width=Math.ceil(innerWidth*k),H=cv.height=Math.ceil(innerHeight*k),x=cv.getContext('2d');
+  const D=inn?520:240,rnd=(a,b)=>a+Math.random()*(b-a),dr=[],bub=[];
+  /* drips: tall soft-ended water streaks pouring down a column around the band (top right to bottom centre); each stretches, then drains upward */
+  for(let i=0;i<(inn?26:10);i++){const u=Math.random();dr.push({x:W*(.97-.62*u)+rnd(-.06,.06)*W,w:W*rnd(.018,inn?.075:.04),L:H*rnd(.45,1.15),d:rnd(0,.22),sk:rnd(-.3,.08),bg:[rnd(.2,.95),rnd(.2,.95)],c:Math.random()<.7?'#c8f2ff':'#94dfff'})}
+  for(let i=0;i<(inn?60:20);i++)bub.push({x:W*rnd(.3,1),y:H*rnd(0,1),r:H*rnd(.005,.03),d:rnd(.2,.75),ring:Math.random()<.5});
+  const t0=performance.now();
+  const blob=(cx,top,bot,w,sk)=>{const h=bot-top;if(h<=0)return;x.beginPath();x.moveTo(cx-w,top+w);
+    x.bezierCurveTo(cx-w,top-w*.3,cx+w,top-w*.3,cx+w,top+w);
+    x.bezierCurveTo(cx+w*1.25+sk*h*.5,top+h*.45,cx+w*.9+sk*h,bot-w*1.6,cx+sk*h+w*.55,bot-w*.4);
+    x.bezierCurveTo(cx+sk*h+w*.3,bot+w*.5,cx+sk*h-w*.9,bot+w*.5,cx+sk*h-w*.7,bot-w);
+    x.bezierCurveTo(cx-w*.9+sk*h*.6,top+h*.5,cx-w*1.3,top+h*.3,cx-w,top+w);x.fill()};
+  const f=()=>{if(!cv.isConnected)return;const p=(performance.now()-t0)/D;x.clearRect(0,0,W,H);if(p>=1){cv.remove();return}
+    for(const b of dr){const q=(p-b.d)/(1-b.d);if(q<=0)continue;
+      const bot=-H*.1+(b.L+H*.1)*Math.min(1,Math.sin(Math.min(1,q/.5)*Math.PI/2)*1.05),top=-H*.1+b.L*Math.max(0,(q-.45)/.55)**1.4;
+      const w=b.w*(1-.35*Math.max(0,(q-.5)/.5));x.fillStyle=b.c;blob(b.x,top,bot,w,b.sk);for(const g of b.bg){const yy=top+(bot-top)*g;if(bot-top<w*3)continue;x.beginPath();x.arc(b.x+b.sk*(yy-top),yy,w*1.45,0,7);x.fill()}}
+    for(const b of bub){const q=(p-b.d*(inn?1:.5))/.28;if(q<=0||q>=1)continue;const r=b.r*(1+q*.25);x.globalAlpha=1-q*q;
+      x.beginPath();x.arc(b.x,b.y-H*.06*q,r,0,7);if(b.ring){x.strokeStyle='#dff8ff';x.lineWidth=Math.max(1,r*.28);x.stroke()}else{x.fillStyle='#bdefff';x.fill()}x.globalAlpha=1}
+    requestAnimationFrame(f)};
+  requestAnimationFrame(f)}
 /* P3 giant section title (MENU / PAUSE): one copy behind the menu over the live game (white, the band recolours it) and one inside the band (light, additive),
    so the word reads dark outside the band and light inside. Variant B-E: ?p3title=X or localStorage "p3title"; outside colour ?p3titleout=white|gray */
 function pmBig(m){const q=new URLSearchParams(location.search).get('p3title');if(q)try{localStorage.setItem('p3title',q.toUpperCase())}catch(e){}
@@ -29791,7 +29839,9 @@ function pmGL(m){if(document.documentElement.dataset.theme!=='p3')return;const r
   const still=matchMedia('(prefers-reduced-motion: reduce)').matches,t0=performance.now()-Math.random()*4e4;
   const draw=now=>{if(!cv.isConnected)return;size();gl.uniform1f(uT,(now-t0)/1000);gl.drawArrays(gl.TRIANGLES,0,3);if(!still)requestAnimationFrame(draw)};
   requestAnimationFrame(draw)}
-function close(){G.menu?.remove();G.menu=null;G.menuBig?.remove();G.menuBig=null}
+function close(now){const m=G.menu,b=G.menuBig;G.menu=null;G.menuBig=null;if(!m&&!b)return;
+  if(now||!pmP3()||!m){m?.remove();b?.remove();return}
+  m.classList.remove('pm-in');b?.classList.remove('pm-in');pmTrans(m,false,b);setTimeout(()=>{m.remove();b?.remove()},pmRM()?160:250)}
 function move(n){G.sel=(G.sel+n+G.items.length)%G.items.length;paint()}
 function pick(){const it=G.items[G.sel];close();it&&it[3]()}
 addEventListener('keydown',e=>{if(e.isComposing||!ON())return;

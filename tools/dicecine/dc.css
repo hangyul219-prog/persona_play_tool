@@ -1,0 +1,226 @@
+/* VELVET dice cinematic (#vd-fx). Layout and motion only: the look comes from the Gemini art in __DC_ART and the 3D dice. */
+#vd-fx{--sz:min(calc(30vh / var(--rows)),calc(78vw / var(--cols)),150px);--bh:calc(var(--rows) * var(--sz) * 1.18 + 9vh);--tilt:-4deg;--k:#fff;--ks:#e60012;--y:#ffe600;
+  position:fixed;inset:0;z-index:52;pointer-events:none;overflow:hidden;color:#fff;font-family:'Noto Sans KR',sans-serif;isolation:isolate}
+#vd-fx.th-p4{--tilt:0deg;--k:#ffd600;--ks:#111;--y:#111}
+#vd-fx.th-p3{--tilt:-2deg;--k:#fff;--ks:#1d5bff;--y:#fff}
+#vd-fx .vd-stage,#vd-fx .vd-flash,#vd-fx .vd-pfx,#vd-fx .vd-gl{position:absolute;inset:0;width:100%;height:100%}
+#vd-fx .vd-shade{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 50%,rgba(0,0,0,.72),rgba(0,0,0,.25) 75%);animation:vdFade .2s both}
+#vd-fx.th-p3 .vd-shade{background:radial-gradient(ellipse at 50% 50%,rgba(2,10,48,.82),rgba(2,10,48,.3) 75%)}
+#vd-fx.th-p4 .vd-shade{background:repeating-linear-gradient(0deg,rgba(0,0,0,.18) 0 2px,transparent 2px 4px),radial-gradient(ellipse at 50% 50%,rgba(0,0,0,.7),rgba(0,0,0,.25) 75%)}
+/* decor behind the band (P5 bolt, P4 hazard ribbon, P3 glass shards) wipes in */
+#vd-fx .vd-deco{position:absolute;left:-12vw;width:124vw;top:50%;height:min(70vh,64vw);object-fit:fill;transform:translateY(-50%) rotate(var(--tilt));animation:vdWipe .34s .04s cubic-bezier(.2,.9,.2,1) both}
+#vd-fx .vd-band{position:absolute;left:-6vw;right:-6vw;top:calc(50% - var(--bh) / 2);height:var(--bh);transform:rotate(var(--tilt));transform-origin:0 50%;animation:vdBand .26s .1s cubic-bezier(.2,.9,.2,1) both}
+#vd-fx .vd-band img{width:100%;height:100%;object-fit:fill;display:block}
+#vd-fx .vd-band:not(:has(img)){background:#f4f1ea}
+#vd-fx.th-p4 .vd-band:not(:has(img)){background:repeating-linear-gradient(0deg,rgba(255,255,255,.07) 0 2px,transparent 2px 4px),linear-gradient(180deg,#ffd600 0 10px,#111 10px 16px,#123a4a 16px,#0c2230 calc(100% - 16px),#111 calc(100% - 16px) calc(100% - 10px),#ffd600 calc(100% - 10px))}
+#vd-fx.th-p3 .vd-band:not(:has(img)){background:radial-gradient(circle at 20% 30%,rgba(255,255,255,.18) 0 3px,transparent 4px) 0 0/90px 70px,radial-gradient(circle at 70% 60%,rgba(140,240,255,.25) 0 5px,transparent 6px) 0 0/130px 110px,linear-gradient(180deg,#5ff4ff 0 5px,#1d5bff 5px 9px,#0c2b8f 9px,#051457 55%,#0c2b8f calc(100% - 9px),#1d5bff calc(100% - 9px) calc(100% - 5px),#5ff4ff calc(100% - 5px))}
+#vd-fx.th-p4 .vd-word.txt{color:#ffd600;-webkit-text-stroke:4px #111;text-shadow:8px 8px 0 #111,10px 10px 0 #ff3b1f}
+#vd-fx.th-p3 .vd-word.txt{font-family:Rajdhani,Anton,sans-serif;font-weight:700;letter-spacing:.04em;color:#fff;-webkit-text-stroke:0;text-shadow:0 0 24px #5ff4ff,4px 4px 0 #1d5bff}
+#vd-fx .vd-head{position:absolute;left:7vw;top:calc(50% - var(--bh) / 2 - 9vh);display:flex;align-items:baseline;gap:14px;transform:rotate(var(--tilt));animation:vdSlide .3s .16s cubic-bezier(.2,.9,.2,1) both}
+#vd-fx .vd-kick{font:400 clamp(30px,6vh,58px)/1 Anton,'Bebas Neue',sans-serif;color:var(--k);-webkit-text-stroke:2px #000;paint-order:stroke;text-shadow:4px 4px 0 var(--ks);font-style:italic;letter-spacing:1px}
+#vd-fx .vd-who{font:400 clamp(16px,2.6vh,24px)/1.2 'Black Han Sans',sans-serif;background:#000;color:#fff;padding:3px 12px;transform:skewX(-12deg);max-width:34vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#vd-fx .vd-pool{font:400 clamp(22px,3.6vh,36px)/1 Anton,sans-serif;color:var(--y);-webkit-text-stroke:2px #000;paint-order:stroke}
+#vd-fx.th-p4 .vd-pool{color:#ffd600}
+#vd-fx .vd-label{position:absolute;right:7vw;top:calc(50% + var(--bh) / 2 - 4.6vh);max-width:60vw;padding:4px 14px;background:#000;color:#fff;font:400 clamp(14px,2.3vh,20px)/1.3 'Black Han Sans',sans-serif;transform:rotate(var(--tilt)) skewX(-10deg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;animation:vdSlideR .3s .22s cubic-bezier(.2,.9,.2,1) both}
+#vd-fx .vd-row{position:absolute;left:50%;top:50%;display:grid;grid-template-columns:repeat(var(--cols),var(--sz));gap:calc(var(--sz) * .12) calc(var(--sz) * .16);transform:translate(-50%,-50%)}
+#vd-fx .vd-slot{position:relative;width:var(--sz);height:var(--sz);display:grid;place-items:center}
+#vd-fx .vd-slot span{font:400 calc(var(--sz) * .56)/1 Anton,sans-serif;color:#fff;background:#111;width:78%;height:78%;display:grid;place-items:center;clip-path:polygon(50% 0,100% 38%,82% 100%,18% 100%,0 38%);opacity:0}
+#vd-fx .vd-slot[data-set] span{background:var(--c);color:#000}
+#vd-fx .vd-slot.in span{animation:vdPop .3s cubic-bezier(.2,1.6,.4,1) both}
+#vd-fx.d3 .vd-slot span{visibility:hidden}
+#vd-fx .vd-none{grid-column:1/-1;font:400 22px 'Black Han Sans',sans-serif;color:#000}
+/* verdict lettering */
+#vd-fx .vd-verdict{position:absolute;left:50%;top:calc(50% + var(--bh) / 2 - 7vh);width:min(64vw,760px);height:24vh;transform:translateX(-50%);display:grid;justify-items:center}
+#vd-fx .vd-word{grid-area:1/1;height:19vh;max-width:100%;object-fit:contain;opacity:0;filter:drop-shadow(0 6px 0 rgba(0,0,0,.45))}
+#vd-fx .vd-word.txt{font:400 15vh/1 Anton,sans-serif;font-style:italic;color:#fff;-webkit-text-stroke:3px #000;paint-order:stroke;text-shadow:6px 6px 0 var(--ks)}
+#vd-fx .vd-sub{grid-area:2/1;justify-self:center;margin-top:-1.6vh;padding:3px 16px;background:#000;color:#fff;font:400 clamp(15px,2.4vh,22px)/1.3 'Black Han Sans',sans-serif;transform:rotate(-3deg) skewX(-10deg);opacity:0}
+#vd-fx .vd-sub:empty{display:none}
+#vd-fx.v-on .vd-sub{animation:vdSlideR .26s .18s both}
+#vd-fx.v-pre .w-win{animation:vdSlam .36s cubic-bezier(.2,1.4,.4,1) both}
+#vd-fx.v-crit .w-win{animation:vdShatter .14s both}
+#vd-fx.t-win.v-on .w-win{animation:vdSlam .38s cubic-bezier(.2,1.4,.4,1) both}
+#vd-fx.v-crit .w-crit{height:23vh;animation:vdSlamBig .46s cubic-bezier(.2,1.5,.4,1) both,vdWobble .09s .46s steps(2) 6}
+#vd-fx.t-fail.v-on .w-fail{animation:vdDroop .9s cubic-bezier(.3,1.3,.5,1) both}
+#vd-fx.t-fumble.v-on .w-fumble{animation:vdSlam .3s cubic-bezier(.2,1.4,.4,1) both,vdJitter .07s .3s steps(2) 14}
+/* sets: numbers on burst art */
+#vd-fx .vd-sets{position:absolute;left:50%;top:calc(50% + var(--bh) / 2 + 15vh);transform:translateX(-50%);display:flex;gap:1.6vw;justify-content:center;flex-wrap:wrap;width:92vw}
+#vd-fx .vd-set{position:relative;display:grid;place-items:center;width:clamp(96px,16vh,150px);aspect-ratio:1;opacity:0}
+#vd-fx .vd-set img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+#vd-fx .vd-set b{position:relative;font:400 clamp(28px,5.4vh,50px)/1 Anton,sans-serif;color:var(--y);-webkit-text-stroke:2px #000;paint-order:stroke;transform:rotate(-8deg);font-style:italic}
+#vd-fx.th-p4 .vd-set b{-webkit-text-stroke:0}
+#vd-fx .vd-set b small{font-size:.6em;margin:0 2px}
+#vd-fx .vd-set>small{position:absolute;bottom:-4px;left:50%;transform:translateX(-50%);white-space:nowrap;background:#000;color:#fff;font:700 11px/1.4 'Noto Sans KR',sans-serif;padding:1px 8px;border-bottom:3px solid var(--c)}
+#vd-fx.v-on .vd-set{animation:vdPopSpin .4s calc(.16s + var(--i) * .09s) cubic-bezier(.2,1.5,.4,1) both}
+#vd-fx.t-crit:not(.v-crit) .vd-set{animation:none}
+/* outcome moods */
+#vd-fx.t-fail.v-on .vd-gl,#vd-fx.t-fail.v-on .vd-band,#vd-fx.t-fail.v-on .vd-deco{filter:grayscale(.9) brightness(.7);transition:filter .6s}
+#vd-fx.t-fumble.v-on .vd-gl{transform:rotate(5deg) translateY(3vh);transition:transform .25s cubic-bezier(.3,1.6,.5,1)}
+#vd-fx.t-fumble.v-on .vd-band,#vd-fx.t-fumble.v-on .vd-deco{filter:grayscale(1) contrast(1.3) brightness(.6);transition:filter .2s}
+#vd-fx .vd-crack{position:absolute;left:50%;top:50%;width:min(110vh,96vw);transform:translate(-50%,-50%);opacity:0;mix-blend-mode:screen}
+#vd-fx.v-on .vd-crack{animation:vdCrack .22s cubic-bezier(.2,1.4,.4,1) both}
+#vd-fx .vd-flash{background:#fff;opacity:0}
+#vd-fx.v-on .vd-flash{animation:vdFlash .2s both}
+#vd-fx.v-crit .vd-flash{animation:vdFlashBig .42s both}
+#vd-fx.t-fumble.v-on .vd-flash{background:#e60012;mix-blend-mode:multiply;animation:vdFlash .3s both}
+#vd-fx.t-fail.v-on .vd-flash{animation:none}
+#vd-fx.v-crit .vd-band{animation:vdInvert .16s steps(1) both}
+#vd-fx.out .vd-stage{animation:vdOut .34s cubic-bezier(.6,0,.8,.4) both}
+#vd-fx .vd-x{position:absolute;right:14px;top:14px;width:40px;height:40px;pointer-events:auto;background:#000;color:#fff;border:2px solid #fff;font:400 26px/1 Anton,sans-serif;cursor:pointer;transform:rotate(-6deg)}
+#vd-fx .vd-x:focus-visible{outline:3px solid var(--k);outline-offset:2px}
+#vd-fx .vd-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@keyframes vdFade{from{opacity:0}}
+@keyframes vdWipe{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+@keyframes vdBand{from{transform:rotate(var(--tilt)) scaleX(0)}}
+@keyframes vdSlide{from{opacity:0;transform:translateX(-40vw) rotate(var(--tilt)) skewX(-20deg)}}
+@keyframes vdSlideR{from{opacity:0;transform:translateX(30vw) skewX(-20deg)}to{opacity:1}}
+@keyframes vdPop{0%{opacity:0;transform:scale(1.8) rotate(-30deg)}100%{opacity:1;transform:none}}
+@keyframes vdSlam{0%{opacity:0;transform:scale(2.6) rotate(-22deg)}55%{opacity:1;transform:scale(.9) rotate(-4deg)}100%{opacity:1;transform:scale(1) rotate(-7deg)}}
+@keyframes vdSlamBig{0%{opacity:0;transform:scale(3.4) rotate(18deg)}50%{opacity:1;transform:scale(.88) rotate(-9deg)}100%{opacity:1;transform:scale(1.04) rotate(-6deg)}}
+@keyframes vdShatter{to{opacity:0;transform:scale(1.4) rotate(-7deg);filter:blur(6px)}}
+@keyframes vdWobble{0%{translate:-6px 3px}100%{translate:5px -4px}}
+@keyframes vdJitter{0%{translate:-5px 0;skew:-6deg}100%{translate:5px 2px;skew:5deg}}
+@keyframes vdDroop{0%{opacity:0;transform:translateY(-30vh) rotate(-4deg)}45%{opacity:1;transform:translateY(0) rotate(-4deg)}100%{opacity:1;transform:translateY(1.5vh) rotate(9deg);filter:grayscale(1) brightness(.85)}}
+@keyframes vdPopSpin{0%{opacity:0;transform:scale(0) rotate(-120deg)}100%{opacity:1;transform:none}}
+@keyframes vdCrack{0%{opacity:0;transform:translate(-50%,-50%) scale(1.7)}100%{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+@keyframes vdFlash{0%{opacity:.7}100%{opacity:0}}
+@keyframes vdFlashBig{0%{opacity:1}100%{opacity:0}}
+@keyframes vdInvert{0%{filter:invert(1)}100%{filter:none}}
+@keyframes vdOut{to{opacity:0;transform:translateX(-6vw) skewX(-8deg)}}
+#vd-fx.calm *,#vd-fx.calm .vd-stage{animation:none!important;transition:none!important}
+#vd-fx.calm .vd-slot span,#vd-fx.calm.v-on .vd-word.w-win,#vd-fx.calm.v-on .vd-sub,#vd-fx.calm.v-on .vd-set{opacity:1}
+#vd-fx.calm.t-crit .w-win{display:none}
+#vd-fx.calm.v-on.t-crit .w-crit,#vd-fx.calm.v-on.t-fail .w-fail,#vd-fx.calm.v-on.t-fumble .w-fumble{opacity:1}
+#vd-fx.calm .vd-crack{display:none}
+@media(prefers-reduced-motion:reduce){#vd-fx *{animation:none!important;transition:none!important}}
+/* the roll window: a game command menu (series art for the plate and the ROLL slab when present, flat fallbacks otherwise) */
+body.vd-on #dock .roller,body.vd-on #dock>.vd-rdeco,body.vd-on #dock>.vd-mini{opacity:0;pointer-events:none;transition:opacity .15s}
+#dock .roller.vd-roller{--a:#e60012;--ink:#fff;--row:rgba(0,0,0,.82);--rowh:#e60012;--rowink:#fff;position:relative;display:flex!important;flex-direction:column;width:min(392px,calc(100vw - 28px))!important;max-height:calc(100vh - 110px)!important;overflow:visible!important;
+  padding:20px 22px 18px 24px!important;background:none!important;border:0!important;border-radius:0!important;box-shadow:none!important;color:var(--ink);isolation:isolate;font-family:'Noto Sans KR',sans-serif}
+#dock .roller.vd-roller.th-p4{--a:#ffd600;--row:rgba(10,10,10,.8);--rowh:#ffd600;--rowink:#fff}
+#dock .roller.vd-roller.th-p3{--a:#5ff4ff;--row:rgba(4,16,64,.5);--rowh:rgba(95,244,255,.28);--rowink:#fff}
+#dock .vd-roller .vr-plate{position:absolute;left:-16px;top:-14px;width:calc(100% + 34px);height:calc(100% + 30px);object-fit:fill;z-index:-1;pointer-events:none}
+#dock .vd-roller:not(:has(>.vr-plate))::before{content:"";position:absolute;inset:-6px;z-index:-2;background:var(--a);clip-path:polygon(evenodd,1% 3%,100% 0,98% 100%,0 97%,1% 3%,calc(2% + 5px) calc(4% + 5px),calc(99% - 5px) calc(1% + 6px),calc(97% - 5px) calc(98% - 6px),calc(1% + 6px) calc(95% - 5px),calc(2% + 5px) calc(4% + 5px))}
+#dock .vd-roller:not(:has(>.vr-plate))::after{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(rgba(255,255,255,.08) 1px,transparent 1.5px) 0 0/7px 7px,rgba(8,8,8,.74);-webkit-backdrop-filter:blur(12px) saturate(1.3);backdrop-filter:blur(12px) saturate(1.3);clip-path:polygon(2% 4%,99% 1%,97% 98%,1% 95%)}
+#dock .vd-roller.th-p4:not(:has(>.vr-plate))::after{background:repeating-linear-gradient(0deg,rgba(255,255,255,.05) 0 2px,transparent 2px 4px),rgba(18,18,18,.72)}
+#dock .vd-roller.th-p3:not(:has(>.vr-plate))::before{background:linear-gradient(160deg,#5ff4ff,#1d5bff)}
+#dock .vd-roller.th-p3:not(:has(>.vr-plate))::after{-webkit-backdrop-filter:blur(16px) saturate(1.5);backdrop-filter:blur(16px) saturate(1.5)}
+#dock .vd-roller.th-p3:not(:has(>.vr-plate))::after{background:linear-gradient(115deg,rgba(255,255,255,.14),transparent 30%),linear-gradient(170deg,rgba(20,60,170,.55),rgba(3,12,52,.7))}
+/* title: ORE ROLL + action name */
+#dock .vd-roller>*{flex:none}
+#dock .vd-roller .vr-top{display:flex;align-items:center;gap:8px}
+#dock .vd-roller .vr-kick{display:flex;align-items:center;font:400 28px/1 Anton,sans-serif;letter-spacing:.02em}
+#dock .vd-roller.th-p5 .vr-kick i{display:inline-block;font-style:normal;padding:2px 4px 1px;margin-right:1px;box-shadow:2px 2px 0 #000}
+#dock .vd-roller.th-p5 .vr-kick .k0{background:#fff;color:#000;transform:rotate(-7deg)}
+#dock .vd-roller.th-p5 .vr-kick .k1{background:#000;color:#fff;outline:2px solid #fff;outline-offset:-2px;transform:rotate(5deg) translateY(2px)}
+#dock .vd-roller.th-p5 .vr-kick .k2{background:#e60012;color:#fff;transform:rotate(-3deg);font-size:.9em}
+#dock .vd-roller.th-p5 .vr-kick .k3{background:#fff;color:#e60012;font-family:'Times New Roman',serif;font-weight:900;transform:rotate(8deg)}
+#dock .vd-roller.th-p5 .vr-kick .sp{width:6px;box-shadow:none}
+#dock .vd-roller.th-p4 .vr-kick{color:#ffd600;-webkit-text-stroke:2px #111;paint-order:stroke;text-shadow:4px 4px 0 #111;font-style:italic;transform:skewX(-8deg)}
+#dock .vd-roller.th-p3 .vr-kick{font:700 italic 30px/1 Rajdhani,sans-serif;letter-spacing:.1em;color:#fff;text-shadow:0 0 14px #5ff4ff,0 0 2px #5ff4ff}
+#dock .vd-roller .vr-ctl{margin-left:auto;display:flex;gap:6px}
+#dock .vd-roller .vr-ctl .btn{all:unset;cursor:pointer;white-space:nowrap;font:800 11px/1 'Noto Sans KR',sans-serif;padding:6px 9px;background:#000;color:#fff;box-shadow:inset 0 0 0 2px #fff;transform:skewX(-10deg)}
+#dock .vd-roller .vr-ctl .btn:hover,#dock .vd-roller .vr-ctl .btn:focus-visible{background:var(--a);color:#000}
+#dock .vd-roller.th-p3 .vr-ctl .btn{background:transparent;box-shadow:inset 0 0 0 1px var(--a)}
+#dock .vd-roller .vr-title{align-self:flex-start;display:inline-block;margin:8px 0 2px;padding:3px 14px 3px 10px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:400 20px/1.25 'Black Han Sans',sans-serif;background:#fff;color:#000;transform:rotate(-2deg) skewX(-10deg);box-shadow:4px 4px 0 var(--a)}
+#dock .vd-roller.th-p4 .vr-title{background:#ffd600;box-shadow:4px 4px 0 #000}
+#dock .vd-roller.th-p3 .vr-title{background:none;color:#fff;transform:none;box-shadow:none;border-bottom:2px solid var(--a);padding-left:0}
+/* the pool counter */
+#dock .vd-roller .vr-pool{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;margin:2px 0 6px}
+#dock .vd-roller .vr-pool button{all:unset;cursor:pointer;width:40px;height:52px;background:var(--a);clip-path:polygon(100% 0,0 50%,100% 100%);font-size:0;transition:transform .1s;justify-self:center}
+#dock .vd-roller .vr-pool button+div+button{clip-path:polygon(0 0,100% 50%,0 100%)}
+#dock .vd-roller .vr-pool button:hover{transform:scale(1.15)}
+#dock .vd-roller .vr-pool button:active{transform:scale(.9)}
+#dock .vd-roller .vr-pool button:focus-visible{outline:3px solid #fff}
+#dock .vd-roller .vr-num{position:relative;display:grid;place-items:center;height:104px}
+#dock .vd-roller .vr-num img{position:absolute;height:112px;width:112px;object-fit:contain;animation:vdSpinSlow 18s linear infinite}
+#dock .vd-roller .vr-num b{position:relative;font:400 68px/1 Anton,sans-serif;color:#ffe600;-webkit-text-stroke:3px #000;paint-order:stroke;font-style:italic;transform:rotate(-6deg);}
+#dock .vd-roller .vr-num b.pop{animation:vdPop .28s cubic-bezier(.2,1.6,.4,1)}
+#dock .vd-roller.th-p4 .vr-num b{color:#ffd600;-webkit-text-stroke:3px #111;text-shadow:5px 5px 0 #000}
+#dock .vd-roller.th-p4 .vr-num:has(img) b{color:#111;-webkit-text-stroke:0;text-shadow:3px 3px 0 #fff}
+#dock .vd-roller.th-p3 .vr-num b{color:#fff;-webkit-text-stroke:0;text-shadow:0 0 18px #5ff4ff;font-family:Rajdhani,sans-serif;font-weight:700}
+#dock .vd-roller .vr-num small{position:absolute;right:calc(50% - 74px);bottom:22px;font:400 18px/1 Anton,sans-serif;color:#fff;-webkit-text-stroke:1px #000;paint-order:stroke}
+#dock .vd-roller .vr-num em{position:absolute;bottom:-2px;font:800 11px/1.5 'Noto Sans KR',sans-serif;font-style:normal;background:#000;color:#fff;padding:0 8px}
+/* command rows */
+#dock .vd-roller .vr-list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:5px 8px}
+#dock .vd-roller .vr-row:not(.vr-st){grid-column:1/-1}
+#dock .vd-roller .vr-row{display:flex;align-items:center;justify-content:space-between;gap:4px;min-height:30px;padding:1px 6px 1px 12px;background:var(--row);color:var(--rowink);transform:skewX(-12deg);transition:background .12s,transform .12s,color .12s}
+#dock .vd-roller .vr-row>*{transform:skewX(12deg)}
+#dock .vd-roller .vr-row:hover,#dock .vd-roller .vr-row:focus-within{background:var(--rowh);transform:skewX(-12deg) translateX(6px)}
+#dock .vd-roller.th-p4 .vr-row:hover,#dock .vd-roller.th-p4 .vr-row:focus-within{color:#111}
+#dock .vd-roller .vr-k{font:800 12.5px/1.1 'Noto Sans KR',sans-serif;white-space:nowrap}
+#dock .vd-roller .vr-v{display:flex;align-items:center;gap:2px}
+#dock .vd-roller .vr-v button{all:unset;cursor:pointer;width:22px;height:26px;display:grid;place-items:center;font-size:0;color:var(--a)}
+#dock .vd-roller .vr-v button::before{content:"";width:11px;height:15px;background:currentColor;clip-path:polygon(100% 0,0 50%,100% 100%);transition:transform .1s}
+#dock .vd-roller .vr-v button[data-d="1"]::before{clip-path:polygon(0 0,100% 50%,0 100%)}
+#dock .vd-roller .vr-v button:hover::before{transform:scale(1.35)}
+#dock .vd-roller .vr-row:hover .vr-v button{color:inherit}
+#dock .vd-roller .vr-v button:focus-visible{outline:2px solid #fff}
+#dock .vd-roller .vr-v b{min-width:22px;text-align:center;font:400 22px/1 Anton,sans-serif}
+#dock .vd-roller .vr-row select{max-width:190px;background:#000;color:#fff;border:1px solid var(--a);border-radius:0;font-weight:700}
+#dock .vd-roller .vr-tog{padding:0}
+#dock .vd-roller .vr-tog label.chk{all:unset;cursor:pointer;display:flex;align-items:center;justify-content:space-between;width:100%;padding:1px 10px 1px 14px;font:800 13px/1 'Noto Sans KR',sans-serif;position:relative}
+#dock .vd-roller .vr-tog input{position:absolute;opacity:0;width:1px;height:1px}
+#dock .vd-roller .vr-tog:has(input:focus-visible){outline:2px solid #fff}
+#dock .vd-roller .vr-on{font:400 15px/1 Anton,sans-serif;font-style:normal;padding:3px 7px;background:#333;color:#999;transform:rotate(-4deg)}
+#dock .vd-roller .vr-on::after{content:"OFF"}
+#dock .vd-roller .vr-tog:has(input:checked) .vr-on{background:var(--a);color:#000;animation:vdPop .22s cubic-bezier(.2,1.6,.4,1)}
+#dock .vd-roller .vr-tog:has(input:checked) .vr-on::after{content:"ON"}
+#dock .vd-roller .vr-tags{justify-content:flex-start;flex-wrap:wrap;gap:4px;background:none}
+/* the ROLL slab */
+#dock .vd-roller .vr-roll{position:relative;isolation:isolate;display:flex!important;align-items:center;justify-content:center;gap:14px;width:100%;min-height:76px;margin-top:14px;padding:6px 18px!important;
+  background:none!important;border:0!important;box-shadow:none!important;transform:none!important;overflow:visible!important;cursor:pointer;animation:vdBreath 1.6s ease-in-out infinite}
+#dock .vd-roller .vr-roll:not(:has(.vr-btnart))::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--a);clip-path:polygon(3% 8%,100% 0,95% 100%,0 88%);box-shadow:none}
+#dock .vd-roller .vr-roll .vr-btnart{position:absolute;left:-10px;top:-8px;width:calc(100% + 20px);height:calc(100% + 16px);object-fit:fill;z-index:-1;pointer-events:none}
+#dock .vd-roller .vr-roll::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(100deg,transparent 35%,rgba(255,255,255,.5) 50%,transparent 65%) no-repeat -120% 0/60% 100%;animation:vdShine 2.4s ease-in-out infinite;mix-blend-mode:overlay}
+#dock .vd-roller .vr-roll:hover{animation:none;transform:translate(-2px,-3px) scale(1.03)!important}
+#dock .vd-roller .vr-roll:active{transform:translate(2px,2px) scale(.98)!important}
+#dock .vd-roller .vr-roll:focus-visible{outline:3px solid #fff;outline-offset:4px}
+#dock .vd-roller .vr-roll>*:not(img){transform:none!important}
+#dock .vd-roller .vr-roll .gx-roll-k{font:400 40px/1 Anton,sans-serif;font-style:italic;color:#fff;-webkit-text-stroke:2px #000;paint-order:stroke;text-shadow:4px 4px 0 #000}
+#dock .vd-roller.th-p4 .vr-roll .gx-roll-k{color:#111;-webkit-text-stroke:0;text-shadow:3px 3px 0 #fff}
+#dock .vd-roller .vr-roll>b{font:400 40px/1 Anton,sans-serif;color:#fff;-webkit-text-stroke:2px #000;paint-order:stroke;display:flex;align-items:baseline}
+#dock .vd-roller.th-p4 .vr-roll>b{color:#111;-webkit-text-stroke:0}
+#dock .vd-roller .vr-roll .gx-roll-p{min-width:86px}
+#dock .vd-roller .vr-after{flex:1 1 auto;min-height:70px;overflow:auto;margin-top:12px;padding-right:4px;scrollbar-width:thin;font-size:12px}
+/* after the roll: dice tiles, set picks, follow-up buttons */
+#dock .vd-roller .vr-after .dice{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
+#dock .vd-roller .vr-after .die{--r:-4deg;position:relative;width:42px;height:42px;display:grid;place-items:center;cursor:pointer;background:#fff!important;color:#000!important;box-shadow:3px 3px 0 #000;transform:rotate(var(--r));transition:transform .12s}
+#dock .vd-roller .vr-after .die:nth-child(even){--r:5deg}
+#dock .vd-roller .vr-after .die.roll{animation:vdDieIn .34s cubic-bezier(.2,1.5,.4,1) both}
+@keyframes vdDieIn{from{opacity:0;transform:translateY(-30px) scale(1.5) rotate(-40deg)}to{opacity:1;transform:rotate(var(--r))}}
+#dock .vd-roller .vr-after .die .dock-die-art{display:none}
+#dock .vd-roller .vr-after .die .dock-die-value{position:relative;inset:auto;font:400 24px/1 Anton,sans-serif;color:inherit!important;text-shadow:none!important}
+#dock .vd-roller .vr-after .die.set{background:var(--dx-match,var(--a))!important;color:#fff!important;-webkit-text-stroke:1px #000;box-shadow:3px 3px 0 #000,0 0 0 2px #fff}
+#dock .vd-roller .vr-after .die:hover{animation:none;transform:translateY(-4px) rotate(-8deg) scale(1.08)}
+#dock .vd-roller .vr-after .die.aw{outline:none;animation:vdBlink .6s steps(2) infinite}
+#dock .vd-roller.th-p4 .vr-after .die:not(.set){background:#ffd600!important}
+#dock .vd-roller.th-p3 .vr-after .die:not(.set){background:rgba(4,16,64,.9)!important;color:#fff!important;box-shadow:inset 0 0 0 2px var(--a),0 0 10px rgba(95,244,255,.4)}
+#dock .vd-roller .vr-after .setr{display:flex;align-items:center;gap:10px;margin:0 0 6px;padding:6px 10px;background:var(--row);color:#fff;border:0!important;border-left:6px solid var(--sc,var(--a))!important;transform:skewX(-10deg);cursor:pointer;transition:transform .12s,background .12s}
+#dock .vd-roller .vr-after .setr>*{transform:skewX(10deg)}
+#dock .vd-roller .vr-after .setr:hover{transform:skewX(-10deg) translateX(6px);background:#1c1c1c}
+#dock .vd-roller .vr-after .setr .wh{font:400 30px/1 Anton,sans-serif;color:var(--sc,var(--a));min-width:52px}
+#dock .vd-roller .vr-after .good{background:var(--a);color:#000;padding:0 5px}
+#dock .vd-roller .vr-after .bad{background:#555;color:#fff;padding:0 5px}
+#dock .vd-roller .vr-after .btn{all:unset;cursor:pointer;display:inline-block;padding:7px 12px;margin:2px;background:#000;color:#fff;font:800 12px/1 'Noto Sans KR',sans-serif;box-shadow:inset 0 0 0 2px var(--a);transform:skewX(-10deg)}
+#dock .vd-roller .vr-after .btn.pri{display:block;text-align:center;background:var(--a);color:#000;font-size:14px;padding:10px}
+#dock .vd-roller .vr-after .btn:hover,#dock .vd-roller .vr-after .btn:focus-visible{background:#fff;color:#000}
+#dock .vd-roller .vr-after .muted{color:#bbb}
+#dock .vd-roller .vr-after .warn{color:var(--a);font-weight:800}
+#dock .vd-roller .vr-after .die.set.vr-white{background:#000!important;color:#fff!important;-webkit-text-stroke:0}
+@keyframes vdBlink{50%{filter:brightness(1.8)}}
+/* entrance: only when the window opens, not on every re-render */
+#dock .vd-roller.vd-enter{animation:vdRollerIn .32s cubic-bezier(.2,.9,.2,1) both}
+#dock .vd-roller.vd-enter .vr-row{animation:vdRowIn .26s cubic-bezier(.2,.9,.2,1) both}
+#dock .vd-roller.vd-enter .vr-row:nth-child(2){animation-delay:.04s}#dock .vd-roller.vd-enter .vr-row:nth-child(3){animation-delay:.08s}#dock .vd-roller.vd-enter .vr-row:nth-child(4){animation-delay:.12s}#dock .vd-roller.vd-enter .vr-row:nth-child(n+5){animation-delay:.16s}
+#dock .vd-rdeco{position:absolute;z-index:-1;object-fit:fill;pointer-events:none;transform:rotate(-6deg)}
+#dock .vd-rdeco.vd-enter{animation:vdWipe .4s cubic-bezier(.2,.9,.2,1) both}
+#dock .vd-mini{position:absolute;width:132px;height:132px;pointer-events:none;z-index:2;filter:drop-shadow(0 10px 0 rgba(0,0,0,.35))}
+#dock .vd-mini.vd-enter{animation:vdPop .45s .1s cubic-bezier(.2,1.6,.4,1) both}
+#dock .roller.vd-kick{animation:vdKick .4s cubic-bezier(.3,1.6,.5,1)!important}
+@keyframes vdKick{0%{transform:none}15%{transform:translate(-10px,4px) rotate(-1.5deg)}35%{transform:translate(8px,-3px) rotate(1deg)}60%{transform:translate(-4px,2px)}100%{transform:none}}
+@keyframes vdRollerIn{from{opacity:0;transform:translateX(70px) skewX(-12deg)}}
+@keyframes vdRowIn{from{opacity:0;transform:skewX(-12deg) translateX(60px)}}
+@keyframes vdSpinSlow{to{transform:rotate(360deg)}}
+@keyframes vdBreath{50%{transform:scale(1.025)!important}}
+@keyframes vdShine{0%,40%{background-position:-120% 0}80%,100%{background-position:220% 0}}
+@media(prefers-reduced-motion:reduce){#dock .vd-mini,#dock .vd-rdeco{display:none}#dock .vd-roller *,#dock .vd-roller{animation:none!important}}

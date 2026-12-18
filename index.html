@@ -4029,9 +4029,15 @@ html[data-theme=p5] .vtm-board{background:linear-gradient(rgba(0,0,0,.08),rgba(0
 .vt-swap.th-p3 .lb small{color:#9fdcff}
 
 /* P4: the picture becomes static as the set switches channel, then collapses to a line and opens on the new screen */
-.vt-swap.th-p4 canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;filter:sepia(.6) saturate(2.2) brightness(.9);transform:scaleY(0);transition:transform .3s cubic-bezier(.75,0,.3,1)}
-.vt-swap.th-p4.in canvas{transform:scaleY(1)}
-.vt-swap.th-p4.out canvas{transform:scaleY(.006);transition-duration:.24s}
+.vt-swap.th-p4 canvas{position:absolute;inset:0;width:100%;height:100%;opacity:0;transform:scaleY(.92);transition:opacity .2s ease-out,transform .32s cubic-bezier(.2,.8,.3,1)}
+.vt-swap.th-p4.in canvas{opacity:1;transform:scaleY(1);animation:vtTvOn .3s ease-out}
+.vt-swap.th-p4.out canvas{transform:scaleY(.006);transition:transform .24s cubic-bezier(.7,0,.9,.5),opacity .1s .2s;opacity:0}
+@keyframes vtTvOn{0%{filter:brightness(1.9)}100%{filter:none}}
+/* scanlines and the tube's dark corners over the static */
+.vt-swap.th-p4::after{content:'';position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(transparent 0 2px,rgba(0,0,0,.22) 2px 3px),radial-gradient(ellipse at center,transparent 50%,rgba(0,0,0,.6));opacity:0;transition:opacity .2s}
+.vt-swap.th-p4.in::after{opacity:1}
+.vt-swap.th-p4.out::after{opacity:0;transition-duration:.16s}
+.vt-swap.th-p4 .lb{z-index:2}/* the channel label sits above the scanlines */
 .vt-swap.th-p4 .scan{position:absolute;left:0;right:0;top:50%;height:4px;margin-top:-2px;background:#fff8c8;box-shadow:0 0 24px #ffd62e;opacity:0}
 .vt-swap.th-p4.out .scan{animation:vtTvLine .55s ease-out forwards}
 @keyframes vtTvLine{0%{opacity:0}30%{opacity:1;transform:scaleX(1)}100%{opacity:0;transform:scaleX(0)}}
@@ -21814,6 +21820,16 @@ Object.assign(window.VPD_ART||(window.VPD_ART={}),{"cut-p3": "assets/dial-cut-p3
   /* themed screen change (desktop): P5 red slash bands, P3 a water ripple, P4 a TV switching channel.
      `then` runs while the screen is fully covered; phones keep the plain card. */
   const SWAP = { talk: ['STANDING', '스탠딩'], battle: ['BATTLE', '전투'], town: ['TOWN MAP', '타운맵'], cal: ['CALENDAR', '캘린더'], dex: ['ARCHIVE', '인물전서'] };
+  let p4T = null;
+  function p4Tiles() {  // 4 tiles of warm grey grain, soft range (no pure black / white specks)
+    if (p4T) return p4T;
+    p4T = [0, 1, 2, 3].map(() => {
+      const t = document.createElement('canvas'); t.width = t.height = 160; const x = t.getContext('2d'), im = x.createImageData(160, 160), d = im.data;
+      for (let i = 0; i < d.length; i += 4) { const v = 34 + Math.random() * 176; d[i] = v; d[i + 1] = v * .93; d[i + 2] = v * .7; d[i + 3] = 255 }
+      x.putImageData(im, 0, 0); return t;
+    });
+    return p4T;
+  }
   function swap(to, then) {
     const th = ['p3', 'p4', 'p5'].includes(document.documentElement.dataset.theme) ? document.documentElement.dataset.theme : 'p5';
     if (innerWidth <= 760 || matchMedia('(prefers-reduced-motion:reduce)').matches || !SWAP[to]) return cut(NAMES[to] || SWAP[to]?.[1] || '', then);
@@ -21825,10 +21841,21 @@ Object.assign(window.VPD_ART||(window.VPD_ART={}),{"cut-p3": "assets/dial-cut-p3
       : `<canvas></canvas><i class="scan"></i><b class="lb"><em>CH ${({ talk: 1, battle: 2, town: 3, cal: 4, dex: 5 })[to]}</em><span>${en}</span><small>${ko}</small></b>`;
     document.body.append(el);
     let raf = 0;
-    if (th === 'p4') {  // static noise for the channel change
-      const cv = el.querySelector('canvas'), g = cv.getContext('2d'); cv.width = 192; cv.height = 108; const im = g.createImageData(192, 108);
-      const noise = () => { for (let i = 0; i < im.data.length; i += 4) { const v = Math.random() * 255 | 0; im.data[i] = im.data[i + 1] = v; im.data[i + 2] = v * .85; im.data[i + 3] = 255 } g.putImageData(im, 0, 0); raf = requestAnimationFrame(noise) };
-      noise();
+    if (th === 'p4') {  // analog static for the channel change
+      // fine grain at half the screen's size, scaled up smoothly (it used to be a 192×108 image stretched to the window with hard pixel edges: big blocky squares).
+      // A few warm noise tiles are made once and drawn as a pattern at a random offset each frame (cheap even at 2560px wide);
+      // on top: a bright band rolling down (vertical hold) and a few rows torn sideways.
+      const cv = el.querySelector('canvas'), g = cv.getContext('2d', { alpha: false }), W = cv.width = Math.ceil(innerWidth / 2), H = cv.height = Math.ceil(innerHeight / 2);
+      const tiles = p4Tiles(), TS = tiles[0].width, t0 = performance.now(); let f = 0;
+      const noise = now => {
+        g.save(); g.translate(-(Math.random() * TS | 0), -(Math.random() * TS | 0)); g.fillStyle = g.createPattern(tiles[f++ % tiles.length], 'repeat'); g.fillRect(0, 0, W + TS, H + TS); g.restore();
+        const by = (((now - t0) / 700) % 1.4 - .2) * H, bh = H * .16, gr = g.createLinearGradient(0, by - bh, 0, by + bh);
+        gr.addColorStop(0, 'rgba(255,236,170,0)'); gr.addColorStop(.5, 'rgba(255,236,170,.2)'); gr.addColorStop(1, 'rgba(255,236,170,0)');
+        g.fillStyle = gr; g.fillRect(0, by - bh, W, bh * 2);
+        for (let i = 0; i < 3; i++) { const y = Math.random() * H | 0, h = 1 + Math.random() * 6 | 0, dx = (Math.random() - .5) * 18 | 0; g.drawImage(cv, 0, y, W, h, dx, y, W, h) }
+        raf = requestAnimationFrame(noise);
+      };
+      noise(t0);  // first frame now, so the set never shows an empty black canvas
     }
     const T = { p5: [330, 820], p3: [400, 900], p4: [360, 860] }[th];
     try { th === 'p5' ? PSFX.slash() : th === 'p3' ? PSFX.tone(520, 1040, .5, 'sine', .08) : PSFX.noise(.35, 2400, 600, 'bandpass', .18, .7) } catch (_) { }

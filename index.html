@@ -29520,7 +29520,11 @@ function items(){return[
   ['BGM','배경음악','',()=>click('[data-a=plBgm]')],
   ['HELP','튜토리얼','',()=>click('.gx-guide-btn')],
   ['SETTINGS','설정','',()=>click('[data-a=plSettings]')],
-  ['EXIT','나가기','',()=>click('[data-a=plExit]')]].filter(Boolean)}
+  inRoom()&&['LEAVE','방 나가기',S.settings.room,leaveRoom],
+  ['EXIT','나가기','캐릭터 선택',()=>click('[data-a=plExit]')]].filter(Boolean)}
+// the game layout hides the top-right room chips, and there was no way out of a room: leave from here, back to the out-of-room screen
+function leaveRoom(){const room=S.settings.room;if(!room||!confirm(`방 "${room}"에서 나갈까?\n다시 들어오려면 방 코드를 입력하면 돼.`))return;
+  try{FB.leave()}catch(e){toast?.('방 나가기 실패: '+e.message,1)}}
 function paint(){const m=G.menu;if(!m)return;
   m.querySelectorAll('.vc').forEach((c,i)=>{const d=i-G.sel,a=Math.abs(d);c.classList.toggle('on',!d);c.dataset.dist=String(Math.min(a,3));
     c.style.transform=`translate(${-a*a*3}px,calc(${d*74}px - 50%)) rotate(-6deg) scale(${d?1-a*.04:1.06})`;c.style.opacity=a>3?0:1;c.style.pointerEvents=a>3?"none":"";c.style.zIndex=String(20-a)})}

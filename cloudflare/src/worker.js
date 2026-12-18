@@ -1,0 +1,185 @@
+// Realtime JSON tree for the VELVET tools: a small stand-in for the Firebase Realtime Database.
+// One Durable Object per group code. Static files (sheet at /, play tool at /play/) are served as assets.
+import { DurableObject } from "cloudflare:workers";
+import { norm, canon, getIn, setIn, split, overlaps, queryValue } from "./tree.js";
+
+// A stored object is cut into child rows once its JSON passes this size, so a small write rewrites ~1 row
+// (the free plan allows 100k row writes a day) and no row nears SQLite's 8 MB cap.
+const ROW_MAX = 128 * 1024;
+const keyOk = k => typeof k === "string" && k.length >= 6 && k.length <= 200;
+
+export default {
+  async fetch(req, env) {
+    const url = new URL(req.url);
+    // /api/ws?k=KEY · /api/rest/KEY/path.json
+    const m = url.pathname.match(/^\/api\/(ws|rest)(?:\/([^/]+))?(\/.*)?$/);
+    if (!m) return new Response("not found", { status: 404 });
+    const key = m[1] === "ws" ? url.searchParams.get("k") : decodeURIComponent(m[2] || "");
+    if (!keyOk(key)) return new Response("bad group code", { status: 400 });
+    // GROUPS (a secret, comma-separated): only these codes get storage, so a stranger cannot spend the account's
+    // daily write quota; unset in local dev. A WebSocket is closed with 4003 so the page can say why.
+    // An entry "alias=code" lets the alias open the same storage as code.
+    const hit = env.GROUPS && env.GROUPS.split(",").map(s => s.trim().split("=")).find(e => e[0] === key);
+    if (env.GROUPS && !hit) {
+      if (m[1] !== "ws") return new Response("unknown group code", { status: 403 });
+      const [client, server] = Object.values(new WebSocketPair());
+      server.accept(); server.close(4003, "등록되지 않은 그룹 코드야.");
+      return new Response(null, { status: 101, webSocket: client });
+    }
+    return env.GROUP.get(env.GROUP.idFromName("g:" + (hit?.[1] || key))).fetch(req);
+  },
+};
+
+export class Group extends DurableObject {
+  constructor(ctx, env) {
+    super(ctx, env);
+    this.sql = ctx.storage.sql;
+    this.w = 0; // rows written by this object since it woke (the free plan allows 100k a day)
+    // create only when missing: even a no-op CREATE fails once the daily write quota is used up, and reads must keep working
+    if (!this.x("SELECT 1 FROM sqlite_master WHERE name='t'").length)
+      this.x("CREATE TABLE t(p TEXT PRIMARY KEY, v TEXT NOT NULL) WITHOUT ROWID"); // one b-tree: one row written per write
+    this.subs = new Map(); // ws -> Set(path); lost on hibernation, so sockets are asked to resend theirs
+    for (const ws of ctx.getWebSockets()) try { ws.send('{"t":"resub"}') } catch (e) { }
+  }
+
+  // ---- storage: rows hold JSON at paths; no row path is an ancestor of another ----
+  x(q, ...b) { const c = this.sql.exec(q, ...b), r = c.toArray(); this.w += c.rowsWritten; return r }
+  row(p) { return this.x("SELECT v FROM t WHERE p=?", p)[0]?.v }
+  ancestorRow(p) { // nearest row at p or above it
+    const parts = split(p);
+    for (let i = parts.length; i >= 0; i--) {
+      const a = parts.slice(0, i).join("/"), v = this.row(a);
+      if (v !== undefined) return { p: a, v: JSON.parse(v), rel: parts.slice(i) };
+    }
+    return null;
+  }
+  below(p) {
+    return p === "" ? this.x("SELECT p,v FROM t")
+      : this.x("SELECT p,v FROM t WHERE p>? AND p<?", p + "/", p + "0");
+  }
+  get(p) {
+    p = split(p).join("/");
+    const a = this.ancestorRow(p);
+    if (a) return getIn(a.v, a.rel);
+    let out = null; // built in place: setIn copies along the path, which is quadratic over thousands of rows
+    const base = split(p).length;
+    for (const r of this.below(p)) {
+      const parts = split(r.p).slice(base), last = parts.pop();
+      let o = out ??= {};
+      for (const k of parts) o = o[k] ??= {};
+      o[last] = JSON.parse(r.v);
+    }
+    return out;
+  }
+  shallow(p) { // like Firebase: every child key maps to true. Rows are listed, never parsed: get() of img runs out of memory
+    p = split(p).join("/");
+    const a = this.ancestorRow(p);
+    let out = null;
+    if (a) {
+      const v = getIn(a.v, a.rel);
+      if (!v || typeof v !== "object") return v;
+      for (const k in v) (out ??= {})[k] = true;
+      return out;
+    }
+    const base = split(p).length; // only keys are read: img children are big data-URL strings
+    const rows = p === "" ? this.x("SELECT p FROM t") : this.x("SELECT p FROM t WHERE p>? AND p<?", p + "/", p + "0");
+    for (const r of rows) (out ??= {})[split(r.p)[base]] = true;
+    return out;
+  }
+  dropBelow(p) {
+    if (p === "") this.x("DELETE FROM t");
+    else this.x("DELETE FROM t WHERE p>? AND p<?", p + "/", p + "0");
+  }
+  store(p, v) { // v is normalized; replaces row p (descendants already gone)
+    if (v === null) return void this.x("DELETE FROM t WHERE p=?", p);
+    const s = JSON.stringify(v);
+    if (s.length > ROW_MAX && typeof v === "object") {
+      this.x("DELETE FROM t WHERE p=?", p);
+      for (const k in v) this.store(p ? p + "/" + k : k, v[k]);
+    } else this.x("INSERT INTO t(p,v) VALUES(?,?) ON CONFLICT(p) DO UPDATE SET v=excluded.v", p, s);
+  }
+  write(p, v) {
+    p = split(p).join("/");
+    v = norm(v);
+    const a = this.ancestorRow(p);
+    if (a && a.p !== p) { // inside an existing row: rewrite that row
+      if (v === null && getIn(a.v, a.rel) === null) return;
+      this.store(a.p, norm(setIn(a.v, a.rel, v)));
+    } else {
+      this.dropBelow(p);
+      this.store(p, v);
+    }
+  }
+
+  // ---- sockets ----
+  async fetch(req) {
+    const url = new URL(req.url);
+    if (url.pathname.startsWith("/api/ws")) {
+      if (req.headers.get("Upgrade") !== "websocket") return new Response("expected websocket", { status: 426 });
+      const [client, server] = Object.values(new WebSocketPair());
+      this.ctx.acceptWebSocket(server);
+      server.serializeAttachment({ od: [] });
+      this.subs.set(server, new Set());
+      server.send(JSON.stringify({ t: "hi", now: Date.now() }));
+      return new Response(null, { status: 101, webSocket: client });
+    }
+    if (url.pathname.startsWith("/api/rest/")) { // GET only; the play tool's media scan uses ?shallow=true
+      const path = decodeURIComponent(url.pathname.split("/").slice(4).join("/").replace(/\.json$/, ""));
+      const v = url.searchParams.get("shallow") === "true" ? this.shallow(path) : this.get(path);
+      return Response.json(v, { headers: { "Cache-Control": "no-store" } });
+    }
+    return new Response("not found", { status: 404 });
+  }
+
+  broadcast(from, ops) {
+    const msg = JSON.stringify({ t: "w", ops });
+    for (const ws of this.ctx.getWebSockets()) {
+      if (ws === from) continue;
+      const s = this.subs.get(ws); // unknown socket (after wake, before it resubscribed): send everything
+      if (!s || ops.some(([p]) => [...s].some(q => overlaps(p, q)))) try { ws.send(msg) } catch (e) { }
+    }
+  }
+  apply(from, ops) { // ops: [[path, value]], applied atomically, then sent to other subscribers
+    const out = ops.map(([p, v]) => [split(p).join("/"), norm(v)]);
+    this.ctx.storage.transactionSync(() => { for (const [p, v] of out) this.write(p, v) });
+    this.broadcast(from, out);
+  }
+
+  webSocketMessage(ws, raw) {
+    let m;
+    try { m = JSON.parse(raw) } catch (e) { return }
+    const ack = x => ws.send(JSON.stringify({ t: "ack", id: m.id, ...x }));
+    try {
+      const s = this.subs.get(ws); // none after a wake until the page's "subs" arrives; until then it gets every write
+      switch (m.op) {
+        case "subs": this.subs.set(ws, new Set(m.ps)); break;
+        case "sub": s?.add(m.p); ws.send(JSON.stringify({ t: "d", p: m.p, v: this.get(m.p) })); break;
+        case "unsub": s?.delete(m.p); break;
+        case "get": { const v = this.get(m.p); ack({ v: m.q ? queryValue(m.q, v) : v }); break }
+        case "set": this.apply(ws, [[m.p, m.v]]); ack({}); break;
+        case "upd": this.apply(ws, Object.entries(m.v || {}).map(([k, v]) => [m.p + "/" + k, v])); ack({}); break;
+        case "cas": { // transaction step: write only if the value is still what the client computed from
+          const cur = this.get(m.p);
+          if (canon(cur) !== canon(norm(m.e))) ack({ ok: false, v: cur });
+          else { this.apply(ws, [[m.p, m.v]]); ack({ ok: true }) }
+          break;
+        }
+        case "od": case "odc": { // onDisconnect: kept on the socket so it survives hibernation
+          const a = ws.deserializeAttachment() || { od: [] };
+          a.od = a.od.filter(x => x[0] !== m.p);
+          if (m.op === "od") a.od.push([m.p, m.v ?? null]);
+          if (JSON.stringify(a).length > 1800) throw Error("onDisconnect value too large");
+          ws.serializeAttachment(a); ack({}); break;
+        }
+        default: ack({ err: "unknown op" });
+      }
+    } catch (e) { if (m.id) ack({ err: String(e.message || e) }) }
+  }
+  closed(ws) {
+    const od = ws.deserializeAttachment()?.od || [];
+    this.subs.delete(ws);
+    if (od.length) this.apply(ws, od);
+  }
+  webSocketClose(ws) { this.closed(ws) }
+  webSocketError(ws) { this.closed(ws) }
+}

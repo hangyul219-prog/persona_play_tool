@@ -1,0 +1,135 @@
+// Runs two fbshim.js clients against a running `wrangler dev` (default http://127.0.0.1:8787).
+// usage: node tests/shim.test.mjs [baseURL]   local only: against the live site it would spend the daily write quota
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import vm from "node:vm";
+import * as tree from "../src/tree.js";
+
+const base = new URL(process.argv[2] || "http://127.0.0.1:8787");
+if (!["127.0.0.1", "localhost"].includes(base.hostname)) throw Error("run against wrangler dev, not " + base.host);
+const src = readFileSync(new URL("../public/fbshim.js", import.meta.url), "utf8");
+function client() {
+  const store = new Map();
+  const win = { location: { protocol: base.protocol, host: base.host, origin: base.origin }, WebSocket, queueMicrotask, setTimeout, console, Date, Math, JSON, Promise,
+    localStorage: { getItem: k => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)) } };
+  win.window = win;
+  vm.runInNewContext(src, win);
+  return win;
+}
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const until = async (f, ms = 3000) => { const t = Date.now(); while (!f()) { if (Date.now() - t > ms) throw Error("timeout"); await wait(20) } };
+
+// server and browser copies of the tree helpers must agree
+const A = client(), B = client();
+for (const v of [null, 1, "x", [1, 2, null], { a: { b: null }, c: [], d: { e: 0 } }, { b: 1, a: [{ x: 1 }] }])
+  assert.equal(JSON.stringify(A.__fbshim.norm(v)), JSON.stringify(tree.norm(v)));
+const rows = { a: { t: 3 }, b: { t: 1 }, 10: { t: 2 }, 2: { t: null }, c: { t: "x" } };
+for (const q of [{}, { by: "child", child: "t", limit: { n: 2, last: true } }, { by: "key", start: ["b"] }, { by: "child", child: "t", start: [1, "b"], end: [3] }])
+  assert.equal(JSON.stringify(A.__fbshim.entries(q, rows)), JSON.stringify(tree.entries(q, rows)));
+
+const code = "test-" + Date.now();
+for (const w of [A, B]) { w.firebase.initializeApp(w.VELVET_GROUP_CFG(code)); await w.firebase.auth().signInAnonymously() }
+const da = A.firebase.database(), db = B.firebase.database();
+const room = "velvet/rooms/r1";
+
+// value listener sees the other client's writes; arrays come back as arrays
+const seen = [];
+db.ref(room + "/chars").on("value", s => seen.push(s.val()));
+await until(() => seen.length === 1);
+assert.equal(seen[0], null);
+await da.ref(room + "/chars/c1").set({ name: "Ann", hp: 10, tags: ["a", "b"], t: A.firebase.database.ServerValue.TIMESTAMP });
+await until(() => seen.length === 2);
+assert.equal(JSON.stringify(seen[1].c1.tags), "[\"a\",\"b\"]"); // vm realm: compare as JSON
+assert.equal(typeof seen[1].c1.t, "number");
+
+// update (multi-path), child events, remove
+const ev = [];
+const cr = db.ref(room + "/chars");
+cr.on("child_added", s => ev.push("add:" + s.key));
+cr.on("child_changed", s => ev.push("chg:" + s.key));
+cr.on("child_removed", s => ev.push("rm:" + s.key));
+await until(() => ev.includes("add:c1"));
+await da.ref(room).update({ "chars/c2": { name: "Bo" }, "chars/c1/hp": 7 });
+await until(() => ev.includes("add:c2") && ev.includes("chg:c1"));
+await da.ref(room + "/chars/c2").remove();
+await until(() => ev.includes("rm:c2"));
+cr.off();
+
+// push + limitToLast keeps the newest, in order
+const log = da.ref(room + "/log");
+for (let i = 0; i < 5; i++) await log.push({ i });
+const last = await db.ref(room + "/log").limitToLast(2).once("value");
+const order = []; last.forEach(s => { order.push(s.val().i) });
+assert.deepEqual(order, [3, 4]);
+
+// orderByChild + startAt/endAt + limitToFirst (the play tool's talk paging)
+const talk = da.ref(room + "/play/talk");
+await talk.set({ a: { t: 30 }, b: { t: 10 }, c: { t: 20 }, d: { t: 40 } });
+const page = await db.ref(room + "/play/talk").orderByChild("t").startAt(15).endAt(35).limitToFirst(5).once("value");
+const keys = []; page.forEach(s => { keys.push(s.key) });
+assert.deepEqual(keys, ["c", "a"]);
+
+// transactions from two clients never lose an increment
+const ctr = room + "/n";
+await Promise.all([...Array(10)].map((_, i) => (i % 2 ? da : db).ref(ctr).transaction(v => (v || 0) + 1)));
+assert.equal((await da.ref(ctr).once("value")).val(), 10);
+const abort = await da.ref(ctr).transaction(() => undefined);
+assert.equal(abort.committed, false);
+
+// onDisconnect().remove() runs when the socket closes
+await da.ref(room + "/typing/ann").set({ at: 1 });
+await da.ref(room + "/typing/ann").onDisconnect().remove();
+da.conn.ws.onclose = null; da.conn.ws.close();
+await wait(500);
+assert.equal((await db.ref(room + "/typing/ann").once("value")).val(), null);
+
+// big value is split into rows and read back whole; REST shallow read works
+const big = Object.fromEntries([...Array(600)].map((_, i) => ["k" + i, "x".repeat(500)]));
+await db.ref("velvet/img").set(big);
+assert.equal(Object.keys((await db.ref("velvet/img").once("value")).val()).length, 600);
+await db.ref("velvet/img/k5").set("y");
+assert.equal((await db.ref("velvet/img/k5").once("value")).val(), "y");
+const rest = await (await fetch(base.origin + "/api/rest/" + encodeURIComponent(code) + "/velvet.json?shallow=true")).json();
+assert.deepEqual(Object.keys(rest).sort(), ["img", "rooms"]);
+const imgs = await (await fetch(base.origin + "/api/rest/" + encodeURIComponent(code) + "/velvet/img.json?shallow=true")).json();
+assert.equal(Object.keys(imgs).length, 600);
+assert.equal(imgs.k5, true);
+assert.equal(imgs.k6, true);
+await db.ref("velvet/aud/a1").set({ d: "z".repeat(200000), n: 1 }); // split into deeper rows
+assert.deepEqual(await (await fetch(base.origin + "/api/rest/" + encodeURIComponent(code) + "/velvet/aud.json?shallow=true")).json(), { a1: true });
+
+// a write made right after subscribing survives the subscription's (older) first data
+const fresh = [];
+db.ref("velvet/race").on("value", s => fresh.push(s.val()));
+db.ref("velvet/race/a").set(1);
+await until(() => fresh.length && fresh.at(-1)?.a === 1);
+await wait(300);
+assert.equal(fresh.at(-1)?.a, 1);
+
+// overwriting a value that was split into many rows leaves nothing behind; writes inside a row keep siblings
+await db.ref("velvet/split").set(big);
+await db.ref("velvet/split").set({ small: { x: 1, y: 2 } });
+await db.ref("velvet/split/small/x").set(5);
+assert.equal(JSON.stringify((await db.ref("velvet/split").once("value")).val()), '{"small":{"x":5,"y":2}}');
+await db.ref("velvet/split/small/y").remove();
+await db.ref("velvet/split/small/x").remove();
+assert.equal((await db.ref("velvet/split").once("value")).val(), null);
+
+// a query on a path nobody subscribes to is filtered by the server
+const raw = new WebSocket(base.origin.replace("http", "ws") + "/api/ws?k=" + encodeURIComponent(code));
+const got = await new Promise(ok => raw.onmessage = e => { const m = JSON.parse(e.data);
+  if (m.t === "hi") raw.send(JSON.stringify({ op: "get", id: 1, p: room + "/log", q: { limit: { n: 2, last: true } } })); else ok(m) });
+raw.close();
+assert.equal(Object.keys(got.v).length, 2);
+
+// leaving a path frees its cached data, but keeps what another listener still needs
+const fx = () => { }, fy = () => { }, cached = p => B.__fbshim.getIn(db.conn.cache, p.split("/"));
+db.ref("velvet/evict").on("value", fx); db.ref("velvet/evict/a").on("value", fy);
+await db.ref("velvet/evict").set({ a: { x: 1 }, b: 2 });
+db.ref("velvet/evict").off("value", fx);
+assert.equal(JSON.stringify(cached("velvet/evict/a")), '{"x":1}');
+db.ref("velvet/evict/a").off("value", fy);
+assert.equal(cached("velvet/evict/a"), null);
+
+console.log("all shim tests passed");
+process.exit(0);

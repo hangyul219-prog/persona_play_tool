@@ -1,0 +1,6 @@
+node_modules/
+.wrangler/
+.dev.vars
+# built by deploy.sh from the persona and persona_play_tool repos
+public/*
+!public/fbshim.js

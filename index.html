@@ -29545,7 +29545,7 @@ html.vp-gf .vd-ore:not(:has(button)){display:none!important}
    (screen blend), packed so close they overlap and the overlaps glow; the chosen one is a white wedge with dark type */
 /* the game keeps running behind the menu, so it stays visible: recoloured to a blue duotone (navy shadows, cyan lights) rather than covered.
    The filter sits on #vpMenu itself: the menu's blended children make it its own blend group, and a backdrop filter on a child would only see that group */
-html[data-theme="p3"] #vpMenu{-webkit-backdrop-filter:url(#pmDuo);backdrop-filter:url(#pmDuo);-webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpolygon points='49,0 79,0 56,100 12,100'/%3E%3C/svg%3E");-webkit-mask-size:100% 100%;-webkit-mask-repeat:no-repeat;mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpolygon points='49,0 79,0 56,100 12,100'/%3E%3C/svg%3E");mask-size:100% 100%;mask-repeat:no-repeat}
+html[data-theme="p3"] #vpMenu{-webkit-backdrop-filter:url(#pmDuo);backdrop-filter:url(#pmDuo);-webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpolygon points='54,0 100,0 100,24 64,100 20,100'/%3E%3C/svg%3E");-webkit-mask-size:100% 100%;-webkit-mask-repeat:no-repeat;mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpolygon points='54,0 100,0 100,24 64,100 20,100'/%3E%3C/svg%3E");mask-size:100% 100%;mask-repeat:no-repeat}
 /* hard-edged band: duotone, water, rays and the menu exist only inside the tilted band; outside it the running game shows untouched.
    A mask, not clip-path, so a click outside the band still lands on the menu and closes it */
 html[data-theme="p3"] #vpMenu .vp-gf-dim{background:linear-gradient(180deg,rgba(40,140,255,.10),rgba(8,40,140,.12) 50%,rgba(3,12,44,.3))}
@@ -29573,11 +29573,11 @@ html[data-theme="p3"] #vpMenu .pm-ring.gl{background:none}
 html[data-theme="p3"] #vpMenu .pm-ring.gl>i{display:none}
 html[data-theme="p3"] #vpMenu .pm-ring>.pm-gl{position:absolute;left:0;top:0;width:100%;height:100%;display:block}
 @media (prefers-reduced-motion:reduce){html[data-theme="p3"] #vpMenu .pm-ring>i::before{animation:none}}
-html[data-theme="p3"] #vpMenu .pm-box{translate:-50% -50%}
+html[data-theme="p3"] #vpMenu .pm-box{translate:-50% -50%;left:56%}
 /* focus in the middle: the sides fall away to deep navy (negative space), a soft light column stands behind the menu */
 html[data-theme="p3"] #vpMenu::before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;mix-blend-mode:screen;
   background:radial-gradient(ellipse 22% 60% at 50% 42%,rgba(79,195,255,.30),rgba(30,120,255,.12) 55%,transparent 100%)}
-html[data-theme="p3"] #vpMenu::after{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;background:linear-gradient(180deg,transparent 62%,rgba(2,9,32,.3))}/* sides only lean darker (at most ~45%): the running game stays readable there */
+html[data-theme="p3"] #vpMenu::after{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;background:linear-gradient(100deg,transparent 52%,rgba(2,9,32,.3) 72%,rgba(2,9,32,.5) 92%),linear-gradient(180deg,transparent 62%,rgba(2,9,32,.3))}/* sides only lean darker (at most ~45%): the running game stays readable there */
 html[data-theme="p3"] #vpMenu .pm-head{margin-left:-4%;margin-bottom:min(26px,3vh)}
 html[data-theme="p3"] #vpMenu .pm-head b{font-family:'Anton',sans-serif;font-style:italic;letter-spacing:.01em;color:#8fdcff;mix-blend-mode:screen;opacity:.9;transform:skewX(-8deg)}
 html[data-theme="p3"] #vpMenu .pm-head small{color:#8fdcff;mix-blend-mode:screen}
@@ -29723,7 +29723,7 @@ float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h
 float fb(vec2 p){float s=0.,a=.5;for(int k=0;k<4;k++){s+=a*n(p);p=p*2.03+vec2(1.7,9.2);a*=.5;}return s;}
 float lay(vec2 q,vec2 d,float t,float thr){vec2 w=vec2(fb(q+d*t),fb(q+vec2(5.2,1.3)-d.yx*t));float v=fb(q+1.3*w+d*t*.6);return smoothstep(thr-.004,thr+.004,v);}
 void main(){vec2 f=vec2(gl_FragCoord.x/R.x,1.-gl_FragCoord.y/R.y);float Y=f.y,y=Y/.52;
- float t=T*.036;float ax=(f.x-.62)*R.x/R.y;
+ float t=T*.036;float ax=(f.x-.72)*R.x/R.y;
  /* further from overhead the surface is seen more edge-on: waves squash into thin horizontal bands */
  vec2 q=vec2(ax*2.*(1.+.25*y),y*6.5*(1.+1.3*y));
  /* Snell's window: a bright cone straight overhead; outside it the surface mirrors the dark depths */
@@ -29738,10 +29738,10 @@ void main(){vec2 f=vec2(gl_FragCoord.x/R.x,1.-gl_FragCoord.y/R.y);float Y=f.y,y=
  vec3 c=(a+b+c3+d4)*L*.86*(.66+.34*win)+vec3(.02,.10,.20)*(1.-smoothstep(.0,.5,y))+vec3(.03,.10,.14)*win*win;
  c*=fade;
  /* a few slanted light shafts falling from the window, in flat steps, slowly swaying */
- float sx=f.x-.62+Y*.3;
+ float sx=f.x-.72+Y*.34;
  float r=sin(sx*41.+1.3+sin(t*2.1)*.5)*.5+.5;r*=sin(sx*13.-.7+sin(t*1.3+1.)*.8)*.5+.5;
  float rays=smoothstep(.42,.46,r)*.55+smoothstep(.7,.74,r)*.45;
- rays*=(1.-smoothstep(.08,.75,Y))*smoothstep(.2,.04,abs(f.x-.62+Y*.3));
+ rays*=(1.-smoothstep(.08,.75,Y))*smoothstep(.2,.04,abs(f.x-.72+Y*.34));
  c+=rays*vec3(.04,.14,.22);
  float al=max(c.r,max(c.g,c.b));gl_FragColor=vec4(c,al);}`;
 function pmGL(m){if(document.documentElement.dataset.theme!=='p3')return;const ring=m.querySelector('.pm-ring');if(!ring)return;

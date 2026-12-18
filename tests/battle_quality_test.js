@@ -66,7 +66,7 @@ const path = require('node:path');
       assert.deepEqual(state, [false, key, 0, 1], key);
       console.log('OK stage', key);
     }
-    await page.locator('[data-a=plSettings]:visible').first().click();
+    await page.evaluate(() => A.plSettings());  // the top-right buttons live in the pause menu now, in a room or not (vp-gf)
     await page.click('[data-a=plSetTab][data-v=etc]');
     const choices = page.locator('[data-a=vpBattleQuality]');
     assert.equal(await choices.count(), 5);

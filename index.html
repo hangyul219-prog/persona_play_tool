@@ -29613,28 +29613,20 @@ html[data-theme="p3"] #vpMenu .vc.on .vc-sub{display:block;position:absolute;lef
 html[data-theme="p3"] .pm-big{display:block;position:fixed;inset:0;pointer-events:none;z-index:2147480499;overflow:hidden}
 html[data-theme="p3"] #vpMenu .pm-big.in{position:absolute;z-index:0}
 html[data-theme="p3"] #vpMenu .pm-head{display:none}
-html[data-theme="p3"] .pm-big b,html[data-theme="p3"] .pm-big em{position:absolute;font:italic 400 34vh/.8 "Anton",sans-serif;white-space:nowrap;letter-spacing:-.01em;color:var(--pm-big-out,rgba(242,248,255,.92));-webkit-text-stroke:0}
-html[data-theme="p3"] .pm-big em{display:none}
+html[data-theme="p3"] .pm-big b{position:absolute;font:italic 400 34vh/.8 "Anton",sans-serif;white-space:nowrap;letter-spacing:-.01em;color:var(--pm-big-out,rgba(242,248,255,.92));-webkit-text-stroke:0}
 html[data-theme="p3"] .pm-big[data-out="gray"]{--pm-big-out:rgba(154,163,173,.92)}
-html[data-theme="p3"] .pm-big small{position:absolute;font:800 min(18px,2vh)/1 "Rajdhani",sans-serif;letter-spacing:.55em;color:#cdefff;text-shadow:0 0 8px rgba(0,40,120,.8)}
-html[data-theme="p3"] .pm-big .s2{display:none}
-html[data-theme="p3"] .pm-big.in b,html[data-theme="p3"] .pm-big.in em{color:rgba(170,235,255,.5);-webkit-text-stroke:0;mix-blend-mode:screen}
-html[data-theme="p3"] .pm-big.in small{display:none}
+html[data-theme="p3"] .pm-big.in b{color:rgba(170,235,255,.5);-webkit-text-stroke:0;mix-blend-mode:screen}
 /* B: across the top, cut by the screen top, behind the water light */
 html[data-theme="p3"] .pm-big[data-v="B"] b{left:24vw;top:-11vh;font-size:44vh;letter-spacing:.03em}
-html[data-theme="p3"] .pm-big[data-v="B"] small{left:26vw;top:27vh}
 /* C: laid along the band's left edge, half over the game (dark), half inside the band (light) */
-html[data-theme="p3"] .pm-big[data-v="C"] b{left:37vw;top:50vh;translate:-50% -50%;rotate:var(--ba);font-size:38vh}
-html[data-theme="p3"] .pm-big[data-v="C"] small{left:43vw;top:6vh;rotate:var(--ba);transform-origin:0 50%}
+html[data-theme="p3"] .pm-big[data-v="C"] b{left:37vw;top:50vh;translate:-50% -50%;rotate:var(--ba);font-size:38vh;color:rgba(6,8,14,.95)}
+html[data-theme="p3"] .pm-big[data-v="C"]:not(.in)::before{content:"";position:absolute;left:37vw;top:50vh;width:260vmax;height:34vh;translate:-50% -50%;rotate:var(--ba);background:rgba(244,247,251,.95)}
+html[data-theme="p3"] .pm-big.in[data-v="C"]{display:none}
 /* D: ghost outline behind the list, only inside the band */
 html[data-theme="p3"] .pm-big[data-v="D"]:not(.in) b{display:none}
 html[data-theme="p3"] .pm-big.in[data-v="D"] b{left:56vw;top:52vh;translate:-50% -50%;rotate:-11deg;font-size:56vh;color:transparent;-webkit-text-stroke:2px rgba(140,220,255,.5)}
-html[data-theme="p3"] .pm-big[data-v="D"] small{left:66vw;top:16vh;rotate:-11deg}
-/* E: giant PAUSE standing down the right side, MENU as the small label */
-html[data-theme="p3"] .pm-big[data-v="E"] b{display:none}
-html[data-theme="p3"] .pm-big[data-v="E"] em{display:block;writing-mode:vertical-rl;right:-6vh;top:-4vh;font-size:46vh}
-html[data-theme="p3"] .pm-big[data-v="E"] .s1{display:none}
-html[data-theme="p3"] .pm-big[data-v="E"] .s2{display:block;right:calc(46vh * .8);top:5vh;writing-mode:vertical-rl}
+/* E: giant MENU standing down the right side */
+html[data-theme="p3"] .pm-big[data-v="E"] b{writing-mode:vertical-rl;right:-6vh;top:-4vh;font-size:46vh}
 /* the sub label sits outside the flow (above), so selecting a row never changes the list width and the centred menu never slides sideways */
 /* shard shape varies per row (5 presets); the shard, its red/cyan copies and the cherry overlap all read the same --sh/--sr, so they stay in sync */
 html[data-theme="p3"] #vpMenu .vc:nth-child(5n+1){--sh:polygon(0 34%,100% 0,92% 100%,0 100%);--sr:-46px;--rt:-2deg;--sc:#f4fbff}
@@ -29742,7 +29734,7 @@ function leaveRoom(){const room=S.settings.room;if(!room||!confirm(`방 "${room}
   try{FB.leave()}catch(e){toast?.('방 나가기 실패: '+e.message,1)}}
 function paint(){const m=G.menu;if(!m)return;m.querySelectorAll('.vc').forEach((c,i)=>c.classList.toggle('on',i===G.sel))}
 function open(){close();G.items=items();G.sel=0;const m=document.createElement('div');m.id='vpMenu';m.className='vp-gf-menu';
-  m.innerHTML=`<svg class="pm-defs" width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="pmDuo" color-interpolation-filters="sRGB"><feColorMatrix values=".3 .59 .11 0 0  .3 .59 .11 0 0  .3 .59 .11 0 0  0 0 0 1 0"/><feComponentTransfer><feFuncR type="table" tableValues=".02 .05 .1 .22 .42"/><feFuncG type="table" tableValues=".1 .2 .34 .52 .7"/><feFuncB type="table" tableValues=".38 .56 .78 .92 .98"/></feComponentTransfer></filter></svg><div class="vp-gf-dim"></div><div class="pm-ring"><i></i><i></i><i></i></div><div class="pm-box"><div class="pm-head"><b>${[...'MENU'].map(c=>`<i>${c}</i>`).join('')}</b><small>PAUSE</small></div><div class="pm-list">${G.items.map(([en,ko,k],i)=>`<div class="vc" role="button" data-i="${i}" style="--i:${i};--o:${[0,26,8,40,16,34,4,30,12,44,6,22][i%12]}px"><span class="pm-no">${String(i+1).padStart(2,'0')}</span><b class="pm-ko">${esc(ko)}</b><span class="vc-sub">${esc(k)}</span><span class="pm-en">${en}</span></div>`).join('')}</div></div>`;
+  m.innerHTML=`<svg class="pm-defs" width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="pmDuo" color-interpolation-filters="sRGB"><feColorMatrix values=".3 .59 .11 0 0  .3 .59 .11 0 0  .3 .59 .11 0 0  0 0 0 1 0"/><feComponentTransfer><feFuncR type="table" tableValues=".02 .05 .1 .22 .42"/><feFuncG type="table" tableValues=".1 .2 .34 .52 .7"/><feFuncB type="table" tableValues=".38 .56 .78 .92 .98"/></feComponentTransfer></filter></svg><div class="vp-gf-dim"></div><div class="pm-ring"><i></i><i></i><i></i></div><div class="pm-box"><div class="pm-head"><b>${[...'MENU'].map(c=>`<i>${c}</i>`).join('')}</b></div><div class="pm-list">${G.items.map(([en,ko,k],i)=>`<div class="vc" role="button" data-i="${i}" style="--i:${i};--o:${[0,26,8,40,16,34,4,30,12,44,6,22][i%12]}px"><span class="pm-no">${String(i+1).padStart(2,'0')}</span><b class="pm-ko">${esc(ko)}</b><span class="vc-sub">${esc(k)}</span><span class="pm-en">${en}</span></div>`).join('')}</div></div>`;
   m.addEventListener('click',e=>{const c=e.target.closest('.vc');if(!c){if(e.target.classList.contains('vp-gf-dim')||e.target===m)close();return}G.sel=+c.dataset.i;pick()});
   m.addEventListener('mouseover',e=>{const c=e.target.closest('.vc');if(c&&+c.dataset.i!==G.sel){G.sel=+c.dataset.i;paint()}});
   m.addEventListener('wheel',e=>{e.preventDefault();move(e.deltaY>0?1:-1)},{passive:false});
@@ -29754,7 +29746,7 @@ function pmBig(m){const q=new URLSearchParams(location.search).get('p3title');if
   const qo=new URLSearchParams(location.search).get('p3titleout');if(qo)try{localStorage.setItem('p3titleout',qo.toLowerCase())}catch(e){}
   let out='white';try{out=localStorage.getItem('p3titleout')==='gray'?'gray':'white'}catch(e){}
   const ba=-Math.atan2(innerHeight,.34*innerWidth)*180/Math.PI;
-  const mk=cls=>{const d=document.createElement('div');d.className=cls;d.dataset.v=v;d.dataset.out=out;d.setAttribute('aria-hidden','true');d.style.setProperty('--ba',ba.toFixed(2)+'deg');d.innerHTML='<b>MENU</b><em>PAUSE</em><small class="s1">PAUSE</small><small class="s2">MENU</small>';return d};
+  const mk=cls=>{const d=document.createElement('div');d.className=cls;d.dataset.v=v;d.dataset.out=out;d.setAttribute('aria-hidden','true');d.style.setProperty('--ba',ba.toFixed(2)+'deg');d.innerHTML='<b>MENU</b>';return d};
   G.menuBig?.remove();G.menuBig=mk('pm-big');document.body.append(G.menuBig);m.prepend(mk('pm-big in'))}
 /* P3 water as a real shader: caustics from an iterated sine warp, cut into three flat tone steps (crisp, cel-shaded), brightest and densest
    at the top and thinning into small slivers lower down, a hair of per-channel offset at the edges. Drawn on a canvas in the screen-blended

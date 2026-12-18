@@ -29421,7 +29421,10 @@ window.__VP_bhud={H,cutIn,result,dismissFx,build,active,boot,start};
 /* a scaled-up top bar reaches lower than the stage's own top: push the card screen down by the difference */
 #btWrap>#vdUI{top:calc(104px + var(--vp-top-extra,0px) / var(--vp-ui-k,1))}
 #vtCmdTog{scale:var(--vp-ui-k,1);transform-origin:0 0}
-body.vbh .pl-top{zoom:var(--vp-ui-k,1)}
+/* the top bar (date, tabs, buttons) keeps one size on every screen: zooming it only in battle made it jump when you switched tabs */
+/* the 접기 tab and the wheel hint belong to the old battle layout: the HUD screen shows neither, in a room or out of one */
+body.vbh #vtCmdTog,body.vbh .vd-hint{display:none!important}
+body.vbh .vd-ore:not(:has(button)){display:none!important}
 .vp-uis .row{gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px}
 .vp-uis output{font-weight:900;min-width:48px;display:inline-block}
 </style><script id="vp-uiscale">

@@ -29547,16 +29547,20 @@ html.vp-gf .vd-ore:not(:has(button)){display:none!important}
    The filter sits on #vpMenu itself: the menu's blended children make it its own blend group, and a backdrop filter on a child would only see that group */
 html[data-theme="p3"] #vpMenu{-webkit-backdrop-filter:url(#pmDuo);backdrop-filter:url(#pmDuo)}
 html[data-theme="p3"] #vpMenu .vp-gf-dim{background:linear-gradient(180deg,rgba(40,140,255,.10),rgba(8,40,140,.12) 50%,rgba(3,12,44,.3))}
-/* water light, quiet: a few broad, soft light lines drifting slowly near the surface, plus a handful of light shafts — only in the middle column */
+/* water seen from below: flat, hard-edged light patches in two cyan steps near the top (cel-shaded, no blur), thinning out downward,
+   two sheets drifting different ways so the shapes slowly change; a few faint vertical streaks hang from the surface */
 html[data-theme="p3"] #vpMenu .pm-ring{position:absolute;inset:0;pointer-events:none;mix-blend-mode:screen;overflow:hidden;
-  -webkit-mask:radial-gradient(ellipse 30% 75% at 50% 0%,#000 30%,transparent 100%);mask:radial-gradient(ellipse 30% 75% at 50% 0%,#000 30%,transparent 100%)}
-html[data-theme="p3"] #vpMenu .pm-ring::before{content:"";position:absolute;left:-900px;top:-600px;right:-900px;bottom:-600px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='900' height='600'%3E%3Cfilter id='f' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.0045 .007' numOctaves='1' seed='11' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .7  0 0 0 0 .92  0 0 0 0 1  1.4 0 0 0 -.2'/%3E%3CfeComponentTransfer%3E%3CfeFuncA type='table' tableValues='0 0 0 .05 .55 .05 0 0 0'/%3E%3C/feComponentTransfer%3E%3CfeGaussianBlur stdDeviation='5'/%3E%3C/filter%3E%3Crect width='900' height='600' filter='url(%23f)'/%3E%3C/svg%3E") 0 0/900px 600px;opacity:.38;animation:pmCau 60s linear infinite;will-change:transform}
-html[data-theme="p3"] #vpMenu .pm-ring::after{content:"";position:absolute;left:30%;right:30%;top:-10%;height:95%;transform-origin:50% 0;opacity:.5;animation:pmRay 14s ease-in-out infinite alternate;will-change:transform,opacity;
-  background:linear-gradient(98deg,transparent 0 12%,rgba(143,224,255,.16) 15%,transparent 19% 33%,rgba(143,224,255,.10) 37%,transparent 42% 55%,rgba(143,224,255,.14) 58%,transparent 62% 76%,rgba(143,224,255,.08) 80%,transparent 85%);
-  -webkit-mask:linear-gradient(#000,transparent 92%);mask:linear-gradient(#000,transparent 92%);filter:blur(6px)}
-@keyframes pmCau{to{transform:translate(900px,600px)}}
-@keyframes pmRay{from{transform:skewX(-4deg);opacity:.38}to{transform:skewX(5deg);opacity:.55}}
-@media (prefers-reduced-motion:reduce){html[data-theme="p3"] #vpMenu .pm-ring::before,html[data-theme="p3"] #vpMenu .pm-ring::after{animation:none}}
+  -webkit-mask:linear-gradient(#000 0%,rgba(0,0,0,.75) 18%,rgba(0,0,0,.25) 38%,transparent 55%);mask:linear-gradient(#000 0%,rgba(0,0,0,.75) 18%,rgba(0,0,0,.25) 38%,transparent 55%)}
+html[data-theme="p3"] #vpMenu .pm-ring::before,html[data-theme="p3"] #vpMenu .pm-ring::after{content:"";position:absolute;will-change:transform}
+html[data-theme="p3"] #vpMenu .pm-ring::before{left:-960px;top:-360px;right:-960px;bottom:-360px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='960' height='360'%3E%3Cfilter id='f' x='0' y='0' width='100%25' height='100%25' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.0042 .014' numOctaves='2' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .62  0 0 0 0 .92  0 0 0 0 1  2.4 0 0 0 -.8'/%3E%3CfeComponentTransfer%3E%3CfeFuncA type='discrete' tableValues='0 0 0 .5 .85'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='960' height='360' filter='url(%23f)'/%3E%3C/svg%3E") 0 0/960px 360px;opacity:.55;animation:pmCauA 48s linear infinite}
+html[data-theme="p3"] #vpMenu .pm-ring::after{left:-1200px;top:-420px;right:-1200px;bottom:-420px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1200' height='420'%3E%3Cfilter id='f' x='0' y='0' width='100%25' height='100%25' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.0036 .012' numOctaves='2' seed='9' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .62  0 0 0 0 .92  0 0 0 0 1  2.4 0 0 0 -.8'/%3E%3CfeComponentTransfer%3E%3CfeFuncA type='discrete' tableValues='0 0 0 .5 .85'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='1200' height='420' filter='url(%23f)'/%3E%3C/svg%3E") 0 0/1200px 420px;opacity:.35;animation:pmCauB 70s linear infinite}
+@keyframes pmCauA{to{transform:translate(960px,360px)}}
+@keyframes pmCauB{to{transform:translate(-1200px,420px)}}
+html[data-theme="p3"] #vpMenu .vp-gf-dim::after{content:"";position:absolute;left:0;right:0;top:0;height:62%;pointer-events:none;mix-blend-mode:screen;opacity:.5;
+  background:repeating-linear-gradient(90deg,transparent 0 37px,rgba(127,224,255,.10) 37px 39px,transparent 39px 83px,rgba(127,224,255,.06) 83px 87px,transparent 87px 131px,rgba(20,60,160,.0) 131px 132px,transparent 132px 173px);
+  -webkit-mask:linear-gradient(#000,transparent);mask:linear-gradient(#000,transparent);animation:pmDrip 9s ease-in-out infinite alternate}
+@keyframes pmDrip{to{transform:translateX(-24px);opacity:.3}}
+@media (prefers-reduced-motion:reduce){html[data-theme="p3"] #vpMenu .pm-ring::before,html[data-theme="p3"] #vpMenu .pm-ring::after,html[data-theme="p3"] #vpMenu .vp-gf-dim::after{animation:none}}
 html[data-theme="p3"] #vpMenu .pm-box{translate:-50% -50%}
 /* focus in the middle: the sides fall away to deep navy (negative space), a soft light column stands behind the menu */
 html[data-theme="p3"] #vpMenu::before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;mix-blend-mode:screen;

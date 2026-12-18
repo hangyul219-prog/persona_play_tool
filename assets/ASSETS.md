@@ -374,14 +374,8 @@ Other names come from the CSS variable, JS key path or CSS selector that uses th
 | ui-phone-p5.avif | index.html |
 | ui-sil-f.avif | index.html |
 | ui-sil-m.avif | index.html |
-| vd-back-p3.webp | index.html |
-| vd-back-p4.webp | index.html |
-| vd-back-p5.webp | index.html |
 | vd-calbg-p3.webp | index.html |
 | vd-calbg-p4.webp | index.html |
-| vd-card-p3.webp | index.html |
-| vd-card-p4.webp | index.html |
-| vd-card-p5.webp | index.html |
 | vd-orb-p3.webp | index.html |
 | vd-orb-p4.webp | index.html |
 | vd-orb-p5.webp | index.html |

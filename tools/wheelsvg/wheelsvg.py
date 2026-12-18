@@ -15,7 +15,8 @@ CARD['p3'] = svg(530, 90, "<path d='M0 90 L38 0 L506 0 L530 40 L512 90 Z'/>")
 # P4: rounded TV-caption bar with a little plug tab on the left
 CARD['p4'] = svg(586, 90, "<rect x='18' y='6' width='568' height='84' rx='24'/><rect x='0' y='38' width='24' height='18' rx='3'/>")
 # P5: torn ransom-note strip — zigzag left end, uneven top/bottom, sharp slanted right end
-CARD['p5'] = svg(480, 90, "<path d='M8 16 L116 4 L142 13 L298 2 L334 11 L474 4 L440 70 L384 86 L360 77 L196 84 L4 90 L44 70 L2 62 L40 45 L0 35 L34 24 Z'/>")
+# notches are kept away from the text: the kind label (top left), the number (left), the cost (right) — the first cut clipped them
+CARD['p5'] = svg(480, 90, "<path d='M10 6 L222 2 L240 9 L384 3 L398 7 L479 2 L468 86 L392 89 L372 83 L214 89 L6 90 L16 78 L3 68 L14 56 L2 44 L13 32 L1 20 Z'/>")
 
 # ---------------- the ring behind the wheel (a half ring, centre on the left edge) ----------------
 W, H, CX, CY = 300, 600, 0, 300

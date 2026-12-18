@@ -29553,11 +29553,17 @@ html[data-theme="p3"] #vpMenu .pm-ring::after{left:-880px;top:-560px;right:-880p
 @keyframes pmCau{to{transform:translate(640px,420px)}}
 @keyframes pmCau2{to{transform:translate(-880px,-560px)}}
 @media (prefers-reduced-motion:reduce){html[data-theme="p3"] #vpMenu .pm-ring::before,html[data-theme="p3"] #vpMenu .pm-ring::after{animation:none}}
-html[data-theme="p3"] #vpMenu .pm-box{translate:-42% -50%}
+html[data-theme="p3"] #vpMenu .pm-box{translate:-50% -50%}
+/* focus in the middle: the sides fall away to deep navy (negative space), a soft light column stands behind the menu */
+html[data-theme="p3"] #vpMenu::before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;mix-blend-mode:screen;
+  background:radial-gradient(ellipse 22% 60% at 50% 42%,rgba(79,195,255,.30),rgba(30,120,255,.12) 55%,transparent 100%)}
+html[data-theme="p3"] #vpMenu::after{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;
+  background:linear-gradient(90deg,rgba(2,7,24,.97) 0%,rgba(2,7,24,.86) 16%,rgba(3,11,34,.35) 33%,transparent 42% 58%,rgba(3,11,34,.35) 67%,rgba(2,7,24,.86) 84%,rgba(2,7,24,.97) 100%),
+    linear-gradient(180deg,transparent 60%,rgba(2,7,24,.7))}
 html[data-theme="p3"] #vpMenu .pm-head{margin-left:-4%;margin-bottom:min(26px,3vh)}
 html[data-theme="p3"] #vpMenu .pm-head b{font-family:'Anton',sans-serif;font-style:italic;letter-spacing:.01em;color:#8fdcff;mix-blend-mode:screen;opacity:.9;transform:skewX(-8deg)}
 html[data-theme="p3"] #vpMenu .pm-head small{color:#8fdcff;mix-blend-mode:screen}
-html[data-theme="p3"] #vpMenu .pm-list{gap:0;transform:rotate(-9deg) skewX(-10deg);transform-origin:0 50%}
+html[data-theme="p3"] #vpMenu .pm-list{gap:0;transform:rotate(-6deg) skewX(-10deg);transform-origin:50% 50%}
 html[data-theme="p3"] #vpMenu .vc{display:flex;align-items:baseline;gap:10px;width:auto;height:auto;padding:0 14px 0 calc(var(--o) + 10px);margin-top:calc(-.16 * min(46px,5vh));background:none;clip-path:none;box-shadow:none;
   -webkit-backdrop-filter:none;backdrop-filter:none;color:#8fdcff;mix-blend-mode:screen;opacity:.86;animation-name:pmInP3;animation-duration:.42s;animation-timing-function:cubic-bezier(.2,.8,.2,1)}
 html[data-theme="p3"] #vpMenu .vc:first-child{margin-top:0}

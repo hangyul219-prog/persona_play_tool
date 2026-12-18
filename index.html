@@ -29154,13 +29154,6 @@ async function queue(M,W,a){// Theme-bespoke frame-breaking turn-order strip (P3
     rail.moveTo(rw-4,railY+10.5).lineTo(x-gapX-8,railY+10.5).stroke({color:0xffffff,width:1,alpha:.35});
   }
   c.x=qx;c.y=top;return c}
-function menuItems(){const L=[],click=s=>{const b=document.querySelector(s);if(b)b.click()};
-  L.push({lab:'대화 기록',en:'LOG',fn:()=>window.__VP_plTalkLogOpen?.()});
-  L.push({lab:'배경음악',en:'BGM',fn:()=>click('[data-a=plBgm]')});
-  L.push({lab:'튜토리얼',en:'HELP',fn:()=>click('.gx-guide-btn')});
-  L.push({lab:'설정',en:'CONFIG',fn:()=>click('[data-a=plSettings]')});
-  L.push({lab:'나가기',en:'EXIT',fn:()=>click('[data-a=plExit]')});
-  return L}
 function menu(W,Hh,a){const c=new P.Container(),T=th(),isP3=T==='p3';
   if(isP3){
     // Persona 3 Reload: Luminous underwater cyan->cobalt orb + magenta/cyan chromatic arcs + anamorphic lens flare!
@@ -29173,7 +29166,7 @@ function menu(W,Hh,a){const c=new P.Container(),T=th(),isP3=T==='p3';
     ag.arc(-2,0,rad+6,Math.PI*.68,Math.PI*1.72).stroke({color:0xffffff,width:1.4,alpha:.55,cap:'round'});
     arcC.addChild(ag);b.addChild(arcC);
     // Luminous underwater cyan->cobalt gradient orb + caustic shimmer
-    const gOrb=grad(-rad,-rad,rad,rad,H.menu?[[0,'rgba(82,246,255,0.82)'],[0.5,'rgba(12,98,255,0.66)'],[1,'rgba(9,29,92,0.48)']]:[[0,'rgba(124,248,255,0.78)'],[0.5,'rgba(0,180,255,0.62)'],[1,'rgba(18,72,255,0.46)']]);
+    const gOrb=grad(-rad,-rad,rad,rad,menuOn()?[[0,'rgba(82,246,255,0.82)'],[0.5,'rgba(12,98,255,0.66)'],[1,'rgba(9,29,92,0.48)']]:[[0,'rgba(124,248,255,0.78)'],[0.5,'rgba(0,180,255,0.62)'],[1,'rgba(18,72,255,0.46)']]);
     g.circle(0,0,rad).fill(gOrb);
     g.ellipse(-6,-10,15,7).fill({color:0xffffff,alpha:.3});
     g.ellipse(8,10,12,5).fill({color:0x7cf6ff,alpha:.22});
@@ -29185,43 +29178,7 @@ function menu(W,Hh,a){const c=new P.Container(),T=th(),isP3=T==='p3';
     b.addChild(fl);
     b.vbh={menuBtn:true,theme:'p3',arc:arcC,flare:fl,bx:cx,by:cy};
     c.addChild(b);
-    hit(cx-rad-10,cy-rad-10,rad*2+46,rad*2+20,()=>{H.menu=!H.menu;H.menuAt=performance.now();H.menuClickAt=performance.now();H.sig='';try{window.__VPSfx?.('ui')}catch(_){}},'menu');
-    if(H.menu){
-      // P3 Reload Menu (Image 2 ROLLBACK + Image 3 마하갈): underwater royal-cobalt glass blades -> hover snaps to stark white + hot-magenta chromatic fringe + blazing crimson text + lens flare!
-      const L=menuItems(),iw=204,ih=36,step=41,sk=11;
-      L.forEach((it,k)=>{
-        const r=new P.Container(),rg=new P.Graphics(),hl=new P.Graphics();
-        const bx0=20+k*3,by0=cy-rad-22-(k+1)*step;
-        r.x=bx0;r.y=by0;
-        // Translucent underwater cobalt-blue blade fading softly on the right
-        const gBar=grad(0,0,iw,0,[[0,'rgba(8,36,112,0.94)'],[0.62,'rgba(12,54,158,0.8)'],[1,'rgba(10,36,110,0.14)']]);
-        rg.moveTo(sk,0).lineTo(iw,0).lineTo(iw-sk,ih).lineTo(0,ih).closePath().fill(gBar);
-        // Luminous cyan->cobalt left wedge + water caustic sheen
-        const gW=k%2===0
-          ?grad(0,0,56,ih,[[0,'#52f6ff'],[1,'#0e68ff']])
-          :grad(0,0,56,ih,[[0,'#24d4ff'],[1,'#1248ff']]);
-        rg.moveTo(sk,0).lineTo(54,0).lineTo(38,ih).lineTo(0,ih).closePath().fill(gW);
-        rg.moveTo(58,0).lineTo(66,0).lineTo(50,ih).lineTo(42,ih).closePath().fill({color:0x7cf6ff,alpha:.22});
-        // Hover state (Image 2 ROLLBACK / Image 3 마하갈): hot-magenta chromatic shadow + stark white sharp blade + lens flare!
-        hl.moveTo(sk+3,4).lineTo(iw+6,4).lineTo(iw-sk+3,ih+4).lineTo(3,ih+4).closePath().fill({color:0xff1e8a,alpha:.92});
-        hl.moveTo(sk-2,-2).lineTo(iw+2,-2).lineTo(iw-sk-2,ih-2).lineTo(-2,ih-2).closePath().fill({color:0x00f0ff,alpha:.55});
-        hl.moveTo(sk,0).lineTo(iw+4,0).lineTo(iw-sk,ih).lineTo(-4,ih).closePath().fill({color:0xffffff,alpha:.98});
-        lensFlare(hl,sk+4,ih*.5,13,0x52f6ff);
-        hl.alpha=0;
-        r.addChild(rg,hl);
-        const en=txt(it.en||'',9.5,'#ffffff',0,{fontWeight:'900',fontStyle:'italic'});
-        en.anchor.set(.5);en.x=25;en.y=ih*.5;en.rotation=-.18;r.addChild(en);
-        const t=txt(it.lab,14,'#d8f8ff',2,{fontFamily:"'Noto Sans KR',sans-serif",fontWeight:'900',fontStyle:'italic'});
-        t.anchor.set(0,.5);t.x=62;t.y=ih*.5;r.addChild(t);
-        const tHot=txt(it.lab,14.5,'#d90024',0,{fontFamily:"'Noto Sans KR',sans-serif",fontWeight:'900',fontStyle:'italic'});
-        tHot.anchor.set(0,.5);tHot.x=62;tHot.y=ih*.5;tHot.alpha=0;r.addChild(tHot);
-        const enHot=txt(it.en||'',9.5,'#0a2878',0,{fontWeight:'900',fontStyle:'italic'});
-        enHot.anchor.set(.5);enHot.x=25;enHot.y=ih*.5;enHot.rotation=-.18;enHot.alpha=0;r.addChild(enHot);
-        c.addChild(r);
-        r.vbh={menuItem:true,theme:'p3',k,bx:bx0,by:by0,tag:'menu:'+it.lab,hl,tDark:tHot,enHot};
-        hit(bx0-4,by0,iw+20,ih,()=>{H.menu=false;H.menuClickAt=performance.now();H.sig='';try{window.__VPSfx?.('ui')}catch(_){};it.fn?it.fn():it.e.click()},'menu:'+it.lab);
-      });
-    }
+    hit(cx-rad-10,cy-rad-10,rad*2+46,rad*2+20,()=>{H.menuClickAt=performance.now();try{window.__VPSfx?.('ui')}catch(_){}window.__VP_gf?.open()},'menu');
     return c;
   }
   if(T==='p4'){
@@ -29256,35 +29213,7 @@ function menu(W,Hh,a){const c=new P.Container(),T=th(),isP3=T==='p3';
     l.anchor.set(.5);l.x=0;l.y=22;b.addChild(lBg,l);
     b.vbh={menuBtn:true,theme:'p4',dial:dialC,knob:knobC,bx:cx,by:cy};
     c.addChild(b);
-    hit(cx-rad-10,cy-rad-10,rad*2+24,rad*2+28,()=>{H.menu=!H.menu;H.menuAt=performance.now();H.menuClickAt=performance.now();H.sig='';try{window.__VPSfx?.('ui')}catch(_){}},'menu');
-    if(H.menu){
-      // Persona 4 Golden Dialogue/Menu style: dark olive-black slanted bar + 3 parallel yellow stripes + rounded white pill hover!
-      const L=menuItems(),iw=198,ih=35,step=40,sk=9;
-      L.forEach((it,k)=>{
-        const r=new P.Container(),rg2=new P.Graphics(),hl=new P.Graphics();
-        const bx0=18+k*3,by0=cy-rad-22-(k+1)*step;
-        r.x=bx0;r.y=by0;
-        const gBar=grad(0,0,iw,0,[[0,'rgba(26,24,14,0.95)'],[0.72,'rgba(34,30,16,0.85)'],[1,'rgba(34,30,16,0.22)']]);
-        rg2.moveTo(sk,0).lineTo(iw,0).lineTo(iw-sk,ih).lineTo(0,ih).closePath().fill(gBar);
-        // 3 signature P4 parallel yellow diagonal stripes on left!
-        rg2.moveTo(sk,0).lineTo(sk+7,0).lineTo(7,ih).lineTo(0,ih).closePath().fill({color:0xffd400,alpha:1});
-        rg2.moveTo(sk+11,0).lineTo(sk+15,0).lineTo(15,ih).lineTo(11,ih).closePath().fill({color:0xffd400,alpha:.9});
-        rg2.moveTo(sk+18,0).lineTo(sk+20.5,0).lineTo(20.5,ih).lineTo(18,ih).closePath().fill({color:0xff9900,alpha:.85});
-        // Bottom yellow underline
-        rg2.moveTo(0,ih-2.5).lineTo(iw-sk,ih-2.5).lineTo(iw-sk-1,ih).lineTo(-1,ih).closePath().fill(grad(0,ih,iw,ih,[[0,'#ffd400'],[0.75,'#ffd400'],[1,'rgba(255,212,0,0)']]));
-        // Hover rounded white pill (Image 3 "It must be tough." style!) + chromatic yellow flare
-        hl.roundRect(28,4,iw-48,ih-8,13).fill({color:0xffffff,alpha:.96}).stroke({color:0xffd400,width:2});
-        hl.alpha=0;
-        r.addChild(rg2,hl);
-        const t=txt(it.lab,14,'#ffffff',2.5,{fontFamily:"'Noto Sans KR',sans-serif",fontWeight:'900',fontStyle:'italic'});
-        t.anchor.set(0,.5);t.x=42;t.y=ih*.5;r.addChild(t);
-        const tDark=txt(it.lab,14,'#0c0c0f',0,{fontFamily:"'Noto Sans KR',sans-serif",fontWeight:'900',fontStyle:'italic'});
-        tDark.anchor.set(0,.5);tDark.x=42;tDark.y=ih*.5;tDark.alpha=0;r.addChild(tDark);
-        c.addChild(r);
-        r.vbh={menuItem:true,theme:'p4',k,bx:bx0,by:by0,tag:'menu:'+it.lab,hl,tDark};
-        hit(bx0,by0,iw+18,ih,()=>{H.menu=false;H.menuClickAt=performance.now();H.sig='';try{window.__VPSfx?.('ui')}catch(_){};it.fn?it.fn():it.e.click()},'menu:'+it.lab);
-      });
-    }
+    hit(cx-rad-10,cy-rad-10,rad*2+24,rad*2+28,()=>{H.menuClickAt=performance.now();try{window.__VPSfx?.('ui')}catch(_){}window.__VP_gf?.open()},'menu');
     return c;
   }
   // Persona 5 Royal: Hard Drop Shadow + Stark White Cutout Rim + Halftone Dithered Crimson Starburst & Comic Blades!
@@ -29312,43 +29241,12 @@ function menu(W,Hh,a){const c=new P.Container(),T=th(),isP3=T==='p3';
   l.anchor.set(.5);l.x=0;l.y=-2;l.rotation=-.1;b.addChild(l);
   b.vbh={menuBtn:true,theme:'p5',star:starC,bx:cx,by:cy};
   c.addChild(b);
-  hit(cx-38,cy-34,80,68,()=>{H.menu=!H.menu;H.menuAt=performance.now();H.menuClickAt=performance.now();H.sig='';try{window.__VPSfx?.('ui')}catch(_){}},'menu');
-  if(H.menu){
-    const L=menuItems(),iw=208,ih=37,step=43;
-    const leadCols=['#00c8ff','#ff1e42','#ffd400','#ffffff','#ff1e42'];
-    L.forEach((it,k)=>{
-      const r=new P.Container(),redBg=new P.Graphics(),blkBg=new P.Graphics();
-      const bx0=16+k*3,by0=cy-36-(k+1)*step;
-      const tilt=(k%2===0?-1:1)*2.5;
-      r.x=bx0;r.y=by0;
-      // Blazing crimson jagged backing slash with hard drop shadow + halftone dithering dots (shoots out further on hover!)
-      redBg.moveTo(-2,9+tilt).lineTo(iw+19,2-tilt).lineTo(iw+1,ih+9).lineTo(-5,ih+3).closePath().fill({color:0x000000,alpha:.85});
-      redBg.moveTo(-6,4+tilt).lineTo(iw+14,-3-tilt).lineTo(iw-4,ih+4).lineTo(-10,ih-2).closePath()
-        .fill(grad(0,0,iw+14,0,[[0,'#ff1a3c'],[0.75,'#d9001b'],[1,'#8c0012']])).stroke({color:0xffffff,width:1.8});
-      ditherDots(redBg,iw-70,0,76,ih,0x000000,.18,6,1);
-      // Hard black drop shadow + stark-white jagged cutout border + pitch-black comic blade + subtle white halftone!
-      blkBg.moveTo(8,7+tilt).lineTo(iw+1,3-tilt).lineTo(iw-11,ih+3).lineTo(5,ih).closePath().fill({color:0x000000,alpha:.9});
-      blkBg.moveTo(1,-1+tilt).lineTo(iw-1,-4-tilt).lineTo(iw-13,ih+1).lineTo(-3,ih-2).closePath().fill({color:0xffffff,alpha:1});
-      blkBg.moveTo(4,2+tilt).lineTo(iw-4,-1-tilt).lineTo(iw-16,ih-2).lineTo(0,ih-5).closePath().fill({color:0x09090b,alpha:1});
-      ditherDots(blkBg,iw-88,2,72,ih-6,0xffffff,.11,6,1);
-      r.addChild(redBg,blkBg);
-      // Oversized P5 colored first letter + crisp white rest (Image 9 PERSONA/SWORD style!)
-      const enStr=it.en||'MENU';
-      const lead=txt(enStr.slice(0,1),20,leadCols[k%leadCols.length],3,{fontWeight:'900',fontStyle:'italic'});
-      lead.anchor.set(0,.5);lead.x=12;lead.y=ih*.48;lead.rotation=-.12;r.addChild(lead);
-      const rest=txt(enStr.slice(1),11,'#ffffff',2,{fontWeight:'900',fontStyle:'italic'});
-      rest.anchor.set(0,.5);rest.x=28;rest.y=ih*.42;rest.rotation=-.06;r.addChild(rest);
-      const t=txt(it.lab,13.5,'#ffffff',2,{fontFamily:"'Noto Sans KR',sans-serif",fontWeight:'900',fontStyle:'italic'});
-      t.anchor.set(0,.5);t.x=72;t.y=ih*.5;r.addChild(t);
-      c.addChild(r);
-      r.vbh={menuItem:true,theme:'p5',k,bx:bx0,by:by0,tag:'menu:'+it.lab,redBg};
-      hit(bx0-4,by0,iw+24,ih,()=>{H.menu=false;H.menuClickAt=performance.now();H.sig='';try{window.__VPSfx?.('ui')}catch(_){};it.fn?it.fn():it.e.click()},'menu:'+it.lab);
-    });
-  }
+  hit(cx-38,cy-34,80,68,()=>{H.menuClickAt=performance.now();try{window.__VPSfx?.('ui')}catch(_){}window.__VP_gf?.open()},'menu');
   return c}
 
 /* ---------- HUD build / per-frame ---------- */
 let building=0;
+const menuOn=()=>!!window.__VP_gf?.menu;// the Esc pause menu (vp-gf) is the HUD's MENU too
 const UK=()=>+window.__VP_uiK||1;// battle UI scale (vp-uiscale): the HUD is laid out in a virtual screen and scaled up/down
 async function build(){const a=A(),M=PL.btM,k=UK(),W=innerWidth/k,Hh=innerHeight/k,my=++building;
   for(const k of Object.keys(a))if(!a[k].t)a[k].t=await tex(a[k].u);
@@ -29360,10 +29258,10 @@ async function build(){const a=A(),M=PL.btM,k=UK(),W=innerWidth/k,Hh=innerHeight
   root.addChild(menu(W,Hh,a));
   if(my!==building){root.destroy({children:true});return}
   const st=H.hud.stage;st.removeChildren().forEach(c=>c.destroy({children:true}));st.addChild(root);if(!H.born)H.born=performance.now()}
-function sig(){const M=PL.btM,ord=window.__VP_duxOrderList?window.__VP_duxOrderList(M):M.order,od=window.__VP_oreBridge?.getData?.(),ph=od?.phase||'',qSig=ph==='resolve'?(od?.queue||[]).map(q=>[q.id,q.status,q.w,q.h,q.speed,q.failed?1:0]):[],cpSig=Object.values(od?.controlPools||{}).filter(p=>p&&!p.used&&(Number(p.amount)||0)>0).map(p=>[p.actor,p.elem,p.amount]),st=ord.map(o=>{const rc=od?.actors?.[o.id];if(ph==='declare')return rc?1:0;if(ph==='roll'){if(!rc?.rolled)return 0;const ss=rc.roll?.sets||[],aa=(rc.actions||[]).filter(x=>!['wait','item','stand'].includes(x.type)),asg=aa.filter(x=>x.setIndex!=null&&x.setIndex>=0).length;return ss.length&&aa.length&&asg<Math.min(ss.length,aa.length)?2:1;}return 0;});return JSON.stringify([th(),innerWidth,innerHeight,UK(),curTurn(),cutOn(),PL.sel,M.round,ph,qSig,cpSig,M.allies.map(r=>[r.id,r.name,r.img&&r.img.length,r.hp,(r.P?.parts||[]).map(p=>[p.name,typeof partHP==='function'?partHP(r.P,p):0,typeof partHPMax==='function'?partHPMax(r.P,p):0]),r.aw,r.down,r.dep,r.P?.buffs||{},r.P?.ailment||'',r.P?.boostPower||null,r.P?.invisible||null,r.P?.immobilize||null,r.P?.mental||null,r.P?.uniqueMove||null,r.P?.senseMark||null]),ord.map(o=>o.id),st,M.foes.map(f=>[f.id,f.dep,f.dead,f.hp,f.hpVis,f.s?.buffs||{},f.s?.ailment||'']),H.menu,combat()])}
+function sig(){const M=PL.btM,ord=window.__VP_duxOrderList?window.__VP_duxOrderList(M):M.order,od=window.__VP_oreBridge?.getData?.(),ph=od?.phase||'',qSig=ph==='resolve'?(od?.queue||[]).map(q=>[q.id,q.status,q.w,q.h,q.speed,q.failed?1:0]):[],cpSig=Object.values(od?.controlPools||{}).filter(p=>p&&!p.used&&(Number(p.amount)||0)>0).map(p=>[p.actor,p.elem,p.amount]),st=ord.map(o=>{const rc=od?.actors?.[o.id];if(ph==='declare')return rc?1:0;if(ph==='roll'){if(!rc?.rolled)return 0;const ss=rc.roll?.sets||[],aa=(rc.actions||[]).filter(x=>!['wait','item','stand'].includes(x.type)),asg=aa.filter(x=>x.setIndex!=null&&x.setIndex>=0).length;return ss.length&&aa.length&&asg<Math.min(ss.length,aa.length)?2:1;}return 0;});return JSON.stringify([th(),innerWidth,innerHeight,UK(),curTurn(),cutOn(),PL.sel,M.round,ph,qSig,cpSig,M.allies.map(r=>[r.id,r.name,r.img&&r.img.length,r.hp,(r.P?.parts||[]).map(p=>[p.name,typeof partHP==='function'?partHP(r.P,p):0,typeof partHPMax==='function'?partHPMax(r.P,p):0]),r.aw,r.down,r.dep,r.P?.buffs||{},r.P?.ailment||'',r.P?.boostPower||null,r.P?.invisible||null,r.P?.immobilize||null,r.P?.mental||null,r.P?.uniqueMove||null,r.P?.senseMark||null]),ord.map(o=>o.id),st,M.foes.map(f=>[f.id,f.dep,f.dead,f.hp,f.hpVis,f.s?.buffs||{},f.s?.ailment||'']),menuOn(),combat()])}
 function tick(){if(document.hidden){H.hud?.ticker?.stop();return}const want=active()&&!H.bad,t=performance.now();if(want)H.offT=0;else if(H.on&&!H.offT)H.offT=t;
   // a one-frame gap (battle view re-rendered, model rebuilt) must not switch the HUD off: the old DOM HUD would flash through
-  const on=want||(H.on&&t-H.offT<500);if(on!==H.on){H.on=on;document.body.classList.toggle('vbh',on);H.hud.canvas.style.display=on?'':'none';if(!on)document.body.classList.remove('vbh-hand');if(!on){H.menu=false;H.born=0}H.sig='';H.sigT=0}
+  const on=want||(H.on&&t-H.offT<500);if(on!==H.on){H.on=on;document.body.classList.toggle('vbh',on);H.hud.canvas.style.display=on?'':'none';if(!on)document.body.classList.remove('vbh-hand');if(!on){H.born=0}H.sig='';H.sigT=0}
   document.body.classList.toggle('vbh-cb',on&&combat());if(combat()&&!H.cWas)H.cStart=+PL.map.combatAt||Date.now();H.cWas=combat();if(!on){H.hud?.ticker?.stop();return}
   if(PL.btM&&$('#btWrap')&&(H.sig===''||t-(H.sigT||0)>=120)){H.sigT=t;const s=sig();if(s!==H.sig){H.sig=s;build().catch(e=>{console.warn('vbh build',e);H.sig='';H.sigT=0})}}
   const now=performance.now(),k=ease((now-H.born)/600),root=H.hud.stage.children[0];if(!root)return;
@@ -29397,45 +29295,25 @@ function tick(){if(document.hidden){H.hud?.ticker?.stop();return}const want=acti
         mc.scale.x+=(tgtS-mc.scale.x)*.22;mc.scale.y=mc.scale.x;
         if(v.arc){
           // P3: sweeping cobalt crescent arc rotates & expands
-          const aRot=(H.menu?.55:0)+(hov?Math.sin(now/260)*.16+.24:Math.sin(now/1100)*.06);
+          const aRot=(menuOn()?.55:0)+(hov?Math.sin(now/260)*.16+.24:Math.sin(now/1100)*.06);
           v.arc.rotation+=(aRot-v.arc.rotation)*.16;
-          const aSc=hov||H.menu?1.09:1;
+          const aSc=hov||menuOn()?1.09:1;
           v.arc.scale.x+=(aSc-v.arc.scale.x)*.18;v.arc.scale.y=v.arc.scale.x;
         }
-        if(v.flare){const fa=(hov||H.menu?1:.62)+Math.sin(now/340)*.22;v.flare.alpha=cl(fa,.25,1);const fs=(hov?1.25:1)+Math.sin(now/420)*.08;v.flare.scale.set(fs);}
+        if(v.flare){const fa=(hov||menuOn()?1:.62)+Math.sin(now/340)*.22;v.flare.alpha=cl(fa,.25,1);const fs=(hov?1.25:1)+Math.sin(now/420)*.08;v.flare.scale.set(fs);}
         if(v.dial&&v.knob){
           // P4: concentric broadcast rings gently orbit & central TV channel knob physically clicks/turns!
-          const dRot=(H.menu?.9:0)+(hov?now/900:now/3200);
+          const dRot=(menuOn()?.9:0)+(hov?now/900:now/3200);
           v.dial.rotation+=(dRot-v.dial.rotation)*.12;
-          const kRot=H.menu?.85:(hov?.32:-.38);
+          const kRot=menuOn()?.85:(hov?.32:-.38);
           v.knob.rotation+=(kRot-v.knob.rotation)*.22;
         }
         if(v.star){
           // P5: jagged crimson starburst flares & snaps violently on hover/open!
-          const sRot=(H.menu?.42:0)+(hov?Math.sin(now/140)*.14+.26:Math.sin(now/900)*.05);
+          const sRot=(menuOn()?.42:0)+(hov?Math.sin(now/140)*.14+.26:Math.sin(now/900)*.05);
           v.star.rotation+=(sRot-v.star.rotation)*.22;
-          const sSc=hov||H.menu?1.18:1;
+          const sSc=hov||menuOn()?1.18:1;
           v.star.scale.x+=(sSc-v.star.scale.x)*.22;v.star.scale.y=v.star.scale.x;
-        }
-      }else if(v.menuItem){
-        const ent=ease((now-(H.menuAt||now)-v.k*36)/200);
-        const hov=H.hoverTag===v.tag;
-        const slideX=hov?(v.theme==='p5'?20:v.theme==='p4'?14:15):0;
-        const tgtX=v.bx-(1-ent)*36+slideX;
-        mc.x+=(tgtX-mc.x)*.26;
-        mc.alpha=ent;
-        const tgtS=hov?(v.theme==='p5'?1.08:v.theme==='p4'?1.06:1.04):1;
-        mc.scale.x+=(tgtS-mc.scale.x)*.24;mc.scale.y=mc.scale.x;
-        const tgtRot=hov?(v.theme==='p5'?(v.k%2===0?-.07:.05):v.theme==='p4'?-.035:0):0;
-        mc.rotation+=(tgtRot-mc.rotation)*.22;
-        if(v.hl){const tgtA=hov?1:0;v.hl.alpha+=(tgtA-v.hl.alpha)*.28;}
-        if(v.tDark){const tgtA=hov?1:0;v.tDark.alpha+=(tgtA-v.tDark.alpha)*.28;}
-        if(v.enHot){const tgtA=hov?1:0;v.enHot.alpha+=(tgtA-v.enHot.alpha)*.28;}
-        if(v.redBg){
-          const rX=hov?10:0;
-          v.redBg.x+=(rX-v.redBg.x)*.26;
-          const rS=hov?1.04:1;
-          v.redBg.scale.x+=(rS-v.redBg.scale.x)*.24;
         }
       }
     }
@@ -29444,15 +29322,15 @@ function tick(){if(document.hidden){H.hud?.ticker?.stop();return}const want=acti
 
 /* ---------- input: the HUD canvas lets events through; we claim clicks that land on drawn parts ---------- */
 const inH=(h,x,y)=>{const hx=h.tag?.startsWith('party:')?h.x-(H.oocCur||0):h.x;return x>=hx&&x<=hx+h.w&&y>=h.y&&y<=h.y+h.h};
-const mine=(x,y)=>{if(!H.on)return null;const k=UK(),vx=x/k,vy=y/k;if(H.menu){const m=H.hits.find(h=>h.tag.startsWith('menu')&&inH(h,vx,vy));if(m)return m}// an open menu sits over the card stack
+const mine=(x,y)=>{if(!H.on)return null;const k=UK(),vx=x/k,vy=y/k;if(menuOn())return null;// the pause menu sits over the HUD: its clicks are its own
   let hit=null;for(let i=H.hits.length-1;i>=0;i--){const h=H.hits[i];if(inH(h,vx,vy)){hit=h;break}}if(!hit)return null;
   const e=document.elementFromPoint(x,y);if(e&&!(e===document.body||e.closest('#btWrap,.pl-main'))||e&&e.closest('#vdUI,#vtCmdTog,#btToks .tk2,.vp-ore-declare-area,#plOoc,#vpDuxBrHud,#vpDuxTargetHud,#vpDuxNavBar,#vpDuxCamBar,#vpDuxTab,#vpOtBar'))return null;
   return hit};
-addEventListener('click',e=>{const h=mine(e.clientX,e.clientY);if(h){e.stopPropagation();e.preventDefault();h.fn()}else if(H.menu&&H.on){H.menu=false;H.sig=''}},true);
+addEventListener('click',e=>{const h=mine(e.clientX,e.clientY);if(h){e.stopPropagation();e.preventDefault();h.fn()}},true);
 addEventListener('pointerdown',e=>{if(mine(e.clientX,e.clientY))e.stopPropagation()},true);
 let pmRaf=0,pmX=0,pmY=0;
 addEventListener('pointermove',e=>{if(!H.on)return;pmX=e.clientX;pmY=e.clientY;if(!pmRaf)pmRaf=requestAnimationFrame(()=>{pmRaf=0;if(!H.on)return;const h=mine(pmX,pmY);H.hoverTag=h?h.tag:'';document.body.classList.toggle('vbh-hand',!!h);window.__VP_duxHoverOrder?.(h&&(h.tag?.startsWith('order:')?h.tag.slice(6):h.tag?.startsWith('resolve:')?h.tag:''),pmX,pmY)})},{passive:true});
-addEventListener('keydown',e=>{if(e.key!=='Escape'||e.isComposing||!H.on)return;if(e.target&&/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)&&e.target.value)return;if(H.menu){H.menu=false;H.sig='';e.preventDefault();e.stopImmediatePropagation();return;}if(document.getElementById('vpRsxAffScreen')?.classList.contains('open'))return;if((typeof M!=='undefined'&&M.open)||document.querySelector('#vpMenu,.modal-bg.on,.modal.on,.vp11-ov'))return;const wrap=document.getElementById('btWrap');if(document.body.classList.contains('rsx-om-wheel-open')||document.getElementById('vpOmHud')?.classList.contains('on')||document.getElementById('vpRsxClash')?.classList.contains('on')||wrap?.classList.contains('dux-declare-hud')||wrap?.classList.contains('dux-picking-target')||document.getElementById('vdUI')?.offsetParent)return;e.preventDefault();e.stopImmediatePropagation();if(typeof window.__VP_gf?.open==='function')window.__VP_gf.open();else if(typeof window.__VP_plSettings==='function')window.__VP_plSettings();else document.querySelector('[data-a=plSettings]')?.click();},true);
+addEventListener('keydown',e=>{if(e.key!=='Escape'||e.isComposing||!H.on)return;if(e.target&&/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)&&e.target.value)return;if(document.getElementById('vpRsxAffScreen')?.classList.contains('open'))return;if((typeof M!=='undefined'&&M.open)||document.querySelector('#vpMenu,.modal-bg.on,.modal.on,.vp11-ov'))return;const wrap=document.getElementById('btWrap');if(document.body.classList.contains('rsx-om-wheel-open')||document.getElementById('vpOmHud')?.classList.contains('on')||document.getElementById('vpRsxClash')?.classList.contains('on')||wrap?.classList.contains('dux-declare-hud')||wrap?.classList.contains('dux-picking-target')||document.getElementById('vdUI')?.offsetParent)return;e.preventDefault();e.stopImmediatePropagation();if(typeof window.__VP_gf?.open==='function')window.__VP_gf.open();else if(typeof window.__VP_plSettings==='function')window.__VP_plSettings();else document.querySelector('[data-a=plSettings]')?.click();},true);
 
 /* ---------- FX: turn cut-in, RESULT ---------- */
 let fxRun=0,fxClean=null;
@@ -29626,7 +29504,7 @@ const inRoom=()=>{try{return !!(S.settings.room&&document.querySelector('.pl-top
 const typing=t=>t&&(t.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
 // anything else that Esc already closes, or a screen that owns the keyboard
 const busy=()=>{try{return (typeof M!=='undefined'&&M.open)||(typeof DV!=='undefined'&&DV.open)||(typeof CHAT!=='undefined'&&CHAT.open)||(typeof TOUR!=='undefined'&&TOUR.on)||
-  (typeof PL!=='undefined'&&(PL.talkLog||PL.ui?.ooc))||!!window.__VP_bhud?.H?.menu||document.body.classList.contains('vgx-con-open')||[...document.querySelectorAll('#gx-guide,#gx-spot,[class^=gg-]')].some(e=>e.checkVisibility?.())||
+  (typeof PL!=='undefined'&&(PL.talkLog||PL.ui?.ooc))||document.body.classList.contains('vgx-con-open')||[...document.querySelectorAll('#gx-guide,#gx-spot,[class^=gg-]')].some(e=>e.checkVisibility?.())||
   !!document.querySelector('#vr,.gate,#wizroot,.modal-bg.on,.modal.on,.vp11-ov')}catch(e){return true}};
 const click=s=>{const b=document.querySelector(s);if(b){b.click();return true}return false};
 const net=()=>[...document.querySelectorAll('#plRight .pl-chip')].map(c=>c.textContent.trim()).find(t=>/연결|오프라인/.test(t))||'';
@@ -29657,7 +29535,7 @@ addEventListener('keydown',e=>{if(e.isComposing||!ON())return;
 // in-room flag drives the CSS that hides the web chrome; the MENU button takes the place of the hidden buttons
 setInterval(()=>{const on=ON()&&inRoom();
   for(const c of document.querySelectorAll('#plRight .pl-chip'))c.classList.toggle('vp-gf-keep',/오프라인/.test(c.textContent));
-  {const r=document.getElementById('plRight');if(r&&!ON()&&inRoom()&&!r.querySelector('.vp-gf-back')){const b=document.createElement('button');b.type='button';b.className='pl-chip vp-gf-back';b.textContent='게임 화면';b.onclick=()=>{try{localStorage.removeItem('vp.gf')}catch(x){}location.reload()};r.append(b)}}document.documentElement.classList.toggle('vp-gf',on);if(!on&&G.menu)close();
+  {const r=document.getElementById('plRight');if(r&&!ON()&&inRoom()&&!r.querySelector('.vp-gf-back')){const b=document.createElement('button');b.type='button';b.className='pl-chip vp-gf-back';b.textContent='게임 화면';b.onclick=()=>{try{localStorage.removeItem('vp.gf')}catch(x){}location.reload()};r.append(b)}}document.documentElement.classList.toggle('vp-gf',on);if(!ON()&&G.menu)close();/* out of a room the battle HUD's MENU opens it too: keep it */
   const r=document.getElementById('plRight');if(r&&!r.querySelector('.vp-gf-btn')){const b=document.createElement('button');b.type='button';b.className='vp-gf-btn';b.innerHTML='<b>MENU</b><small>ESC</small>';b.onclick=open;r.append(b)}},500);
 // 잡담: scrolling up to read must win over the "jump to newest after my send" flag (it could stay on and yank the reader down on the next line)
 document.addEventListener('scroll',e=>{const L=e.target;if(L&&L.id==='ocList'&&typeof PL!=='undefined'&&L.scrollHeight-L.scrollTop-L.clientHeight>60)PL.oocJump=false},true);

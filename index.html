@@ -21813,7 +21813,7 @@ Object.assign(window.VPD_ART||(window.VPD_ART={}),{"cut-p3": "assets/dial-cut-p3
   }
   /* themed screen change (desktop): P5 red slash bands, P3 a water ripple, P4 a TV switching channel.
      `then` runs while the screen is fully covered; phones keep the plain card. */
-  const SWAP = { talk: ['STANDING', '스탠딩'], battle: ['BATTLE', '전투'], town: ['TOWN MAP', '타운맵'] };
+  const SWAP = { talk: ['STANDING', '스탠딩'], battle: ['BATTLE', '전투'], town: ['TOWN MAP', '타운맵'], cal: ['CALENDAR', '캘린더'] };
   function swap(to, then) {
     const th = ['p3', 'p4', 'p5'].includes(document.documentElement.dataset.theme) ? document.documentElement.dataset.theme : 'p5';
     if (innerWidth <= 760 || matchMedia('(prefers-reduced-motion:reduce)').matches || !SWAP[to]) return cut(NAMES[to] || '', then);
@@ -21822,7 +21822,7 @@ Object.assign(window.VPD_ART||(window.VPD_ART={}),{"cut-p3": "assets/dial-cut-p3
     const [en, ko] = SWAP[to];
     el.innerHTML = th === 'p5' ? `<i class="b r"></i><i class="b k"></i><i class="b w"></i><b class="lb"><span>${en}</span><small>${ko}</small></b>`
       : th === 'p3' ? `<i class="fill"></i><i class="ring"></i><i class="ring r2"></i><i class="ring r3"></i><b class="lb"><span>${en}</span><small>${ko}</small></b>`
-      : `<canvas></canvas><i class="scan"></i><b class="lb"><em>CH ${({ talk: 1, battle: 2, town: 3 })[to]}</em><span>${en}</span><small>${ko}</small></b>`;
+      : `<canvas></canvas><i class="scan"></i><b class="lb"><em>CH ${({ talk: 1, battle: 2, town: 3, cal: 4 })[to]}</em><span>${en}</span><small>${ko}</small></b>`;
     document.body.append(el);
     let raf = 0;
     if (th === 'p4') {  // static noise for the channel change
@@ -21864,12 +21864,15 @@ Object.assign(window.VPD_ART||(window.VPD_ART={}),{"cut-p3": "assets/dial-cut-p3
   function combatWatch() {
     const on = !!PL.map?.combat, was = fought; fought = on;
     if (was === null || was === on || !master() || Date.now() - (+PL.map?.combatAt || 0) > 20000) return;
-    goScreen(on ? 'battle' : 'talk', on ? '전투 시작' : '전투 종료');
+    goScreen(on ? 'battle' : 'talk', on ? '전투 시작' : '전투 종료', true);
   }
-  function goScreen(to, why) {  // GM: move my own view and the whole room to a screen in one step
+  function goScreen(to, why, anim) {  // GM: move my own view and the whole room to a screen in one step
     if (!master() || !ok(to)) return;
-    if (PL.tab !== to) { if (PL.tab === 'town') plTownReset(); PL.tab = to; if (to === 'talk') PL.unreadTalk = 0; PL.dirty.add('all'); plSaveUI() }
-    send(why || true);
+    const apply = () => { if (PL.tab !== to) { if (PL.tab === 'town') plTownReset(); PL.tab = to; if (to === 'talk') PL.unreadTalk = 0; PL.dirty.add('all'); plSaveUI() } send(why || true) };
+    // combat start / end on my own screen: the same themed change a tab click gets (players already get it in follow()),
+    // unless a battle cut-in or result card is covering the screen anyway
+    if (anim && PL.tab !== to && shown() && !document.hidden && !document.querySelector('#pl-ov,#vsortieFx,.vtt,.vt-swap,.vp11-ov')) return swap(to, () => { if (PL.tab !== to) { apply(); plPaint() } });
+    apply();
   }
   plPaint = function () {  // guard for every other path that sets PL.tab (saved UI, date click, role change)
     try { combatWatch() } catch (e) { console.warn('[VT] combat screen', e) }
@@ -21910,7 +21913,8 @@ Object.assign(window.VPD_ART||(window.VPD_ART={}),{"cut-p3": "assets/dial-cut-p3
   A.plTab = function (e) {
     if (!forced && !master()) return;
     const to = e?.dataset?.v, ev = window.event;  // the GM clicking a tab between shared screens gets the same themed change
-    if (!forced && ev?.isTrusted && ev.type === 'click' && SWAP[to] && SWAP[PL.tab] && to !== PL.tab && !document.querySelector('.vt-swap')) {
+    // a real click, or a pick in the Esc pause menu (vp-gf clicks the hidden tab for you): same themed change either way
+    if (!forced && (ev?.isTrusted && ev.type === 'click' || window.__VP_gfPick) && SWAP[to] && SWAP[PL.tab] && to !== PL.tab && !document.querySelector('.vt-swap')) {
       const self = this, args = arguments; swap(to, () => tab0.apply(self, args)); return;
     }
     return tab0.apply(this, arguments);
@@ -29536,7 +29540,7 @@ const net=()=>[...document.querySelectorAll('#plRight .pl-chip')].map(c=>c.textC
 const TABEN={talk:'SCENE',battle:'BATTLE',town:'TOWN MAP',cal:'CALENDAR'};
 function items(){return[
   ['RESUME','계속하기','',()=>{}],
-  ...[...document.querySelectorAll('#plTabs .pl-tab:not([disabled]):not(.vt-go)')].map(b=>[TABEN[b.dataset.v]||'ARCHIVE',b.textContent.trim(),b.classList.contains('on')?'지금 화면':'',()=>b.click()]),
+  ...[...document.querySelectorAll('#plTabs .pl-tab:not([disabled]):not(.vt-go)')].map(b=>[TABEN[b.dataset.v]||'ARCHIVE',b.textContent.trim(),b.classList.contains('on')?'지금 화면':'',()=>{window.__VP_gfPick=true;try{b.click()}finally{window.__VP_gfPick=false}}]),// the flag lets the screen change play its themed transition (vt-gmscreen)
   ['LOG','대화 기록','Shift+X',()=>A.plTalkLogOpen()],
   ['BGM','배경음악','',()=>click('[data-a=plBgm]')],
   ['HELP','튜토리얼','',()=>click('.gx-guide-btn')],

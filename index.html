@@ -29711,7 +29711,9 @@ const BR={sel:'#units .spr .bob>img,#stagein .slot .bre>img,#tkStage .tk-fig:not
  frame(now){this.raf=0;if(!this.gl||!this.list.size||document.hidden)return;this.raf=requestAnimationFrame(t=>this.frame(t));if(now-this.last<30)return;this.last=now;
   const gl=this.gl,L=this.L,dpr=Math.min(2,devicePixelRatio||1),tm=this.at??now,jobs=[];
   for(const e of [...this.list.values()]){const im=e.im;if(!im.isConnected){this.drop(e);continue}
-   const w=im.offsetWidth,h=im.offsetHeight;if(w<4||h<4)continue;
+   // a picture swapped to a new src that is still loading keeps its last frame: texOf caches per src, and an upload
+   // of an unloaded image is an incomplete texture that WebGL draws solid black for as long as that src lives
+   const w=im.offsetWidth,h=im.offsetHeight;if(w<4||h<4||!im.complete||!im.naturalWidth)continue;
    jobs.push({e,im,w,h,ol:im.offsetLeft,ot:im.offsetTop,still:!!im.closest('.spr.down'),src:im.currentSrc||im.src})}
   for(const{e,im,w,h,ol,ot,still,src}of jobs){
    const px=Math.round(h*.08),pt=Math.round(h*.05),W=Math.round((w+px*2)*dpr),H=Math.round((h+pt)*dpr);

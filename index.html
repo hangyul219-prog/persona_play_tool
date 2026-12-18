@@ -29761,30 +29761,50 @@ function open(){pmKill();close(true);G.items=items();G.sel=0;const m=document.cr
    band/title swept out along the diagonal. Input works at once (G.menu is set before any of this); open() kills a closing menu so Esc spam never stacks. */
 const pmP3=()=>document.documentElement.dataset.theme==='p3';
 const pmRM=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+/* compile the splash shader once while idle, so the first Esc does not hitch */
+setTimeout(()=>(window.requestIdleCallback||setTimeout)(()=>{try{pmSplash(true,true)}catch(e){}}),2500);
 function pmKill(){document.querySelectorAll('.vp-gf-menu.pm-out,.pm-big.pm-out,.pm-splash').forEach(e=>e.remove())}
 function pmTrans(m,inn,big=G.menuBig){if(!pmP3())return;const cls=inn?'pm-in':'pm-out';
   m.classList.add(cls);big?.classList.add(cls);if(pmRM())return inn?setTimeout(()=>{m.classList.remove(cls);big?.classList.remove(cls)},400):0;
   if(inn)setTimeout(()=>{m.classList.remove('pm-in');big?.classList.remove('pm-in')},900);
   pmSplash(inn)}
-function pmSplash(inn){const cv=document.createElement('canvas');cv.className='pm-splash';cv.setAttribute('aria-hidden','true');document.body.append(cv);
-  const k=.5,W=cv.width=Math.ceil(innerWidth*k),H=cv.height=Math.ceil(innerHeight*k),x=cv.getContext('2d');
-  const D=inn?520:240,rnd=(a,b)=>a+Math.random()*(b-a),dr=[],bub=[];
-  /* drips: tall soft-ended water streaks pouring down a column around the band (top right to bottom centre); each stretches, then drains upward */
-  for(let i=0;i<(inn?26:10);i++){const u=Math.random();dr.push({x:W*(.97-.62*u)+rnd(-.06,.06)*W,w:W*rnd(.018,inn?.075:.04),L:H*rnd(.45,1.15),d:rnd(0,.22),sk:rnd(-.3,.08),bg:[rnd(.2,.95),rnd(.2,.95)],c:Math.random()<.7?'#c8f2ff':'#94dfff'})}
-  for(let i=0;i<(inn?60:20);i++)bub.push({x:W*rnd(.3,1),y:H*rnd(0,1),r:H*rnd(.005,.03),d:rnd(.2,.75),ring:Math.random()<.5});
-  const t0=performance.now();
-  const blob=(cx,top,bot,w,sk)=>{const h=bot-top;if(h<=0)return;x.beginPath();x.moveTo(cx-w,top+w);
-    x.bezierCurveTo(cx-w,top-w*.3,cx+w,top-w*.3,cx+w,top+w);
-    x.bezierCurveTo(cx+w*1.25+sk*h*.5,top+h*.45,cx+w*.9+sk*h,bot-w*1.6,cx+sk*h+w*.55,bot-w*.4);
-    x.bezierCurveTo(cx+sk*h+w*.3,bot+w*.5,cx+sk*h-w*.9,bot+w*.5,cx+sk*h-w*.7,bot-w);
-    x.bezierCurveTo(cx-w*.9+sk*h*.6,top+h*.5,cx-w*1.3,top+h*.3,cx-w,top+w);x.fill()};
-  const f=()=>{if(!cv.isConnected)return;const p=(performance.now()-t0)/D;x.clearRect(0,0,W,H);if(p>=1){cv.remove();return}
-    for(const b of dr){const q=(p-b.d)/(1-b.d);if(q<=0)continue;
-      const bot=-H*.1+(b.L+H*.1)*Math.min(1,Math.sin(Math.min(1,q/.5)*Math.PI/2)*1.05),top=-H*.1+b.L*Math.max(0,(q-.45)/.55)**1.4;
-      const w=b.w*(1-.35*Math.max(0,(q-.5)/.5));x.fillStyle=b.c;blob(b.x,top,bot,w,b.sk);for(const g of b.bg){const yy=top+(bot-top)*g;if(bot-top<w*3)continue;x.beginPath();x.arc(b.x+b.sk*(yy-top),yy,w*1.45,0,7);x.fill()}}
-    for(const b of bub){const q=(p-b.d*(inn?1:.5))/.28;if(q<=0||q>=1)continue;const r=b.r*(1+q*.25);x.globalAlpha=1-q*q;
-      x.beginPath();x.arc(b.x,b.y-H*.06*q,r,0,7);if(b.ring){x.strokeStyle='#dff8ff';x.lineWidth=Math.max(1,r*.28);x.stroke()}else{x.fillStyle='#bdefff';x.fill()}x.globalAlpha=1}
-    requestAnimationFrame(f)};
+function pmSplash(inn,warm){const cv=document.createElement('canvas');cv.className='pm-splash';cv.setAttribute('aria-hidden','true');
+  const k=warm?.01:.5,W=cv.width=Math.ceil(innerWidth*k),H=cv.height=Math.ceil(innerHeight*k);
+  const gl=cv.getContext('webgl',{premultipliedAlpha:true,alpha:true,antialias:false});if(!gl)return;if(!warm)document.body.append(cv);
+  /* liquid splash: elongated metaballs falling in a column around the band, domain-warped by noise so no edge is a clean circle;
+     posterised into 3 water tones (deep rim, pale body, bright core) plus a few hollow bubbles; p runs 0..1 over the transition */
+  const fs=`precision mediump float;uniform vec2 R;uniform float P,IN;
+  float h(float n){return fract(sin(n*91.7)*43758.5);}
+  float nz(vec2 x){vec2 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);float a=h(i.x+i.y*57.),b=h(i.x+1.+i.y*57.),c=h(i.x+(i.y+1.)*57.),d=h(i.x+1.+(i.y+1.)*57.);return mix(mix(a,b,f.x),mix(c,d,f.x),f.y);}
+  void main(){vec2 u=gl_FragCoord.xy/R;u.y=1.-u.y;float ar=R.x/R.y;
+    vec2 q=u+.035*(vec2(nz(u*7.+P*3.),nz(u*7.+9.-P*3.))-.5)+.012*(vec2(nz(u*23.),nz(u*23.+5.))-.5);
+    float F=0.;int n=IN>.5?30:12;
+    for(int i=0;i<30;i++){if(i>=n)break;float fi=float(i);
+      float d0=h(fi+.3)*.22,qq=clamp((P-d0)/(1.-d0),0.,1.);if(qq<=0.)continue;
+      float env=qq<.42?sin(qq/.42*1.5708):cos((qq-.42)/.58*1.5708);
+      float s=h(fi+1.7);float x=.98-.6*s+(h(fi+2.1)-.5)*.16;float y0=-.15+s*.5*(h(fi+3.3));
+      float v=.5+h(fi+4.9)*.9;float y=y0+v*qq*.85;x+=-.12*v*qq*(h(fi+6.1));
+      float r=(IN>.5?.022:.016)+h(fi+5.5)*(IN>.5?.05:.028);r*=env;
+      float st=1.+2.6*v*(1.-qq);
+      vec2 dd=vec2((q.x-x)*ar,(q.y-y)/st);F+=r*r/max(dot(dd,dd),1e-5);
+      /* trailing droplet */
+      vec2 d2=vec2((q.x-x+.02*h(fi+8.))*ar,(q.y-(y-.12*v))/1.6);F+=.35*r*r/max(dot(d2,d2),1e-5);}
+    vec3 c=vec3(0.);float a=0.;
+    if(F>1.){a=1.;c=F>1.35?vec3(.80,.95,1.):vec3(.55,.86,1.);if(F>4.)c=vec3(.92,.99,1.);}
+    for(int i=0;i<24;i++){float fi=float(i)+40.;if(IN<.5&&i>=10)break;float d0=.2+h(fi)*.55,qq=(P-d0)/.3;if(qq<=0.||qq>=1.)continue;
+      vec2 bp=vec2(.3+.7*h(fi+1.),h(fi+2.)-.08*qq);float br=(.006+.022*h(fi+3.))*(1.+.3*qq);
+      float dd=length(vec2((q.x-bp.x)*ar,q.y-bp.y));float ring=smoothstep(br*.35,0.,abs(dd-br));if(h(fi+4.)>.5)ring=step(dd,br);
+      float al=ring*(1.-qq*qq);if(al>.5){a=max(a,al);c=mix(c,vec3(.86,.97,1.),al);}}
+    gl_FragColor=vec4(c*a,a);}`;
+  const sh=(ty,src)=>{const s=gl.createShader(ty);gl.shaderSource(s,src);gl.compileShader(s);return s},pr=gl.createProgram();
+  gl.attachShader(pr,sh(gl.VERTEX_SHADER,'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}'));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,fs));gl.linkProgram(pr);
+  if(!gl.getProgramParameter(pr,gl.LINK_STATUS)){cv.remove();return}gl.useProgram(pr);
+  const bf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,bf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+  const al=gl.getAttribLocation(pr,'a');gl.enableVertexAttribArray(al);gl.vertexAttribPointer(al,2,gl.FLOAT,false,0,0);
+  gl.uniform2f(gl.getUniformLocation(pr,'R'),W,H);gl.uniform1f(gl.getUniformLocation(pr,'IN'),inn?1:0);const uP=gl.getUniformLocation(pr,'P');gl.viewport(0,0,W,H);
+  if(warm){gl.uniform1f(uP,.3);gl.drawArrays(gl.TRIANGLES,0,3);gl.finish();gl.getExtension('WEBGL_lose_context')?.loseContext();return}
+  const D=inn?520:240,t0=performance.now();
+  const f=()=>{if(!cv.isConnected)return;const p=(performance.now()-t0)/D;if(p>=1){cv.remove();return}gl.uniform1f(uP,p);gl.drawArrays(gl.TRIANGLES,0,3);requestAnimationFrame(f)};
   requestAnimationFrame(f)}
 /* P3 giant section title (MENU / PAUSE): one copy behind the menu over the live game (white, the band recolours it) and one inside the band (light, additive),
    so the word reads dark outside the band and light inside. Variant B-E: ?p3title=X or localStorage "p3title"; outside colour ?p3titleout=white|gray */
@@ -29794,7 +29814,7 @@ function pmBig(m){const q=new URLSearchParams(location.search).get('p3title');if
   let out='white';try{out=localStorage.getItem('p3titleout')==='gray'?'gray':'white'}catch(e){}
   const ba=-Math.atan2(innerHeight,.34*innerWidth)*180/Math.PI;
   const mk=cls=>{const d=document.createElement('div');d.className=cls;d.dataset.v=v;d.dataset.out=out;d.setAttribute('aria-hidden','true');d.style.setProperty('--ba',ba.toFixed(2)+'deg');d.innerHTML='<b>MENU</b>';return d};
-  G.menuBig?.remove();G.menuBig=mk('pm-big');document.body.append(G.menuBig);m.prepend(mk('pm-big in'))}
+  G.menuBig?.remove();G.menuBig=mk('pm-big');document.body.append(G.menuBig)}
 /* P3 water as a real shader: caustics from an iterated sine warp, cut into three flat tone steps (crisp, cel-shaded), brightest and densest
    at the top and thinning into small slivers lower down, a hair of per-channel offset at the edges. Drawn on a canvas in the screen-blended
    .pm-ring over the CSS blue duotone (the DOM itself can't be sampled). Stops when the menu closes; one still frame with reduced motion;

@@ -30,10 +30,10 @@
 #vd-fx.d3 .vd-slot span{visibility:hidden}
 #vd-fx .vd-none{grid-column:1/-1;font:400 22px 'Black Han Sans',sans-serif;color:#000}
 /* verdict lettering */
-#vd-fx .vd-verdict{position:absolute;left:50%;top:calc(50% + var(--bh) / 2 - 7vh);width:min(64vw,760px);height:24vh;transform:translateX(-50%);display:grid;justify-items:center}
+#vd-fx .vd-verdict{position:absolute;z-index:2;left:50%;top:calc(50% + var(--bh) / 2 - 7vh);width:min(64vw,760px);height:24vh;transform:translateX(-50%);display:grid;justify-items:center}
 #vd-fx .vd-word{grid-area:1/1;height:19vh;max-width:100%;object-fit:contain;opacity:0;filter:drop-shadow(0 6px 0 rgba(0,0,0,.45))}
 #vd-fx .vd-word.txt{font:400 15vh/1 Anton,sans-serif;font-style:italic;color:#fff;-webkit-text-stroke:3px #000;paint-order:stroke;text-shadow:6px 6px 0 var(--ks)}
-#vd-fx .vd-sub{grid-area:2/1;justify-self:center;margin-top:-1.6vh;padding:3px 16px;background:#000;color:#fff;font:400 clamp(15px,2.4vh,22px)/1.3 'Black Han Sans',sans-serif;transform:rotate(-3deg) skewX(-10deg);opacity:0}
+#vd-fx .vd-sub{grid-area:2/1;justify-self:center;align-self:start;margin-top:-1.6vh;padding:5px 16px 7px;background:#000;color:#fff;font:400 clamp(15px,2.4vh,22px)/1.2 'Black Han Sans',sans-serif;transform:rotate(-3deg) skewX(-10deg);opacity:0}
 #vd-fx .vd-sub:empty{display:none}
 #vd-fx.v-on .vd-sub{animation:vdSlideR .26s .18s both}
 #vd-fx.v-pre .w-win{animation:vdSlam .36s cubic-bezier(.2,1.4,.4,1) both}

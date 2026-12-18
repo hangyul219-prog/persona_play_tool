@@ -29760,8 +29760,11 @@ function open(){pmKill();close(true);G.items=items();G.sel=0;const m=document.cr
    band/title swept out along the diagonal. Input works at once (G.menu is set before any of this); open() kills a closing menu so Esc spam never stacks. */
 const pmP3=()=>document.documentElement.dataset.theme==='p3';
 const pmRM=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
-/* compile the splash shader once while idle, so the first Esc does not hitch */
-setTimeout(()=>(window.requestIdleCallback||setTimeout)(()=>{try{pmSplash(true,true)}catch(e){}}),2500);
+/* warm-up while idle: compile the splash shader, then build the whole P3 menu once invisibly (water shader, fonts, layout) and drop it,
+   so the first real Esc does not hitch. Skipped if the menu is already open or the theme is not P3 at that moment. */
+setTimeout(()=>(window.requestIdleCallback||setTimeout)(()=>{try{pmSplash(true,true)}catch(e){}
+  if(G.menu||!pmP3())return;try{open();const m=G.menu;pmKill();m.style.opacity='0';m.style.pointerEvents='none';G.menuBig&&(G.menuBig.style.opacity='0');
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{if(G.menu===m)close(true)}))}catch(e){}}),2500);
 function pmKill(){document.querySelectorAll('.vp-gf-menu.pm-out,.pm-big.pm-out,.pm-splash').forEach(e=>e.remove())}
 function pmTrans(m,inn,big=G.menuBig){if(!pmP3())return;const cls=inn?'pm-in':'pm-out';
   m.classList.add(cls);big?.classList.add(cls);if(pmRM())return inn?setTimeout(()=>{m.classList.remove(cls);big?.classList.remove(cls)},400):0;

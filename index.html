@@ -29564,6 +29564,10 @@ html[data-theme="p3"] #vpMenu .pm-ring>i:nth-child(3){top:20vh;height:24vh;--w:8
   -webkit-mask:linear-gradient(transparent,#000 20%,rgba(0,0,0,.5) 55%,transparent);mask:linear-gradient(transparent,#000 20%,rgba(0,0,0,.5) 55%,transparent)}
 html[data-theme="p3"] #vpMenu .pm-ring>i:nth-child(3)::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='800' height='240'%3E%3Cfilter id='f' x='0' y='0' width='100%25' height='100%25' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.0068 .042' numOctaves='2' seed='15' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.220  0 0 0 0 0.714  0 0 0 0 1.000  1 0 0 0 0'/%3E%3CfeComponentTransfer%3E%3CfeFuncA type='discrete' tableValues='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='800' height='240' filter='url(%23f)'/%3E%3C/svg%3E");background-size:800px 100%}
 @keyframes pmFlow{to{transform:translateX(var(--w))}}
+/* shader water in place: the canvas covers the top half and does all of it; the CSS layers step aside */
+html[data-theme="p3"] #vpMenu .pm-ring.gl{background:none}
+html[data-theme="p3"] #vpMenu .pm-ring.gl>i{display:none}
+html[data-theme="p3"] #vpMenu .pm-ring>.pm-gl{position:absolute;left:0;top:0;width:100%;height:52%;display:block;mix-blend-mode:screen}
 @media (prefers-reduced-motion:reduce){html[data-theme="p3"] #vpMenu .pm-ring>i::before{animation:none}}
 html[data-theme="p3"] #vpMenu .pm-box{translate:-50% -50%}
 /* focus in the middle: the sides fall away to deep navy (negative space), a soft light column stands behind the menu */
@@ -29681,7 +29685,39 @@ function open(){close();G.items=items();G.sel=0;const m=document.createElement('
   m.addEventListener('click',e=>{const c=e.target.closest('.vc');if(!c){if(e.target.classList.contains('vp-gf-dim')||e.target===m)close();return}G.sel=+c.dataset.i;pick()});
   m.addEventListener('mouseover',e=>{const c=e.target.closest('.vc');if(c&&+c.dataset.i!==G.sel){G.sel=+c.dataset.i;paint()}});
   m.addEventListener('wheel',e=>{e.preventDefault();move(e.deltaY>0?1:-1)},{passive:false});
-  document.body.append(m);G.menu=m;paint()}
+  document.body.append(m);G.menu=m;paint();pmGL(m)}
+/* P3 water as a real shader: caustics from an iterated sine warp, cut into three flat tone steps (crisp, cel-shaded), brightest and densest
+   at the top and thinning into small slivers lower down, a hair of per-channel offset at the edges. Drawn on a canvas in the screen-blended
+   .pm-ring over the CSS blue duotone (the DOM itself can't be sampled). Stops when the menu closes; one still frame with reduced motion;
+   without WebGL the CSS layers stay. */
+const PMGL_FS=`precision highp float;uniform vec2 R;uniform float T;
+float cau(vec2 p,float t){p=mod(p,6.28318)-250.;vec2 i=p;float c=1.;for(int n=0;n<5;n++){float t2=t*(1.-3.5/float(n+1));
+ i=p+vec2(cos(t2-i.x)+sin(t2+i.y),sin(t2-i.y)+cos(t2+i.x));c+=1./length(vec2(p.x/(sin(i.x+t2)/.005),p.y/(cos(i.y+t2)/.005)));}
+ c/=5.;c=1.17-pow(c,1.4);return pow(abs(c),3.);}
+void main(){vec2 f=vec2(gl_FragCoord.x/R.x,1.-gl_FragCoord.y/R.y);float y=f.y;
+ float g=1.-smoothstep(0.,1.,y);
+ vec2 q=vec2((f.x-.5)*R.x/R.y*.55,y*1.2)*(1.+2.6*y)*4.2;
+ float t=T*.35+23.;
+ vec2 o=vec2(.05,0.);
+ vec3 v=vec3(cau(q-o,t),cau(q,t),cau(q+o,t));
+ v=v*(.14+1.0*g);
+ vec3 s1=step(vec3(.3),v),s2=step(vec3(.45),v),s3=step(vec3(.75),v);
+ vec3 c=s1*vec3(.05,.30,.62)+s2*vec3(.14,.40,.33)+s3*vec3(.36,.24,.06);
+ c*=smoothstep(1.,.6,y);
+ float a=max(c.r,max(c.g,c.b));gl_FragColor=vec4(c,a);}`;
+function pmGL(m){if(document.documentElement.dataset.theme!=='p3')return;const ring=m.querySelector('.pm-ring');if(!ring)return;
+  const cv=document.createElement('canvas');cv.className='pm-gl';const gl=cv.getContext('webgl',{alpha:true,antialias:false,premultipliedAlpha:true,powerPreference:'low-power'});if(!gl)return;
+  const sh=(ty,src)=>{const s=gl.createShader(ty);gl.shaderSource(s,src);gl.compileShader(s);return gl.getShaderParameter(s,gl.COMPILE_STATUS)?s:null};
+  const vs=sh(gl.VERTEX_SHADER,'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}'),fs=sh(gl.FRAGMENT_SHADER,PMGL_FS);if(!vs||!fs)return;
+  const pr=gl.createProgram();gl.attachShader(pr,vs);gl.attachShader(pr,fs);gl.linkProgram(pr);if(!gl.getProgramParameter(pr,gl.LINK_STATUS))return;gl.useProgram(pr);
+  const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+  const la=gl.getAttribLocation(pr,'a');gl.enableVertexAttribArray(la);gl.vertexAttribPointer(la,2,gl.FLOAT,false,0,0);
+  const uR=gl.getUniformLocation(pr,'R'),uT=gl.getUniformLocation(pr,'T');
+  ring.classList.add('gl');ring.prepend(cv);
+  const size=()=>{const d=Math.min(devicePixelRatio||1,1.5),w=Math.round(cv.clientWidth*d),h=Math.round(cv.clientHeight*d);if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;gl.viewport(0,0,w,h)}gl.uniform2f(uR,w,h)};
+  const still=matchMedia('(prefers-reduced-motion: reduce)').matches,t0=performance.now()-Math.random()*4e4;
+  const draw=now=>{if(!cv.isConnected)return;size();gl.uniform1f(uT,(now-t0)/1000);gl.drawArrays(gl.TRIANGLES,0,3);if(!still)requestAnimationFrame(draw)};
+  requestAnimationFrame(draw)}
 function close(){G.menu?.remove();G.menu=null}
 function move(n){G.sel=(G.sel+n+G.items.length)%G.items.length;paint()}
 function pick(){const it=G.items[G.sel];close();it&&it[3]()}

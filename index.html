@@ -21989,6 +21989,14 @@ Object.assign(window.VPD_ART||(window.VPD_ART={}),{"cut-p3": "assets/dial-cut-p3
   hint.className = 'vt-sayhint'; hint.type = 'button'; hint.innerHTML = '<kbd>Enter</kbd><span>말하기</span>';
   hint.addEventListener('click', () => txt()?.focus());
   document.body.append(hint);
+  // 스탠딩 화면에서 스탠딩 탭·대화 버튼은 입력창을 여닫는 토글: 누르는 순간 입력창에서 포커스가 빠져 닫히므로,
+  // 누른 순간 열려 있었는지를 기억해 두었다가 클릭 때 다시 여는 대신 닫힌 채로 둔다 (전에는 닫히자마자 다시 열렸음)
+  let sayAtDown = false;
+  document.addEventListener('pointerdown', e => { sayAtDown = !!e.target.closest?.('[data-a="plTab"][data-v="talk"]') && document.body.classList.contains('vt-say') }, true);
+  if (typeof A.plTab === 'function') {
+    const tab0 = A.plTab;
+    A.plTab = function (e) { const was = sayAtDown; sayAtDown = false; if (was && PL.tab === 'talk' && e?.dataset?.v === 'talk') { txt()?.blur(); return } return tab0.apply(this, arguments) };
+  }
   // input open = focus inside the input row (a class, so it works without CSS :has)
   const sayState = () => setTimeout(() => document.body.classList.toggle('vt-say', !!document.activeElement?.closest?.('#plvTalk .tk-bar')), 0);
   document.addEventListener('focusin', sayState); document.addEventListener('focusout', sayState);

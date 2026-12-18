@@ -29519,11 +29519,81 @@ html.vp-gf body.vbh .vp-gf-btn{display:none}/* the battle HUD's round MENU opens
 html.vp-gf .vd-ore:not(:has(button)){display:none!important}
 #vpMenu.vp-gf-menu{position:fixed!important;inset:0!important;width:auto!important;z-index:2147480500!important;pointer-events:auto!important}
 #vpMenu .vp-gf-dim{position:absolute;inset:0;background:linear-gradient(90deg,rgba(0,0,0,.82),rgba(0,0,0,.45) 55%,rgba(0,0,0,.2));animation:vpgffade .2s}
-#vpMenu .vd-head{left:7%!important;top:9%!important;z-index:2}
-#vpMenu .vd-head b{font-size:64px!important}
-#vpMenu .vd-cards{left:4%!important;right:auto!important;width:600px;top:10%!important;bottom:10%!important;z-index:1;-webkit-mask:none!important;mask:none!important;overflow:visible!important}
-#vpMenu .vc{position:absolute;left:0;top:50%;cursor:pointer;transition:transform .22s cubic-bezier(.2,.9,.25,1),opacity .2s}
+/* (2026-12-18) pause menu: its own look per theme (it used to copy the battle wheel cards, which read as the same control). Vector/CSS only. */
 @keyframes vpgffade{from{opacity:0}}
+#vpMenu{color:#fff;font-family:'Noto Sans KR',sans-serif}
+#vpMenu .pm-head{position:absolute;left:7vw;top:8vh;display:flex;align-items:flex-end;gap:14px;z-index:2;pointer-events:none}
+#vpMenu .pm-head b{font:900 min(64px,7.5vh)/0.9 'Anton',sans-serif;letter-spacing:.02em}
+#vpMenu .pm-head b i{font-style:normal}
+#vpMenu .pm-head small{font:800 12px/1 'Rajdhani',sans-serif;letter-spacing:.35em;opacity:.8;padding-bottom:8px}
+#vpMenu .pm-list{position:absolute;left:7vw;top:calc(8vh + min(92px,11vh));display:flex;flex-direction:column;gap:min(10px,1.1vh);z-index:1}/* sized by the window height, so all items fit a short wide window */
+#vpMenu .vc{position:relative;display:grid;grid-template-columns:54px auto 1fr;align-items:center;column-gap:12px;width:400px;height:min(50px,5.6vh);padding:0 18px 0 14px;box-sizing:border-box;cursor:pointer;
+  animation:pmIn .34s cubic-bezier(.2,.9,.25,1) calc(var(--i)*32ms) backwards;transition:transform .2s cubic-bezier(.2,.9,.25,1),background-color .15s,color .15s,box-shadow .15s}
+#vpMenu .pm-no{font:900 22px/1 'Anton',sans-serif;opacity:.75}
+#vpMenu .pm-ko{font:900 19px/1 'Noto Sans KR',sans-serif;white-space:nowrap}
+#vpMenu .pm-en{display:none}
+#vpMenu .vc-sub{justify-self:end;font-size:11px;opacity:.7;white-space:nowrap}
+#vpMenu .vc .pm-en{display:block;position:absolute;left:80px;top:4px;font:800 9px/1 'Rajdhani',sans-serif;letter-spacing:.3em;opacity:.6}
+#vpMenu .vc .pm-ko{padding-top:9px}
+@keyframes pmIn{from{opacity:0;translate:-60px 0}}
+@media (max-height:820px){#vpMenu .vc .pm-en{display:none}#vpMenu .vc .pm-ko{padding-top:0}}/* short windows: no room for the small English line */
+@media (prefers-reduced-motion:reduce){#vpMenu .vc{animation:none}}
+
+/* P3 — moonlit glass: navy glass plates, chamfered, thin cyan line; the chosen one fills with a cyan glow */
+html[data-theme="p3"] #vpMenu .vp-gf-dim{background:radial-gradient(circle at 0 50%,rgba(11,42,99,.72),rgba(3,11,34,.9) 60%,rgba(3,11,34,.75))}
+html[data-theme="p3"] #vpMenu .pm-ring{position:absolute;left:-28vh;top:50%;width:110vh;height:110vh;translate:0 -50%;border-radius:50%;pointer-events:none;
+  background:repeating-conic-gradient(from 0deg,rgba(79,195,255,.5) 0 .25deg,transparent .25deg 6deg);-webkit-mask:radial-gradient(circle,transparent 0 69.2%,#000 69.4% 70.6%,transparent 70.8%);mask:radial-gradient(circle,transparent 0 69.2%,#000 69.4% 70.6%,transparent 70.8%)}
+html[data-theme="p3"] #vpMenu .pm-ring::before,html[data-theme="p3"] #vpMenu .pm-ring::after{content:"";position:absolute;inset:6%;border-radius:50%;border:1px solid rgba(79,195,255,.35)}
+html[data-theme="p3"] #vpMenu .pm-ring::after{inset:-3%;border-color:rgba(230,243,255,.12);border-width:2px}
+html[data-theme="p3"] #vpMenu .pm-head b{font-family:'Rajdhani','Anton',sans-serif;font-weight:700;letter-spacing:.18em;color:#e6f3ff;text-shadow:0 0 18px rgba(79,195,255,.7)}
+html[data-theme="p3"] #vpMenu .pm-head small{color:#4fc3ff}
+html[data-theme="p3"] #vpMenu .vc{background:linear-gradient(100deg,rgba(11,42,99,.55),rgba(3,11,34,.35));-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
+  clip-path:polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%,0 14px);box-shadow:inset 0 0 0 1px rgba(79,195,255,.35);color:#cfe9ff}
+html[data-theme="p3"] #vpMenu .pm-no{font-family:'Rajdhani',sans-serif;font-weight:700;letter-spacing:.08em;color:#4fc3ff}
+html[data-theme="p3"] #vpMenu .vc.on{transform:translateX(18px);background:linear-gradient(100deg,#0b2a63,#1478ff 55%,#38b6ff);color:#fff;box-shadow:inset 0 0 0 1px #8fe0ff,0 0 26px rgba(56,182,255,.55)}
+html[data-theme="p3"] #vpMenu .vc.on .pm-no{color:#e6f3ff}
+html[data-theme="p3"] #vpMenu .vc.on::after{content:"";position:absolute;left:-30%;top:0;bottom:0;width:30%;background:linear-gradient(100deg,transparent,rgba(230,243,255,.45),transparent);animation:pmSheen 2.4s ease-in-out infinite}
+@keyframes pmSheen{to{left:110%}}
+html[data-theme="p3"] #vpMenu .vc{animation-name:pmInP3;animation-duration:.5s}
+@keyframes pmInP3{from{opacity:0;translate:-24px 0;filter:blur(4px)}}
+
+/* P4 — late-night broadcast: black caption plates with thick borders and hard shadows; the chosen one turns signal yellow with a pop */
+html[data-theme="p4"] #vpMenu .vp-gf-dim{background:linear-gradient(90deg,rgba(18,18,18,.92),rgba(18,18,18,.6) 55%,rgba(18,18,18,.35)),repeating-linear-gradient(0deg,rgba(255,255,255,.035) 0 1px,transparent 1px 3px)}
+html[data-theme="p4"] #vpMenu .pm-ring{position:absolute;left:7vw;top:calc(8vh + min(74px,8.6vh));width:400px;height:8px;pointer-events:none;
+  background:linear-gradient(90deg,#c0c0c0 0 14.28%,#ffe100 0 28.56%,#00c8d7 0 42.84%,#00b140 0 57.12%,#d000b0 0 71.4%,#e60012 0 85.68%,#1d3bd6 0);box-shadow:4px 4px 0 #000}
+html[data-theme="p4"] #vpMenu .pm-head b{font-family:'Do Hyeon','Anton',sans-serif;color:#ffe100;text-shadow:6px 6px 0 #000;-webkit-text-stroke:2px #111}
+html[data-theme="p4"] #vpMenu .pm-head small{color:#ff8a00}
+html[data-theme="p4"] #vpMenu .vc{background:#1d1d1d;border:3px solid #ffe100;border-radius:14px;box-shadow:6px 6px 0 #000;color:#fff}
+html[data-theme="p4"] #vpMenu .pm-no{font-family:'Do Hyeon','Anton',sans-serif;color:#ffe100;opacity:1}
+html[data-theme="p4"] #vpMenu .pm-ko{font-family:'Do Hyeon','Noto Sans KR',sans-serif;font-weight:400;font-size:22px}
+html[data-theme="p4"] #vpMenu .vc.on{background:#ffe100;border-color:#111;color:#111;transform:translate(14px,-2px);box-shadow:8px 8px 0 #000;animation:pmPop .26s cubic-bezier(.3,1.6,.5,1)}
+html[data-theme="p4"] #vpMenu .vc.on .pm-no{color:#111}
+html[data-theme="p4"] #vpMenu .vc.on::before{content:"";position:absolute;right:10px;top:8px;bottom:8px;width:70px;border-radius:6px;background:repeating-linear-gradient(-45deg,#111 0 5px,transparent 5px 10px);opacity:.18}
+@keyframes pmPop{0%{scale:.96}60%{scale:1.04}100%{scale:1}}
+
+/* P5 — phantom collage: skewed black slabs; the chosen one is a red slab on a jagged white cut-out, tilted */
+html[data-theme="p5"] #vpMenu .vp-gf-dim{background:linear-gradient(90deg,rgba(11,11,11,.9),rgba(11,11,11,.55) 55%,rgba(11,11,11,.25)),radial-gradient(circle,rgba(230,0,18,.18) 0 1.4px,transparent 1.8px) 0 0/9px 9px}
+html[data-theme="p5"] #vpMenu .pm-ring{position:absolute;left:-6vw;top:0;bottom:0;width:30vw;background:#e60012;clip-path:polygon(0 0,62% 0,38% 100%,0 100%);opacity:.9;pointer-events:none}
+html[data-theme="p5"] #vpMenu .pm-ring::after{content:"";position:absolute;inset:0;background:#0b0b0b;clip-path:polygon(66% 0,70% 0,46% 100%,42% 100%)}
+html[data-theme="p5"] #vpMenu .pm-head{transform:rotate(-7deg);transform-origin:0 100%}
+html[data-theme="p5"] #vpMenu .pm-head b{display:flex;gap:2px;font-family:'Anton',sans-serif}
+html[data-theme="p5"] #vpMenu .pm-head b i{font-style:normal;display:inline-block;padding:2px 6px;background:#fff;color:#0b0b0b;box-shadow:4px 4px 0 #0b0b0b}
+html[data-theme="p5"] #vpMenu .pm-head b i:nth-child(2){background:#0b0b0b;color:#fff;font-size:.82em;rotate:6deg;box-shadow:4px 4px 0 #e60012}
+html[data-theme="p5"] #vpMenu .pm-head b i:nth-child(3){background:#e60012;color:#fff;rotate:-5deg;font-size:1.08em}
+html[data-theme="p5"] #vpMenu .pm-head b i:nth-child(4){rotate:4deg;font-size:.9em}
+html[data-theme="p5"] #vpMenu .pm-head small{color:#fff;background:#0b0b0b;padding:3px 6px}
+html[data-theme="p5"] #vpMenu .vc{background:#0b0b0b;color:#fff;transform:skewX(-14deg) rotate(-2deg);box-shadow:4px 4px 0 rgba(255,255,255,.9)}
+html[data-theme="p5"] #vpMenu .vc>*{transform:skewX(14deg)}
+html[data-theme="p5"] #vpMenu .vc:nth-child(even){transform:skewX(-14deg) rotate(1deg) translateX(10px)}
+html[data-theme="p5"] #vpMenu .pm-no{font-family:'Anton',sans-serif;color:#e60012;opacity:1}
+html[data-theme="p5"] #vpMenu .pm-ko{font-family:'Black Han Sans','Noto Sans KR',sans-serif;font-weight:400;font-size:21px}
+html[data-theme="p5"] #vpMenu .pm-en{color:#fff}
+html[data-theme="p5"] #vpMenu .vc.on{background:#e60012;transform:skewX(-14deg) rotate(-4deg) translateX(26px) scale(1.06);box-shadow:none;z-index:2;animation:pmWhip .18s cubic-bezier(.2,.9,.2,1)}
+html[data-theme="p5"] #vpMenu .vc.on::before{content:"";position:absolute;inset:-9px -14px -9px -10px;z-index:-1;background:#fff;transform:none;
+  clip-path:polygon(0 18%,6% 0,30% 12%,48% 2%,70% 10%,100% 0,96% 40%,100% 74%,82% 100%,58% 88%,34% 100%,12% 86%,0 100%,3% 60%)}
+html[data-theme="p5"] #vpMenu .vc.on::after{content:"";position:absolute;inset:0;z-index:-1;background:#e60012}
+html[data-theme="p5"] #vpMenu .vc.on .pm-no{color:#0b0b0b}
+@keyframes pmWhip{from{translate:-40px 0}}
 /* standing line bar: the speaker / expression pickers read as a name plate, not a form dropdown */
 html.vp-gf .tk-bar select{-webkit-appearance:none;appearance:none;background:transparent!important;border:0!important;box-shadow:none!important;outline:0;font:italic 900 22px/1.2 'Anton',var(--vd-disp,sans-serif);color:#fff;text-shadow:3px 3px 0 #000;padding:4px 12px;cursor:pointer;transform:rotate(-4deg)}
 html.vp-gf .tk-bar select option{font:15px sans-serif;text-shadow:none;color:#111;background:#fff}
@@ -29541,20 +29611,12 @@ html.vp-gf #btWrap{--vp-tools-height:70px!important}
 </style><script id="vp-gf-js">/* ================= game feel (Persona play): web chrome out, a pause menu in */
 // On the play screen (in a room or offline, one layout for both) the small top-right web buttons (room · connection · GM · BGM · tutorial · settings · exit), the floating
 // 「접기」 tab and the key-hint boxes are hidden; Esc opens a pause menu drawn with the battle card stack's own art
-// (the #vdUI card rules are cloned for #vpMenu at start, so P3/P4/P5 look the same as the action cards). Every menu item
+// (its own look per theme, see vp-gf-css; it used to copy the battle wheel cards). Every menu item
 // clicks the real (hidden) button, so all existing handlers stay in charge. localStorage vp.gf='0' brings the old layout back.
 (()=>{
 const ON=()=>{try{return localStorage.getItem('vp.gf')!=='0'}catch(e){return true}};
 const esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
-const G={menu:null,sel:0,items:[],cloned:false};
-// the card look: copy every #vdUI rule as a #vpMenu rule (no art is duplicated: the card pictures are html-level variables)
-function clone(){if(G.cloned)return;const out=[];
-  for(const sh of document.styleSheets){let rs;try{rs=sh.cssRules}catch(e){continue}
-    const walk=(L,wrap)=>{for(const r of L){if(r.cssRules&&r.conditionText!=null){walk(r.cssRules,x=>wrap(`@media ${r.conditionText}{${x}}`));continue}
-      if(r.selectorText&&r.selectorText.includes('#vdUI'))out.push(wrap(r.cssText.split('#vdUI').join('#vpMenu')))}};
-    walk(rs,x=>x)}
-  if(!out.length)return;const st=document.createElement('style');st.id='vp-gf-clone';st.textContent=out.join('\n');
-  document.getElementById('vp-gf-css')?.before(st);G.cloned=true}// before our own rules, so the menu layout below wins
+const G={menu:null,sel:0,items:[]};
 const inRoom=()=>{try{return !!(S.settings.room&&document.querySelector('.pl-top'))}catch(e){return false}};
 // the game layout is the same in a room and out of one (offline you are your own GM: the screens are in the menu); only joining / leaving differs
 const inPlay=()=>!!document.querySelector('.pl-top');
@@ -29579,12 +29641,11 @@ function items(){return[
 function joinRoom(){const v=(prompt('들어갈 방 코드를 입력해 줘')||'').trim();if(!v)return;try{FB.join(v)}catch(e){toast?.('방 입장 실패: '+e.message,1)}}
 function leaveRoom(){const room=S.settings.room;if(!room||!confirm(`방 "${room}"에서 나갈까?\n다시 들어오려면 방 코드를 입력하면 돼.`))return;
   try{FB.leave()}catch(e){toast?.('방 나가기 실패: '+e.message,1)}}
-function paint(){const m=G.menu;if(!m)return;
-  m.querySelectorAll('.vc').forEach((c,i)=>{const d=i-G.sel,a=Math.abs(d);c.classList.toggle('on',!d);c.dataset.dist=String(Math.min(a,3));
-    c.style.transform=`translate(${-a*a*3}px,calc(${d*74}px - 50%)) rotate(-6deg) scale(${d?1-a*.04:1.06})`;c.style.opacity=a>3?0:1;c.style.pointerEvents=a>3?"none":"";c.style.zIndex=String(20-a)})}
-function open(){clone();close();G.items=items();G.sel=0;const m=document.createElement('div');m.id='vpMenu';m.className='vp-gf-menu';
-  m.innerHTML=`<div class="vp-gf-dim"></div><div class="vd-back"></div><div class="vd-head"><small>PAUSE</small><b>MENU</b></div><div class="vd-cards">${G.items.map(([en,ko,k],i)=>`<div class="vc" data-i="${i}"><span class="vc-no">${String(i+1).padStart(2,'0')}</span><span class="vc-kind">${en}</span><b class="vc-t">${ko}</b><span class="vc-sub">${k}</span></div>`).join('')}</div>`;
-  m.addEventListener('click',e=>{const c=e.target.closest('.vc');if(!c){if(e.target.classList.contains('vp-gf-dim'))close();return}const i=+c.dataset.i;if(i===G.sel)pick();else{G.sel=i;paint()}});
+function paint(){const m=G.menu;if(!m)return;m.querySelectorAll('.vc').forEach((c,i)=>c.classList.toggle('on',i===G.sel))}
+function open(){close();G.items=items();G.sel=0;const m=document.createElement('div');m.id='vpMenu';m.className='vp-gf-menu';
+  m.innerHTML=`<div class="vp-gf-dim"></div><div class="pm-ring"></div><div class="pm-head"><b>${[...'MENU'].map(c=>`<i>${c}</i>`).join('')}</b><small>PAUSE</small></div><div class="pm-list">${G.items.map(([en,ko,k],i)=>`<div class="vc" role="button" data-i="${i}" style="--i:${i}"><span class="pm-no">${String(i+1).padStart(2,'0')}</span><b class="pm-ko">${esc(ko)}</b><span class="vc-sub">${esc(k)}</span><span class="pm-en">${en}</span></div>`).join('')}</div>`;
+  m.addEventListener('click',e=>{const c=e.target.closest('.vc');if(!c){if(e.target.classList.contains('vp-gf-dim')||e.target===m)close();return}G.sel=+c.dataset.i;pick()});
+  m.addEventListener('mouseover',e=>{const c=e.target.closest('.vc');if(c&&+c.dataset.i!==G.sel){G.sel=+c.dataset.i;paint()}});
   m.addEventListener('wheel',e=>{e.preventDefault();move(e.deltaY>0?1:-1)},{passive:false});
   document.body.append(m);G.menu=m;paint()}
 function close(){G.menu?.remove();G.menu=null}

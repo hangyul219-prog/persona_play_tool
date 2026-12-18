@@ -29569,7 +29569,7 @@ html[data-theme="p3"] #vpMenu .pm-ring.gl{background:none}
 /* the light is ADDED to the scene (true additive, plus-lighter): bright areas push toward white; screen is only the fallback */
 @supports (mix-blend-mode:plus-lighter){html[data-theme="p3"] #vpMenu .pm-ring.gl{mix-blend-mode:plus-lighter}}
 html[data-theme="p3"] #vpMenu .pm-ring.gl>i{display:none}
-html[data-theme="p3"] #vpMenu .pm-ring>.pm-gl{position:absolute;left:0;top:0;width:100%;height:52%;display:block}
+html[data-theme="p3"] #vpMenu .pm-ring>.pm-gl{position:absolute;left:0;top:0;width:100%;height:100%;display:block}
 @media (prefers-reduced-motion:reduce){html[data-theme="p3"] #vpMenu .pm-ring>i::before{animation:none}}
 html[data-theme="p3"] #vpMenu .pm-box{translate:-50% -50%}
 /* focus in the middle: the sides fall away to deep navy (negative space), a soft light column stands behind the menu */
@@ -29697,17 +29697,26 @@ float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
 float fb(vec2 p){float s=0.,a=.5;for(int k=0;k<4;k++){s+=a*n(p);p=p*2.03+vec2(1.7,9.2);a*=.5;}return s;}
 float lay(vec2 q,vec2 d,float t,float thr){vec2 w=vec2(fb(q+d*t),fb(q+vec2(5.2,1.3)-d.yx*t));float v=fb(q+1.3*w+d*t*.6);return smoothstep(thr-.012,thr+.012,v);}
-void main(){vec2 f=vec2(gl_FragCoord.x/R.x,1.-gl_FragCoord.y/R.y);float y=f.y;
- float t=T*.036;
- vec2 q=vec2((f.x-.5)*R.x/R.y*2.,y*6.5)*(1.+.6*y);
+void main(){vec2 f=vec2(gl_FragCoord.x/R.x,1.-gl_FragCoord.y/R.y);float Y=f.y,y=Y/.52;
+ float t=T*.036;float ax=(f.x-.5)*R.x/R.y;
+ /* further from overhead the surface is seen more edge-on: waves squash into thin horizontal bands */
+ vec2 q=vec2(ax*2.*(1.+.25*y),y*6.5*(1.+1.3*y));
+ /* Snell's window: a bright cone straight overhead; outside it the surface mirrors the dark depths */
+ float win=1.-smoothstep(.15,.62,length(vec2(ax*.62,y*.9)));
  float k=smoothstep(.0,.5,y);
- float a=lay(q,vec2(1.,.1),t,mix(.30,.62,k));
+ float a=lay(q,vec2(1.,.1),t,mix(.30,.62,k)-.03*win);
  float b=lay(q*1.35+vec2(3.1,7.7),vec2(-.8,.15),t,mix(.30,.06,k));
- float c3=lay(q*.75+vec2(9.4,2.2),vec2(.5,-.1),t*1.3,mix(.46,.70,k));
+ float c3=lay(q*.75+vec2(9.4,2.2),vec2(.5,-.1),t*1.3,mix(.46,.70,k)-.04*win);
  float fade=(1.-smoothstep(.38,.58,y))*smoothstep(.5,.14,abs(f.x-.5));
  vec3 L=vec3(.11,.38,.58);
- vec3 c=(a+b+c3)*L+vec3(.02,.10,.20)*(1.-smoothstep(.0,.5,y));
+ vec3 c=(a+b+c3)*L*(.66+.34*win)+vec3(.02,.10,.20)*(1.-smoothstep(.0,.5,y))+vec3(.03,.10,.14)*win*win;
  c*=fade;
+ /* a few slanted light shafts falling from the window, in flat steps, slowly swaying */
+ float sx=f.x-.5+Y*.16;
+ float r=sin(sx*41.+1.3+sin(t*2.1)*.5)*.5+.5;r*=sin(sx*13.-.7+sin(t*1.3+1.)*.8)*.5+.5;
+ float rays=smoothstep(.42,.46,r)*.55+smoothstep(.7,.74,r)*.45;
+ rays*=(1.-smoothstep(.08,.75,Y))*smoothstep(.36,.06,abs(f.x-.5-.03));
+ c+=rays*vec3(.04,.14,.22);
  float al=max(c.r,max(c.g,c.b));gl_FragColor=vec4(c,al);}`;
 function pmGL(m){if(document.documentElement.dataset.theme!=='p3')return;const ring=m.querySelector('.pm-ring');if(!ring)return;
   const cv=document.createElement('canvas');cv.className='pm-gl';const gl=cv.getContext('webgl',{alpha:true,antialias:false,premultipliedAlpha:true,powerPreference:'low-power'});if(!gl)return;

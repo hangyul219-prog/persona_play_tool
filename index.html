@@ -29522,11 +29522,13 @@ html.vp-gf .vd-ore:not(:has(button)){display:none!important}
 /* (2026-12-18) pause menu: its own look per theme (it used to copy the battle wheel cards, which read as the same control). Vector/CSS only. */
 @keyframes vpgffade{from{opacity:0}}
 #vpMenu{color:#fff;font-family:'Noto Sans KR',sans-serif}
-#vpMenu .pm-head{position:absolute;left:7vw;top:8vh;display:flex;align-items:flex-end;gap:14px;z-index:2;pointer-events:none}
+/* (2026-12-18) the button set sits in the middle of the screen */
+#vpMenu .pm-box{position:absolute;left:50%;top:50%;translate:-50% -50%;display:flex;flex-direction:column;align-items:flex-start;gap:min(20px,2.2vh);z-index:1}
+#vpMenu .pm-head{position:relative;display:flex;align-items:flex-end;gap:14px;z-index:2;pointer-events:none}
 #vpMenu .pm-head b{font:900 min(64px,7.5vh)/0.9 'Anton',sans-serif;letter-spacing:.02em}
 #vpMenu .pm-head b i{font-style:normal}
 #vpMenu .pm-head small{font:800 12px/1 'Rajdhani',sans-serif;letter-spacing:.35em;opacity:.8;padding-bottom:8px}
-#vpMenu .pm-list{position:absolute;left:7vw;top:calc(8vh + min(92px,11vh));display:flex;flex-direction:column;gap:min(10px,1.1vh);z-index:1}/* sized by the window height, so all items fit a short wide window */
+#vpMenu .pm-list{position:relative;display:flex;flex-direction:column;gap:min(10px,1.1vh);z-index:1}/* sized by the window height, so all items fit a short wide window */
 #vpMenu .vc{position:relative;display:grid;grid-template-columns:54px auto 1fr;align-items:center;column-gap:12px;width:400px;height:min(50px,5.6vh);padding:0 18px 0 14px;box-sizing:border-box;cursor:pointer;
   animation:pmIn .34s cubic-bezier(.2,.9,.25,1) calc(var(--i)*32ms) backwards;transition:transform .2s cubic-bezier(.2,.9,.25,1),background-color .15s,color .15s,box-shadow .15s}
 #vpMenu .pm-no{font:900 22px/1 'Anton',sans-serif;opacity:.75}
@@ -29539,27 +29541,41 @@ html.vp-gf .vd-ore:not(:has(button)){display:none!important}
 @media (max-height:820px){#vpMenu .vc .pm-en{display:none}#vpMenu .vc .pm-ko{padding-top:0}}/* short windows: no room for the small English line */
 @media (prefers-reduced-motion:reduce){#vpMenu .vc{animation:none}}
 
-/* P3 — moonlit glass: navy glass plates, chamfered, thin cyan line; the chosen one fills with a cyan glow */
-html[data-theme="p3"] #vpMenu .vp-gf-dim{background:radial-gradient(circle at 0 50%,rgba(11,42,99,.72),rgba(3,11,34,.9) 60%,rgba(3,11,34,.75))}
-html[data-theme="p3"] #vpMenu .pm-ring{position:absolute;left:-28vh;top:50%;width:110vh;height:110vh;translate:0 -50%;border-radius:50%;pointer-events:none;
-  background:repeating-conic-gradient(from 0deg,rgba(79,195,255,.5) 0 .25deg,transparent .25deg 6deg);-webkit-mask:radial-gradient(circle,transparent 0 69.2%,#000 69.4% 70.6%,transparent 70.8%);mask:radial-gradient(circle,transparent 0 69.2%,#000 69.4% 70.6%,transparent 70.8%)}
-html[data-theme="p3"] #vpMenu .pm-ring::before,html[data-theme="p3"] #vpMenu .pm-ring::after{content:"";position:absolute;inset:6%;border-radius:50%;border:1px solid rgba(79,195,255,.35)}
-html[data-theme="p3"] #vpMenu .pm-ring::after{inset:-3%;border-color:rgba(230,243,255,.12);border-width:2px}
-html[data-theme="p3"] #vpMenu .pm-head b{font-family:'Rajdhani','Anton',sans-serif;font-weight:700;letter-spacing:.18em;color:#e6f3ff;text-shadow:0 0 18px rgba(79,195,255,.7)}
-html[data-theme="p3"] #vpMenu .pm-head small{color:#4fc3ff}
-html[data-theme="p3"] #vpMenu .vc{background:linear-gradient(100deg,rgba(11,42,99,.55),rgba(3,11,34,.35));-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
-  clip-path:polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%,0 14px);box-shadow:inset 0 0 0 1px rgba(79,195,255,.35);color:#cfe9ff}
-html[data-theme="p3"] #vpMenu .pm-no{font-family:'Rajdhani',sans-serif;font-weight:700;letter-spacing:.08em;color:#4fc3ff}
-html[data-theme="p3"] #vpMenu .vc.on{transform:translateX(18px);background:linear-gradient(100deg,#0b2a63,#1478ff 55%,#38b6ff);color:#fff;box-shadow:inset 0 0 0 1px #8fe0ff,0 0 26px rgba(56,182,255,.55)}
-html[data-theme="p3"] #vpMenu .vc.on .pm-no{color:#e6f3ff}
-html[data-theme="p3"] #vpMenu .vc.on::after{content:"";position:absolute;left:-30%;top:0;bottom:0;width:30%;background:linear-gradient(100deg,transparent,rgba(230,243,255,.45),transparent);animation:pmSheen 2.4s ease-in-out infinite}
-@keyframes pmSheen{to{left:110%}}
-html[data-theme="p3"] #vpMenu .vc{animation-name:pmInP3;animation-duration:.5s}
-@keyframes pmInP3{from{opacity:0;translate:-24px 0;filter:blur(4px)}}
+/* P3 — under the water: the screen behind turns to one deep blue, water light plays across the top; the menu words are light added on top
+   (screen blend), packed so close they overlap and the overlaps glow; the chosen one is a white wedge with dark type */
+html[data-theme="p3"] #vpMenu .vp-gf-dim{background:linear-gradient(180deg,rgba(28,118,240,.86),rgba(13,58,168,.88) 48%,rgba(4,20,66,.94))}
+html[data-theme="p3"] #vpMenu .pm-ring{position:absolute;inset:0 0 35% 0;pointer-events:none;mix-blend-mode:screen;opacity:.42;
+  -webkit-mask:linear-gradient(#000 10%,transparent);mask:linear-gradient(#000 10%,transparent)}
+html[data-theme="p3"] #vpMenu .pm-ring{overflow:hidden}
+/* drift by moving the layer (compositor only), one tile per loop, so the tile seam never shows */
+html[data-theme="p3"] #vpMenu .pm-ring::before,html[data-theme="p3"] #vpMenu .pm-ring::after{content:"";position:absolute;left:-640px;top:-420px;right:-640px;bottom:-420px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='512' height='512'%3E%3Cfilter id='f' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.011 .016' numOctaves='2' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .62  0 0 0 0 .9  0 0 0 0 1  1.6 0 0 0 -.3'/%3E%3CfeComponentTransfer%3E%3CfeFuncA type='table' tableValues='0 0 0 0 0 .8 0 0 0 0 0'/%3E%3C/feComponentTransfer%3E%3CfeGaussianBlur stdDeviation='1.2'/%3E%3C/filter%3E%3Crect width='512' height='512' filter='url(%23f)'/%3E%3C/svg%3E") 0 0/640px 420px;animation:pmCau 18s linear infinite;will-change:transform}
+html[data-theme="p3"] #vpMenu .pm-ring::after{left:-880px;top:-560px;right:-880px;bottom:-560px;background-size:880px 560px;opacity:.7;animation:pmCau2 27s linear infinite}
+@keyframes pmCau{to{transform:translate(640px,420px)}}
+@keyframes pmCau2{to{transform:translate(-880px,-560px)}}
+@media (prefers-reduced-motion:reduce){html[data-theme="p3"] #vpMenu .pm-ring::before,html[data-theme="p3"] #vpMenu .pm-ring::after{animation:none}}
+html[data-theme="p3"] #vpMenu .pm-box{translate:-42% -50%}
+html[data-theme="p3"] #vpMenu .pm-head{margin-left:-4%;margin-bottom:min(26px,3vh)}
+html[data-theme="p3"] #vpMenu .pm-head b{font-family:'Anton',sans-serif;font-style:italic;letter-spacing:.01em;color:#8fdcff;mix-blend-mode:screen;opacity:.9;transform:skewX(-8deg)}
+html[data-theme="p3"] #vpMenu .pm-head small{color:#8fdcff;mix-blend-mode:screen}
+html[data-theme="p3"] #vpMenu .pm-list{gap:0;transform:rotate(-9deg) skewX(-10deg);transform-origin:0 50%}
+html[data-theme="p3"] #vpMenu .vc{display:flex;align-items:baseline;gap:10px;width:auto;height:auto;padding:0 14px 0 calc(var(--o) + 10px);margin-top:calc(-.16 * min(46px,5vh));background:none;clip-path:none;box-shadow:none;
+  -webkit-backdrop-filter:none;backdrop-filter:none;color:#8fdcff;mix-blend-mode:screen;opacity:.86;animation-name:pmInP3;animation-duration:.42s;animation-timing-function:cubic-bezier(.2,.8,.2,1)}
+html[data-theme="p3"] #vpMenu .vc:first-child{margin-top:0}
+html[data-theme="p3"] #vpMenu .vc .pm-ko{padding-top:0;font:400 min(46px,5vh)/1 'Black Han Sans','Noto Sans KR',sans-serif;letter-spacing:-.01em}
+html[data-theme="p3"] #vpMenu .vc .pm-en{display:none}
+html[data-theme="p3"] #vpMenu .pm-no{order:-1;font:italic 700 min(15px,1.7vh)/1 'Rajdhani',sans-serif;letter-spacing:.1em;color:#4fc3ff;opacity:.9}
+html[data-theme="p3"] #vpMenu .vc-sub{display:none}
+html[data-theme="p3"] #vpMenu .vc:hover:not(.on){opacity:1;color:#d6f3ff}
+html[data-theme="p3"] #vpMenu .vc.on{mix-blend-mode:normal;opacity:1;color:#06123a;z-index:3}
+html[data-theme="p3"] #vpMenu .vc.on::before{content:"";position:absolute;z-index:-1;left:calc(var(--o) - 26px);right:-46px;top:12%;bottom:4%;background:#f4fbff;
+  clip-path:polygon(0 100%,100% 0,94% 100%);clip-path:polygon(0 62%,100% 0,90% 100%,0 100%)}
+html[data-theme="p3"] #vpMenu .vc.on .pm-no{color:#1478ff}
+html[data-theme="p3"] #vpMenu .vc.on .vc-sub{display:block;align-self:center;font:700 11px/1 'Noto Sans KR',sans-serif;color:#1d4fb8;opacity:.9}
+@keyframes pmInP3{from{opacity:0;translate:-40px 0}}
 
 /* P4 — late-night broadcast: black caption plates with thick borders and hard shadows; the chosen one turns signal yellow with a pop */
 html[data-theme="p4"] #vpMenu .vp-gf-dim{background:linear-gradient(90deg,rgba(18,18,18,.92),rgba(18,18,18,.6) 55%,rgba(18,18,18,.35)),repeating-linear-gradient(0deg,rgba(255,255,255,.035) 0 1px,transparent 1px 3px)}
-html[data-theme="p4"] #vpMenu .pm-ring{position:absolute;left:7vw;top:calc(8vh + min(74px,8.6vh));width:400px;height:8px;pointer-events:none;
+html[data-theme="p4"] #vpMenu .pm-head::after{content:"";position:absolute;left:0;bottom:calc(-1 * min(14px,1.6vh));width:400px;height:8px;pointer-events:none;
   background:linear-gradient(90deg,#c0c0c0 0 14.28%,#ffe100 0 28.56%,#00c8d7 0 42.84%,#00b140 0 57.12%,#d000b0 0 71.4%,#e60012 0 85.68%,#1d3bd6 0);box-shadow:4px 4px 0 #000}
 html[data-theme="p4"] #vpMenu .pm-head b{font-family:'Do Hyeon','Anton',sans-serif;color:#ffe100;text-shadow:6px 6px 0 #000;-webkit-text-stroke:2px #111}
 html[data-theme="p4"] #vpMenu .pm-head small{color:#ff8a00}
@@ -29643,7 +29659,7 @@ function leaveRoom(){const room=S.settings.room;if(!room||!confirm(`방 "${room}
   try{FB.leave()}catch(e){toast?.('방 나가기 실패: '+e.message,1)}}
 function paint(){const m=G.menu;if(!m)return;m.querySelectorAll('.vc').forEach((c,i)=>c.classList.toggle('on',i===G.sel))}
 function open(){close();G.items=items();G.sel=0;const m=document.createElement('div');m.id='vpMenu';m.className='vp-gf-menu';
-  m.innerHTML=`<div class="vp-gf-dim"></div><div class="pm-ring"></div><div class="pm-head"><b>${[...'MENU'].map(c=>`<i>${c}</i>`).join('')}</b><small>PAUSE</small></div><div class="pm-list">${G.items.map(([en,ko,k],i)=>`<div class="vc" role="button" data-i="${i}" style="--i:${i}"><span class="pm-no">${String(i+1).padStart(2,'0')}</span><b class="pm-ko">${esc(ko)}</b><span class="vc-sub">${esc(k)}</span><span class="pm-en">${en}</span></div>`).join('')}</div>`;
+  m.innerHTML=`<div class="vp-gf-dim"></div><div class="pm-ring"></div><div class="pm-box"><div class="pm-head"><b>${[...'MENU'].map(c=>`<i>${c}</i>`).join('')}</b><small>PAUSE</small></div><div class="pm-list">${G.items.map(([en,ko,k],i)=>`<div class="vc" role="button" data-i="${i}" style="--i:${i};--o:${[0,26,8,40,16,34,4,30,12,44,6,22][i%12]}px"><span class="pm-no">${String(i+1).padStart(2,'0')}</span><b class="pm-ko">${esc(ko)}</b><span class="vc-sub">${esc(k)}</span><span class="pm-en">${en}</span></div>`).join('')}</div></div>`;
   m.addEventListener('click',e=>{const c=e.target.closest('.vc');if(!c){if(e.target.classList.contains('vp-gf-dim')||e.target===m)close();return}G.sel=+c.dataset.i;pick()});
   m.addEventListener('mouseover',e=>{const c=e.target.closest('.vc');if(c&&+c.dataset.i!==G.sel){G.sel=+c.dataset.i;paint()}});
   m.addEventListener('wheel',e=>{e.preventDefault();move(e.deltaY>0?1:-1)},{passive:false});

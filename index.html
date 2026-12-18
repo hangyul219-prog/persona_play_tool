@@ -12265,143 +12265,16 @@ html[data-theme=p4] #gx-aoa .gx-tint{filter:hue-rotate(50deg) saturate(1.25) bri
   ];
 })();
 
-/* GX QUICK GUIDE — Persona-style help menu with annotated screen captures */
+/* GX QUICK GUIDE — the ? 튜토리얼 button. The guide itself is drawn by the tutorial (vgx-tut, window.VGX_TUTOR_OPEN),
+   which reads the chapters in GX_GUIDE_CH above and the #gx-guide styles; this only adds the button and routes to it. */
 (()=>{
   'use strict';
-  const IMG=window.GX_GUIDE_IMG||{};
-  const H=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
-  // marks: [x%, y%, w%, h%] of the capture; step i explains mark i
-  const CH=window.GX_GUIDE_CH||[];
-
-  let cur=0,page=0,box=null;
   const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
-  const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
   const SEEN='gx.guide.seen.v1';
-
-  // crop the capture around its marks so small UI is readable; the mini-map shows where it sits
-  function cropOf(p){
-    const M=p.marks||[];if(!M.length||p.focus===false)return null;
-    let x0=Math.min(...M.map(m=>m[0])),y0=Math.min(...M.map(m=>m[1])),x1=Math.max(...M.map(m=>m[0]+m[2])),y1=Math.max(...M.map(m=>m[1]+m[3]));
-    const pad=3.5;x0-=pad;y0-=pad*1.6;x1+=pad;y1+=pad*1.6;
-    let w=x1-x0,h=y1-y0;if(w*h>4600)return null;
-    const grow=(a0,a1,min)=>{const c=(a0+a1)/2,s=Math.max(a1-a0,min);return[c-s/2,c+s/2]};
-    [x0,x1]=grow(x0,x1,34);[y0,y1]=grow(y0,y1,30);
-    // keep a pleasant aspect ratio (in pixels of a 16:9 screen)
-    let ar=((x1-x0)*16)/((y1-y0)*9);
-    if(ar<1.05)[x0,x1]=grow(x0,x1,(y1-y0)*9*1.05/16);
-    if(ar>2.3)[y0,y1]=grow(y0,y1,(x1-x0)*16/(2.3*9));
-    const fit=(a0,a1)=>{let s=a1-a0;if(s>100)return[0,100];if(a0<0)return[0,s];if(a1>100)return[100-s,100];return[a0,a1]};
-    [x0,x1]=fit(x0,x1);[y0,y1]=fit(y0,y1);
-    return{x:x0,y:y0,w:x1-x0,h:y1-y0};
-  }
-  const markHTML=(M,c)=>M.map((m,i)=>{const x=c?(m[0]-c.x)/c.w*100:m[0],y=c?(m[1]-c.y)/c.h*100:m[1],w=c?m[2]/c.w*100:m[2],h=c?m[3]/c.h*100:m[3];return`<div class="gg-mk" data-k="${i}" style="left:${x}%;top:${y}%;width:${w}%;height:${h}%"><i>${i+1}</i></div>`}).join('');
-  function shotHTML(p,zoomable=true){
-    const c=cropOf(p),src=IMG[p.img];
-    if(!c)return`<div class="gg-shot" ${zoomable?'data-zoom role="button" tabindex="0" aria-label="크게 보기"':''}><img src="${src}" alt="${H(p.t)} 화면 캡처">${markHTML(p.marks||[],null)}${zoomable?'<span class="gg-zoom">🔍 크게 보기</span>':''}</div>`;
-    return`<div class="gg-shot crop" data-zoom role="button" tabindex="0" aria-label="전체 화면으로 크게 보기" style="aspect-ratio:${(c.w*16/(c.h*9)).toFixed(3)}">
-      <div class="gg-crop"><img src="${src}" alt="${H(p.t)} 화면 캡처 (확대)" style="width:${(10000/c.w).toFixed(2)}%;left:${(-c.x/c.w*100).toFixed(2)}%;top:${(-c.y/c.h*100).toFixed(2)}%">${markHTML(p.marks||[],c)}</div>
-      <div class="gg-mini" aria-hidden="true"><img src="${src}" alt=""><i style="left:${c.x}%;top:${c.y}%;width:${c.w}%;height:${c.h}%"></i></div>
-      <span class="gg-zoom">🔍 전체 화면 보기</span></div>`;
-  }
-  function pageHTML(){
-    const c=CH[cur],p=c.pages[page];
-    const steps=(p.steps||[]).map((s,i)=>`<li data-k="${i}" style="--i:${i}"><i>${i+1}</i><div><strong>${H(s[0])}</strong>${s[1]}</div></li>`).join('');
-    let body='';
-    if(p.img&&IMG[p.img]){
-      body=`${p.lead?`<p class="gg-lead">${p.lead}</p>`:''}<div class="gg-split">${shotHTML(p)}<ol class="gg-steps">${steps}</ol></div>`;
-    }else if(p.html){body=p.html()}
-    else body=`${p.lead?`<p class="gg-lead">${p.lead}</p>`:''}<ol class="gg-steps">${steps}</ol>`;
-    return `<div class="gg-head"><span class="gg-no">${String(cur+1).padStart(2,'0')}</span><span class="gg-t"><small>${H(c.en)}</small><b>${H(c.ko)}</b></span>
-      <span class="gg-pages">${c.pages.length>1?c.pages.map((_,i)=>`<button type="button" class="${i===page?'on':''}" data-pg="${i}" aria-label="${i+1}쪽"></button>`).join(''):''}</span></div>
-      <div class="gg-body"><h3 class="gg-ptitle"><span>${H(p.t)}</span></h3>${body}</div>
-      <div class="gg-foot">${p.find?`<button type="button" class="gg-find" data-find><span>◎ 화면에서 찾기</span></button>`:'<span style="margin-right:auto"></span>'}
-        <button type="button" data-nav="-1" ${cur===0&&page===0?'disabled':''}><span>◀ 이전</span></button>
-        <button type="button" class="pri" data-nav="1" ${cur===CH.length-1&&page===c.pages.length-1?'disabled':''}><span>다음 ▶</span></button></div>`;
-  }
-  function render(swap){
-    if(!box)return;
-    box.querySelectorAll('.gg-item').forEach((el,i)=>{el.classList.toggle('on',i===cur);el.setAttribute('aria-current',i===cur?'true':'false')});
-    const card=box.querySelector('.gg-card');card.innerHTML=pageHTML();
-    if(swap){card.classList.remove('swap');void card.offsetWidth;card.classList.add('swap')}
-    box.querySelector('.gg-item.on')?.scrollIntoView({block:'nearest',inline:'nearest'});
-  }
-  function go(dc,dp){
-    if(dp!=null){page+=dp;if(page<0){if(cur>0){cur--;page=CH[cur].pages.length-1}else page=0}else if(page>=CH[cur].pages.length){if(cur<CH.length-1){cur++;page=0}else page=CH[cur].pages.length-1}}
-    else{cur=Math.max(0,Math.min(CH.length-1,cur+dc));page=0}
-    render(true);
-  }
-  function open(ch,pg){
-    if(window.VGX_TUTOR_OPEN){window.VGX_TUTOR_OPEN(ch,pg);return}
-    if(box)return;
-    document.querySelector('#gx-spot')?.remove();
-    if(ch!=null){cur=ch;page=pg||0}
-    lsSet(SEEN,'1');document.querySelectorAll('.gx-guide-btn').forEach(b=>b.classList.remove('new'));
-    box=document.createElement('div');box.id='gx-guide';box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');box.setAttribute('aria-label','퀵 가이드');
-    box.innerHTML=`<div class="gg-bg"><i class="gg-dots"></i><i class="gg-slab"></i><i class="gg-star"></i><i class="gg-word">GUIDE</i></div>
-      <div class="gg-top"><div class="gg-logo"><small>VELVET PLAY</small><b>QUICK GUIDE</b></div><button type="button" class="gg-close" aria-label="닫기">✕</button></div>
-      <nav class="gg-menu" aria-label="가이드 목차">${CH.map((c,i)=>`<button type="button" class="gg-item" data-ch="${i}" style="--i:${i}"><em>${String(i+1).padStart(2,'0')}</em><span><b>${H(c.ko)}</b><small>${H(c.en)}</small></span></button>`).join('')}</nav>
-      <section class="gg-stage"><div class="gg-card"></div></section>
-      <div class="gg-hint"><span><kbd>↑↓</kbd>목차</span><span><kbd>←→</kbd>페이지</span><span><kbd>ESC</kbd>닫기</span></div>`;
-    document.body.appendChild(box);
-    box.addEventListener('click',onClick);
-    box.addEventListener('mouseover',onHover);
-    render(false);
-    box.querySelector('.gg-close').focus({preventScroll:true});
-  }
-  function close(){if(!box)return;const b=box;box=null;b.classList.add('closing');setTimeout(()=>b.remove(),200)}
-  function onHover(e){
-    if(!box)return;
-    const k=e.target.closest('[data-k]')?.dataset.k;
-    box.querySelectorAll('.gg-mk.hot,.gg-steps li.hot').forEach(x=>x.classList.remove('hot'));
-    if(k!=null)box.querySelectorAll(`.gg-mk[data-k="${k}"],.gg-steps li[data-k="${k}"]`).forEach(x=>x.classList.add('hot'));
-  }
-  function onClick(e){
-    const t=e.target;
-    if(t.closest('.gg-close'))return close();
-    const it=t.closest('.gg-item');if(it){cur=+it.dataset.ch;page=0;return render(true)}
-    const pg=t.closest('[data-pg]');if(pg){page=+pg.dataset.pg;return render(true)}
-    const nv=t.closest('[data-nav]');if(nv&&!nv.disabled)return go(0,+nv.dataset.nav);
-    if(t.closest('[data-find]'))return spotlight(CH[cur].pages[page].find);
-    const lb=t.closest('.gg-lb');if(lb){lb.remove();return}
-    const z=t.closest('[data-zoom]');if(z){const p=CH[cur].pages[page];const w=document.createElement('div');w.className='gg-lb';w.setAttribute('role','dialog');w.setAttribute('aria-label','캡처 크게 보기');w.innerHTML=`<div class="gg-shot gg-big"><img src="${IMG[p.img]}" alt="${H(p.t)} 전체 화면">${markHTML(p.marks||[],null)}</div><div class="gg-lb-hint">CLICK / ESC TO CLOSE</div>`;box.appendChild(w);return}
-  }
-  function spotlight(f){
-    if(!f)return;
-    const keep=[cur,page];close();
-    const show=()=>{
-      const el=[...document.querySelectorAll(f.sel)].find(x=>x.offsetParent!==null||x.getClientRects().length);
-      const sp=document.createElement('div');sp.id='gx-spot';sp.setAttribute('role','button');sp.setAttribute('aria-label','눌러서 가이드로 돌아가기');
-      if(!el){sp.innerHTML=`<div class="gs-tip" style="left:50%;top:45%;transform:translate(-50%,-50%) skewX(-10deg)">지금 화면에는 이 버튼이 없어요.<small>${H(f.label)} · CLICK TO RETURN</small></div>`}
-      else{
-        el.scrollIntoView({block:'center',inline:'nearest'});
-        const r=el.getBoundingClientRect(),pad=6;
-        const below=r.bottom+110<innerHeight;
-        const tx=Math.min(Math.max(12,r.left),innerWidth-340);
-        sp.innerHTML=`<div class="gs-hole" style="left:${r.left-pad}px;top:${r.top-pad}px;width:${r.width+pad*2}px;height:${r.height+pad*2}px"></div>
-          <div class="gs-tip" style="left:${tx}px;top:${below?r.bottom+18:Math.max(12,r.top-86)}px">${H(f.label)}<small>CLICK ANYWHERE TO RETURN</small></div>`;
-      }
-      sp.addEventListener('click',()=>{sp.remove();open(keep[0],keep[1])});
-      document.body.appendChild(sp);
-    };
-    if(f.tab&&typeof PL!=='undefined'&&PL.tab!==f.tab){document.querySelector(`[data-a="plTab"][data-v="${f.tab}"]`)?.click();setTimeout(show,450)}
-    else setTimeout(show,220);
-  }
+  const open=(ch,pg)=>window.VGX_TUTOR_OPEN?.(ch,pg);
+  // the tutorial's 「화면에서 찾기」 spotlight: Esc returns to the tutorial, like a click
   addEventListener('keydown',e=>{
-    if(box){
-      e.stopPropagation();
-      const lb=box.querySelector('.gg-lb');
-      if(lb&&e.key==='Escape'){e.preventDefault();lb.remove();return}
-      if(e.key==='Enter'&&document.activeElement?.matches?.('[data-zoom]')){e.preventDefault();document.activeElement.click();return}
-      if(e.key==='Escape'){e.preventDefault();close()}
-      else if(e.key==='ArrowDown'){e.preventDefault();go(1)}
-      else if(e.key==='ArrowUp'){e.preventDefault();go(-1)}
-      else if(e.key==='ArrowRight'){e.preventDefault();go(0,1)}
-      else if(e.key==='ArrowLeft'){e.preventDefault();go(0,-1)}
-      return;
-    }
     if(e.key==='Escape'&&document.getElementById('gx-spot')){document.getElementById('gx-spot').click();return}
-    const typing=/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName||'')||document.activeElement?.isContentEditable;
-    
   },true);
   // a GUIDE button next to the settings button (re-added whenever the top bar re-renders)
   const addBtn=()=>{
@@ -14677,7 +14550,7 @@ html[data-theme=p5] .vr .vr-bubble .vr-more{--mm:var(--vrx-p5m);--mc:#d4192a;rig
  A.vgxHide=e=>{if(!gm())return;const id=e.dataset.v;plTokWrite(id,{hid:PL.tok?.[id]?.hid?null:true});setTimeout(()=>conPaint(true),150)};
  A.vgxSimple=()=>{PREF.simple=!PREF.simple;savePref();conPaint(true);say(PREF.simple?'간편 모드 켜짐 · 몰입용 GM 버튼을 콘솔에만 둬요':'간편 모드 꺼짐 · 모든 GM 버튼을 원래 자리에 보여요')};
  A.vgxOreMode=e=>{PREF.oreManual=e.dataset.v==='manual';savePref();conPaint(true);say(PREF.oreManual?'처리 단계의 행동을 모두 GM 수동 판정으로 넘겨요':'자동 판정으로 돌아왔어요')};
- A.vgxGuide=()=>{toggleCon(false);if(typeof window.VGX_TUTOR_OPEN==='function')window.VGX_TUTOR_OPEN('gm');else if(typeof window.__GX_openGuide==='function')window.__GX_openGuide();else say('F1로 튜토리얼을 열 수 있어요')};
+ A.vgxGuide=()=>{toggleCon(false);window.VGX_TUTOR_OPEN?.('gm')};
 
  /* ---------- ⑪ ORE: all actions to manual judgement (opt-in) ---------- */
  let manSig='';
@@ -15070,7 +14943,7 @@ window.__VGX_TOOL='play';window.VGX_TUTOR_IMG={"caroline":{"angry":"assets/tutor
       rule(2,'검색','SEARCH','<p>위쪽 검색칸에 <b>1MORE</b>, <b>쇼크</b>, <b>타운맵</b>처럼 낱말을 넣으면 그 낱말이 나오는 쪽만 모아 보여 줘요.</p>'),
       rule(3,'화면에서 찾기','FIND','<p>버튼 설명이 있는 쪽 아래의 <b>◎ 화면에서 찾기</b>를 누르면 튜토리얼이 잠시 닫히고, 실제 화면의 그 버튼이 빛나요. 아무 곳이나 누르면 돌아와요.</p>'),
       rule(4,'안내역','NAVIGATOR','<p>화면 테마에 따라 벨벳 룸의 안내역이 바뀌어요. <b>P3</b> 엘리자베스 · <b>P4</b> 마가렛 · <b>P5</b> 카롤린과 쥐스틴. 테마는 상단 <b>P3 · P4 · P5</b>로 바꿔요.</p>'),
-      rule(5,'다시 열기','REOPEN','<p>키보드 <b>F1</b>, 또는 화면 위의 <b>? 튜토리얼</b> 버튼. 마지막으로 보던 쪽에서 다시 열려요.</p>','wide'))}`,
+      rule(5,'다시 열기','REOPEN','<p>화면 위의 <b>? 튜토리얼</b> 버튼, 또는 Esc 메뉴의 <b>튜토리얼</b>. 마지막으로 보던 쪽에서 다시 열려요.</p>','wide'))}`,
    say:{p3:['^smile 어서 오십시오, 손님. 이번 안내를 맡게 된 엘리자베스입니다.','이 안내서는 제가 손수 엮은 것이랍니다. 왼쪽 목차에서 원하시는 장을 고르시면, 페이지를 한 장씩 넘겨 드리겠습니다.'],
         p4:['^smile 어서 오세요, 손님. 저는 마가렛. 이번엔 제가 당신을 안내하게 되었답니다.','목차, 검색, 화면에서 찾기… 길을 잃지 않을 도구는 다 갖춰 두었어요. 서두를 것 없지요.'],
         p5:[['c','^angry 어이, 죄수! 똑바로 서! 지금부터 갱생 교육을 시작한다!'],['j','저는 쥐스틴, 이쪽은 카롤린입니다. 목차와 검색을 쓰면 필요한 규칙을 빠르게 찾을 수 있습니다.']]}},
@@ -16142,7 +16015,7 @@ window.__VGX_TOOL='play';window.VGX_TUTOR_IMG={"caroline":{"angry":"assets/tutor
   {en:'RULES',ko:'룰 해설',items:['@CHARACTER','r-skills','r-arcana','@PERSONA','r-persona','r-useful','@ONE-ROLL ENGINE','r-daily','@COMBAT ROUND','r-wounds','r-combat2','@AWESOME','r-awesome2','@RELATIONSHIPS','r-bonds2','r-route','r-xp','r-shadow','r-adv','r-dungeon']},
   {en:'GAME MASTER',ko:'GM 진행',items:['gm','gm-dungeon','gm-school']}
  ];
- const fixStep=s=>Array.isArray(s)&&s[0]==='? 가이드'?['? 튜토리얼','지금 보고 있는 이 튜토리얼. 키보드 F1로도 열려요.']:s;
+ const fixStep=s=>Array.isArray(s)&&s[0]==='? 가이드'?['? 튜토리얼','지금 보고 있는 이 튜토리얼.']:s;
  let CH=null;
  function chapters(){
   if(CH)return CH;

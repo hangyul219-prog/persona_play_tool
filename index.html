@@ -4004,16 +4004,14 @@ html[data-theme=p5] .vtm-board{background:linear-gradient(rgba(0,0,0,.08),rgba(0
 .vt-swap .lb small{font:800 clamp(13px,1.2vw,17px)/1 'Noto Sans KR',sans-serif;letter-spacing:.3em}
 
 /* P5: red then black bands slash across, a white flash rides the edge; they carry on off the right side */
-.vt-swap.th-p5 .b{position:absolute;top:-25%;bottom:-25%;left:-35%;width:170%;transform:translateX(-135%) skewX(-24deg);transition:transform .3s cubic-bezier(.75,0,.3,1)}
-.vt-swap.th-p5 .b.r{background:#e5001a}
-.vt-swap.th-p5 .b.k{background:radial-gradient(circle,rgba(229,0,26,.28) 0 1.3px,transparent 1.7px) 0 0/10px 10px,#0a0a0c;transition-delay:.05s}
-.vt-swap.th-p5 .b.w{background:#fff;width:9%;left:45%;transition-delay:.02s;transition-duration:.42s}
+/* (2026-12-18) calmer: it used to flash the whole screen pure red, then black, then a white bar, then red again, in .3s —
+   now one dark band sweeps in and out, and red is only its edge (bright red is an accent, never a full screen) */
+.vt-swap.th-p5 .b{position:absolute;top:-25%;bottom:-25%;left:-35%;width:170%;transform:translateX(-135%) skewX(-24deg);transition:transform .44s cubic-bezier(.3,.7,.25,1)}
+.vt-swap.th-p5 .b.r,.vt-swap.th-p5 .b.w{display:none}
+.vt-swap.th-p5 .b.k{background:linear-gradient(90deg,#3a0610 0,#14070a 2.5%,transparent 6%,transparent 91%,#5c0814 94%,#c4001a 97.5%,#e5001a 100%),radial-gradient(circle,rgba(229,0,26,.16) 0 1.3px,transparent 1.7px) 0 0/10px 10px,#0d0b0e}
 .vt-swap.th-p5.in .b{transform:translateX(0) skewX(-24deg)}
-.vt-swap.th-p5.in .b.w{transform:translateX(1200%) skewX(-24deg)}
-.vt-swap.th-p5.out .b{transform:translateX(135%) skewX(-24deg);transition-duration:.34s}
-.vt-swap.th-p5.out .b.k{transition-delay:0s}
-.vt-swap.th-p5.out .b.r{transition-delay:.07s}
-.vt-swap.th-p5 .lb span{color:#fff;text-shadow:6px 6px 0 #e5001a;transform:rotate(-5deg);display:inline-block}
+.vt-swap.th-p5.out .b{transform:translateX(135%) skewX(-24deg);transition:transform .46s cubic-bezier(.6,0,.7,.4)}
+.vt-swap.th-p5 .lb span{color:#f4f1ee;text-shadow:5px 5px 0 #a3001a;transform:rotate(-5deg);display:inline-block}
 .vt-swap.th-p5 .lb small{color:#0a0a0c;background:#fff;padding:4px 12px;transform:skewX(-12deg)}
 
 /* P3: a deep-water circle spreads from the middle with ripples, then dissolves */
@@ -21857,7 +21855,7 @@ Object.assign(window.VPD_ART||(window.VPD_ART={}),{"cut-p3": "assets/dial-cut-p3
       };
       noise(t0);  // first frame now, so the set never shows an empty black canvas
     }
-    const T = { p5: [330, 820], p3: [400, 900], p4: [360, 860] }[th];
+    const T = { p5: [450, 960], p3: [400, 900], p4: [360, 860] }[th];
     try { th === 'p5' ? PSFX.slash() : th === 'p3' ? PSFX.tone(520, 1040, .5, 'sine', .08) : PSFX.noise(.35, 2400, 600, 'bandpass', .18, .7) } catch (_) { }
     requestAnimationFrame(() => el.classList.add('in'));
     setTimeout(() => { try { then() } finally { el.classList.add('out') } }, T[0]);

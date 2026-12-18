@@ -29582,7 +29582,7 @@ html[data-theme="p3"] #vpMenu .pm-head{margin-left:-4%;margin-bottom:min(26px,3v
 html[data-theme="p3"] #vpMenu .pm-head b{font-family:'Anton',sans-serif;font-style:italic;letter-spacing:.01em;color:#8fdcff;mix-blend-mode:screen;opacity:.9;transform:skewX(-8deg)}
 html[data-theme="p3"] #vpMenu .pm-head small{color:#8fdcff;mix-blend-mode:screen}
 html[data-theme="p3"] #vpMenu .pm-list{gap:0;transform:rotate(-11deg) skewX(-14deg);transform-origin:50% 50%}
-html[data-theme="p3"] #vpMenu .vc{display:flex;align-items:baseline;gap:10px;width:auto;height:auto;--x:calc(var(--o) * 1.8 + (11 - var(--i)) * 3vh + 4vh);top:var(--j,0px);padding:0 14px 0 calc(var(--x) + 10px);margin-top:calc(.02 * min(66px,6.8vh));background:none;clip-path:none;box-shadow:none;
+html[data-theme="p3"] #vpMenu .vc{display:flex;align-items:baseline;gap:10px;width:auto;height:auto;--x:calc(var(--o) * 1.8 + (11 - var(--i)) * 1.3vh + 4vh);top:var(--j,0px);padding:0 14px 0 calc(var(--x) + 10px);margin-top:calc(.02 * min(66px,6.8vh));background:none;clip-path:none;box-shadow:none;
   -webkit-backdrop-filter:none;backdrop-filter:none;color:var(--tc,#9fe6ff);rotate:var(--tr,0deg);mix-blend-mode:screen;opacity:.95;animation-name:pmInP3;animation-duration:.42s;animation-timing-function:cubic-bezier(.2,.8,.2,1)}
 html[data-theme="p3"] #vpMenu .vc:first-child{margin-top:0}
 html[data-theme="p3"] #vpMenu .vc .pm-ko{padding-top:0;font:400 min(66px,6.8vh)/1 'Black Han Sans','Noto Sans KR',sans-serif;letter-spacing:-.01em}
@@ -29614,7 +29614,7 @@ html[data-theme="p3"] #vpMenu .vc.on .vc-sub{display:block;position:absolute;lef
 html[data-theme="p3"] #vpMenu.pm-in{animation:pmBandIn .18s .04s both linear}
 html[data-theme="p3"] #vpMenu.pm-in .pm-ring{animation:pmFade .3s .14s both}
 html[data-theme="p3"] #vpMenu.pm-in .vc{animation-delay:calc(.2s + var(--i) * 24ms);animation-fill-mode:backwards}
-html[data-theme="p3"] #vpMenu.pm-in .vc.on{animation-delay:.2s,.2s}
+html[data-theme="p3"] #vpMenu.pm-in .vc.on{animation-delay:.2s}
 html[data-theme="p3"] #vpMenu.pm-in .vc.on::before,html[data-theme="p3"] #vpMenu.pm-in .vc.on::after,html[data-theme="p3"] #vpMenu.pm-in .vc.on .pm-no::after,html[data-theme="p3"] #vpMenu.pm-in .vc.on .pm-ko::after{animation:pmShardIn .16s .46s both cubic-bezier(.2,.9,.2,1.15)}
 html[data-theme="p3"] .pm-big.pm-in b{animation:pmTitleIn .34s .14s both cubic-bezier(.15,.85,.2,1)}
 html[data-theme="p3"] .vp-gf-menu.pm-out{animation:pmFadeOut2 .22s both cubic-bezier(.5,0,.8,.4)}
@@ -29660,9 +29660,11 @@ html[data-theme="p3"] #vpMenu .vc:nth-child(7n+6){--tr:-1deg;--j:.25vh;--tc:#c8e
 html[data-theme="p3"] #vpMenu .vc:nth-child(7n){--tr:3.5deg;--j:-.15vh;--tc:#6fe0ff}
 html[data-theme="p3"] #vpMenu .vc:nth-child(3){--j:1.1vh}/* 전투 sat under the long tail of 스탠딩 */
 /* bump on every selection change: the row (label + shard) pops up a little and settles; the colour copies spread and settle with it */
-html[data-theme="p3"] #vpMenu .vc.on{animation-name:pmInP3,pmBump;animation-duration:.42s,.15s;animation-timing-function:cubic-bezier(.2,.8,.2,1),cubic-bezier(.2,.9,.3,1);transform-origin:50% 55%}
+/* only the label text (and the two aberration copies) twitch; the white shard and its cherry overlay stay put, so the bump sits on the span, not on .vc or .pm-ko (which would also move the overlay) */
+html[data-theme="p3"] #vpMenu .pm-ko>span{display:inline-block;transform-origin:50% 55%}
+html[data-theme="p3"] #vpMenu .vc.on .pm-ko>span{animation:pmBump .15s cubic-bezier(.2,.9,.3,1)}
 @keyframes pmBump{0%{scale:1.02}35%{scale:1.08}100%{scale:1}}
-@media (prefers-reduced-motion:reduce){html[data-theme="p3"] #vpMenu .vc.on{animation-name:pmInP3;animation-duration:.42s}}
+@media (prefers-reduced-motion:reduce){html[data-theme="p3"] #vpMenu .vc.on .pm-ko>span{animation:none}}
 
 
 /* P4 — late-night broadcast: black caption plates with thick borders and hard shadows; the chosen one turns signal yellow with a pop */
@@ -29751,7 +29753,7 @@ function leaveRoom(){const room=S.settings.room;if(!room||!confirm(`방 "${room}
   try{FB.leave()}catch(e){toast?.('방 나가기 실패: '+e.message,1)}}
 function paint(){const m=G.menu;if(!m)return;m.querySelectorAll('.vc').forEach((c,i)=>c.classList.toggle('on',i===G.sel))}
 function open(){pmKill();close(true);G.items=items();G.sel=0;const m=document.createElement('div');m.id='vpMenu';m.className='vp-gf-menu';
-  m.innerHTML=`<svg class="pm-defs" width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="pmDuo" color-interpolation-filters="sRGB"><feColorMatrix values=".3 .59 .11 0 0  .3 .59 .11 0 0  .3 .59 .11 0 0  0 0 0 1 0"/><feComponentTransfer><feFuncR type="table" tableValues=".02 .05 .1 .22 .42"/><feFuncG type="table" tableValues=".1 .2 .34 .52 .7"/><feFuncB type="table" tableValues=".38 .56 .78 .92 .98"/></feComponentTransfer></filter></svg><div class="vp-gf-dim"></div><div class="pm-ring"><i></i><i></i><i></i></div><div class="pm-box"><div class="pm-head"><b>${[...'MENU'].map(c=>`<i>${c}</i>`).join('')}</b></div><div class="pm-list">${G.items.map(([en,ko,k],i)=>`<div class="vc" role="button" data-i="${i}" style="--i:${i};--o:${[0,26,8,40,16,34,4,30,12,44,6,22][i%12]}px"><span class="pm-no">${String(i+1).padStart(2,'0')}</span><b class="pm-ko">${esc(ko)}</b><span class="vc-sub">${esc(k)}</span><span class="pm-en">${en}</span></div>`).join('')}</div></div>`;
+  m.innerHTML=`<svg class="pm-defs" width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="pmDuo" color-interpolation-filters="sRGB"><feColorMatrix values=".3 .59 .11 0 0  .3 .59 .11 0 0  .3 .59 .11 0 0  0 0 0 1 0"/><feComponentTransfer><feFuncR type="table" tableValues=".02 .05 .1 .22 .42"/><feFuncG type="table" tableValues=".1 .2 .34 .52 .7"/><feFuncB type="table" tableValues=".38 .56 .78 .92 .98"/></feComponentTransfer></filter></svg><div class="vp-gf-dim"></div><div class="pm-ring"><i></i><i></i><i></i></div><div class="pm-box"><div class="pm-head"><b>${[...'MENU'].map(c=>`<i>${c}</i>`).join('')}</b></div><div class="pm-list">${G.items.map(([en,ko,k],i)=>`<div class="vc" role="button" data-i="${i}" style="--i:${i};--o:${[0,26,8,40,16,34,4,30,12,44,6,22][i%12]}px"><span class="pm-no">${String(i+1).padStart(2,'0')}</span><b class="pm-ko"><span>${esc(ko)}</span></b><span class="vc-sub">${esc(k)}</span><span class="pm-en">${en}</span></div>`).join('')}</div></div>`;
   m.addEventListener('click',e=>{const c=e.target.closest('.vc');if(!c){if(e.target.classList.contains('vp-gf-dim')||e.target===m)close();return}G.sel=+c.dataset.i;pick()});
   m.addEventListener('mouseover',e=>{const c=e.target.closest('.vc');if(c&&+c.dataset.i!==G.sel){G.sel=+c.dataset.i;paint()}});
   m.addEventListener('wheel',e=>{e.preventDefault();move(e.deltaY>0?1:-1)},{passive:false});

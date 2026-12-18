@@ -29583,7 +29583,7 @@ html[data-theme="p3"] #vpMenu .pm-head b{font-family:'Anton',sans-serif;font-sty
 html[data-theme="p3"] #vpMenu .pm-head small{color:#8fdcff;mix-blend-mode:screen}
 html[data-theme="p3"] #vpMenu .pm-list{gap:0;transform:rotate(-11deg) skewX(-14deg);transform-origin:50% 50%}
 html[data-theme="p3"] #vpMenu .vc{display:flex;align-items:baseline;gap:10px;width:auto;height:auto;padding:0 14px 0 calc(var(--o) + 10px);margin-top:calc(-.16 * min(46px,5vh));background:none;clip-path:none;box-shadow:none;
-  -webkit-backdrop-filter:none;backdrop-filter:none;color:#9fe6ff;mix-blend-mode:screen;opacity:.95;animation-name:pmInP3;animation-duration:.42s;animation-timing-function:cubic-bezier(.2,.8,.2,1)}
+  -webkit-backdrop-filter:none;backdrop-filter:none;color:var(--tc,#9fe6ff);rotate:var(--tr,0deg);mix-blend-mode:screen;opacity:.95;animation-name:pmInP3;animation-duration:.42s;animation-timing-function:cubic-bezier(.2,.8,.2,1)}
 html[data-theme="p3"] #vpMenu .vc:first-child{margin-top:0}
 html[data-theme="p3"] #vpMenu .vc .pm-ko{padding-top:0;font:400 min(46px,5vh)/1 'Black Han Sans','Noto Sans KR',sans-serif;letter-spacing:-.01em}
 html[data-theme="p3"] #vpMenu .vc .pm-en{display:none}
@@ -29611,11 +29611,19 @@ html[data-theme="p3"] #vpMenu .vc.on .vc-sub{display:block;position:absolute;lef
 @keyframes pmInP3{from{opacity:0;translate:-40px 0}}
 /* the sub label sits outside the flow (above), so selecting a row never changes the list width and the centred menu never slides sideways */
 /* shard shape varies per row (5 presets); the shard, its red/cyan copies and the cherry overlap all read the same --sh/--sr, so they stay in sync */
-html[data-theme="p3"] #vpMenu .vc:nth-child(5n+1){--sh:polygon(0 34%,100% 0,92% 100%,0 100%);--sr:-46px;--rt:-7deg;--sc:#e9f7ff}
-html[data-theme="p3"] #vpMenu .vc:nth-child(5n+2){--sh:polygon(0 0,100% 38%,96% 100%,3% 100%);--sr:-58px;--rt:6deg;--sc:#ffe6f2}
-html[data-theme="p3"] #vpMenu .vc:nth-child(5n+3){--sh:polygon(0 0,100% 34%,0 100%);--sr:-90px;--rt:-4deg;--sc:#dcf7ff}
-html[data-theme="p3"] #vpMenu .vc:nth-child(5n+4){--sh:polygon(5% 0,100% 20%,97% 100%,0 80%);--sr:-40px;--rt:8deg;--sc:#ece5ff}
-html[data-theme="p3"] #vpMenu .vc:nth-child(5n){--sh:polygon(0 18%,100% 0,100% 74%,9% 100%);--sr:-50px;--rt:-10deg;--sc:#e2fff5}
+html[data-theme="p3"] #vpMenu .vc:nth-child(5n+1){--sh:polygon(0 34%,100% 0,92% 100%,0 100%);--sr:-46px;--rt:-2deg;--sc:#f4fbff}
+html[data-theme="p3"] #vpMenu .vc:nth-child(5n+2){--sh:polygon(0 0,100% 38%,96% 100%,3% 100%);--sr:-58px;--rt:2.5deg;--sc:#f4fbff}
+html[data-theme="p3"] #vpMenu .vc:nth-child(5n+3){--sh:polygon(0 0,100% 34%,0 100%);--sr:-90px;--rt:-1.5deg;--sc:#f4fbff}
+html[data-theme="p3"] #vpMenu .vc:nth-child(5n+4){--sh:polygon(5% 0,100% 20%,97% 100%,0 80%);--sr:-40px;--rt:3deg;--sc:#f4fbff}
+html[data-theme="p3"] #vpMenu .vc:nth-child(5n){--sh:polygon(0 18%,100% 0,100% 74%,9% 100%);--sr:-50px;--rt:-3deg;--sc:#f4fbff}
+/* the LABELS (not the shards) vary: each row gets its own small tilt and its own shade of the sky blue, on a 7-row cycle so it never lines up with the 5 shard shapes */
+html[data-theme="p3"] #vpMenu .vc:nth-child(7n+1){--tr:-2.5deg;--tc:#9fe6ff}
+html[data-theme="p3"] #vpMenu .vc:nth-child(7n+2){--tr:3deg;--tc:#e6f3ff}
+html[data-theme="p3"] #vpMenu .vc:nth-child(7n+3){--tr:-4.5deg;--tc:#4fc3ff}
+html[data-theme="p3"] #vpMenu .vc:nth-child(7n+4){--tr:1.5deg;--tc:#7fd8ff}
+html[data-theme="p3"] #vpMenu .vc:nth-child(7n+5){--tr:5deg;--tc:#38b6ff}
+html[data-theme="p3"] #vpMenu .vc:nth-child(7n+6){--tr:-1deg;--tc:#c8ecff}
+html[data-theme="p3"] #vpMenu .vc:nth-child(7n){--tr:3.5deg;--tc:#6fe0ff}
 /* bump on every selection change: the row (label + shard) pops up a little and settles; the colour copies spread and settle with it */
 html[data-theme="p3"] #vpMenu .vc.on{animation-name:pmInP3,pmBump;animation-duration:.42s,.15s;animation-timing-function:cubic-bezier(.2,.8,.2,1),cubic-bezier(.2,.9,.3,1);transform-origin:50% 55%}
 @keyframes pmBump{0%{scale:1.02}35%{scale:1.08}100%{scale:1}}

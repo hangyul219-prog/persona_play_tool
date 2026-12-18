@@ -29707,9 +29707,10 @@ void main(){vec2 f=vec2(gl_FragCoord.x/R.x,1.-gl_FragCoord.y/R.y);float Y=f.y,y=
  float a=lay(q,vec2(1.,.1),t,mix(.30,.62,k)-.03*win);
  float b=lay(q*1.35+vec2(3.1,7.7),vec2(-.8,.15),t,mix(.30,.06,k));
  float c3=lay(q*.75+vec2(9.4,2.2),vec2(.5,-.1),t*1.3,mix(.46,.70,k)-.04*win);
+ float d4=lay(q*1.8+vec2(13.7,4.1),vec2(-.4,-.12),t*.8,mix(.40,.64,k)-.03*win);
  float fade=(1.-smoothstep(.38,.58,y))*smoothstep(.5,.14,abs(f.x-.5));
  vec3 L=vec3(.11,.38,.58);
- vec3 c=(a+b+c3)*L*(.66+.34*win)+vec3(.02,.10,.20)*(1.-smoothstep(.0,.5,y))+vec3(.03,.10,.14)*win*win;
+ vec3 c=(a+b+c3+d4)*L*.86*(.66+.34*win)+vec3(.02,.10,.20)*(1.-smoothstep(.0,.5,y))+vec3(.03,.10,.14)*win*win;
  c*=fade;
  /* a few slanted light shafts falling from the window, in flat steps, slowly swaying */
  float sx=f.x-.5+Y*.16;

@@ -29591,12 +29591,12 @@ html[data-theme="p3"] #vpMenu .pm-no{order:-1;font:italic 700 min(15px,1.7vh)/1 
 html[data-theme="p3"] #vpMenu .vc-sub{display:none}
 html[data-theme="p3"] #vpMenu .vc:hover:not(.on){opacity:1;color:#d6f3ff}
 html[data-theme="p3"] #vpMenu .vc.on{mix-blend-mode:normal;opacity:1;color:#06123a;z-index:3}
-html[data-theme="p3"] #vpMenu .vc.on::before{content:"";position:absolute;z-index:-1;left:calc(var(--o) - 26px);right:-46px;top:12%;bottom:4%;background:#f4fbff;
-  clip-path:polygon(0 100%,100% 0,94% 100%);clip-path:polygon(0 62%,100% 0,90% 100%,0 100%)}
-html[data-theme="p3"] #vpMenu .vc.on .pm-no{color:#1478ff}
+html[data-theme="p3"] #vpMenu .vc.on::before{content:"";position:absolute;z-index:-1;left:calc(var(--o) - 26px);right:-46px;top:-4%;bottom:-6%;background:#f4fbff;
+  clip-path:polygon(0 100%,100% 0,94% 100%);clip-path:polygon(0 34%,100% 0,92% 100%,0 100%)}
+html[data-theme="p3"] #vpMenu .vc.on .pm-no{color:#1478ff;opacity:1} /* opacity 1 on purpose: below 1 it becomes its own layer and its cyan shard copy (::after) would paint OVER the label and the white shard */
 /* chromatic aberration lives on the white shard, not the text: a red and a cyan copy of the shard peek out a couple of px on either side,
    snapping in slightly wider for a moment when the cursor lands */
-html[data-theme="p3"] #vpMenu .vc.on::after,html[data-theme="p3"] #vpMenu .vc.on .pm-no::after{content:"";position:absolute;z-index:-2;pointer-events:none;left:calc(var(--o) - 26px);right:-46px;top:12%;bottom:4%;clip-path:polygon(0 62%,100% 0,90% 100%,0 100%)}
+html[data-theme="p3"] #vpMenu .vc.on::after,html[data-theme="p3"] #vpMenu .vc.on .pm-no::after{content:"";position:absolute;z-index:-2;pointer-events:none;left:calc(var(--o) - 26px);right:-46px;top:-4%;bottom:-6%;clip-path:polygon(0 34%,100% 0,92% 100%,0 100%)}
 html[data-theme="p3"] #vpMenu .vc.on::after{background:rgba(255,40,110,.55);translate:-3px 1px;animation:pmCAr .18s steps(2,end) both}
 html[data-theme="p3"] #vpMenu .vc.on .pm-no::after{background:rgba(60,220,255,.5);translate:3px -1px;animation:pmCAc .18s steps(2,end) both}
 @keyframes pmCAr{0%{translate:-7px 2px}}
@@ -29604,7 +29604,7 @@ html[data-theme="p3"] #vpMenu .vc.on .pm-no::after{background:rgba(60,220,255,.5
 /* text x shard masking: a layer the exact shape of the shard sits ABOVE the label and is ADDED (plus-lighter) to what is under it.
    On white shard pixels the sum clips back to white, so only the navy letters inside the shard turn magenta; outside the shard the letters are untouched.
    It shares the shard's box and clip-path inside the same item, so it follows every rotation/skew and animation with it */
-html[data-theme="p3"] #vpMenu .vc.on .pm-ko::after{content:"";position:absolute;z-index:1;pointer-events:none;left:calc(var(--o) - 26px);right:-46px;top:12%;bottom:4%;clip-path:polygon(0 62%,100% 0,90% 100%,0 100%);background:rgb(214,12,112);mix-blend-mode:plus-lighter}
+html[data-theme="p3"] #vpMenu .vc.on .pm-ko::after{content:"";position:absolute;z-index:1;pointer-events:none;left:calc(var(--o) - 26px);right:-46px;top:-4%;bottom:-6%;clip-path:polygon(0 34%,100% 0,92% 100%,0 100%);background:rgb(210,0,2);mix-blend-mode:plus-lighter}
 @supports not (mix-blend-mode:plus-lighter){html[data-theme="p3"] #vpMenu .vc.on .pm-ko::after{mix-blend-mode:screen}}
 @media (prefers-reduced-motion:reduce){html[data-theme="p3"] #vpMenu .vc.on::after,html[data-theme="p3"] #vpMenu .vc.on .pm-no::after{animation:none}}
 html[data-theme="p3"] #vpMenu .vc.on .vc-sub{display:block;align-self:center;font:700 11px/1 'Noto Sans KR',sans-serif;color:#1d4fb8;opacity:.9}

@@ -28837,7 +28837,7 @@ async function plate(r,i,n,W,Hh,a,yPos){// 3-theme bespoke frame-breaking Party 
   c._ph=ph;
   return c}
 async function queue(M,W,a){// Theme-bespoke frame-breaking turn-order strip (P3 Reload / P4 Golden / P5 Royal)
-  const qx=214,top=16/UK();
+  const qx=214,top=(16+tabsDrop())/UK();
   const c=new P.Container(),T=th(),pal=PAL[T]||PAL.p3;c.sortableChildren=true;
   const rw=78,rh=78,railY=44;
   let x=0;
@@ -29246,6 +29246,10 @@ function menu(W,Hh,a){const c=new P.Container(),T=th(),isP3=T==='p3';
 
 /* ---------- HUD build / per-frame ---------- */
 let building=0;
+// the strip sits where the game layout leaves the top bar empty; when the screen tabs are on screen (outside a room,
+// or with the game layout turned off) it moves down below them instead of covering them
+const tabsDrop=()=>{const t=document.getElementById('plTabs'),r=t?.getBoundingClientRect(),c=H.hud?.canvas?.getBoundingClientRect();
+  if(!r||!t.children.length||r.right<=0||!r.height)return 0;return Math.max(0,Math.round(r.bottom-(c?c.top:0)-6))};
 const menuOn=()=>!!window.__VP_gf?.menu;// the Esc pause menu (vp-gf) is the HUD's MENU too
 const UK=()=>+window.__VP_uiK||1;// battle UI scale (vp-uiscale): the HUD is laid out in a virtual screen and scaled up/down
 async function build(){const a=A(),M=PL.btM,k=UK(),W=innerWidth/k,Hh=innerHeight/k,my=++building;
@@ -29258,7 +29262,7 @@ async function build(){const a=A(),M=PL.btM,k=UK(),W=innerWidth/k,Hh=innerHeight
   root.addChild(menu(W,Hh,a));
   if(my!==building){root.destroy({children:true});return}
   const st=H.hud.stage;st.removeChildren().forEach(c=>c.destroy({children:true}));st.addChild(root);if(!H.born)H.born=performance.now()}
-function sig(){const M=PL.btM,ord=window.__VP_duxOrderList?window.__VP_duxOrderList(M):M.order,od=window.__VP_oreBridge?.getData?.(),ph=od?.phase||'',qSig=ph==='resolve'?(od?.queue||[]).map(q=>[q.id,q.status,q.w,q.h,q.speed,q.failed?1:0]):[],cpSig=Object.values(od?.controlPools||{}).filter(p=>p&&!p.used&&(Number(p.amount)||0)>0).map(p=>[p.actor,p.elem,p.amount]),st=ord.map(o=>{const rc=od?.actors?.[o.id];if(ph==='declare')return rc?1:0;if(ph==='roll'){if(!rc?.rolled)return 0;const ss=rc.roll?.sets||[],aa=(rc.actions||[]).filter(x=>!['wait','item','stand'].includes(x.type)),asg=aa.filter(x=>x.setIndex!=null&&x.setIndex>=0).length;return ss.length&&aa.length&&asg<Math.min(ss.length,aa.length)?2:1;}return 0;});return JSON.stringify([th(),innerWidth,innerHeight,UK(),curTurn(),cutOn(),PL.sel,M.round,ph,qSig,cpSig,M.allies.map(r=>[r.id,r.name,r.img&&r.img.length,r.hp,(r.P?.parts||[]).map(p=>[p.name,typeof partHP==='function'?partHP(r.P,p):0,typeof partHPMax==='function'?partHPMax(r.P,p):0]),r.aw,r.down,r.dep,r.P?.buffs||{},r.P?.ailment||'',r.P?.boostPower||null,r.P?.invisible||null,r.P?.immobilize||null,r.P?.mental||null,r.P?.uniqueMove||null,r.P?.senseMark||null]),ord.map(o=>o.id),st,M.foes.map(f=>[f.id,f.dep,f.dead,f.hp,f.hpVis,f.s?.buffs||{},f.s?.ailment||'']),menuOn(),combat()])}
+function sig(){const M=PL.btM,ord=window.__VP_duxOrderList?window.__VP_duxOrderList(M):M.order,od=window.__VP_oreBridge?.getData?.(),ph=od?.phase||'',qSig=ph==='resolve'?(od?.queue||[]).map(q=>[q.id,q.status,q.w,q.h,q.speed,q.failed?1:0]):[],cpSig=Object.values(od?.controlPools||{}).filter(p=>p&&!p.used&&(Number(p.amount)||0)>0).map(p=>[p.actor,p.elem,p.amount]),st=ord.map(o=>{const rc=od?.actors?.[o.id];if(ph==='declare')return rc?1:0;if(ph==='roll'){if(!rc?.rolled)return 0;const ss=rc.roll?.sets||[],aa=(rc.actions||[]).filter(x=>!['wait','item','stand'].includes(x.type)),asg=aa.filter(x=>x.setIndex!=null&&x.setIndex>=0).length;return ss.length&&aa.length&&asg<Math.min(ss.length,aa.length)?2:1;}return 0;});return JSON.stringify([th(),innerWidth,innerHeight,UK(),curTurn(),cutOn(),PL.sel,M.round,ph,qSig,cpSig,M.allies.map(r=>[r.id,r.name,r.img&&r.img.length,r.hp,(r.P?.parts||[]).map(p=>[p.name,typeof partHP==='function'?partHP(r.P,p):0,typeof partHPMax==='function'?partHPMax(r.P,p):0]),r.aw,r.down,r.dep,r.P?.buffs||{},r.P?.ailment||'',r.P?.boostPower||null,r.P?.invisible||null,r.P?.immobilize||null,r.P?.mental||null,r.P?.uniqueMove||null,r.P?.senseMark||null]),ord.map(o=>o.id),st,M.foes.map(f=>[f.id,f.dep,f.dead,f.hp,f.hpVis,f.s?.buffs||{},f.s?.ailment||'']),menuOn(),tabsDrop(),combat()])}
 function tick(){if(document.hidden){H.hud?.ticker?.stop();return}const want=active()&&!H.bad,t=performance.now();if(want)H.offT=0;else if(H.on&&!H.offT)H.offT=t;
   // a one-frame gap (battle view re-rendered, model rebuilt) must not switch the HUD off: the old DOM HUD would flash through
   const on=want||(H.on&&t-H.offT<500);if(on!==H.on){H.on=on;document.body.classList.toggle('vbh',on);H.hud.canvas.style.display=on?'':'none';if(!on)document.body.classList.remove('vbh-hand');if(!on){H.born=0}H.sig='';H.sigT=0}

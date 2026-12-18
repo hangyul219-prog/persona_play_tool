@@ -29543,7 +29543,10 @@ html.vp-gf .vd-ore:not(:has(button)){display:none!important}
 
 /* P3 — under the water: the screen behind turns to one deep blue, water light plays across the top; the menu words are light added on top
    (screen blend), packed so close they overlap and the overlaps glow; the chosen one is a white wedge with dark type */
-html[data-theme="p3"] #vpMenu .vp-gf-dim{background:linear-gradient(180deg,rgba(28,118,240,.86),rgba(13,58,168,.88) 48%,rgba(4,20,66,.94))}
+/* the game keeps running behind the menu, so it stays visible: recoloured to a blue duotone (navy shadows, cyan lights) rather than covered.
+   The filter sits on #vpMenu itself: the menu's blended children make it its own blend group, and a backdrop filter on a child would only see that group */
+html[data-theme="p3"] #vpMenu{-webkit-backdrop-filter:url(#pmDuo);backdrop-filter:url(#pmDuo)}
+html[data-theme="p3"] #vpMenu .vp-gf-dim{background:linear-gradient(180deg,rgba(40,140,255,.10),rgba(8,40,140,.12) 50%,rgba(3,12,44,.3))}
 /* water light, quiet: a few broad, soft light lines drifting slowly near the surface, plus a handful of light shafts — only in the middle column */
 html[data-theme="p3"] #vpMenu .pm-ring{position:absolute;inset:0;pointer-events:none;mix-blend-mode:screen;overflow:hidden;
   -webkit-mask:radial-gradient(ellipse 30% 75% at 50% 0%,#000 30%,transparent 100%);mask:radial-gradient(ellipse 30% 75% at 50% 0%,#000 30%,transparent 100%)}
@@ -29559,14 +29562,14 @@ html[data-theme="p3"] #vpMenu .pm-box{translate:-50% -50%}
 html[data-theme="p3"] #vpMenu::before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;mix-blend-mode:screen;
   background:radial-gradient(ellipse 22% 60% at 50% 42%,rgba(79,195,255,.30),rgba(30,120,255,.12) 55%,transparent 100%)}
 html[data-theme="p3"] #vpMenu::after{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;
-  background:linear-gradient(90deg,rgba(2,7,24,.97) 0%,rgba(2,7,24,.86) 16%,rgba(3,11,34,.35) 33%,transparent 42% 58%,rgba(3,11,34,.35) 67%,rgba(2,7,24,.86) 84%,rgba(2,7,24,.97) 100%),
-    linear-gradient(180deg,transparent 60%,rgba(2,7,24,.7))}
+  background:linear-gradient(90deg,rgba(2,9,32,.46) 0%,rgba(2,9,32,.32) 15%,rgba(3,11,34,.1) 32%,transparent 42% 58%,rgba(3,11,34,.1) 68%,rgba(2,9,32,.32) 85%,rgba(2,9,32,.46) 100%),
+    linear-gradient(180deg,transparent 62%,rgba(2,9,32,.3))}/* sides only lean darker (at most ~45%): the running game stays readable there */
 html[data-theme="p3"] #vpMenu .pm-head{margin-left:-4%;margin-bottom:min(26px,3vh)}
 html[data-theme="p3"] #vpMenu .pm-head b{font-family:'Anton',sans-serif;font-style:italic;letter-spacing:.01em;color:#8fdcff;mix-blend-mode:screen;opacity:.9;transform:skewX(-8deg)}
 html[data-theme="p3"] #vpMenu .pm-head small{color:#8fdcff;mix-blend-mode:screen}
 html[data-theme="p3"] #vpMenu .pm-list{gap:0;transform:rotate(-6deg) skewX(-10deg);transform-origin:50% 50%}
 html[data-theme="p3"] #vpMenu .vc{display:flex;align-items:baseline;gap:10px;width:auto;height:auto;padding:0 14px 0 calc(var(--o) + 10px);margin-top:calc(-.16 * min(46px,5vh));background:none;clip-path:none;box-shadow:none;
-  -webkit-backdrop-filter:none;backdrop-filter:none;color:#8fdcff;mix-blend-mode:screen;opacity:.86;animation-name:pmInP3;animation-duration:.42s;animation-timing-function:cubic-bezier(.2,.8,.2,1)}
+  -webkit-backdrop-filter:none;backdrop-filter:none;color:#9fe6ff;mix-blend-mode:screen;opacity:.95;animation-name:pmInP3;animation-duration:.42s;animation-timing-function:cubic-bezier(.2,.8,.2,1)}
 html[data-theme="p3"] #vpMenu .vc:first-child{margin-top:0}
 html[data-theme="p3"] #vpMenu .vc .pm-ko{padding-top:0;font:400 min(46px,5vh)/1 'Black Han Sans','Noto Sans KR',sans-serif;letter-spacing:-.01em}
 html[data-theme="p3"] #vpMenu .vc .pm-en{display:none}
@@ -29666,7 +29669,7 @@ function leaveRoom(){const room=S.settings.room;if(!room||!confirm(`방 "${room}
   try{FB.leave()}catch(e){toast?.('방 나가기 실패: '+e.message,1)}}
 function paint(){const m=G.menu;if(!m)return;m.querySelectorAll('.vc').forEach((c,i)=>c.classList.toggle('on',i===G.sel))}
 function open(){close();G.items=items();G.sel=0;const m=document.createElement('div');m.id='vpMenu';m.className='vp-gf-menu';
-  m.innerHTML=`<div class="vp-gf-dim"></div><div class="pm-ring"></div><div class="pm-box"><div class="pm-head"><b>${[...'MENU'].map(c=>`<i>${c}</i>`).join('')}</b><small>PAUSE</small></div><div class="pm-list">${G.items.map(([en,ko,k],i)=>`<div class="vc" role="button" data-i="${i}" style="--i:${i};--o:${[0,26,8,40,16,34,4,30,12,44,6,22][i%12]}px"><span class="pm-no">${String(i+1).padStart(2,'0')}</span><b class="pm-ko">${esc(ko)}</b><span class="vc-sub">${esc(k)}</span><span class="pm-en">${en}</span></div>`).join('')}</div></div>`;
+  m.innerHTML=`<svg class="pm-defs" width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="pmDuo" color-interpolation-filters="sRGB"><feColorMatrix values=".3 .59 .11 0 0  .3 .59 .11 0 0  .3 .59 .11 0 0  0 0 0 1 0"/><feComponentTransfer><feFuncR type="table" tableValues=".02 .05 .1 .22 .42"/><feFuncG type="table" tableValues=".1 .2 .34 .52 .7"/><feFuncB type="table" tableValues=".38 .56 .78 .92 .98"/></feComponentTransfer></filter></svg><div class="vp-gf-dim"></div><div class="pm-ring"></div><div class="pm-box"><div class="pm-head"><b>${[...'MENU'].map(c=>`<i>${c}</i>`).join('')}</b><small>PAUSE</small></div><div class="pm-list">${G.items.map(([en,ko,k],i)=>`<div class="vc" role="button" data-i="${i}" style="--i:${i};--o:${[0,26,8,40,16,34,4,30,12,44,6,22][i%12]}px"><span class="pm-no">${String(i+1).padStart(2,'0')}</span><b class="pm-ko">${esc(ko)}</b><span class="vc-sub">${esc(k)}</span><span class="pm-en">${en}</span></div>`).join('')}</div></div>`;
   m.addEventListener('click',e=>{const c=e.target.closest('.vc');if(!c){if(e.target.classList.contains('vp-gf-dim')||e.target===m)close();return}G.sel=+c.dataset.i;pick()});
   m.addEventListener('mouseover',e=>{const c=e.target.closest('.vc');if(c&&+c.dataset.i!==G.sel){G.sel=+c.dataset.i;paint()}});
   m.addEventListener('wheel',e=>{e.preventDefault();move(e.deltaY>0?1:-1)},{passive:false});

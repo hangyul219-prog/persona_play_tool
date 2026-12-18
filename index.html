@@ -29613,15 +29613,13 @@ html[data-theme="p3"] #vpMenu .vc.on .vc-sub{display:block;position:absolute;lef
 html[data-theme="p3"] .pm-big{display:block;position:fixed;inset:0;pointer-events:none;z-index:2147480499;overflow:hidden}
 html[data-theme="p3"] #vpMenu .pm-big.in{position:absolute;z-index:0}
 html[data-theme="p3"] #vpMenu .pm-head{display:none}
-html[data-theme="p3"] .pm-big b,html[data-theme="p3"] .pm-big em{position:absolute;font:italic 400 34vh/.8 "Anton",sans-serif;white-space:nowrap;letter-spacing:-.01em;color:rgba(3,10,32,.9);-webkit-text-stroke:2px rgba(110,200,255,.4)}
+html[data-theme="p3"] .pm-big b,html[data-theme="p3"] .pm-big em{position:absolute;font:italic 400 34vh/.8 "Anton",sans-serif;white-space:nowrap;letter-spacing:-.01em;color:var(--pm-big-out,rgba(242,248,255,.92));-webkit-text-stroke:0}
 html[data-theme="p3"] .pm-big em{display:none}
+html[data-theme="p3"] .pm-big[data-out="gray"]{--pm-big-out:rgba(154,163,173,.92)}
 html[data-theme="p3"] .pm-big small{position:absolute;font:800 min(18px,2vh)/1 "Rajdhani",sans-serif;letter-spacing:.55em;color:#cdefff;text-shadow:0 0 8px rgba(0,40,120,.8)}
 html[data-theme="p3"] .pm-big .s2{display:none}
 html[data-theme="p3"] .pm-big.in b,html[data-theme="p3"] .pm-big.in em{color:rgba(170,235,255,.5);-webkit-text-stroke:0;mix-blend-mode:screen}
 html[data-theme="p3"] .pm-big.in small{display:none}
-/* A: vertical along the left, reading bottom to top, bleeding off the left edge */
-html[data-theme="p3"] .pm-big[data-v="A"] b{writing-mode:vertical-rl;rotate:180deg;left:-4vh;bottom:-3vh;font-size:52vh}
-html[data-theme="p3"] .pm-big[data-v="A"] small{left:calc(52vh * .78);bottom:4vh;writing-mode:vertical-rl;rotate:180deg}
 /* B: across the top, cut by the screen top, behind the water light */
 html[data-theme="p3"] .pm-big[data-v="B"] b{left:24vw;top:-11vh;font-size:44vh;letter-spacing:.03em}
 html[data-theme="p3"] .pm-big[data-v="B"] small{left:26vw;top:27vh}
@@ -29749,12 +29747,14 @@ function open(){close();G.items=items();G.sel=0;const m=document.createElement('
   m.addEventListener('mouseover',e=>{const c=e.target.closest('.vc');if(c&&+c.dataset.i!==G.sel){G.sel=+c.dataset.i;paint()}});
   m.addEventListener('wheel',e=>{e.preventDefault();move(e.deltaY>0?1:-1)},{passive:false});
   document.body.append(m);G.menu=m;paint();pmGL(m);pmBig(m)}
-/* P3 giant section title (MENU / PAUSE): one copy behind the menu over the live game (dark, the band recolours it) and one inside the band (light, additive),
-   so the word reads dark outside the band and light inside. Variant A-E: ?p3title=X or localStorage "p3title" */
+/* P3 giant section title (MENU / PAUSE): one copy behind the menu over the live game (white, the band recolours it) and one inside the band (light, additive),
+   so the word reads dark outside the band and light inside. Variant B-E: ?p3title=X or localStorage "p3title"; outside colour ?p3titleout=white|gray */
 function pmBig(m){const q=new URLSearchParams(location.search).get('p3title');if(q)try{localStorage.setItem('p3title',q.toUpperCase())}catch(e){}
-  let v='C';try{v=(localStorage.getItem('p3title')||'C').toUpperCase()}catch(e){};if(!'ABCDE'.includes(v)||v.length!==1)v='C';
+  let v='C';try{v=(localStorage.getItem('p3title')||'C').toUpperCase()}catch(e){};if(!'BCDE'.includes(v)||v.length!==1)v='C';
+  const qo=new URLSearchParams(location.search).get('p3titleout');if(qo)try{localStorage.setItem('p3titleout',qo.toLowerCase())}catch(e){}
+  let out='white';try{out=localStorage.getItem('p3titleout')==='gray'?'gray':'white'}catch(e){}
   const ba=-Math.atan2(innerHeight,.34*innerWidth)*180/Math.PI;
-  const mk=cls=>{const d=document.createElement('div');d.className=cls;d.dataset.v=v;d.setAttribute('aria-hidden','true');d.style.setProperty('--ba',ba.toFixed(2)+'deg');d.innerHTML='<b>MENU</b><em>PAUSE</em><small class="s1">PAUSE</small><small class="s2">MENU</small>';return d};
+  const mk=cls=>{const d=document.createElement('div');d.className=cls;d.dataset.v=v;d.dataset.out=out;d.setAttribute('aria-hidden','true');d.style.setProperty('--ba',ba.toFixed(2)+'deg');d.innerHTML='<b>MENU</b><em>PAUSE</em><small class="s1">PAUSE</small><small class="s2">MENU</small>';return d};
   G.menuBig?.remove();G.menuBig=mk('pm-big');document.body.append(G.menuBig);m.prepend(mk('pm-big in'))}
 /* P3 water as a real shader: caustics from an iterated sine warp, cut into three flat tone steps (crisp, cel-shaded), brightest and densest
    at the top and thinning into small slivers lower down, a hair of per-channel offset at the edges. Drawn on a canvas in the screen-blended

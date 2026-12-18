@@ -29566,8 +29566,10 @@ html[data-theme="p3"] #vpMenu .pm-ring>i:nth-child(3)::before{background-image:u
 @keyframes pmFlow{to{transform:translateX(var(--w))}}
 /* shader water in place: the canvas covers the top half and does all of it; the CSS layers step aside */
 html[data-theme="p3"] #vpMenu .pm-ring.gl{background:none}
+/* the light is ADDED to the scene (true additive, plus-lighter): bright areas push toward white; screen is only the fallback */
+@supports (mix-blend-mode:plus-lighter){html[data-theme="p3"] #vpMenu .pm-ring.gl{mix-blend-mode:plus-lighter}}
 html[data-theme="p3"] #vpMenu .pm-ring.gl>i{display:none}
-html[data-theme="p3"] #vpMenu .pm-ring>.pm-gl{position:absolute;left:0;top:0;width:100%;height:52%;display:block;mix-blend-mode:screen}
+html[data-theme="p3"] #vpMenu .pm-ring>.pm-gl{position:absolute;left:0;top:0;width:100%;height:52%;display:block}
 @media (prefers-reduced-motion:reduce){html[data-theme="p3"] #vpMenu .pm-ring>i::before{animation:none}}
 html[data-theme="p3"] #vpMenu .pm-box{translate:-50% -50%}
 /* focus in the middle: the sides fall away to deep navy (negative space), a soft light column stands behind the menu */
@@ -29694,18 +29696,19 @@ const PMGL_FS=`precision highp float;uniform vec2 R;uniform float T;
 float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
 float fb(vec2 p){float s=0.,a=.5;for(int k=0;k<4;k++){s+=a*n(p);p=p*2.03+vec2(1.7,9.2);a*=.5;}return s;}
+float lay(vec2 q,vec2 d,float t,float thr){vec2 w=vec2(fb(q+d*t),fb(q+vec2(5.2,1.3)-d.yx*t));float v=fb(q+1.3*w+d*t*.6);return smoothstep(thr-.012,thr+.012,v);}
 void main(){vec2 f=vec2(gl_FragCoord.x/R.x,1.-gl_FragCoord.y/R.y);float y=f.y;
- float t=T*.012;
- vec2 q=vec2((f.x-.5)*R.x/R.y*2.0,y*6.5)*(1.+.6*y);
- vec2 w=vec2(fb(q+vec2(t,0.)),fb(q+vec2(5.2,1.3)-vec2(t*.8,0.)));
- float v=fb(q+1.4*w+vec2(t*.4,0.));
- float e=.025;
- float b1=1.-smoothstep(.40,.58,y);
- float s2=smoothstep(-e,e,v-mix(.27,.60,smoothstep(.0,.5,y)));
- float s3=smoothstep(-e,e,v-mix(.53,.66,smoothstep(.05,.42,y)))*(1.-smoothstep(.3,.46,y));
- vec3 c=b1*vec3(.10,.34,.62)+s2*b1*vec3(.12,.30,.26)+s3*vec3(.30,.22,.08);
- c*=1.1*smoothstep(.5,.12,abs(f.x-.5));
- float a=max(c.r,max(c.g,c.b));gl_FragColor=vec4(c,a);}`;
+ float t=T*.036;
+ vec2 q=vec2((f.x-.5)*R.x/R.y*2.,y*6.5)*(1.+.6*y);
+ float k=smoothstep(.0,.5,y);
+ float a=lay(q,vec2(1.,.1),t,mix(.30,.62,k));
+ float b=lay(q*1.35+vec2(3.1,7.7),vec2(-.8,.15),t,mix(.38,.66,k));
+ float c3=lay(q*.75+vec2(9.4,2.2),vec2(.5,-.1),t*1.3,mix(.46,.70,k));
+ float fade=(1.-smoothstep(.38,.58,y))*smoothstep(.5,.14,abs(f.x-.5));
+ vec3 L=vec3(.11,.38,.58);
+ vec3 c=(a+b+c3)*L+vec3(.02,.10,.20)*(1.-smoothstep(.0,.5,y));
+ c*=fade;
+ float al=max(c.r,max(c.g,c.b));gl_FragColor=vec4(c,al);}`;
 function pmGL(m){if(document.documentElement.dataset.theme!=='p3')return;const ring=m.querySelector('.pm-ring');if(!ring)return;
   const cv=document.createElement('canvas');cv.className='pm-gl';const gl=cv.getContext('webgl',{alpha:true,antialias:false,premultipliedAlpha:true,powerPreference:'low-power'});if(!gl)return;
   const sh=(ty,src)=>{const s=gl.createShader(ty);gl.shaderSource(s,src);gl.compileShader(s);return gl.getShaderParameter(s,gl.COMPILE_STATUS)?s:null};

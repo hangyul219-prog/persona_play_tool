@@ -29576,7 +29576,7 @@ html[data-theme="p3"] #vpMenu .pm-box{translate:-50% -50%}
 html[data-theme="p3"] #vpMenu::before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;mix-blend-mode:screen;
   background:radial-gradient(ellipse 22% 60% at 50% 42%,rgba(79,195,255,.30),rgba(30,120,255,.12) 55%,transparent 100%)}
 html[data-theme="p3"] #vpMenu::after{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;
-  background:linear-gradient(90deg,rgba(2,9,32,.46) 0%,rgba(2,9,32,.32) 15%,rgba(3,11,34,.1) 32%,transparent 42% 58%,rgba(3,11,34,.1) 68%,rgba(2,9,32,.32) 85%,rgba(2,9,32,.46) 100%),
+  background:linear-gradient(90deg,rgba(2,9,32,.58) 0%,rgba(2,9,32,.42) 15%,rgba(3,11,34,.1) 32%,transparent 42% 58%,rgba(3,11,34,.1) 68%,rgba(2,9,32,.42) 85%,rgba(2,9,32,.58) 100%),
     linear-gradient(180deg,transparent 62%,rgba(2,9,32,.3))}/* sides only lean darker (at most ~45%): the running game stays readable there */
 html[data-theme="p3"] #vpMenu .pm-head{margin-left:-4%;margin-bottom:min(26px,3vh)}
 html[data-theme="p3"] #vpMenu .pm-head b{font-family:'Anton',sans-serif;font-style:italic;letter-spacing:.01em;color:#8fdcff;mix-blend-mode:screen;opacity:.9;transform:skewX(-8deg)}
@@ -29591,24 +29591,38 @@ html[data-theme="p3"] #vpMenu .pm-no{order:-1;font:italic 700 min(15px,1.7vh)/1 
 html[data-theme="p3"] #vpMenu .vc-sub{display:none}
 html[data-theme="p3"] #vpMenu .vc:hover:not(.on){opacity:1;color:#d6f3ff}
 html[data-theme="p3"] #vpMenu .vc.on{mix-blend-mode:normal;opacity:1;color:#06123a;z-index:3}
-html[data-theme="p3"] #vpMenu .vc.on::before{content:"";position:absolute;z-index:-1;left:calc(var(--o) - 26px);right:-46px;top:-4%;bottom:-6%;background:#f4fbff;
-  clip-path:polygon(0 100%,100% 0,94% 100%);clip-path:polygon(0 34%,100% 0,92% 100%,0 100%)}
+html[data-theme="p3"] #vpMenu .vc.on::before{content:"";position:absolute;z-index:-1;left:calc(var(--o) - 26px);right:var(--sr,-46px);top:-4%;bottom:-6%;background:#f4fbff;
+  clip-path:polygon(0 100%,100% 0,94% 100%);clip-path:var(--sh)}
 html[data-theme="p3"] #vpMenu .vc.on .pm-no{color:#1478ff;opacity:1} /* opacity 1 on purpose: below 1 it becomes its own layer and its cyan shard copy (::after) would paint OVER the label and the white shard */
 /* chromatic aberration lives on the white shard, not the text: a red and a cyan copy of the shard peek out a couple of px on either side,
    snapping in slightly wider for a moment when the cursor lands */
-html[data-theme="p3"] #vpMenu .vc.on::after,html[data-theme="p3"] #vpMenu .vc.on .pm-no::after{content:"";position:absolute;z-index:-2;pointer-events:none;left:calc(var(--o) - 26px);right:-46px;top:-4%;bottom:-6%;clip-path:polygon(0 34%,100% 0,92% 100%,0 100%)}
-html[data-theme="p3"] #vpMenu .vc.on::after{background:rgba(255,40,110,.55);translate:-3px 1px;animation:pmCAr .18s steps(2,end) both}
-html[data-theme="p3"] #vpMenu .vc.on .pm-no::after{background:rgba(60,220,255,.5);translate:3px -1px;animation:pmCAc .18s steps(2,end) both}
-@keyframes pmCAr{0%{translate:-7px 2px}}
-@keyframes pmCAc{0%{translate:7px -2px}}
+html[data-theme="p3"] #vpMenu .vc.on::after,html[data-theme="p3"] #vpMenu .vc.on .pm-no::after{content:"";position:absolute;z-index:-2;pointer-events:none;left:calc(var(--o) - 26px);right:var(--sr,-46px);top:-4%;bottom:-6%;clip-path:var(--sh)}
+html[data-theme="p3"] #vpMenu .vc.on::after{background:rgba(255,40,110,.55);translate:-3px 1px;animation:pmCAr .26s cubic-bezier(.3,1.4,.5,1) both}
+html[data-theme="p3"] #vpMenu .vc.on .pm-no::after{background:rgba(60,220,255,.5);translate:3px -1px;animation:pmCAc .26s cubic-bezier(.3,1.4,.5,1) both}
+@keyframes pmCAr{40%{translate:-9px 2px}}
+@keyframes pmCAc{40%{translate:9px -2px}}
 /* text x shard masking: a layer the exact shape of the shard sits ABOVE the label and is ADDED (plus-lighter) to what is under it.
    On white shard pixels the sum clips back to white, so only the navy letters inside the shard turn magenta; outside the shard the letters are untouched.
    It shares the shard's box and clip-path inside the same item, so it follows every rotation/skew and animation with it */
-html[data-theme="p3"] #vpMenu .vc.on .pm-ko::after{content:"";position:absolute;z-index:1;pointer-events:none;left:calc(var(--o) - 26px);right:-46px;top:-4%;bottom:-6%;clip-path:polygon(0 34%,100% 0,92% 100%,0 100%);background:rgb(210,0,2);mix-blend-mode:plus-lighter}
+html[data-theme="p3"] #vpMenu .vc.on .pm-ko::after{content:"";position:absolute;z-index:1;pointer-events:none;left:calc(var(--o) - 26px);right:var(--sr,-46px);top:-4%;bottom:-6%;clip-path:var(--sh);background:rgb(210,0,2);mix-blend-mode:plus-lighter}
 @supports not (mix-blend-mode:plus-lighter){html[data-theme="p3"] #vpMenu .vc.on .pm-ko::after{mix-blend-mode:screen}}
 @media (prefers-reduced-motion:reduce){html[data-theme="p3"] #vpMenu .vc.on::after,html[data-theme="p3"] #vpMenu .vc.on .pm-no::after{animation:none}}
-html[data-theme="p3"] #vpMenu .vc.on .vc-sub{display:block;align-self:center;font:700 11px/1 'Noto Sans KR',sans-serif;color:#1d4fb8;opacity:.9}
+html[data-theme="p3"] #vpMenu .vc.on .vc-sub{display:block;position:absolute;left:100%;top:50%;translate:-30px -50%;white-space:nowrap;font:700 11px/1 'Noto Sans KR',sans-serif;color:#1d4fb8;opacity:.9}
 @keyframes pmInP3{from{opacity:0;translate:-40px 0}}
+/* the sub label sits outside the flow (above), so selecting a row never changes the list width and the centred menu never slides sideways */
+/* shard shape varies per row (5 presets); the shard, its red/cyan copies and the cherry overlap all read the same --sh/--sr, so they stay in sync */
+html[data-theme="p3"] #vpMenu .vc:nth-child(5n+1){--sh:polygon(0 34%,100% 0,92% 100%,0 100%);--sr:-46px}
+html[data-theme="p3"] #vpMenu .vc:nth-child(5n+2){--sh:polygon(0 22%,58% 7%,100% 0,95% 100%,0 100%);--sr:-62px}
+html[data-theme="p3"] #vpMenu .vc:nth-child(5n+3){--sh:polygon(0 40%,100% 6%,97% 60%,89% 100%,0 100%);--sr:-38px}
+html[data-theme="p3"] #vpMenu .vc:nth-child(5n+4){--sh:polygon(2% 26%,100% 0,90% 100%,7% 100%,0 72%);--sr:-54px}
+html[data-theme="p3"] #vpMenu .vc:nth-child(5n){--sh:polygon(0 30%,72% 0,100% 5%,93% 100%,0 96%);--sr:-44px}
+/* bump on every selection change: the row (label + shard) pops up a little and settles; the colour copies spread and settle with it */
+html[data-theme="p3"] #vpMenu .vc.on{animation-name:pmInP3,pmBump;animation-duration:.42s,.26s;animation-timing-function:cubic-bezier(.2,.8,.2,1),cubic-bezier(.3,1.4,.5,1);transform-origin:50% 55%}
+@keyframes pmBump{0%{scale:1}38%{scale:1.08}100%{scale:1}}
+@media (prefers-reduced-motion:reduce){html[data-theme="p3"] #vpMenu .vc.on{animation-name:pmInP3;animation-duration:.42s}}
+/* sides: mute the colour as well as darken, so the negative space reads; the scene stays visible */
+html[data-theme="p3"] #vpMenu .vp-gf-dim::after{content:"";position:absolute;inset:0;pointer-events:none;mix-blend-mode:saturation;
+  background:linear-gradient(90deg,rgba(110,110,110,.9) 0%,rgba(110,110,110,.6) 16%,rgba(110,110,110,.18) 32%,transparent 42% 58%,rgba(110,110,110,.18) 68%,rgba(110,110,110,.6) 84%,rgba(110,110,110,.9) 100%)}
 
 /* P4 — late-night broadcast: black caption plates with thick borders and hard shadows; the chosen one turns signal yellow with a pop */
 html[data-theme="p4"] #vpMenu .vp-gf-dim{background:linear-gradient(90deg,rgba(18,18,18,.92),rgba(18,18,18,.6) 55%,rgba(18,18,18,.35)),repeating-linear-gradient(0deg,rgba(255,255,255,.035) 0 1px,transparent 1px 3px)}

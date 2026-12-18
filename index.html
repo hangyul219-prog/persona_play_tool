@@ -29594,6 +29594,14 @@ html[data-theme="p3"] #vpMenu .vc.on{mix-blend-mode:normal;opacity:1;color:#0612
 html[data-theme="p3"] #vpMenu .vc.on::before{content:"";position:absolute;z-index:-1;left:calc(var(--o) - 26px);right:-46px;top:12%;bottom:4%;background:#f4fbff;
   clip-path:polygon(0 100%,100% 0,94% 100%);clip-path:polygon(0 62%,100% 0,90% 100%,0 100%)}
 html[data-theme="p3"] #vpMenu .vc.on .pm-no{color:#1478ff}
+/* chromatic aberration, selected item only: the label splits into a red and a cyan copy a few px apart over the white wedge,
+   and the wedge carries a pink/cyan fringe. It snaps in wide on the frame the cursor lands, then settles to a slight split */
+html[data-theme="p3"] #vpMenu .vc.on .pm-ko{text-shadow:-2px 1px 0 rgba(232,0,58,.7),2px -1px 0 rgba(0,190,255,.5);animation:pmCA .26s steps(3,end) both}
+html[data-theme="p3"] #vpMenu .vc.on::after{content:"";position:absolute;z-index:-2;left:calc(var(--o) - 26px);right:-46px;top:12%;bottom:4%;
+  background:linear-gradient(90deg,rgba(255,70,150,.85),rgba(70,220,255,.7));clip-path:polygon(0 62%,100% 0,90% 100%,0 100%);translate:5px 2px;animation:pmCAw .26s steps(3,end) both}
+@keyframes pmCA{0%{text-shadow:-9px 2px 0 rgba(232,0,58,.9),7px -2px 0 rgba(0,190,255,.6)}}
+@keyframes pmCAw{0%{translate:14px 4px}}
+@media (prefers-reduced-motion:reduce){html[data-theme="p3"] #vpMenu .vc.on .pm-ko,html[data-theme="p3"] #vpMenu .vc.on::after{animation:none}}
 html[data-theme="p3"] #vpMenu .vc.on .vc-sub{display:block;align-self:center;font:700 11px/1 'Noto Sans KR',sans-serif;color:#1d4fb8;opacity:.9}
 @keyframes pmInP3{from{opacity:0;translate:-40px 0}}
 

@@ -10,7 +10,7 @@ fit();addEventListener('resize',fit);addEventListener('orientationchange',()=>se
 document.addEventListener('fullscreenchange',()=>{if(v&&d.classList.contains('mob')){v.content=ORIG;fit()}});/* re-assert: entering fullscreen can drop the page scale */
 window.__vpMobPhone=1;
 })();
-</script><!--/vp-mob-head--> <title>VELVET PLAY</title> <meta name="description" content="더 벨벳 북(페르소나 TRPG) 공용 캐릭터 시트 — P3/P4/P5 테마, 자동 계산, Firebase 공유"> <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin> <link href="https://fonts.googleapis.com/css2?family=Anton&family=Bebas+Neue&family=Black+Han+Sans&family=Do+Hyeon&family=Gothic+A1:wght@400;700;900&family=Noto+Sans+KR:wght@400;500;700;900&family=Hahmlet:wght@900&family=Jua&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet"> <style>/* ================= BASE ================= */
+</script><!--/vp-mob-head--> <title>VELVET PLAY</title> <meta name="description" content="더 벨벳 북(페르소나 TRPG) 공용 캐릭터 시트 — P3/P4/P5 테마, 자동 계산, Firebase 공유"> <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin> <link href="https://fonts.googleapis.com/css2?family=Anton&family=Bebas+Neue&family=Black+Han+Sans&family=Do+Hyeon&family=Gothic+A1:wght@400;700;900&family=Noto+Sans+KR:wght@400;500;700;900&family=Hahmlet:wght@900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet"> <style>/* ================= BASE ================= */
 :root{--r:10px;--gap:14px;--fh:'Gothic A1','Noto Sans KR',sans-serif;--fb:'Noto Sans KR','Gothic A1',sans-serif;--fn:'Rajdhani','Noto Sans KR',sans-serif;
  --bg:#05112b;--bg2:#0b2a63;--panel:rgba(9,28,72,.78);--panel2:rgba(20,52,120,.55);--ink:#e6f3ff;--ink2:#9fbfe6;--mute:#6f8fbf;--line:rgba(110,190,255,.28);
  --acc:#4fc3ff;--acc2:#1f6bff;--on-acc:#03122e;--hl:#b8ecff;--bad:#ff5d73;--good:#56f0b0;--warn:#ffd166;--shock:#ffd166;--scar:#ff5d73;--chip:rgba(79,195,255,.14);--field:rgba(3,14,40,.65);--shadow:0 10px 30px rgba(0,0,0,.35)}
@@ -29728,60 +29728,51 @@ html[data-theme="p3"] #vpMenu .vc.on.hit::before{filter:drop-shadow(0 0 5px #fff
 @media (prefers-reduced-motion:reduce){html[data-theme="p3"] #vpMenu .vc.on.press .pm-ko>span{scale:none}html[data-theme="p3"] #vpMenu .vc.on.hit .pm-ko>span,html[data-theme="p3"] #vpMenu .vc.on.hit::after,html[data-theme="p3"] #vpMenu .vc.on.hit .pm-no::after{animation:none}}
 
 
-/* P4 — pause menu. Three outlines share one picture (?p4layout= or localStorage "p4layout"): A a level broadcast strip, B a TV screen (default), C a dial disc with an orange ring.
-   Inside: flat yellow with a wedge of sky cut through it; the sky IS the running game, recoloured (backdrop filter on #vpMenu, seen where the yellow is cut away).
-   Labels are heavy sheared type (?p4font=hahmlet|jua|dohyeon|black). Their colour follows what is behind them, per pixel: the whole list is drawn in full-screen layers (pmP4 in vp-gf-js clones it),
-   cyan + magenta multiplied on the yellow (black, with green/red edges where the two copies miss each other) and yellow with a shadow on the sky, each layer clipped to its ground.
-   The chosen label gets a wedge of pure blue light (plus-lighter): yellow ground -> white, black letters -> blue, sky -> blue, yellow letters -> white. */
-html[data-theme="p4"]{--p4-yel:polygon(0 0,100% 0,calc(50% + 90vh) -2vh,calc(50% - 90vh) 90vh,calc(50% + 90vh) 42vh,100% 42vh,100% 100%,0 100%);--p4-sky:polygon(calc(50% - 90vh) 90vh,calc(50% + 90vh) -2vh,calc(50% + 90vh) 42vh);
-  --p4-tv:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 100' preserveAspectRatio='none'%3E%3Cpath d='M16 3Q80-1 144 3Q155 4 156.5 14Q161 50 156.5 86Q155 96 144 97Q80 101 16 97Q5 96 3.5 86Q-1 50 3.5 14Q5 4 16 3Z'/%3E%3C/svg%3E");--p4-tvo:50% 50%/min(158vh,99vw) 98vh no-repeat;--p4-tvi:50% 50%/min(151vh,calc(99vw - 7vh)) 91.5vh no-repeat}
-html[data-theme="p4"] #vpMenu{-webkit-backdrop-filter:url(#pmSky);backdrop-filter:url(#pmSky)}
-html[data-theme="p4"] #vpMenu .p4-arc{position:absolute;inset:0;z-index:1;pointer-events:none}/* the rim: TV bezel / strip edges / dial ring */
-html[data-theme="p4"] #vpMenu[data-l="A"]{-webkit-mask:linear-gradient(transparent 21vh,#000 0 79vh,transparent 0);mask:linear-gradient(transparent 21vh,#000 0 79vh,transparent 0)}
-html[data-theme="p4"] #vpMenu[data-l="A"] .p4-arc{background:linear-gradient(#ff9d00 22.2vh,#fff8cf 0 22.8vh,transparent 0 77.2vh,#fff8cf 0 77.8vh,#ff9d00 0)}
-html[data-theme="p4"] #vpMenu[data-l="B"]{-webkit-mask:var(--p4-tv) var(--p4-tvo);mask:var(--p4-tv) var(--p4-tvo)}
-html[data-theme="p4"] #vpMenu[data-l="B"] .p4-arc{-webkit-mask:var(--p4-tv) var(--p4-tvi),linear-gradient(#000,#000);-webkit-mask-composite:xor;mask:var(--p4-tv) var(--p4-tvi) exclude,linear-gradient(#000,#000);
-  background:linear-gradient(90deg,#fff 0 16.6%,#ffe100 0 33.3%,#00c8d7 0 50%,#00b140 0 66.6%,#e60012 0 83.3%,#1d3bd6 0) 50% calc(100% - 2.1vh)/15vh .9vh no-repeat #2a161c}
-html[data-theme="p4"] #vpMenu[data-l="C"]{-webkit-mask:radial-gradient(circle,#000 calc(60vh - 1px),transparent 60vh);mask:radial-gradient(circle,#000 calc(60vh - 1px),transparent 60vh)}
-html[data-theme="p4"] #vpMenu[data-l="C"] .p4-arc{background:radial-gradient(circle,transparent 54.4vh,#fff8cf calc(54.4vh + 1px) 55.6vh,#ff9d00 calc(55.6vh + 1px))}
-html[data-theme="p4"] #vpMenu .vp-gf-dim{animation:none;clip-path:var(--p4-yel);background:radial-gradient(ellipse 60% 70% at 92% 104%,#f28201,rgba(244,145,0,.75) 35%,rgba(244,196,0,0) 75%),linear-gradient(160deg,#f7ee00 40%,#f6d800)}
-html[data-theme="p4"] #vpMenu .pm-head,html[data-theme="p4"] #vpMenu :is(.pm-no,.pm-en),html[data-theme="p4"] .pm-big b{display:none}
-/* the game outside the band: P3's treatment, in a warm ink */
-html[data-theme="p4"] .pm-big{display:block;position:fixed;inset:0;pointer-events:none;z-index:2147480499}
-html[data-theme="p4"] .pm-big::before{content:"";position:absolute;inset:0;-webkit-backdrop-filter:saturate(.35) blur(2px);backdrop-filter:saturate(.35) blur(2px);background:rgba(40,28,14,.42)}
-html[data-theme="p4"] .pm-big[data-l="A"]::before{-webkit-mask:linear-gradient(#000 21vh,transparent 0 79vh,#000 0);mask:linear-gradient(#000 21vh,transparent 0 79vh,#000 0)}
-html[data-theme="p4"] .pm-big[data-l="B"]::before{-webkit-mask:var(--p4-tv) var(--p4-tvo),linear-gradient(#000,#000);-webkit-mask-composite:xor;mask:var(--p4-tv) var(--p4-tvo) exclude,linear-gradient(#000,#000)}
-html[data-theme="p4"] .pm-big[data-l="C"]::before{-webkit-mask:radial-gradient(circle,transparent calc(60vh - 1px),#000 60vh);mask:radial-gradient(circle,transparent calc(60vh - 1px),#000 60vh)}
-/* labels: fixed rows, so a label growing never moves its neighbours; sheared, not rotated (the base line climbs, the stems lean), steeper at the top */
-html[data-theme="p4"] #vpMenu .pm-box{z-index:3;left:calc(50% - 2vh);top:51.5%}
+/* P4 — pause menu: a level broadcast strip across the running game. Yellow field (the game shows through it, turned yellow by the backdrop filter), a wedge of
+   real sky cut through it (shader, P4SKY_FS in vp-gf-js), the giant MENU standing behind the strip.
+   Label colour follows the ground, per pixel: the list is drawn in full-screen copies (pmP4 in vp-gf-js clones it), cyan + magenta multiplied on the yellow
+   (black, green/red where the two miss each other) and yellow with a shadow on the sky, each clipped to its ground.
+   The chosen label is lit by .p4-lit, a layer ABOVE the menu that only adds light to whatever is there (measured from the original, see refs/p4/notes.md):
+   a blue wedge rgb(0,47,200) plus a soft red spot rgb(185,0,20) on its lower edge. Yellow -> cream, black -> blue to crimson, sky -> white: nothing is coloured by hand. */
+html[data-theme="p4"]{--p4-sky:polygon(calc(50% - 90vh) 90vh,calc(50% + 200vh) -58.2vh,calc(50% + 200vh) 12.7vh);
+  --p4-yel:polygon(evenodd,0 0,100% 0,100% 100%,0 100%,0 0,calc(50% - 90vh) 90vh,calc(50% + 200vh) -58.2vh,calc(50% + 200vh) 12.7vh,calc(50% - 90vh) 90vh,0 0)}
+html[data-theme="p4"] #vpMenu{-webkit-backdrop-filter:url(#pmYel);backdrop-filter:url(#pmYel);-webkit-mask:linear-gradient(transparent 21vh,#000 0 79vh,transparent 0);mask:linear-gradient(transparent 21vh,#000 0 79vh,transparent 0)}
+html[data-theme="p4"] #vpMenu .p4-arc{position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(#ff9d00 22.2vh,#fff8cf 0 22.8vh,transparent 0 77.2vh,#fff8cf 0 77.8vh,#ff9d00 0)}/* strip edges */
+html[data-theme="p4"] #vpMenu .vp-gf-dim{animation:none;background:radial-gradient(ellipse 60% 70% at 92% 104%,rgba(242,130,1,.85),rgba(244,145,0,.6) 35%,rgba(244,196,0,0) 75%),rgba(250,238,0,.72)}
+html[data-theme="p4"] #vpMenu .p4-sky{position:absolute;inset:0;clip-path:var(--p4-sky);pointer-events:none;background:linear-gradient(90deg,#3fd0f4,#0b93ee)}
+html[data-theme="p4"] #vpMenu .p4-sky canvas{position:absolute;left:0;top:21vh;width:100%;height:58vh;display:block}
+html[data-theme="p4"] #vpMenu .pm-head,html[data-theme="p4"] #vpMenu :is(.pm-no,.pm-en){display:none}
+/* the game outside the strip: P3's treatment, in a warm ink. Two halves that meet in the middle and part exactly with the strip's edges (same clip, same curve), so nothing is ever left ungraded */
+html[data-theme="p4"] .pm-big{display:block;position:fixed;inset:0;pointer-events:none;z-index:2147480499;overflow:hidden}
+html[data-theme="p4"] .pm-big::before,html[data-theme="p4"] .pm-big::after{content:"";position:absolute;inset:0;-webkit-backdrop-filter:saturate(.35) blur(2px);backdrop-filter:saturate(.35) blur(2px);background:rgba(40,28,14,.42);clip-path:inset(0 0 79vh)}
+html[data-theme="p4"] .pm-big::after{clip-path:inset(79vh 0 0)}
+html[data-theme="p4"] .pm-big b{position:absolute;z-index:1;left:calc(50% - 88vh);top:0;font:900 40vh/1 'Hahmlet','Noto Sans KR',serif;letter-spacing:-.045em;white-space:nowrap;color:#fdf000;transform:skewY(-3deg) skewX(-11deg);transform-origin:0 100%;text-shadow:-.5vh 0 #18e000,.5vh 0 #ff0030}
+/* labels: three columns of four in fixed cells, so a label growing never moves its neighbours; sheared, not rotated (the base line climbs, the stems lean) */
+html[data-theme="p4"] #vpMenu .pm-box{z-index:3;left:50%;top:51.5%}
 html[data-theme="p4"] #vpMenu .pm-lay{position:absolute;inset:0;pointer-events:none;z-index:2}
-html[data-theme="p4"] #vpMenu .pm-list{gap:0;width:34vh}/* fixed: a long chosen label must not re-centre the list */
-html[data-theme="p4"] #vpMenu :is(.vc,.vx){position:relative;display:block;width:max-content;height:6.75vh;padding:0 1.2vh;margin-left:calc(var(--i) * 1.5vh + var(--o) * .07vh / 1px);background:none;border:0;box-shadow:none;border-radius:0;color:transparent;
-  transform:skewY(calc(-16deg + var(--i) * .95deg)) skewX(-11deg);transform-origin:0 50%;transition:none;animation:none}
+html[data-theme="p4"] :is(#vpMenu,.p4-lit) .pm-list{display:grid;grid-template-rows:repeat(4,11.6vh);grid-auto-columns:42vh;grid-auto-flow:column;align-items:center;gap:0;width:auto;translate:4vh 0}
+html[data-theme="p4"] :is(#vpMenu,.p4-lit) :is(.vc,.vx){position:relative;display:block;width:max-content;height:6.75vh;padding:0 1.2vh;margin-left:calc(var(--o) * .07vh / 1px);background:none;border:0;box-shadow:none;border-radius:0;color:transparent;
+  transform:skewY(-7deg) skewX(-11deg);transform-origin:0 50%;transition:none;animation:none}
+html[data-theme="p4"] #vpMenu .vc::after{content:"";position:absolute;top:-2.42vh;bottom:-2.42vh;left:calc(var(--o) * -.07vh / 1px - 6vh);width:42vh}/* the whole cell is the target; cells touch but never overlap */
 html[data-theme="p4"] #vpMenu .pm-ko{display:block;padding:0;pointer-events:none;font:900 4.7vh/6.75vh 'Hahmlet','Noto Sans KR',serif;letter-spacing:-.02em}
-html[data-theme="p4"] #vpMenu[data-f="jua"] .pm-ko{font:400 5.2vh/6.75vh 'Jua','Noto Sans KR',sans-serif}
-html[data-theme="p4"] #vpMenu[data-f="dohyeon"] .pm-ko{font:400 5.6vh/6.75vh 'Do Hyeon','Noto Sans KR',sans-serif}
-html[data-theme="p4"] #vpMenu[data-f="black"] .pm-ko{font:400 5.2vh/6.75vh 'Black Han Sans','Noto Sans KR',sans-serif}
 html[data-theme="p4"] #vpMenu .pm-ko>span{display:inline-block;transform-origin:20% 60%}
-html[data-theme="p4"] #vpMenu[data-l="B"] .pm-list{zoom:.94}/* the bezel takes a little height */
-html[data-theme="p4"] #vpMenu[data-l="A"] .pm-box{left:50%}
-html[data-theme="p4"] #vpMenu[data-l="A"] .pm-list{display:grid;grid-template-rows:repeat(4,11.6vh);grid-auto-columns:42vh;grid-auto-flow:column;align-items:center;width:auto;translate:4vh 0}
-html[data-theme="p4"] #vpMenu[data-l="A"] :is(.vc,.vx){margin-left:calc(var(--o) * .07vh / 1px);transform:skewY(-7deg) skewX(-11deg)}
 html[data-theme="p4"] #vpMenu :is(.vc,.vx).on{z-index:3}
-html[data-theme="p4"] #vpMenu[data-f] .on .pm-ko{font-size:8.2vh;letter-spacing:-.04em;translate:0 -.5vh}
+html[data-theme="p4"] #vpMenu .on .pm-ko{font-size:8.2vh;letter-spacing:-.04em;translate:0 -.5vh}
 html[data-theme="p4"] #vpMenu .vc-sub{display:none}
 html[data-theme="p4"] #vpMenu .vc.on .vc-sub:not(:empty){display:block;position:absolute;left:100%;top:50%;translate:.6vh -50%;padding:.35em .8em;font:700 max(12px,1.5vh)/1.2 'Noto Sans KR',sans-serif;color:#fff;opacity:1;background:rgba(32,24,20,.86);border-radius:99px}
-/* the four layers */
-html[data-theme="p4"] #vpMenu :is(.lc,.lm){clip-path:var(--p4-yel);mix-blend-mode:multiply}
-html[data-theme="p4"] #vpMenu .lc .vx{color:#0ff;--d:-1.2px}
+/* the label copies */
+html[data-theme="p4"] #vpMenu :is(.lc,.lm){clip-path:var(--p4-yel)}html[data-theme="p4"] #vpMenu .lm{mix-blend-mode:multiply}
+html[data-theme="p4"] #vpMenu .lc .vx{color:#0e0;/* cyan already multiplied with the yellow: the field is see-through, so a real multiply would let blue leak in */--d:-1.2px}
 html[data-theme="p4"] #vpMenu .lm .vx{color:#f0f;--d:1.2px}
 html[data-theme="p4"] #vpMenu :is(.lc,.lm) .pm-ko>span{translate:var(--d) 0}
 html[data-theme="p4"] #vpMenu .ly{clip-path:var(--p4-sky)}
-html[data-theme="p4"] #vpMenu .ly .vx{color:#f7ee00;--s:.35vh}
-html[data-theme="p4"] #vpMenu .ly .pm-ko>span{text-shadow:var(--s) calc(var(--s) * .7) 0 rgba(24,12,18,.66)}
-html[data-theme="p4"] #vpMenu .lw{mix-blend-mode:plus-lighter}
-html[data-theme="p4"] #vpMenu .lw .vx.on::before{content:"";position:absolute;left:-3.4vh;top:-2.4vh;width:21vh;height:12.4vh;background:#0030ff;clip-path:polygon(0 14%,100% 0,13% 100%)}
-@supports not (mix-blend-mode:plus-lighter){html[data-theme="p4"] #vpMenu .lw{mix-blend-mode:screen}}
+html[data-theme="p4"] #vpMenu .ly .vx{color:#f7ee00;--s:.42vh}
+html[data-theme="p4"] #vpMenu .ly .pm-ko>span{text-shadow:var(--s) calc(var(--s) * .7) 0 rgba(24,14,30,.82)}
+html[data-theme="p4"] .p4-lit{position:fixed;inset:0;z-index:2147480501;pointer-events:none;mix-blend-mode:plus-lighter;clip-path:inset(22.8vh 0)}
+html[data-theme="p4"] .p4-lit .pm-box{position:absolute;left:50%;top:51.5%;transform:translate(-50%,-50%)}
+html[data-theme="p4"] .p4-lit .vx.on::before,html[data-theme="p4"] .p4-lit .vx.on::after{content:"";position:absolute;left:-3.4vh;top:-2.4vh;width:21vh;height:12.4vh;background:rgb(0,47,200);clip-path:polygon(0 14%,100% 0,13% 100%)}
+html[data-theme="p4"] .p4-lit .vx.on::after{left:0;top:-4.4vh;width:15vh;height:15vh;clip-path:none;background:radial-gradient(closest-side,rgb(185,0,20) 18%,rgba(185,0,20,.62) 48%,rgba(185,0,20,.2) 76%,rgba(185,0,20,0));mix-blend-mode:plus-lighter}
+@supports not (mix-blend-mode:plus-lighter){html[data-theme="p4"] .p4-lit,html[data-theme="p4"] .p4-lit .vx.on::after{mix-blend-mode:screen}}
 /* moving the choice (100ms, no overshoot): the wedge is simply there; the label lands from 1.3x while its colour copies run together */
 html[data-theme="p4"] #vpMenu .vx.on .pm-ko>span{animation:p4Land .1s cubic-bezier(.2,.7,.3,1) both}
 html[data-theme="p4"] #vpMenu .ly .vx.on .pm-ko>span{animation-name:p4LandS}
@@ -29792,24 +29783,29 @@ html[data-theme="p4"] #vpMenu .vx.on.press .pm-ko>span{animation:none;scale:.95;
 html[data-theme="p4"] #vpMenu .vx.on.hit .pm-ko>span{animation:p4Hit .13s cubic-bezier(.2,.9,.3,1) both}
 html[data-theme="p4"] #vpMenu .ly .vx.on.press .pm-ko>span{--s:.9vh;translate:none}
 @keyframes p4Hit{0%{scale:.95;translate:calc(var(--d) * 4) 0}40%{scale:1.1;translate:calc(var(--d) * 8) 0}100%{scale:1}}
-/* quiet life in the empty parts: three flowers, nothing moves but the game in the sky */
+/* quiet life in the empty parts: the sky drifts, three flowers turn slowly, a few petals cross */
 html[data-theme="p4"] #vpMenu .pm-ring{position:absolute;inset:0;pointer-events:none;z-index:1}
 html[data-theme="p4"] #vpMenu .pm-ring>i{position:absolute;width:var(--w);height:var(--w);background:var(--c);-webkit-mask:var(--m) 50%/contain no-repeat;mask:var(--m) 50%/contain no-repeat;
   --m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-50 -50 100 100' fill='%23000'%3E%3Cpath d='M0-8C-8-13-14-25-13-35A13 13 0 0 1 13-35C14-25 8-13 0-8' transform='rotate(0)'/%3E%3Cpath d='M0-8C-8-13-14-25-13-35A13 13 0 0 1 13-35C14-25 8-13 0-8' transform='rotate(60)'/%3E%3Cpath d='M0-8C-8-13-14-25-13-35A13 13 0 0 1 13-35C14-25 8-13 0-8' transform='rotate(120)'/%3E%3Cpath d='M0-8C-8-13-14-25-13-35A13 13 0 0 1 13-35C14-25 8-13 0-8' transform='rotate(180)'/%3E%3Cpath d='M0-8C-8-13-14-25-13-35A13 13 0 0 1 13-35C14-25 8-13 0-8' transform='rotate(240)'/%3E%3Cpath d='M0-8C-8-13-14-25-13-35A13 13 0 0 1 13-35C14-25 8-13 0-8' transform='rotate(300)'/%3E%3C/svg%3E")}
-html[data-theme="p4"] #vpMenu .pm-ring>i:nth-child(1){--w:24vh;--c:#f4c400;left:calc(50% + var(--x1));top:var(--y1);rotate:12deg}
-html[data-theme="p4"] #vpMenu .pm-ring>i:nth-child(2){--w:20vh;left:calc(50% + var(--x2));top:var(--y2);rotate:-8deg;-webkit-mask:none;mask:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-50 -50 100 100' fill='%23fff'%3E%3Cpath d='M0-8C-8-13-14-25-13-35A13 13 0 0 1 13-35C14-25 8-13 0-8' transform='rotate(0)'/%3E%3Cpath d='M0-8C-8-13-14-25-13-35A13 13 0 0 1 13-35C14-25 8-13 0-8' transform='rotate(60)'/%3E%3Cpath d='M0-8C-8-13-14-25-13-35A13 13 0 0 1 13-35C14-25 8-13 0-8' transform='rotate(120)'/%3E%3Cpath d='M0-8C-8-13-14-25-13-35A13 13 0 0 1 13-35C14-25 8-13 0-8' transform='rotate(180)'/%3E%3Cpath d='M0-8C-8-13-14-25-13-35A13 13 0 0 1 13-35C14-25 8-13 0-8' transform='rotate(240)'/%3E%3Cpath d='M0-8C-8-13-14-25-13-35A13 13 0 0 1 13-35C14-25 8-13 0-8' transform='rotate(300)'/%3E%3C/svg%3E") 50%/contain no-repeat;filter:drop-shadow(-.3vh 0 #18e000) drop-shadow(.3vh 0 #ff0030)}
-html[data-theme="p4"] #vpMenu .pm-ring>i:nth-child(3){--w:7vh;--c:#2a161c;left:calc(50% + var(--x2) - 6vh);top:calc(var(--y2) + var(--dy,18vh));rotate:20deg}
-html[data-theme="p4"] #vpMenu{--x1:-64vh;--y1:14vh;--x2:44vh;--y2:62vh}html[data-theme="p4"] #vpMenu[data-l="A"]{--x1:-84vh;--y1:25vh;--x2:66vh;--y2:53vh;--dy:14vh}html[data-theme="p4"] #vpMenu[data-l="C"]{--x1:-47vh;--x2:27vh;--y2:64vh}
-/* open: one movement only. The picture is already complete and is uncovered from its middle line, like a TV switching on (the dial: from its centre). Close: gone where it stands */
-html[data-theme="p4"] #vpMenu.pm-in{animation:p4On .2s backwards cubic-bezier(.2,.75,.2,1)}/* not `both`: a clip that stays would let clicks outside it through to the game */
-html[data-theme="p4"] #vpMenu.pm-in[data-l="C"]{animation-name:p4Dial}
-@keyframes p4On{from{clip-path:inset(49.6vh 0)}to{clip-path:inset(0)}}
-@keyframes p4Dial{from{clip-path:circle(2vh)}to{clip-path:circle(61vh)}}
+html[data-theme="p4"] #vpMenu .pm-ring>i:nth-child(1){--w:24vh;--c:#f4c400;left:calc(50% + var(--x1));top:var(--y1);animation:p4Turn 70s linear infinite}
+html[data-theme="p4"] #vpMenu .pm-ring>i:nth-child(2){--w:20vh;left:calc(50% + var(--x2));top:var(--y2);animation:p4Turn 46s linear infinite reverse;-webkit-mask:none;mask:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-50 -50 100 100' fill='%23fff'%3E%3Cpath d='M0-8C-8-13-14-25-13-35A13 13 0 0 1 13-35C14-25 8-13 0-8' transform='rotate(0)'/%3E%3Cpath d='M0-8C-8-13-14-25-13-35A13 13 0 0 1 13-35C14-25 8-13 0-8' transform='rotate(60)'/%3E%3Cpath d='M0-8C-8-13-14-25-13-35A13 13 0 0 1 13-35C14-25 8-13 0-8' transform='rotate(120)'/%3E%3Cpath d='M0-8C-8-13-14-25-13-35A13 13 0 0 1 13-35C14-25 8-13 0-8' transform='rotate(180)'/%3E%3Cpath d='M0-8C-8-13-14-25-13-35A13 13 0 0 1 13-35C14-25 8-13 0-8' transform='rotate(240)'/%3E%3Cpath d='M0-8C-8-13-14-25-13-35A13 13 0 0 1 13-35C14-25 8-13 0-8' transform='rotate(300)'/%3E%3C/svg%3E") 50%/contain no-repeat;filter:drop-shadow(-.3vh 0 #18e000) drop-shadow(.3vh 0 #ff0030)}
+html[data-theme="p4"] #vpMenu .pm-ring>i:nth-child(3){--w:7vh;--c:#2a161c;left:calc(50% + var(--x2) - 6vh);top:calc(var(--y2) + 14vh);animation:p4Turn 30s linear infinite}
+html[data-theme="p4"] #vpMenu{--x1:-84vh;--y1:25vh;--x2:66vh;--y2:53vh}
+html[data-theme="p4"] #vpMenu .pm-ring>b{position:absolute;left:var(--x);top:20vh;width:2.6vh;height:1.3vh;background:#fff000;border-radius:100% 0;animation:p4Petal var(--t) linear var(--l) infinite}
+@keyframes p4Turn{to{rotate:360deg}}
+@keyframes p4Petal{from{transform:translate(0,-4vh) rotate3d(1,.4,.6,0deg)}to{transform:translate(-46vh,64vh) rotate3d(1,.4,.6,900deg)}}
+/* open: one movement only. The picture is already complete and is uncovered from its middle line, like a TV switching on; the grading outside parts with it, at full strength from the first frame */
+html[data-theme="p4"] :is(#vpMenu,.p4-lit).pm-in{animation:p4On .2s backwards cubic-bezier(.2,.75,.2,1)}/* not `both`: a clip that stays would let clicks outside it through to the game */
+html[data-theme="p4"] .pm-big.pm-in{pointer-events:auto}/* catches clicks beside the menu while it is still clipped */
+html[data-theme="p4"] .pm-big.pm-in::before{animation:p4Top .2s backwards cubic-bezier(.2,.75,.2,1)}
+html[data-theme="p4"] .pm-big.pm-in::after{animation:p4Bot .2s backwards cubic-bezier(.2,.75,.2,1)}
+@keyframes p4On{from{clip-path:inset(50vh 0)}to{clip-path:inset(21vh 0)}}
+@keyframes p4Top{from{clip-path:inset(0 0 50vh)}}
+@keyframes p4Bot{from{clip-path:inset(50vh 0 0)}}
 html[data-theme="p4"] #vpMenu.pm-in .vx.on .pm-ko>span{animation:none}
-html[data-theme="p4"] .pm-big.pm-in{animation:pmFade .2s both;pointer-events:auto}/* catches clicks beside the menu while it is still clipped */
-html[data-theme="p4"] :is(.vp-gf-menu,.pm-big).pm-out{animation:pmFadeOut2 .09s both linear}
+html[data-theme="p4"] :is(.vp-gf-menu,.pm-big,.p4-lit).pm-out{animation:pmFadeOut2 .09s both linear}
 @media (prefers-reduced-motion:reduce){html[data-theme="p4"] #vpMenu :is(.vx.on .pm-ko>span,.vx.on.hit .pm-ko>span){animation:none!important}
-  html[data-theme="p4"] #vpMenu[data-l].pm-in{animation:pmFade .15s both}}
+  html[data-theme="p4"] #vpMenu .pm-ring>*{animation:none!important}html[data-theme="p4"] #vpMenu .pm-ring>b{display:none}html[data-theme="p4"] :is(#vpMenu,.p4-lit,.pm-big).pm-in{animation:pmFade .15s both}html[data-theme="p4"] .pm-big.pm-in:is(*)::before,html[data-theme="p4"] .pm-big.pm-in:is(*)::after{animation:none}}
 
 /* P5 — phantom collage: skewed black slabs; the chosen one is a red slab on a jagged white cut-out, tilted */
 html[data-theme="p5"] #vpMenu .vp-gf-dim{background:linear-gradient(90deg,rgba(11,11,11,.9),rgba(11,11,11,.55) 55%,rgba(11,11,11,.25)),radial-gradient(circle,rgba(230,0,18,.18) 0 1.4px,transparent 1.8px) 0 0/9px 9px}
@@ -29883,7 +29879,7 @@ function leaveRoom(){const room=S.settings.room;if(!room||!confirm(`방 "${room}
   try{FB.leave()}catch(e){toast?.('방 나가기 실패: '+e.message,1)}}
 function paint(){const m=G.menu;if(!m)return;m.querySelectorAll('.vc').forEach((c,i)=>c.classList.toggle('on',i===G.sel))}
 function open(){pmKill();close(true);G.items=items();G.sel=0;const m=document.createElement('div');m.id='vpMenu';m.className='vp-gf-menu';
-  m.innerHTML=`<svg class="pm-defs" width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="pmDuo" color-interpolation-filters="sRGB"><feColorMatrix values=".3 .59 .11 0 0  .3 .59 .11 0 0  .3 .59 .11 0 0  0 0 0 1 0"/><feComponentTransfer><feFuncR type="table" tableValues=".02 .05 .1 .22 .42"/><feFuncG type="table" tableValues=".1 .2 .34 .52 .7"/><feFuncB type="table" tableValues=".38 .56 .78 .92 .98"/></feComponentTransfer></filter><filter id="pmSky" color-interpolation-filters="sRGB"><feColorMatrix values=".3 .59 .11 0 0  .3 .59 .11 0 0  .3 .59 .11 0 0  0 0 0 1 0"/><feComponentTransfer><feFuncR type="table" tableValues="0 .03 .3 .74 .96"/><feFuncG type="table" tableValues=".5 .7 .85 .95 1"/><feFuncB type="table" tableValues=".9 .95 .97 1 1"/></feComponentTransfer></filter></svg><div class="vp-gf-dim"></div><div class="pm-ring"><i></i><i></i><i></i></div><div class="pm-box"><div class="pm-head"><b>${[...'MENU'].map(c=>`<i>${c}</i>`).join('')}</b></div><div class="pm-list">${G.items.map(([en,ko,k],i)=>`<div class="vc" role="button" data-i="${i}" style="--i:${i};--o:${[0,26,8,40,16,34,4,30,12,44,6,22][i%12]}px"><span class="pm-no">${String(i+1).padStart(2,'0')}</span><b class="pm-ko"><span>${esc(ko)}</span></b><span class="vc-sub">${esc(k)}</span><span class="pm-en">${en}</span></div>`).join('')}</div></div>`;
+  m.innerHTML=`<svg class="pm-defs" width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="pmDuo" color-interpolation-filters="sRGB"><feColorMatrix values=".3 .59 .11 0 0  .3 .59 .11 0 0  .3 .59 .11 0 0  0 0 0 1 0"/><feComponentTransfer><feFuncR type="table" tableValues=".02 .05 .1 .22 .42"/><feFuncG type="table" tableValues=".1 .2 .34 .52 .7"/><feFuncB type="table" tableValues=".38 .56 .78 .92 .98"/></feComponentTransfer></filter><filter id="pmYel" color-interpolation-filters="sRGB"><feColorMatrix values=".3 .59 .11 0 0  .3 .59 .11 0 0  .3 .59 .11 0 0  0 0 0 1 0"/><feComponentTransfer><feFuncR type="table" tableValues=".9 1 1 1 1"/><feFuncG type="table" tableValues=".36 .66 .86 .97 1"/><feFuncB type="table" tableValues="0 0 .1 .4 .8"/></feComponentTransfer></filter></svg><div class="vp-gf-dim"></div><div class="pm-ring"><i></i><i></i><i></i></div><div class="pm-box"><div class="pm-head"><b>${[...'MENU'].map(c=>`<i>${c}</i>`).join('')}</b></div><div class="pm-list">${G.items.map(([en,ko,k],i)=>`<div class="vc" role="button" data-i="${i}" style="--i:${i};--o:${[0,26,8,40,16,34,4,30,12,44,6,22][i%12]}px"><span class="pm-no">${String(i+1).padStart(2,'0')}</span><b class="pm-ko"><span>${esc(ko)}</span></b><span class="vc-sub">${esc(k)}</span><span class="pm-en">${en}</span></div>`).join('')}</div></div>`;
   pmFocus(m);
   m.addEventListener('click',e=>{if(G.focus){pick();return}const c=e.target.closest('.vc');if(!c){if(e.target.classList.contains('vp-gf-dim')||e.target===m)close();return}G.sel=+c.dataset.i;pick()});
   m.addEventListener('mouseover',e=>{if(G.focus)return;const c=e.target.closest('.vc');if(c&&+c.dataset.i!==G.sel){G.sel=+c.dataset.i;paint()}});
@@ -29899,14 +29895,14 @@ const pmRM=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 /* warm-up while idle: build the whole P3 menu once invisibly (water shader, fonts, layout) and drop it,
    so the first real Esc does not hitch. Skipped if the menu is already open or the theme has no such menu at that moment. */
 const pmWarm=()=>{
-  if(G.menu||!(pmP3()||isP4()))return;try{open();const m=G.menu,o=isP4()?'.004':'0';m.dataset.warm=1;m.style.opacity=o;m.style.pointerEvents='none';G.menuBig&&(G.menuBig.style.opacity=o);
-    if(isP4()){m.classList.remove('pm-in');G.menuBig?.classList.remove('pm-in')}/* P4: just above 0, so the big serif glyphs and the blend layers are really rasterised (at 0 the browser skips them); every row takes the big size once */
+  if(G.menu||!(pmP3()||isP4()))return;try{open();const m=G.menu,o=isP4()?'.004':'0';m.dataset.warm=1;m.style.opacity=o;m.lit&&(m.lit.style.opacity=o);m.style.pointerEvents='none';G.menuBig&&(G.menuBig.style.opacity=o);
+    if(isP4()){m.classList.remove('pm-in');m.lit?.classList.remove('pm-in');G.menuBig?.classList.remove('pm-in')}/* P4: just above 0, so the big serif glyphs and the blend layers are really rasterised (at 0 the browser skips them); every row takes the big size once */
     let n=isP4()?G.items.length*2+2:2;const f=()=>{if(G.menu!==m)return;if(--n<=0)return close(true);if(isP4()&&n%2){G.sel=(G.sel+1)%G.items.length;paint()}requestAnimationFrame(f)};requestAnimationFrame(f)}catch(e){}};
 setTimeout(()=>(window.requestIdleCallback||setTimeout)(pmWarm),2500);
-function pmKill(){document.querySelectorAll('.vp-gf-menu.pm-out,.pm-big.pm-out').forEach(e=>e.remove())}
+function pmKill(){document.querySelectorAll('.vp-gf-menu.pm-out,.pm-big.pm-out,.p4-lit.pm-out').forEach(e=>e.remove())}
 function pmTrans(m,inn,big=G.menuBig){if(!pmP3()&&!isP4())return;const cls=inn?'pm-in':'pm-out';
-  m.classList.add(cls);big?.classList.add(cls);if(pmRM())return inn?setTimeout(()=>{m.classList.remove(cls);big?.classList.remove(cls)},400):0;
-  if(inn)setTimeout(()=>{m.classList.remove('pm-in');big?.classList.remove('pm-in')},900);
+  const all=[m,big,m.lit].filter(Boolean);all.forEach(e=>e.classList.add(cls));if(pmRM())return inn?setTimeout(()=>all.forEach(e=>e.classList.remove(cls)),400):0;
+  if(inn)setTimeout(()=>all.forEach(e=>e.classList.remove('pm-in')),900);
 }
 /* P3 giant section title (MENU / PAUSE): one copy behind the menu over the live game (white, the band recolours it) and one inside the band (light, additive),
    so the word reads dark outside the band and light inside. Variant B-E: ?p3title=X or localStorage "p3title"; outside colour ?p3titleout=white|gray */
@@ -29918,14 +29914,29 @@ function pmBig(m){const q=new URLSearchParams(location.search).get('p3title');if
   const qs=new URLSearchParams(location.search).get('p3side');if(qs)try{localStorage.setItem('p3side',qs.toUpperCase())}catch(e){}
   let side='D';try{const x=localStorage.getItem('p3side');if(/^[A-D]$/.test(x))side=x}catch(e){}
   const mk=cls=>{const d=document.createElement('div');d.className=cls;d.dataset.v=v;d.dataset.out=out;d.dataset.side=side;d.setAttribute('aria-hidden','true');d.style.setProperty('--ba',ba.toFixed(2)+'deg');d.innerHTML='<b>MENU</b>';return d};
-  G.menuBig?.remove();G.menuBig=mk('pm-big');if(m.dataset.l)G.menuBig.dataset.l=m.dataset.l;document.body.append(G.menuBig)}
-/* P4: the labels are painted by four full-screen copies of the list (see the P4 block in vp-gf-css). The real .vc rows stay invisible on top and keep all the input;
-   the copies use .vx so nothing that looks for .vc finds them, and they mirror each row's on / press / hit class. */
-function p4Opt(k,ok,d){try{const q=new URLSearchParams(location.search).get(k);if(q&&ok.test(q))localStorage.setItem(k,q);const v=localStorage.getItem(k);return ok.test(v)?v:d}catch(e){return d}}
-function pmP4(m){if(!isP4())return;m.dataset.l=p4Opt('p4layout',/^[ABC]$/,'B');m.dataset.f=p4Opt('p4font',/^(hahmlet|jua|dohyeon|black)$/,'hahmlet');const rows=[...m.querySelectorAll('.vc')],src=m.querySelector('.pm-box'),sets=[];
-  for(const k of ['lc','lm','ly','lw']){const l=document.createElement('div');l.className='pm-lay '+k;l.setAttribute('aria-hidden','true');const b=src.cloneNode(true);b.querySelectorAll('.vc').forEach(c=>{c.classList.replace('vc','vx');c.removeAttribute('role')});l.append(b);m.append(l);sets.push([...l.querySelectorAll('.vx')])}
-  const arc=document.createElement('div');arc.className='p4-arc';m.append(arc);
+  G.menuBig?.remove();G.menuBig=mk('pm-big');document.body.append(G.menuBig)}
+/* P4: the labels are painted by full-screen copies of the list (see the P4 block in vp-gf-css). The real .vc rows stay invisible on top and keep all the input;
+   the copies use .vx so nothing that looks for .vc finds them, and they mirror each row's on / press / hit class. The last copy is the light (m.lit): it sits outside
+   the menu element, because only there can it add to the finished picture (a blend mode cannot reach out of the menu's own group). */
+function pmP4(m){if(!isP4())return;const rows=[...m.querySelectorAll('.vc')],src=m.querySelector('.pm-box'),sets=[];
+  for(const k of ['lc','lm','ly','p4-lit']){const l=document.createElement('div');l.className=k==='p4-lit'?k:'pm-lay '+k;l.setAttribute('aria-hidden','true');const b=src.cloneNode(true);b.querySelectorAll('.vc').forEach(c=>{c.classList.replace('vc','vx');c.removeAttribute('role')});
+    if(k==='p4-lit'){b.querySelector('.pm-head').remove();b.querySelectorAll('.vx').forEach(x=>x.textContent='');m.lit=l;document.body.append(l)}else m.append(l);l.append(b);sets.push([...l.querySelectorAll('.vx')])}
+  const el=(c,t='div')=>{const d=document.createElement(t);if(c)d.className=c;return d};m.append(el('p4-arc'));m.querySelector('.vp-gf-dim').after(el('p4-sky'));
+  const ring=m.querySelector('.pm-ring');[[38,17,-3],[62,23,-14],[81,19,-9],[104,26,-20]].forEach(([x,t,l])=>{const p=el('','b');p.style.cssText=`--x:${x}%;--t:${t}s;--l:${l}s`;ring.append(p)});
   new MutationObserver(rs=>rs.forEach(r=>{const i=rows.indexOf(r.target);if(i>=0)for(const s of sets)for(const c of ['on','press','hit'])s[i].classList.toggle(c,r.target.classList.contains(c))})).observe(src,{subtree:true,attributes:true,attributeFilter:['class']})}
+/* P4 sky: heaped clouds from warped noise, lit from the upper left and cut into a few flat tones, drifting slowly. */
+const P4SKY_FS=`precision highp float;uniform vec2 R;uniform float T;
+float h(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x*43.7);}
+float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
+float bil(vec2 p){float s=0.,a=.5;for(int k=0;k<5;k++){s+=a*(1.-abs(2.*n(p)-1.));p=mat2(1.6,1.2,-1.2,1.6)*p+3.1;a*=.5;}return s;}
+float den(vec2 p,float t){vec2 q=p+.10*vec2(n(p*3.1+t),n(p*3.1+9.-t*.8));return n(q*1.5+vec2(4.,1.7))*.62+n(q*3.3+2.)*.2+bil(q*3.)*.42;}
+void main(){vec2 p=gl_FragCoord.xy/R.y;float ax=p.x-.5*R.x/R.y;float t=T*.05;
+ vec3 sky=mix(vec3(.12,.80,.96),vec3(.0,.55,.94),smoothstep(-1.1,1.3,ax+.4*p.y));
+ vec2 q=vec2(p.x-T*.022,p.y*1.35);float d=den(q,t),l=den(q+vec2(-.05,.075),t);
+ float e=smoothstep(.70,.725,d),haze=smoothstep(.60,.72,d);
+ float lit=(d-l)*3.2+.42+(.95-d)*.5;float s=.5*smoothstep(.30,.42,lit)+.5*smoothstep(.50,.62,lit);
+ vec3 c=mix(vec3(.58,.82,.97),vec3(.93,.98,1.),s);
+ gl_FragColor=vec4(mix(mix(sky,vec3(.45,.85,.98),haze*.55),c,e),1.);}`;
 /* P3 water as a real shader: caustics from an iterated sine warp, cut into three flat tone steps (crisp, cel-shaded), brightest and densest
    at the top and thinning into small slivers lower down, a hair of per-channel offset at the edges. Drawn on a canvas in the screen-blended
    .pm-ring over the CSS blue duotone (the DOM itself can't be sampled). Stops when the menu closes; one still frame with reduced motion;
@@ -29957,10 +29968,10 @@ void main(){vec2 f=vec2(gl_FragCoord.x/R.x,1.-gl_FragCoord.y/R.y);float Y=f.y,y=
  rays*=(1.-smoothstep(.08,.75,Y))*smoothstep(.2,.04,abs(f.x-.63+Y*.34));
  c+=rays*vec3(.04,.14,.22);
  float al=max(c.r,max(c.g,c.b));gl_FragColor=vec4(c,al);}`;
-function pmGL(m){if(document.documentElement.dataset.theme!=='p3')return;const ring=m.querySelector('.pm-ring');if(!ring)return;
+function pmGL(m){const p4=isP4();if(!p4&&!pmP3())return;const ring=m.querySelector(p4?'.p4-sky':'.pm-ring');if(!ring)return;
   const cv=document.createElement('canvas');cv.className='pm-gl';const gl=cv.getContext('webgl',{alpha:true,antialias:false,premultipliedAlpha:true,powerPreference:'low-power'});if(!gl)return;
   const sh=(ty,src)=>{const s=gl.createShader(ty);gl.shaderSource(s,src);gl.compileShader(s);return gl.getShaderParameter(s,gl.COMPILE_STATUS)?s:null};
-  const vs=sh(gl.VERTEX_SHADER,'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}'),fs=sh(gl.FRAGMENT_SHADER,PMGL_FS);if(!vs||!fs)return;
+  const vs=sh(gl.VERTEX_SHADER,'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}'),fs=sh(gl.FRAGMENT_SHADER,p4?P4SKY_FS:PMGL_FS);if(!vs||!fs)return;
   const pr=gl.createProgram();gl.attachShader(pr,vs);gl.attachShader(pr,fs);gl.linkProgram(pr);if(!gl.getProgramParameter(pr,gl.LINK_STATUS))return;gl.useProgram(pr);
   const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
   const la=gl.getAttribLocation(pr,'a');gl.enableVertexAttribArray(la);gl.vertexAttribPointer(la,2,gl.FLOAT,false,0,0);
@@ -29971,8 +29982,8 @@ function pmGL(m){if(document.documentElement.dataset.theme!=='p3')return;const r
   const draw=now=>{if(!cv.isConnected)return;size();gl.uniform1f(uT,(now-t0)/1000);gl.drawArrays(gl.TRIANGLES,0,3);if(!still)requestAnimationFrame(draw)};
   requestAnimationFrame(draw)}
 function close(now){const m=G.menu,b=G.menuBig;G.menu=null;G.menuBig=null;if(!m&&!b)return;
-  if(now||!(pmP3()||isP4())||!m){m?.remove();b?.remove();return}
-  m.classList.remove('pm-in');b?.classList.remove('pm-in');pmTrans(m,false,b);setTimeout(()=>{m.remove();b?.remove()},isP4()?100:pmRM()?160:250)}
+  const gone=()=>{m?.remove();b?.remove();m?.lit?.remove()};if(now||!(pmP3()||isP4())||!m)return gone();
+  [m,b,m.lit].forEach(e=>e?.classList.remove('pm-in'));pmTrans(m,false,b);setTimeout(gone,isP4()?100:pmRM()?160:250)}
 /* focus mode, as in most console-style menus: while the wheel or the keys choose the item and the mouse rests, hover is ignored and a left click ANYWHERE confirms the
    focused item (the pointer may well be resting on the MENU button, outside the band). Moving the mouse more than 8px hands control back to the pointer: hover selects, clicks hit what is under it. */
 addEventListener('pointermove',e=>{G.pt=[e.clientX,e.clientY]},{capture:true,passive:true});
@@ -29983,7 +29994,7 @@ function move(n){G.focus=true;G.org=G.pt||null;G.menu?.classList.add('pm-nav');G
 function pick(){const it=G.items[G.sel];G.menu?.querySelector('.vc.on')?.classList.add('hit');close();it&&it[3]()}
 addEventListener('keydown',e=>{if(e.isComposing||!ON())return;
   if(G.menu?.dataset.warm)close(true);/* the invisible warm-up is not an open menu */
-  if(G.menu){if(e.key==='Escape')close();else if(e.key==='ArrowDown'||e.key==='ArrowUp')move(e.key==='ArrowDown'?1:-1);else if((e.key==='ArrowLeft'||e.key==='ArrowRight')&&G.menu.dataset.l==='A'){const n=e.key==='ArrowRight'?4:-4;if(G.items[G.sel+n])move(n)}/* strip layout: columns of four */
+  if(G.menu){if(e.key==='Escape')close();else if(e.key==='ArrowDown'||e.key==='ArrowUp')move(e.key==='ArrowDown'?1:-1);else if((e.key==='ArrowLeft'||e.key==='ArrowRight')&&isP4()){const n=e.key==='ArrowRight'?4:-4;if(G.items[G.sel+n])move(n)}/* strip layout: columns of four */
     else if(e.key==='Enter'||e.key===' ')pick();
     e.preventDefault();e.stopImmediatePropagation();return}
   if(e.key==='Escape'&&inPlay()&&!document.body.classList.contains('vbh')&&!(typing(e.target)&&e.target.value)&&!busy()&&!document.fullscreenElement){e.preventDefault();e.stopImmediatePropagation();e.target.blur?.();open()}/* an empty, auto-focused line box doesn't block the menu; a half-written line does */},true);

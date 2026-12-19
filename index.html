@@ -29733,7 +29733,7 @@ html[data-theme="p3"] #vpMenu .vc.on.hit::before{filter:drop-shadow(0 0 5px #fff
    Label colour follows the ground, per pixel: the list is drawn in full-screen copies (pmP4 in vp-gf-js clones it), cyan + magenta multiplied on the yellow
    (black, green/red where the two miss each other) and yellow with a shadow on the sky, each clipped to its ground.
    The chosen label is lit by .p4-lit, a layer ABOVE the menu that only adds light to whatever is there (measured from the original, see refs/p4/notes.md):
-   a blue wedge rgb(0,47,200) plus a soft red spot rgb(185,0,20) on its lower edge. Yellow -> cream, black -> blue to crimson, sky -> white: nothing is coloured by hand. */
+   a blue wedge rgb(0,47,200), a small red one rgb(185,0,20) across its lower edge and a faint green one rgb(0,45,0) across its upper edge. Yellow -> cream, black -> blue to crimson, sky -> white: nothing is coloured by hand. */
 html[data-theme="p4"]{--p4-sky:polygon(calc(50% - 90vh) 90vh,calc(50% + 200vh) -58.2vh,calc(50% + 200vh) 12.7vh);
   --p4-yel:polygon(evenodd,0 0,100% 0,100% 100%,0 100%,0 0,calc(50% - 90vh) 90vh,calc(50% + 200vh) -58.2vh,calc(50% + 200vh) 12.7vh,calc(50% - 90vh) 90vh,0 0)}
 html[data-theme="p4"] #vpMenu{-webkit-backdrop-filter:url(#pmYel);backdrop-filter:url(#pmYel);-webkit-mask:linear-gradient(transparent 21vh,#000 0 79vh,transparent 0);mask:linear-gradient(transparent 21vh,#000 0 79vh,transparent 0)}
@@ -29770,9 +29770,13 @@ html[data-theme="p4"] #vpMenu .ly .vx{color:#f7ee00;--s:.42vh}
 html[data-theme="p4"] #vpMenu .ly .pm-ko>span{text-shadow:var(--s) calc(var(--s) * .7) 0 rgba(24,14,30,.82)}
 html[data-theme="p4"] .p4-lit{position:fixed;inset:0;z-index:2147480501;pointer-events:none;mix-blend-mode:plus-lighter;clip-path:inset(22.8vh 0)}
 html[data-theme="p4"] .p4-lit .pm-box{position:absolute;left:50%;top:51.5%;transform:translate(-50%,-50%)}
-html[data-theme="p4"] .p4-lit .vx.on::before,html[data-theme="p4"] .p4-lit .vx.on::after{content:"";position:absolute;left:-3.4vh;top:-2.4vh;width:21vh;height:12.4vh;background:rgb(0,47,200);clip-path:polygon(0 14%,100% 0,13% 100%)}
-html[data-theme="p4"] .p4-lit .vx.on::after{left:0;top:-4.4vh;width:15vh;height:15vh;clip-path:none;background:radial-gradient(closest-side,rgb(185,0,20) 18%,rgba(185,0,20,.62) 48%,rgba(185,0,20,.2) 76%,rgba(185,0,20,0));mix-blend-mode:plus-lighter}
-@supports not (mix-blend-mode:plus-lighter){html[data-theme="p4"] .p4-lit,html[data-theme="p4"] .p4-lit .vx.on::after{mix-blend-mode:screen}}
+html[data-theme="p4"] .p4-lit .vx>i{display:none;position:absolute;left:-3.4vh;top:-7.4vh;width:21vh;height:22vh;mix-blend-mode:plus-lighter}
+html[data-theme="p4"] .p4-lit .vx.on>i{display:block}
+/* three flat triangles, crisp edges: the wedge itself and two small copies thrown across it, one red on the lower edge, one faint green on the upper edge */
+html[data-theme="p4"] .p4-lit .vx>i:nth-child(1){background:rgb(0,47,200);clip-path:polygon(0 6.74vh,21vh 5vh,2.73vh 17.4vh)}
+html[data-theme="p4"] .p4-lit .vx>i:nth-child(2){background:rgb(185,0,20);clip-path:polygon(7.1vh 10.5vh,16.8vh 8.5vh,11vh 14.7vh)}
+html[data-theme="p4"] .p4-lit .vx>i:nth-child(3){background:rgb(0,45,0);clip-path:polygon(15.25vh 2.6vh,15.9vh 6.5vh,10.5vh 6.7vh)}
+@supports not (mix-blend-mode:plus-lighter){html[data-theme="p4"] .p4-lit,html[data-theme="p4"] .p4-lit .vx>i{mix-blend-mode:screen}}
 /* moving the choice (100ms, no overshoot): the wedge is simply there; the label lands from 1.3x while its colour copies run together */
 html[data-theme="p4"] #vpMenu .vx.on .pm-ko>span{animation:p4Land .1s cubic-bezier(.2,.7,.3,1) both}
 html[data-theme="p4"] #vpMenu .ly .vx.on .pm-ko>span{animation-name:p4LandS}
@@ -29920,7 +29924,7 @@ function pmBig(m){const q=new URLSearchParams(location.search).get('p3title');if
    the menu element, because only there can it add to the finished picture (a blend mode cannot reach out of the menu's own group). */
 function pmP4(m){if(!isP4())return;const rows=[...m.querySelectorAll('.vc')],src=m.querySelector('.pm-box'),sets=[];
   for(const k of ['lc','lm','ly','p4-lit']){const l=document.createElement('div');l.className=k==='p4-lit'?k:'pm-lay '+k;l.setAttribute('aria-hidden','true');const b=src.cloneNode(true);b.querySelectorAll('.vc').forEach(c=>{c.classList.replace('vc','vx');c.removeAttribute('role')});
-    if(k==='p4-lit'){b.querySelector('.pm-head').remove();b.querySelectorAll('.vx').forEach(x=>x.textContent='');m.lit=l;document.body.append(l)}else m.append(l);l.append(b);sets.push([...l.querySelectorAll('.vx')])}
+    if(k==='p4-lit'){b.querySelector('.pm-head').remove();b.querySelectorAll('.vx').forEach(x=>x.innerHTML='<i></i><i></i><i></i>');m.lit=l;document.body.append(l)}else m.append(l);l.append(b);sets.push([...l.querySelectorAll('.vx')])}
   const el=(c,t='div')=>{const d=document.createElement(t);if(c)d.className=c;return d};m.append(el('p4-arc'));m.querySelector('.vp-gf-dim').after(el('p4-sky'));
   const ring=m.querySelector('.pm-ring');[[38,17,-3],[62,23,-14],[81,19,-9],[104,26,-20]].forEach(([x,t,l])=>{const p=el('','b');p.style.cssText=`--x:${x}%;--t:${t}s;--l:${l}s`;ring.append(p)});
   new MutationObserver(rs=>rs.forEach(r=>{const i=rows.indexOf(r.target);if(i>=0)for(const s of sets)for(const c of ['on','press','hit'])s[i].classList.toggle(c,r.target.classList.contains(c))})).observe(src,{subtree:true,attributes:true,attributeFilter:['class']})}

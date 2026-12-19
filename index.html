@@ -7488,15 +7488,16 @@ window.__VPImpactV3={bind,applyOne,hitForChar,hitForShadow,acceptResult,adjustAw
      GM_SYNC.previous=clone(mine);GM_SYNC.pending++;
      GM_SYNC.queue=GM_SYNC.queue.catch(()=>{}).then(async()=>{
        if(!valid())return;
-       const result=await ref.transaction(server=>{
+       // Only the board: a transaction on the room itself rewrites every chat line too (thousands of rows per HP click).
+       const holder=(await ref.child('play/gm').once('value')).val()||'';if(!valid())return;
+       const result=await ref.child('gm').transaction(server=>{
          if(!valid())return;
-         const authority=server?.play?.gm||server?.gm?.by||'';if(authority!==user)return;
-         const remote=server?.gm||{shadows:[],notes:''};
-         const merged=merge3(base,mine,remote);
-         return {...server,gm:{...merged,by:user}};
+         if((holder||server?.by||'')!==user)return;
+         const merged=merge3(base,mine,server||{shadows:[],notes:''});
+         return {...merged,by:user};
        },undefined,false);
        if(!result.committed||!valid())return;
-       const committed=migrateGmBoard(result.snapshot.val()?.gm||{});GM_SYNC.base=clone(committed);
+       const committed=migrateGmBoard(result.snapshot.val()||{});GM_SYNC.base=clone(committed);
        if(GM_SYNC.pending===1){const live=clone(S.gm),changed=!deq(live,mine);S.gm=changed?merge3(mine,live,committed):committed;saveLocal();if(changed)gmSave();plDirty('battle');}
      }).catch(error=>{console.warn('GM board save',error);if(valid())toast('GM 보드 저장 실패: '+error.message,1);}).finally(()=>{
        if(epoch!==(GM_SYNC.epoch||0))return;GM_SYNC.pending=Math.max(0,GM_SYNC.pending-1);if(!GM_SYNC.pending)GM_SYNC.previous=GM_SYNC.base&&clone(GM_SYNC.base);

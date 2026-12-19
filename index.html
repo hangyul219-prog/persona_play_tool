@@ -29647,7 +29647,6 @@ html[data-theme="p3"] #vpMenu .vc.on .pm-no::after{background:rgba(60,220,255,.5
 html[data-theme="p3"] #vpMenu .vc.on .pm-ko::after{content:"";position:absolute;z-index:1;pointer-events:none;left:calc(var(--x) - 26px);right:var(--sr,-46px);top:-4%;bottom:-6%;clip-path:var(--sh);rotate:var(--rt,0deg);background:rgb(210,0,2);mix-blend-mode:plus-lighter}
 @supports not (mix-blend-mode:plus-lighter){html[data-theme="p3"] #vpMenu .vc.on .pm-ko::after{mix-blend-mode:screen}}
 @media (prefers-reduced-motion:reduce){html[data-theme="p3"] #vpMenu .vc.on::after,html[data-theme="p3"] #vpMenu .vc.on .pm-no::after{animation:none}}
-html[data-theme="p3"] #vpMenu .vc.on .vc-sub{display:block;position:absolute;left:100%;top:50%;translate:-30px -50%;white-space:nowrap;font:700 11px/1 'Noto Sans KR',sans-serif;color:#1d4fb8;opacity:.9}
 @keyframes pmInP3{from{opacity:0;translate:-40px 0}}
 /* open / close transition (P3) */
 #vpMenu.vp-gf-menu.pm-out,#vpMenu.pm-out *{pointer-events:none!important}
@@ -29682,6 +29681,17 @@ html[data-theme="p3"] .pm-big[data-side="C"]{--sf:saturate(.3) brightness(.72);-
 html[data-theme="p3"] .pm-big[data-side="D"]{--sf:saturate(.35) blur(2px);--sb:rgba(14,26,58,.38)}
 html[data-theme="p3"] .pm-big.pm-in::before{animation:pmFade .2s .04s both}
 html[data-theme="p3"] .pm-big.pm-out::before{animation:pmFadeOut2 .2s both}
+/* one line about the choice, in the open corner right of the band: its slanted end runs parallel to the band's edge at any window shape (same corner points as the mask, moved over) */
+html[data-theme="p3"] .p3-tip{position:absolute;inset:0;margin:0;clip-path:polygon(64.4% 83%,100% 83%,100% 91.5%,60.4% 91.5%);background:linear-gradient(90deg,rgba(6,22,74,.9) 62%,rgba(6,22,74,.55));color:#eef9ff;font:700 max(13px,2.5vh)/1.3 'Noto Sans KR',sans-serif}
+html[data-theme="p3"] .p3-tip::before{content:"";position:absolute;inset:0;background:#5fd4ff;clip-path:polygon(64.4% 83%,64.9% 83%,60.9% 91.5%,60.4% 91.5%)}
+html[data-theme="p3"] .p3-tip>span{position:absolute;left:66vw;right:1.5vw;top:83%;height:8.5%;display:flex;align-items:center;word-break:keep-all}
+html[data-theme="p3"] :is(.p3-tip,.p3-keys) kbd{flex:0 1 auto;max-width:12em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-right:.6em;padding:0 .45em;font:inherit;font-size:.84em;color:#06164a;background:#8fe3ff}
+html[data-theme="p3"] .p3-keys{position:absolute;left:66vw;top:93.6vh;margin:0;color:#cfeeff;font:700 max(12px,1.9vh)/1.4 'Noto Sans KR',sans-serif;white-space:nowrap}
+html[data-theme="p3"] .p3-keys kbd{margin-right:.45em}html[data-theme="p3"] .p3-keys kbd:nth-of-type(2){margin-left:1.2em}
+@media (hover:none){html[data-theme="p3"] .p3-keys{display:none}}
+@media (max-aspect-ratio:1/1){html[data-theme="p3"] :is(.p3-tip,.p3-keys){display:none}}/* no room beside the band */
+html[data-theme="p3"] .pm-big.pm-in :is(.p3-tip,.p3-keys){animation:pmFade .16s .3s both}
+html[data-theme="p3"] .pm-big.pm-out :is(.p3-tip,.p3-keys){animation:pmFadeOut2 .16s both}
 html[data-theme="p3"] .pm-big.in b{color:rgba(170,235,255,.5);-webkit-text-stroke:0;mix-blend-mode:screen}
 /* B: across the top, cut by the screen top, behind the water light */
 html[data-theme="p3"] .pm-big[data-v="B"] b{left:15vw;top:-11vh;font-size:44vh;letter-spacing:.03em}
@@ -29691,7 +29701,6 @@ html[data-theme="p3"] .pm-big[data-v="C"] b{left:28vw;top:50vh;translate:-50% -5
 html[data-theme="p3"] .pm-big[data-v="D"] b{left:47vw;top:52vh;translate:-50% -50%;rotate:-11deg;font-size:56vh;color:transparent;-webkit-text-stroke:2px rgba(140,220,255,.5)}
 /* E: giant MENU standing down the right side */
 html[data-theme="p3"] .pm-big[data-v="E"] b{writing-mode:vertical-rl;right:-6vh;top:-4vh;font-size:46vh}
-/* the sub label sits outside the flow (above), so selecting a row never changes the list width and the centred menu never slides sideways */
 /* shard shape varies per row (5 presets); the shard, its red/cyan copies and the cherry overlap all read the same --sh/--sr, so they stay in sync */
 html[data-theme="p3"] #vpMenu .vc:nth-child(5n+1){--sh:polygon(0 34%,100% 0,92% 100%,0 100%);--sr:-46px;--rt:-2deg;--sc:#f4fbff}
 html[data-theme="p3"] #vpMenu .vc:nth-child(5n+2){--sh:polygon(0 0,100% 38%,96% 100%,3% 100%);--sr:-58px;--rt:2.5deg;--sc:#f4fbff}
@@ -29844,12 +29853,13 @@ html[data-theme="p5"] #vpMenu .p5-ink{position:absolute;left:50%;top:-10vh;width
 html[data-theme="p5"] #vpMenu .p5-ink svg{display:block;width:100%;height:100%}
 html[data-theme="p5"] #vpMenu .p5-ttl{position:absolute;left:calc(50% + 21.5vh);top:59vh;font-size:clamp(9vh,27vw - 11vh,19.5vh);transform:rotate(-9deg);transform-origin:0 100%;pointer-events:none;--g:#d1d1d1}
 html[data-theme="p5"] #vpMenu :is(.p5-tip,.p5-keys){position:absolute;margin:0;left:calc(50% + 22vh);white-space:nowrap;pointer-events:none;font-family:'Noto Sans KR',sans-serif;font-weight:900;color:#fff}
-html[data-theme="p5"] #vpMenu .p5-tip{top:87vh;padding:1vh 3vh 1.1vh 2.4vh;font-size:max(13px,2.5vh);line-height:1.25;background:#000;transform:rotate(-4deg);transform-origin:0 50%;clip-path:polygon(0 12%,22% 0,61% 7%,100% 0,98.6% 46%,100% 92%,70% 100%,31% 93%,1.2% 100%)}
+html[data-theme="p5"] #vpMenu .p5-tip{top:87vh;padding:1vh 3vh 1.1vh 2.4vh;font-size:max(11px,min(2.5vh,(50vw - 28vh)/24.5));line-height:1.25;background:#000;transform:rotate(-4deg);transform-origin:0 50%;clip-path:polygon(0 12%,22% 0,61% 7%,100% 0,98.6% 46%,100% 92%,70% 100%,31% 93%,1.2% 100%)}
 html[data-theme="p5"] #vpMenu .p5-keys{top:94vh;padding:.3vh 1.6vh;font-size:max(12px,1.9vh);background:#000}
-html[data-theme="p5"] #vpMenu .p5-keys kbd{margin:0 .45em 0 0;padding:0 .45em;font:inherit;font-size:.88em;color:#000;background:#fff}
+html[data-theme="p5"] #vpMenu :is(.p5-tip,.p5-keys) kbd{margin:0 .45em 0 0;padding:0 .45em;font:inherit;font-size:.88em;color:#000;background:#fff}
+html[data-theme="p5"] #vpMenu .p5-tip kbd{display:inline-block;max-width:12em;overflow:hidden;text-overflow:ellipsis;vertical-align:bottom}
 html[data-theme="p5"] #vpMenu .p5-keys kbd:nth-of-type(2){margin-left:1.2em}
 @media (hover:none){html[data-theme="p5"] #vpMenu .p5-keys{display:none}}
-@media (max-aspect-ratio:5/4){html[data-theme="p5"] #vpMenu :is(.p5-tip,.p5-keys){left:4vw}}
+@media (max-aspect-ratio:1/1){html[data-theme="p5"] #vpMenu :is(.p5-tip,.p5-keys){display:none}}/* no room beside the items */
 /* the stack: fixed cells take the pointer, only the pictures inside them move, so making room around the choice can never shift what is under the mouse */
 html[data-theme="p5"] #vpMenu .pm-box{left:50%;top:50%;gap:0;align-items:center}
 html[data-theme="p5"] #vpMenu .pm-list{--p:min(7.4vh,90vh/var(--n));display:block;isolation:isolate;width:min(66vh,96vw)}
@@ -29877,8 +29887,6 @@ html[data-theme="p5"] #vpMenu .p5-sh>.c{inset:-14% -6vh;background:#00e5ff;anima
 /* each pose is a pair of slivers, one at either end of the label (joined by a line of zero width): they peek out from behind the plate and stain the outer letters */
 @keyframes p5Red{0%{clip-path:polygon(1% 99%,4% 13%,16% 48%,86% 58%,99% 33%,93% 94%,86% 58%,16% 48%)}11%{clip-path:polygon(1% 96%,4% 4%,15% 49%,82% 79%,98% 20%,92% 100%,82% 79%,15% 49%)}22%{clip-path:polygon(0% 91%,5% 12%,17% 64%,82% 71%,100% 37%,91% 89%,82% 71%,17% 64%)}33%{clip-path:polygon(3% 88%,4% 17%,19% 65%,85% 61%,97% 48%,91% 97%,85% 61%,19% 65%)}44%{clip-path:polygon(0% 93%,7% 17%,21% 57%,80% 57%,98% 34%,90% 99%,80% 57%,21% 57%)}56%{clip-path:polygon(2% 93%,4% 4%,15% 52%,81% 65%,98% 46%,96% 90%,81% 65%,15% 52%)}67%{clip-path:polygon(1% 80%,7% 18%,16% 66%,81% 52%,99% 28%,91% 93%,81% 52%,16% 66%)}78%{clip-path:polygon(1% 86%,6% 8%,19% 50%,80% 55%,96% 35%,93% 98%,80% 55%,19% 50%)}89%{clip-path:polygon(2% 93%,9% 1%,15% 45%,82% 69%,99% 29%,97% 88%,82% 69%,15% 45%)}}
 @keyframes p5Cya{0%{clip-path:polygon(4% 11%,26% 25%,19% 57%,81% 57%,96% 73%,88% 80%,81% 57%,19% 57%)}9%{clip-path:polygon(3% 19%,23% 27%,15% 54%,78% 52%,97% 67%,89% 86%,78% 52%,15% 54%)}18%{clip-path:polygon(2% 15%,22% 28%,17% 48%,80% 58%,98% 51%,87% 86%,80% 58%,17% 48%)}27%{clip-path:polygon(0% 31%,25% 33%,18% 49%,77% 56%,99% 66%,85% 89%,77% 56%,18% 49%)}36%{clip-path:polygon(5% 25%,26% 42%,16% 50%,79% 62%,97% 73%,90% 87%,79% 62%,16% 50%)}45%{clip-path:polygon(3% 31%,25% 29%,18% 49%,78% 62%,99% 57%,87% 89%,78% 62%,18% 49%)}55%{clip-path:polygon(4% 24%,27% 37%,18% 54%,78% 55%,97% 63%,90% 83%,78% 55%,18% 54%)}64%{clip-path:polygon(0% 25%,22% 32%,15% 58%,77% 53%,99% 62%,87% 94%,77% 53%,15% 58%)}73%{clip-path:polygon(2% 15%,27% 38%,18% 49%,80% 57%,99% 59%,90% 92%,80% 57%,18% 49%)}82%{clip-path:polygon(2% 23%,25% 42%,19% 57%,77% 57%,98% 52%,88% 94%,77% 57%,19% 57%)}91%{clip-path:polygon(5% 30%,21% 35%,18% 55%,78% 50%,100% 71%,89% 85%,78% 50%,18% 55%)}}
-html[data-theme="p5"] #vpMenu .p5-sub{position:absolute;z-index:4;pointer-events:none;left:50%;top:calc((var(--k) + .5) * var(--p));translate:calc(var(--ox) + var(--w)/2 + 5vh) -50%;rotate:-3deg;padding:.3em .7em;font:800 max(12px,1.6vh)/1.2 'Noto Sans KR',sans-serif;color:#000;background:#fff;box-shadow:0 0 0 .4vh #000;white-space:nowrap}
-html[data-theme="p5"] #vpMenu .p5-sub:empty{display:none}
 /* press: the label ducks and reddens while held, the shards splay out; release jolts it */
 html[data-theme="p5"] #vpMenu .vc.on.press .p5r{animation:none;scale:1.2;--g:#ff1b27}
 html[data-theme="p5"] #vpMenu .vc.on.hit .p5r{animation:p5Hit .13s step-end both}
@@ -29954,7 +29962,9 @@ function leaveRoom(){const room=S.settings.room;if(!room||!confirm(`방 "${room}
 const TIPS={RESUME:'메뉴를 닫고 하던 화면으로 돌아간다.',SCENE:'인물들이 서서 대화하는 장면으로 간다.',BATTLE:'전투 화면으로 간다.','TOWN MAP':'타운맵을 펼쳐 장소를 둘러본다.',CALENDAR:'날짜와 일정을 확인한다.',ARCHIVE:'만난 인물들의 정보를 살펴본다.',
   LOG:'지나간 대화를 다시 읽는다.',BGM:'배경음악을 켜고 끄거나 소리 크기를 바꾼다.',HELP:'화면 사용법을 차근차근 배운다.',SETTINGS:'내 캐릭터 그림과 총공격 컷, 화면을 설정한다.',JOIN:'방 코드를 입력해 다른 사람들과 함께한다.',LEAVE:'지금 있는 방에서 나간다.',EXIT:'캐릭터 선택 화면으로 돌아간다.'};
 const tipOf=it=>it?(it[1]==='던전'?'던전 지도를 펼친다.':TIPS[it[0]]||''):'';
-function paint(){const m=G.menu;if(!m)return;m.querySelectorAll('.vc').forEach((c,i)=>c.classList.toggle('on',i===G.sel));const t=G.menuBig?.querySelector('.p4-tip>span');if(t)t.textContent=tipOf(G.items[G.sel]);m.p5?.()}
+// a shortcut, the room's name or "지금 화면" leads the line as a small tag; the notes of JOIN and EXIT only repeat the line, so they are left out
+const tipHTML=it=>{const n=it&&it[0]!=='JOIN'&&it[0]!=='EXIT'?it[2]:'';return(n?`<kbd>${esc(n)}</kbd>`:'')+esc(tipOf(it))};
+function paint(){const m=G.menu;if(!m)return;m.querySelectorAll('.vc').forEach((c,i)=>c.classList.toggle('on',i===G.sel));const t=G.menuBig?.querySelector('.p4-tip>span');if(t)t.textContent=tipOf(G.items[G.sel]);const u=G.menuBig?.querySelector('.p3-tip>span'),h=u&&tipHTML(G.items[G.sel]);if(u&&u.innerHTML!==h){u.innerHTML=h;if(!pmRM())u.animate([{translate:'1.6vh 0',opacity:0},{translate:'0 0',opacity:1}],{duration:110,easing:'cubic-bezier(.2,.9,.3,1)'})}m.p5?.()}
 function open(){pmKill();close(true);G.items=items();G.sel=0;const m=document.createElement('div');m.id='vpMenu';m.className='vp-gf-menu';
   m.innerHTML=`<svg class="pm-defs" width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="pmDuo" color-interpolation-filters="sRGB"><feColorMatrix values=".3 .59 .11 0 0  .3 .59 .11 0 0  .3 .59 .11 0 0  0 0 0 1 0"/><feComponentTransfer><feFuncR type="table" tableValues=".02 .05 .1 .22 .42"/><feFuncG type="table" tableValues=".1 .2 .34 .52 .7"/><feFuncB type="table" tableValues=".38 .56 .78 .92 .98"/></feComponentTransfer></filter><filter id="pmYel" color-interpolation-filters="sRGB"><feColorMatrix values=".3 .59 .11 0 0  .3 .59 .11 0 0  .3 .59 .11 0 0  0 0 0 1 0"/><feComponentTransfer><feFuncR type="table" tableValues=".9 1 1 1 1"/><feFuncG type="table" tableValues=".36 .66 .86 .97 1"/><feFuncB type="table" tableValues="0 0 .1 .4 .8"/></feComponentTransfer></filter><filter id="pmRed" color-interpolation-filters="sRGB"><feColorMatrix values=".172 .338 .063 0 .12  .045 .089 .016 0 .016  .045 .089 .016 0 .02  0 0 0 1 0"/></filter></svg><div class="vp-gf-dim"></div><div class="pm-ring"><i></i><i></i><i></i></div><div class="pm-box"><div class="pm-head"><b>${[...'MENU'].map(c=>`<i>${c}</i>`).join('')}</b></div><div class="pm-list">${G.items.map(([en,ko,k],i)=>`<div class="vc" role="button" data-i="${i}" style="--i:${i};--o:${[0,26,8,40,16,34,4,30,12,44,6,22][i%12]}px"><span class="pm-no">${String(i+1).padStart(2,'0')}</span><b class="pm-ko"><span>${esc(ko)}</span></b><span class="vc-sub">${esc(k)}</span><span class="pm-en">${en}</span></div>`).join('')}</div></div>`;
   pmFocus(m);
@@ -29993,6 +30003,7 @@ function pmBig(m){const q=new URLSearchParams(location.search).get('p3title');if
   let side='D';try{const x=localStorage.getItem('p3side');if(/^[A-D]$/.test(x))side=x}catch(e){}
   const mk=cls=>{const d=document.createElement('div');d.className=cls;d.dataset.v=v;d.dataset.out=out;d.dataset.side=side;d.setAttribute('aria-hidden','true');d.style.setProperty('--ba',ba.toFixed(2)+'deg');d.innerHTML='<b>MENU</b>';return d};
   G.menuBig?.remove();G.menuBig=mk('pm-big');document.body.append(G.menuBig);
+  if(pmP3()){G.menuBig.insertAdjacentHTML('beforeend','<p class="p3-tip"><span></span></p><p class="p3-keys"><kbd>Enter</kbd>결정<kbd>Esc</kbd>닫기</p>');paint()}
   if(isP4()){G.menuBig.insertAdjacentHTML('beforeend','<p class="p4-tip"><span></span></p><p class="p4-keys"><kbd>Enter</kbd>결정<kbd>Esc</kbd>닫기</p>');paint()}}
 /* P4: the labels are painted by full-screen copies of the list (see the P4 block in vp-gf-css). The real .vc rows stay invisible on top and keep all the input;
    the copies use .vx so nothing that looks for .vc finds them, and they mirror each row's on / press / hit class. The last copy is the light (m.lit): it sits outside
@@ -30036,15 +30047,15 @@ function p5Ink(){const q=P5BOLT,d=(dx,dy,k)=>'M'+p5Torn(q.map(([x,y])=>[x*k+dx,(
 const P5HOLE=[[[-3,62],[30,48],[53,27],[57,35],[45,66],[24,103],[-3,103]],[[-3,39],[27,31],[56,-3],[75,-3],[67,42],[52,103],[-3,103]],[[-3,15],[13,-3],[91,-3],[84,48],[75,103],[-3,103]],[[-3,-3],[97,-3],[94,50],[89,103],[-3,103]]];
 function pmP5(m){if(!isP5())return;const rows=[...m.querySelectorAll('.vc')],list=m.querySelector('.pm-list'),off=[4,-5,3,-2,5,-3,2,-6,1,6,-5,3],rot=[-2,-4,1.5,-3,2,-2.5,2.5,-1.5,-4,1,-3,-1];list.style.setProperty('--n',rows.length);
   rows.forEach((c,i)=>{const t=c.querySelector('.pm-ko').textContent;c.setAttribute('aria-label',t);c.style.setProperty('--ox',off[i%12]*.8+'vh');c.style.setProperty('--rt',rot[i%12]+'deg');c.querySelector('.pm-ko').innerHTML=p5Word(t)});
-  list.insertAdjacentHTML('beforeend','<div class="p5-sh" aria-hidden="true"><i class="r"></i><i class="c"></i></div><span class="p5-sub"></span>');
+  list.insertAdjacentHTML('beforeend','<div class="p5-sh" aria-hidden="true"><i class="r"></i><i class="c"></i></div>');
   m.querySelector('.vp-gf-dim').insertAdjacentHTML('afterend',`<div class="p5-pap">${p5Star()}</div><div class="p5-ink">${p5Ink()}</div><div class="p5-ttl" aria-hidden="true">${p5Word('MENU',1)}</div><p class="p5-tip"></p><p class="p5-keys"><kbd>Enter</kbd>결정<kbd>Esc</kbd>닫기</p>`);m.insertAdjacentHTML('beforeend','<div class="p5-rim"></div>');
   const pc=a=>a.map(q=>q[0].toFixed(1)+'% '+q[1].toFixed(1)+'%').join(',');
   P5HOLE.forEach((h,i)=>{m.style.setProperty('--h'+(i+1),`polygon(evenodd,-5% -5%,105% -5%,105% 105%,-5% 105%,-5% -5%,${pc(p5Torn(h,.7,i*7+3,1.6).concat([h[0]]))},-5% -5%)`);
     const cx=h.reduce((a,q)=>a+q[0],0)/h.length,cy=h.reduce((a,q)=>a+q[1],0)/h.length;m.style.setProperty('--b'+(i+1),`polygon(${pc(p5Torn(h.map(([x,y])=>[x+Math.sign(x-cx)*1.1,y+Math.sign(y-cy)*2]),1.1,i*11+5,2.1))})`)});
-  const sh=list.querySelector('.p5-sh'),sub=list.querySelector('.p5-sub'),tip=m.querySelector('.p5-tip');let was=-1;
+  const sh=list.querySelector('.p5-sh'),tip=m.querySelector('.p5-tip');let was=-1;
   m.p5=()=>{const k=G.sel,c=rows[k];if(!c||k===was)return;rows.forEach((x,i)=>{x.classList.toggle('up',i<k);x.classList.toggle('dn',i>k)});
-    const w=c.querySelector('.p5r').offsetWidth*1.32/innerHeight*100;for(const e of[sh,sub]){e.style.setProperty('--k',k);e.style.setProperty('--w',w.toFixed(2)+'vh');e.style.setProperty('--ox',c.style.getPropertyValue('--ox'));e.style.setProperty('--rt',c.style.getPropertyValue('--rt'))}
-    sub.textContent=G.items[k][2]||'';tip.textContent=tipOf(G.items[k]);
+    const w=c.querySelector('.p5r').offsetWidth*1.32/innerHeight*100;for(const[n,v]of[['--k',k],['--w',w.toFixed(2)+'vh'],['--ox',c.style.getPropertyValue('--ox')],['--rt',c.style.getPropertyValue('--rt')]])sh.style.setProperty(n,v);
+    tip.innerHTML=tipHTML(G.items[k]);
     if(was>=0){m.classList.add('pm-mv');if(!pmRM()){/* the cyan sliver shoots out sideways and is back within the 100ms landing */
       const long='polygon(0% 28%,37% 34%,37% 60%,63% 40%,63% 66%,100% 70%,63% 40%,37% 60%)';sh.lastChild.animate([{scale:'1.2 1',clipPath:long,offset:0,easing:'step-end'},{scale:'2.7 1',clipPath:long,offset:.33,easing:'step-end'},{scale:'2.1 1',clipPath:long,offset:.67,easing:'step-end'},{scale:'1 1',clipPath:long,offset:1}],100)}}was=k};
   m.p5()}

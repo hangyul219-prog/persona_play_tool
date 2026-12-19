@@ -154,6 +154,21 @@ const FILE = process.env.PAGE || path.join(__dirname, '../index.html');
         const mine = box.querySelectorAll('.aff-allies .aff-sub').length, marks = rows.map(r => r.querySelectorAll('.av.weak,.av.res').length > 0);
         PL.gmId = 'someone else'; box.innerHTML = plBattleHTML(); const hidden = box.querySelectorAll('.aff-foes .av.weak,.aff-foes .av.res').length;
         return [[rows.length, marks.every(Boolean), main.querySelectorAll('.av').length, mine, hidden], [5, true, 0, 3, 0]]; }));
+      // part display: a wild card shows its personas as cards
+      const el = html => { const d = document.createElement('div'); d.innerHTML = html; return d; };
+      await ta('part cards: a spread shows location, arcana, affinity and the persona acting this round', () => flow(withUlt(), 0, async x => {
+        const P = sp(x.c); x.d.actors = { ['c_' + x.c.id]: { actions: [{ partIndex: 2 }] } }; const v = VPWild.cards(P, 'c', 'c_' + x.c.id), rs = ranges(P);
+        return [[v.length, v.map(a => a.act), v.every((a, i) => a.range === rngTxt(rs[i]).replace('-', '–')), el(VPWild.board(P, 'c', 'c_' + x.c.id)).querySelectorAll('.vpw-mk.act').length], [P.parts.length, P.parts.map((_, i) => i === 2), true, 1]]; }));
+      await ta('part cards: main, broken and ultimate personas of a wild shadow are marked', () => flow(withUlt(), 0, async x => {
+        const s = S.gm.shadows.find(v => v.wildCard), u = s.parts.findIndex(p => p.wildUlt); s.parts[1].dmg = 99; s.wildMain = 0; s.wildMainRound = x.d.round; s.wildEpoch = String(x.d.epoch);
+        const li = [...el(VPWild.board(s, 's', 's_' + s.id)).querySelectorAll('li')], has = (i, k) => !!li[i].querySelector('.vpw-mk.' + k);
+        return [[li.length, has(0, 'main'), has(1, 'dead'), has(u, 'ult'), /공격 대상 아님/.test(li[u].textContent), li[u].querySelectorAll('.vpw-h').length], [s.parts.length, true, true, true, true, 0]]; }));
+      await ta('part cards: players see only what analysis revealed', () => flow(withUlt(), 0, async () => {
+        const s = S.gm.shadows.find(v => v.wildCard), id = 's_' + s.id, names = s.parts.map(p => p.name), scan = PL.scan, shown = () => { PL.btM = null; const M = plBtModel(), all = [plDetailHTML('s', s.id).body, plBattleHTML(), VPWild.board(s, 's', id), s.parts.map((_, i) => VPWild.tag(s, 's', i, id)).join('')].map(h => el(h).textContent).join(' '); return names.filter(n => all.includes(n)); };
+        try { PL.gmId = 'someone else'; PL.scan = {}; const none = shown(), b0 = el(VPWild.board(s, 's', id)); const k = Object.keys(VPWild.affMap(s, 's', s.parts[0]))[0]; PL.scan = { [s.id]: { el: { [k]: true } } };
+          const want = names.filter((_, i) => !s.parts[i].wildUlt && VPWild.affMap(s, 's', s.parts[i])?.[k]), some = shown(), badge = [...el(VPWild.board(s, 's', id)).querySelectorAll('.vpw-af')].every(a => a.textContent.slice(2) === k), hp = el(VPWild.board(s, 's', id)).querySelectorAll('.vpw-h').length;
+          PL.scan = { [s.id]: { all: true } }; const all = shown().length; return [[none.length, b0.querySelectorAll('.vpw-af,.vpw-h').length, some, badge, hp, all], [0, 0, want, true, 0, names.length]]; } finally { PL.scan = scan; } }));
+      t('part cards: ordinary personas and shadows keep the old display', () => { const s = sh({ wildCard: false }), c = blankChar(); return [[VPWild.board(s, 's', 's_x'), VPWild.board(c.personas[0], 'c', 'c_x'), VPWild.tag(s, 's', 0, 's_x'), VPWild.affSum({ kind: 's', s })], ['', '', '', null]]; });
       return out;
     });
     const bad = rows.filter(r => !r[0]);

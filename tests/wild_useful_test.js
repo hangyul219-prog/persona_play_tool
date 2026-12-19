@@ -7,7 +7,9 @@ const FILE = process.env.PAGE || path.join(__dirname, '../index.html');
 (async () => {
   const hook = 'window.__VPImpactV3={bind,', html = fs.readFileSync(FILE, 'utf8');
   if (!html.includes(hook)) throw Error('effect hook not found');
-  const body = html.replace(hook, 'window.__VPImpactV3={effect,bind,');
+  const flowHook = 'window.__VP_ORE_TEST={';
+  if (!html.includes(flowHook)) throw Error('flow hook not found');
+  const body = html.replace(hook, 'window.__VPImpactV3={effect,bind,').replace(flowHook, flowHook + 'oreOutcome,');
   const browser = await chromium.launch({ channel: process.env.PW_CHANNEL });
   try {
     const page = await browser.newPage();
@@ -15,7 +17,7 @@ const FILE = process.env.PAGE || path.join(__dirname, '../index.html');
     await page.addInitScript(() => sessionStorage.setItem('vt.in', '1'));
     await page.goto('http://localhost/', { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => typeof PL !== 'undefined' && window.VPWild?.summon && window.__VPImpactV3?.effect, null, { timeout: 40000 });
-    const rows = await page.evaluate(() => {
+    const rows = await page.evaluate(async () => {
       const out = [], eff = window.__VPImpactV3.effect;
       const t = (name, fn) => { try { const [got, want] = fn(); out.push([JSON.stringify(got) === JSON.stringify(want), name, got, want]); } catch (e) { out.push([false, name, 'threw ' + e.message, '']); } };
       const ev = (kind, h, x = {}) => ({ kind, id: 'e' + Math.random(), match: { w: 2, h }, ...x });
@@ -33,10 +35,14 @@ const FILE = process.env.PAGE || path.join(__dirname, '../index.html');
 
       // instant death on a wild card shadow (major shadow, might 3): each persona has its own affinity
       t('major: ice on Pascal (weak 3 + might 3) h1 fails', () => [eff(sh(), 's', ev('oreDeadly', 1, { deadlyElem: '빙결' })).deadlyOk, false]);
-      t('major: neutral needs 5 + might 3, h7 fails', () => [eff(sh(), 's', ev('oreDeadly', 7, { deadlyElem: '축복' })).deadlyOk, false]);
+      t('major: neutral needs 5 + might 3, h7 fails', () => [eff(sh(), 's', ev('oreDeadly', 7, { deadlyElem: '핵열' })).deadlyOk, false]);
+      t('major: h7 bless reaches down to Frost Ace (weak)', () => { const s = sh(), r = eff(s, 's', ev('oreDeadly', 7, { deadlyElem: '축복' })); return [[r.deadlyOk, r.index], [true, 2]]; });
       t('major: neutral h8 destroys one persona only', () => { const s = sh(), r = eff(s, 's', ev('oreDeadly', 8, { deadlyElem: '축복' })); return [[r.deadlyOk, s.parts.map(left).map(n => n > 0)], [true, [true, true, true, false, true]]]; });
       t('major: bless h6 on Frost Ace (weak 3 + 3) works', () => { const s = sh(), r = eff(s, 's', ev('oreDeadly', 6, { deadlyElem: '축복' })); return [[r.deadlyOk, left(s.parts[2])], [true, 0]]; });
-      t('major: curse h9 on Pixie (resist 7 + 3) fails', () => [eff(sh(), 's', ev('oreDeadly', 9, { deadlyElem: '주원' })).deadlyOk, false]);
+      t('major: curse h9 on chosen Pixie (resist 7 + 3) fails', () => [eff(sh(), 's', ev('oreDeadly', 9, { deadlyElem: '주원', hitPart: 4 })).deadlyOk, false]);
+      t('major: any intact part at or below the height can be chosen', () => { const s = sh(), r = eff(s, 's', ev('oreDeadly', 8, { deadlyElem: '핵열', hitPart: 0 })); return [[r.deadlyOk, r.index, s.parts.map(left).map(n => n > 0)], [true, 0, [false, true, true, true, true]]]; });
+      t('major: a part above the height can not be chosen', () => { const s = sh({ power: 1 }), r = eff(s, 's', ev('oreDeadly', 6, { deadlyElem: '핵열', hitPart: 4 })); return [[r.deadlyOk, r.index < 4, left(s.parts[4]) > 0], [true, true, true]]; });
+      t('major: each unique gimmick on the part adds 1 recoil', () => { const s = sh(); s.parts[3].q += ', 기믹: 가, 기믹: 나, 기믹: 가'; return [eff(s, 's', ev('oreDeadly', 8, { deadlyElem: '축복', hitPart: 3 })).recoil, 10]; });
       t('major: recoil = (might + 1) x hit locations', () => [eff(sh(), 's', ev('oreDeadly', 8, { deadlyElem: '축복' })).recoil, 8]);
       t('major might 1: physical on Cu Chulainn (resist 7 + 1) h8 works', () => [eff(sh({ power: 1 }), 's', ev('oreDeadly', 8, { deadlyElem: '물리' })).deadlyOk, true]);
       const withUlt = o => { const s = sh(o); s.wildRage = 10; S.gm = { shadows: [s] }; VPWild.summon(s); return s; };
@@ -58,12 +64,17 @@ const FILE = process.env.PAGE || path.join(__dirname, '../index.html');
         t(tag + ': heal revives a broken part', () => { const c = pc(wild), P = sp(c), p = P.parts[0]; p.dmg = partHPMax(P, p); eff(c, 'c', ev('heal', 1, { heal: { part: 0, amount: 2, per: 2, spend: 1 } })); return [partHP(P, p), 1]; });
       }
       t('wild PC: weak slot dies at height 3', () => { const c = pc(true); return [[eff(c, 'c', ev('oreDeadly', 3, { deadlyElem: '축복' })).deadlyOk, hps(c)[0]], [true, 0]]; });
-      t('wild PC: resisting slot survives height 6', () => [eff(pc(true), 'c', ev('oreDeadly', 6, { deadlyElem: '축복' })).deadlyOk, false]);
+      t('wild PC: chosen resisting slot survives height 6', () => [eff(pc(true), 'c', ev('oreDeadly', 6, { deadlyElem: '축복', hitPart: 1 })).deadlyOk, false]);
       t('wild PC: damage and healing survive a spread rebuild', () => { const c = pc(true); eff(c, 'c', ev('oreDeadly', 8, { deadlyElem: '핵열' })); VPWild.sync(c); const a = hps(c)[2]; eff(c, 'c', ev('oreRevive', 5)); VPWild.sync(c); return [[a, hps(c)[2]], [0, 2]]; });
       t('battle flow reads the spread while a deck persona is being edited', () => {
         const c = pc(true), tok = 'c_' + c.id; c.owner = S.settings.userId; c.room = S.settings.room = 'R'; S.chars[c.id] = c; sp(c).down = true; PL.btM = null;
         const r = plBtFind(tok, plBtModel()); const down = r && window.__VP_oreDownState(tok); delete S.chars[c.id]; S.settings.room = ''; PL.btM = null;
         return [[!!r?.P?.wildSpread, c.personas[c.ap].id, down], [true, 'A', true]];
+      });
+      t('ultimate revive: half of max HP + width', () => { const s = withUlt(); s.parts[0].hp = 9; s.parts[0].dmg = 9; eff(s, 's', ev('oreRevive', 5, { reviveHalf: true })); return [left(s.parts[0]), 6]; });
+      t('area dice are halved only for the resisting persona', () => {
+        const hitBy = (elem, part, perPart) => { const s = sh({ wildRedirect: 'off' }); s.parts.forEach(p => { p.hp = 30; p.q = ''; }); return eff(s, 's', ev('oreArea', s.parts[part].lo, { source: { elem, power: 0 }, area: { count: 5, ...(perPart ? { perPart } : {}) } })).dmg; };
+        return [[hitBy('주원', 4, true), hitBy('주원', 3, true), hitBy('주원', 4, false)], [2, 5, 5]];
       });
       const kinds = ['oreCure', 'oreRefresh', 'oreRevoke', 'oreBoostPower', 'oreImmobilize', 'oreInvis', 'oreInduce', 'oreUniqueMove', 'oreSense', 'oreSenseBreak', 'oreFlight', 'oreMastery', 'oreNegotiate', 'oreAttune', 'oreCreateAdv', 'oreRecoil', 'oreDrainReady', 'oreGigantic', 'oreJinx', 'oreNavMark', 'oreNavConsume', 'oreNullify', 'oreOverdrive', 'orePolymorph', 'oreReviveTrack', 'oreSleep', 'oreStand', 'oreDown', 'oreActionEnd', 'oreRoundEnd'];
       for (const k of kinds) t('every effect runs: ' + k, () => {
@@ -72,6 +83,51 @@ const FILE = process.env.PAGE || path.join(__dirname, '../index.html');
         return [[c.personas[0].parts[0].dmg, left(s.parts[5]), s.parts.every(p => Number.isFinite(left(p))), hps(c).every(Number.isFinite)], [0, 1, true, true]];
       });
       t('nullify blocks an attack on a wild PC', () => { const c = pc(true); eff(c, 'c', ev('oreNullify', 5, { nullElem: '화염' })); const r = eff(c, 'c', ev('attack', 5, { source: { elem: '화염', power: 3 } })); return [[r.nullified, hps(c).every((h, i) => h === partHPMax(sp(c), sp(c).parts[i]))], [true, true]]; });
+      // Whole action flow against an in-memory database: uses are spent, kept for the time slot and reset by the GM
+      const ta = async (name, fn) => { try { const [got, want] = await fn(); out.push([JSON.stringify(got) === JSON.stringify(want), name, got, want]); } catch (e) { out.push([false, name, 'threw ' + e.stack, '']); } };
+      const db = {}, snap = v => ({ val: () => v == null ? null : JSON.parse(JSON.stringify(v)) }), who = {};
+      const ref = p => ({ child: k => ref(p ? p + '/' + k : k), once: async () => snap(db[p]), set: async v => { db[p] = v; }, push: async () => {}, on() {}, off() {},
+        transaction: async f => { const n = f(db[p] ?? null); if (n !== undefined) { db[p] = n; if (/combatImpacts/.test(p) && !n.result && n.target) { const o = who[n.target.slice(3)]; n.result = { ...eff(o, n.target[3], { ...n, target: n.target.slice(3) }), saved: true }; } } return { committed: n !== undefined, snapshot: snap(db[p]) }; } });
+      const flow = async (foe, ranks, run) => {
+        const c = pc(true), ore = window.__VP_GMX_ORE.ore, old = [ore.data, FB.ref, S.settings.room, S.gm, PL.tok, PL.gmBoard, PL.room, PL.gmId, S.settings.userId];
+        c.owner = PL.gmId = S.settings.userId = 'tester'; PL.room = 'R'; c.room = S.settings.room = 'R'; S.chars[c.id] = c;
+        c.personas[2].parts[0].traits = [{ id: 'dead', type: '유용', name: '치명적인 힘 (핵열)', ex: ranks ? { '효과 강화': ranks } : {} }]; VPWild.sync(c);
+        const P = sp(c); P.parts.forEach(p => { p.hpAdj += 90; });
+        S.gm = PL.gmBoard = { shadows: [foe], by: 'tester' }; PL.tok = { ['c_' + c.id]: { on: true }, ['s_' + foe.id]: { on: true } }; PL.btM = null;
+        const a0 = { actor: 'c_' + c.id, target: 's_' + foe.id, type: 'useful', label: '치명적인 힘 (핵열)', partIndex: 2, traitIndex: 0, w: 2, h: 10, mods: {}, status: 'ready' };
+        for (const k in db) delete db[k]; let n = 0; const d = { active: true, epoch: 'E1', round: 1, phase: 'resolve', order: [{ id: a0.actor }, { id: a0.target }], actors: {}, queue: [] };
+        ore.data = d; FB.ref = ref(''); who[a0.actor] = c; who[a0.target] = foe; c.personas.forEach(p => { p._vpBattleEpoch = 'E1'; }); foe._vpBattleEpoch = 'E1';
+        const act = (x = {}) => ({ ...a0, id: 'a' + (++n), ...x }), go = a => { d.queue.push(a); PL.btM = null; return window.__VP_ORE_TEST.oreOutcome(a, d); };
+        try { return await run({ c, d, act, go, info: () => window.__VP_oreBridge.deadlyInfo(act()), P }); }
+        finally { delete S.chars[c.id]; [ore.data, FB.ref, S.settings.room, S.gm, PL.tok, PL.gmBoard, PL.room, PL.gmId, S.settings.userId] = old; PL.btM = null; }
+      };
+      const boss = o => { const s = sh(o); s.parts.forEach(p => { p.res = p.weak = ''; }); return s; };
+      await ta('uses: no ranks = one use; failure spends nothing; then exhausted', () => flow(boss({ power: 1 }), 0, async x => {
+        const miss = await x.go(x.act({ h: 5 })), before = x.info().left, r1 = await x.go(x.act()), after = x.info().left, r2 = await x.go(x.act());
+        return [[miss.deadlyOk, before, r1.deadlyOk, after, !!r2.blocked], [false, 1, true, 0, true]]; }));
+      await ta('uses: might 1 boss burns two of three uses', () => flow(boss({ power: 1 }), 2, async x => { const i0 = x.info(); await x.go(x.act()); const i1 = x.info(); return [[i0.max, i0.left, i0.cost, i1.left], [3, 3, 2, 1]]; }));
+      await ta('uses: might 2 boss exhausts ranks x2 in one hit', () => flow(boss({ power: 2 }), 2, async x => { await x.go(x.act()); return [x.info().left, 0]; }));
+      await ta('uses: minor shadow costs one use', () => flow(boss({ greater: false }), 2, async x => { const c = x.info().cost; await x.go(x.act()); return [[c, x.info().left], [1, 2]]; }));
+      await ta('uses: ranks put into height this time are not extra uses', () => flow(boss({ power: 1 }), 2, async x => [window.__VP_oreBridge.deadlyInfo(x.act({ mods: { enhanceH: 2 } })).max, 1]));
+      await ta('uses: retrying the same action is not blocked and not charged twice', () => flow(boss({ power: 1 }), 0, async x => { const a = x.act(), r1 = await x.go(a), r2 = await x.go(a); return [[r1.deadlyOk, r2.deadlyOk, Object.values(x.P.deadlySpent).map(v => v.n)], [true, true, [2]]]; }));
+      await ta('uses: chosen part is destroyed and recoil hits the user', () => flow(boss({ power: 1 }), 0, async x => { const r = await x.go(x.act({ deadlyPart: 0 })), s = S.gm.shadows[0]; return [[r.index, left(s.parts[0]), x.P.parts[2].dmg], [0, 0, r.recoil]]; }));
+      const cfg = v => { WB.data ||= {}; WB.data.wx ||= {}; WB.data.wx.cfg = v; };
+      await ta('uses: kept in a new battle of the same time slot, back in the next slot', () => flow(boss({ power: 1 }), 0, async x => {
+        const old = WB.data?.wx?.cfg; try { cfg({ date: '2026-05-01', time: '10:00' }); await x.go(x.act()); x.d.epoch = 'E2'; eff(x.c, 'c', { kind: 'oreBattleStart', epoch: 'E2' }); const same = x.info().left; cfg({ date: '2026-05-01', time: '19:00' }); return [[same, x.info().left], [0, 1]]; } finally { if (WB.data?.wx) WB.data.wx.cfg = old || {}; } }));
+      await ta('uses: without a game date every battle starts fresh', () => flow(boss({ power: 1 }), 0, async x => { const old = WB.data?.wx?.cfg; try { cfg({}); await x.go(x.act()); const now = x.info().left; x.d.epoch = 'E2'; return [[now, x.info().left], [0, 1]]; } finally { if (WB.data?.wx) WB.data.wx.cfg = old || {}; } }));
+      await ta('uses: GM reset', () => flow(boss({ power: 1 }), 0, async x => { await x.go(x.act()); const k = x.info(); eff(x.c, 'c', ev('oreDeadlyReset', 1, { epoch: 'E1', deadlyUse: { key: k.key } })); return [[k.left, x.info().left], [0, 1]]; }));
+      await ta('area attack flow marks wild shadows for per-persona resistance', () => flow(sh(), 0, async x => {
+        x.c.personas[2].parts[0].traits = [{ id: 'ar', type: '공격', name: '', elem: '주원', ex: { '범위': 6 } }]; VPWild.sync(x.c); PL.btM = null;
+        await x.go(x.act({ type: 'attack', label: '공격', w: 3 })); const e = Object.entries(db).filter(([k, v]) => /ore_area_/.test(k) && v.kind === 'oreArea').map(([, v]) => v);
+        return [[e.length > 0, e.every(v => v.area.perPart === true), e.reduce((n, v) => n + v.area.count, 0)], [true, true, 8]]; }));
+      await ta('ultimate persona revives with the half-HP rule', () => flow(withUlt(), 0, async x => {
+        const s = S.gm.shadows.find(v => 's_' + v.id === x.act().target); s.parts[1].hp = 10; s.parts[1].dmg = 10; const i = s.parts.findIndex(p => p.wildUlt), tr = parseQualities(s.parts[i].q).traits, ti = tr.findIndex(v => /부활/.test(v.name));
+        await x.go(x.act({ actor: x.act().target, label: '부활', partIndex: i, traitIndex: ti, w: 3 })); return [left(s.parts[1]), 8]; }));
+      await ta('affinity table: one row per persona, without the ultimate persona; unscanned cells stay hidden', () => flow(withUlt(), 0, async () => {
+        const box = document.createElement('div'); box.innerHTML = plBattleHTML(); const rows = [...box.querySelectorAll('.aff-foes .aff-sub')], main = box.querySelector('.aff-foes .aff-row:not(.aff-sub)');
+        const mine = box.querySelectorAll('.aff-allies .aff-sub').length, marks = rows.map(r => r.querySelectorAll('.av.weak,.av.res').length > 0);
+        PL.gmId = 'someone else'; box.innerHTML = plBattleHTML(); const hidden = box.querySelectorAll('.aff-foes .av.weak,.aff-foes .av.res').length;
+        return [[rows.length, marks.every(Boolean), main.querySelectorAll('.av').length, mine, hidden], [5, true, 0, 3, 0]]; }));
       return out;
     });
     const bad = rows.filter(r => !r[0]);

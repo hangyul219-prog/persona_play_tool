@@ -29842,8 +29842,8 @@ html[data-theme="p5"] #vpMenu .p5-pap{position:absolute;left:50%;top:-30vh;width
 html[data-theme="p5"] #vpMenu .p5-pap svg{display:block;width:100%;height:100%}
 html[data-theme="p5"] #vpMenu .p5-ink{position:absolute;left:50%;top:-10vh;width:200vh;height:120vh;margin-left:-100vh;pointer-events:none;transform-origin:100vh 60vh}
 html[data-theme="p5"] #vpMenu .p5-ink svg{display:block;width:100%;height:100%}
-html[data-theme="p5"] #vpMenu .p5-ttl{position:absolute;left:calc(50% + 25vh);top:59vh;font-size:clamp(9vh,27vw - 11vh,19.5vh);transform:rotate(-9deg);transform-origin:0 100%;pointer-events:none;--g:#d1d1d1}
-html[data-theme="p5"] #vpMenu :is(.p5-tip,.p5-keys){position:absolute;margin:0;left:calc(50% + 27vh);white-space:nowrap;pointer-events:none;font-family:'Noto Sans KR',sans-serif;font-weight:900;color:#fff}
+html[data-theme="p5"] #vpMenu .p5-ttl{position:absolute;left:calc(50% + 21.5vh);top:59vh;font-size:clamp(9vh,27vw - 11vh,19.5vh);transform:rotate(-9deg);transform-origin:0 100%;pointer-events:none;--g:#d1d1d1}
+html[data-theme="p5"] #vpMenu :is(.p5-tip,.p5-keys){position:absolute;margin:0;left:calc(50% + 22vh);white-space:nowrap;pointer-events:none;font-family:'Noto Sans KR',sans-serif;font-weight:900;color:#fff}
 html[data-theme="p5"] #vpMenu .p5-tip{top:87vh;padding:1vh 3vh 1.1vh 2.4vh;font-size:max(13px,2.5vh);line-height:1.25;background:#000;transform:rotate(-4deg);transform-origin:0 50%;clip-path:polygon(0 12%,22% 0,61% 7%,100% 0,98.6% 46%,100% 92%,70% 100%,31% 93%,1.2% 100%)}
 html[data-theme="p5"] #vpMenu .p5-keys{top:94vh;padding:.3vh 1.6vh;font-size:max(12px,1.9vh);background:#000}
 html[data-theme="p5"] #vpMenu .p5-keys kbd{margin:0 .45em 0 0;padding:0 .45em;font:inherit;font-size:.88em;color:#000;background:#fff}
@@ -30019,14 +30019,14 @@ function p5Torn(pts,amp,seed,step){const r=p5Rnd(seed);r();const o=[];pts.forEac
     for(let k=1;k<m;k++){const t=(k+r()*.7-.35)/m,d=(r()*2-1)*amp*(r()<.14?2.4:1);o.push([x+(X-x)*t-(Y-y)/L*d,y+(Y-y)*t+(X-x)/L*d])}});return o}
 let p5Paper='';
 /* the lightning bolt's corners, in vh; x = 0 is the middle of the screen */
-const P5BOLT=[[-1,-30],[53,-30],[29,36],[69,29],[23,130],[-35,130],[-17,69],[-37,74]];
+const P5BOLT=[[-1,-30],[44,-30],[20,36],[58,29],[14,130],[-35,130],[-17,69],[-37,74]];
 /* everything that stands still behind the labels, in one picture. Units are vh, x = 0 is the middle of the screen. The star paper only shows at the right edge; between it and
    the items lies p5Ink. The star paper is see-through: the reddened game goes on moving behind it */
 function p5Star(){if(p5Paper)return p5Paper;const r=p5Rnd(4711);let g='';const P=a=>a.map(q=>q[0].toFixed(1)+','+q[1].toFixed(1)).join(' ');const cells=[];
   for(let x=30;x<280;x+=27)for(let y=-25;y<135;y+=27)cells.push([x+r()*18-9,y+r()*18-9,r()]);cells.sort((a,b)=>a[2]-b[2]);
   for(const[x,y]of cells){const R=19+r()*15,a=r()*72,c=r()<.35?'#3d3d3d':'#858585',n=3+Math.floor(r()*2);
     for(let k=0;k<n*2;k++){const q=R*(1-k/(n*2));g+=`<polygon fill="${k%2?c:'#000'}" points="${P(Array.from({length:10},(_,i)=>{const z=(a+36*i)*Math.PI/180,e=i%2?q*.5:q;return[x+e*Math.sin(z),y-e*Math.cos(z)]}))}"/>`}}
-  const top=24,bot=10,sheet=`<clipPath id="p5pc"><polygon points="${P(p5Torn([[top,-30],[280,-30],[280,130],[bot,130]],.8,37,2.2))}"/></clipPath><mask id="p5mk" maskUnits="userSpaceOnUse" x="-60" y="-30" width="340" height="160"><g clip-path="url(#p5pc)">${g}</g><polygon points="${P(P5BOLT)}"/></mask><linearGradient id="p5fd"><stop offset=".26" stop-color="#fff" stop-opacity=".46"/><stop offset=".52" stop-color="#fff" stop-opacity=".1"/></linearGradient><path fill="url(#p5fd)" mask="url(#p5mk)" d="M-60-30H280V130H-60Z"/>`;/* only the grey lines are printed (the drawing is a mask), never over the bolt and fading away from it: the game shows in full everywhere else */
+  const top=18,bot=4,sheet=`<clipPath id="p5pc"><polygon points="${P(p5Torn([[top,-30],[280,-30],[280,130],[bot,130]],.8,37,2.2))}"/></clipPath><mask id="p5mk" maskUnits="userSpaceOnUse" x="-60" y="-30" width="340" height="160"><g clip-path="url(#p5pc)">${g}</g><polygon points="${P(P5BOLT)}"/></mask><linearGradient id="p5fd"><stop offset=".26" stop-color="#fff" stop-opacity=".46"/><stop offset=".52" stop-color="#fff" stop-opacity=".1"/></linearGradient><path fill="url(#p5fd)" mask="url(#p5mk)" d="M-60-30H280V130H-60Z"/>`;/* only the grey lines are printed (the drawing is a mask), never over the bolt and fading away from it: the game shows in full everywhere else */
   return p5Paper=`<svg viewBox="-60 -30 340 160" aria-hidden="true">${sheet}</svg>`}
 /* the calm black ground behind the items is one lightning bolt: from the top it runs down a little to the left, kinks right, passes behind a part of MENU and goes on down.
    It is dark glass, not a wall: the game stays visible through it, the labels bring their own black plates.

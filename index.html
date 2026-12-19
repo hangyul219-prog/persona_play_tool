@@ -5270,7 +5270,7 @@ const AOA_VFX=Object.freeze({impact01:"data:image/avif;base64,AAAAIGZ0eXBhdmlmAA
       `<div class="cm-act-empty">${shadow?'등록된 섀도 능력이 없어.':'선택 가능한 페르소나 행동이 아직 없어.'}</div>`;
     const ruleHtml=acts.rule.map(a=>actionButtonHtml(a,selected?.key===a.key,shadow)).join('');
     return `<div class="cm-actions">`+
-      `<section class="cm-act-sec"><div class="cm-act-hd"><span>${shadow?'SHADOW ACTION':'PERSONA ACTION'}</span><small>${escHtml(pName)}</small></div><div class="cm-act-grid">${personaHtml}</div></section>`+
+      `<section class="cm-act-sec"><div class="cm-act-hd"><span>${shadow?'SHADOW ACTION':'PERSONA ACTION'}</span><small>${escHtml(pName)}</small>${shadow?'':(window.VPWild?.actBtn?.()||'')}</div><div class="cm-act-grid">${personaHtml}</div></section>`+
       `<section class="cm-act-sec"><div class="cm-act-hd"><span>RULEBOOK</span><small>기본 행동</small></div><div class="cm-rule-grid">${ruleHtml}</div></section></div>`;
   }
   plBtCmdHTML=function(M){
@@ -6493,7 +6493,7 @@ function consume(obj,keys,stamps){
 }
 function takeDamage(c,who,index,amount,feedback=amount){
   if(who==='h')return humanDamage(c,index,amount);const obj=objFor(c,who),ps=safeParts(obj.parts);
-  if(who==='c')feedbackDamage(c,obj,index,feedback);let left=Math.max(0,Math.floor(amount)),actual=0;
+  if(who==='c'&&!obj.wildSpread)feedbackDamage(c,obj,index,feedback);let left=Math.max(0,Math.floor(amount)),actual=0;
   const order=[index];for(let d=1;d<ps.length;d++){if(index-d>=0)order.push(index-d);if(index+d<ps.length)order.push(index+d);}
   for(const i of order){
     const p=ps[i];if(!p||left<=0)continue;
@@ -6502,6 +6502,7 @@ function takeDamage(c,who,index,amount,feedback=amount){
     const used=Math.min(Math.max(0,hp(obj,p,who)),left);p.dmg=number(p.dmg)+used;left-=used;actual+=used;
 
     if(who==='c'&&before>0&&hp(obj,p,who)<=0){
+      if(obj.wildSpread)try{window.VPWild?.feedback?.(c,obj,p,amount)}catch(err){console.warn('wild feedback',err)}
       const st=statOfHeight(ranges(obj)[i].lo);c.statDmg||={};const sd=c.statDmg[st]||={s:0,x:0};
       if(c.stats&&Object.prototype.hasOwnProperty.call(c.stats,st)){sd.x=Math.min(number(c.stats[st]),number(sd.x)+1);sd.s=Math.min(number(sd.s),Math.max(0,number(c.stats[st])-number(sd.x)));}
     }
@@ -6585,8 +6586,10 @@ function hit(c,who,e){
   }
   const obj=objFor(c,who),ps=safeParts(obj?.parts),w=number(e.match?.w),h=number(e.match?.h);
   if(!ps.length||w<(e.single?1:2)||h<1||h>10)throw Error('피격 부위 또는 성공 세트의 폭·높이가 올바르지 않아');
-  const index=Number.isInteger(e.tiltPart)?e.tiltPart:Number.isInteger(e.hitPart)?e.hitPart:targetIndex(obj,who,h);if(index<0||index>=ps.length)throw Error('피격 높이에 해당하는 부위가 없어');
+  let index=Number.isInteger(e.tiltPart)?e.tiltPart:Number.isInteger(e.hitPart)?e.hitPart:targetIndex(obj,who,h);if(index<0||index>=ps.length)throw Error('피격 높이에 해당하는 부위가 없어');
   if(e.called){const rs=who==='c'?ranges(obj):ps.map(p=>({lo:p.lo,hi:p.hi}));if(!rs[index]||h<rs[index].lo)throw Error('부위 지정 공격의 최소 높이에 미달했어');}
+  // 와일드 카드: 비활성 슬롯이 맞으면 활성(선언한/주) 페르소나가 대신 받을 수 있다 (부록 C · 부록 B 규칙 3)
+  let wildNote='';if(!Number.isInteger(e.tiltPart)&&!Number.isInteger(e.hitPart)&&window.VPWild){try{const r=window.VPWild.redirect(c,who,obj,index,e);if(r&&Number.isInteger(r.index)&&r.index>=0&&r.index<ps.length&&r.index!==index){index=r.index;wildNote=r.note||'';}}catch(err){console.warn('wild redirect',err)}}
   const p=ps[index],elem=(elOf(e.source?.elem)||{}).k||String(e.source?.elem||'물리');
   if(obj.nullify&&obj.nullify.charges>0&&(obj.nullify.elem===elem||obj.nullify.elem==='전체')){
     obj.nullify.charges=Math.max(0,number(obj.nullify.charges)-1);
@@ -6594,7 +6597,7 @@ function hit(c,who,e){
     const beforeN=Math.max(0,hp(obj,p,who));
     return {kind:'attack',name:p.name||'부위',index,dmg:0,actual:0,splash:0,before:beforeN,after:beforeN,aff:'',tough:0,base:0,brokenParts:[],ailApplied:false,ail:'',blocked:true,nullified:true,damageInfo:{labels:[`🛡 무효화(${elem}): 공격 완전 취소!`],element:elem,base:0,tough:0,aff:''},revealed:[]};
   }
-  let aff=obj.polymorph?.rounds>0?'':((who==='c'?obj.aff:plAffS(obj))?.[elem]||'');
+  let aff=obj.polymorph?.rounds>0?'':(((window.VPWild?.affMap?.(obj,who,p))||(who==='c'?obj.aff:plAffS(obj)))?.[elem]||'');
   if(!obj.polymorph?.rounds&&obj.attune&&obj.attune.hits>0&&obj.attune.elem===elem){
     if(obj.attune.dir==='weak'){aff=aff==='res'?'':(aff===''?'weak':aff);}
     else if(obj.attune.dir==='res'){aff=aff==='weak'?'':(aff===''?'res':aff);}
@@ -6606,7 +6609,7 @@ function hit(c,who,e){
   const tilt=Number.isInteger(e.tiltPart);if(tilt){const traits=who==='c'?p.traits||[]:parseQualities(p.q||'').traits||[];if(hp(obj,p,who)<=0||!traits.some(t=>t.type==='방어'&&!t.sac))throw Error('판세를 기울일 수 있는 온전한 방어 부위를 선택해 줘');}
   const radial=['oreArea','oreCounter'].includes(e.kind),baseTough=(who==='c'?number(p.pex?.['강인함']):number(parseQualities(p.q||'').pex?.['강인함']))+(obj.gigantic?.rounds>0?number(obj.gigantic.bonus):0)+(obj.polymorph?.rounds>0&&obj.polymorph.immobile?2:0);
   const o=damageFor({single:!!e.single,width:w,power:e.source?.power,critical:e.criticalDamage,tough:hp(obj,p,who)>0?baseTough:0,aff,elem,radial,count:e.area?.count,ignoreTough:e.area?.ignoreTough,raku:number((e.targetBuffs||obj.buffs)?.['라쿠카쟈'])>0,rakunda:number((e.targetBuffs||obj.buffs)?.['라쿤다'])>0,frozen:elem==='물리'&&obj.ailment==='동결',tilt});
-  const info=damageInfo({single:!!e.single,width:w,power:e.source?.power,critical:e.criticalDamage,tough:hp(obj,p,who)>0?baseTough:0,aff,elem,radial,count:e.area?.count,ignoreTough:e.area?.ignoreTough,raku:number((e.targetBuffs||obj.buffs)?.['라쿠카쟈'])>0,rakunda:number((e.targetBuffs||obj.buffs)?.['라쿤다'])>0,frozen:elem==='물리'&&obj.ailment==='동결',tilt},e,rawAff);
+  const info=damageInfo({single:!!e.single,width:w,power:e.source?.power,critical:e.criticalDamage,tough:hp(obj,p,who)>0?baseTough:0,aff,elem,radial,count:e.area?.count,ignoreTough:e.area?.ignoreTough,raku:number((e.targetBuffs||obj.buffs)?.['라쿠카쟈'])>0,rakunda:number((e.targetBuffs||obj.buffs)?.['라쿤다'])>0,frozen:elem==='물리'&&obj.ailment==='동결',tilt},e,rawAff);if(wildNote)info.labels.unshift(wildNote);
   const before=Math.max(0,hp(obj,p,who)),beforeParts=ps.map(p=>hp(obj,p,who)),actual=takeDamage(c,who,index,o.dmg,damageFor({single:!!e.single,width:w,power:e.source?.power,critical:e.criticalDamage,aff:o.aff,elem,radial,count:e.area?.count,rakunda:number((e.targetBuffs||obj.buffs)?.['라쿤다'])>0,frozen:elem==='물리'&&obj.ailment==='동결'}).dmg),brokenParts=[];
   if(o.dmg>0&&obj.sleep?.rounds>0){obj.sleep=null;info.labels.push('💤 피격으로 수면 해제');}
   const splash=Math.min(Math.max(0,number(e.splash)),o.dmg),near=[index-1,index+1].find(i=>ps[i]&&hp(obj,ps[i],who)>0)??[index-1,index+1].find(i=>ps[i]);let splashActual=0;if(splash&&near!=null)splashActual=takeDamage(c,who,near,splash,splash);
@@ -14013,6 +14016,7 @@ html[data-theme=p5] .vr .vr-bubble .vr-more{--mm:var(--vrx-p5m);--mc:#d4192a;rig
      if(!order.length)return {t:'⏳ 참가자 없음 · 토큰 배치',a:'plMapSet',k:'wait'};
      if(!order.some(o=>isSh(o.id))&&!Object.keys(d.actors||{}).length)return {t:'🏁 적 전멸 · 전투 종료',a:'vgxEndWin',k:'go',sub:'남은 적이 없어요 · 증원이 있으면 토큰을 배치해요'};
      const left=order.filter(o=>!d.actors?.[o.id]),ls=left.filter(o=>isSh(o.id)),lp=left.filter(o=>!isSh(o.id));
+     const wildMain=window.VPWild?.pendingMain?.(d);if(wildMain)return wildMain;
      if(ls.length)return {t:`👹 섀도 선언 ${ls.length}`,a:'vgxDeclare',k:'go',sub:'추천 · 지난 행동 반복 · 대기'};
      if(lp.length)return {t:'⏳ 선언 대기 · '+lp.map(o=>o.name||nm(o.id)).join(', '),a:'vgxWhy',k:'wait',why:'플레이어가 행동을 선언하는 중이에요. 자리를 비운 사람은 ⋯ › 대기 선언으로 넘길 수 있어요.'};
      return {t:'▶ 굴림 단계로',a:'oreAdvance',k:'go'};
@@ -18765,10 +18769,11 @@ A.rApply=function(){const post=R.post,c=typeof C==='function'?C():null;if(post?.
     ${pImg(s.arcImg)?`<img src="${esc(pImg(s.arcImg))}" alt="">`:''}<span class="small">아르카나 이미지</span>${imgBtns('arcImg',s.arcImg,id)}</div>
    <div class="vp-ed-g">${txt('이름','name',s.name)}<label class="f"><span>아르카나</span><input type="text" list="vpArcDL" maxlength="24" ${attr('arcana')} value="${esc(s.arcana||'')}" style="max-width:none"></label>
     ${txt('내성','res',s.res,'예: 화염, 빙결')}${txt('약점','weak',s.weak,'예: 질풍')}${txt('가장 좋아하는 것','fav',s.fav,'','full')}</div>
-   <div class="vp-ed-n">${num('AP','ap',s.ap,0,99)}${num('권능','power',s.power,0,99)}${num('어썸','awesome',s.awesome,0,99)}<label class="chk" style="align-self:end"><input type="checkbox" ${attr('greater')} ${s.greater?'checked':''}> 상급 섀도</label></div>
+   <div class="vp-ed-n">${num('AP','ap',s.ap,0,99)}${num('권능','power',s.power,0,99)}${num('어썸','awesome',s.awesome,0,99)}<label class="chk" style="align-self:end"><input type="checkbox" ${attr('greater')} ${s.greater?'checked':''}> 상급 섀도</label><label class="chk" style="align-self:end" title="부록 B: 부위 = 페르소나, 부위마다 내성·약점, 라운드마다 주 페르소나"><input type="checkbox" ${attr('wildCard')} ${s.wildCard?'checked':''}> 🃏 와일드 카드</label></div>
+   ${s.wildCard?`<div class="vpw-note small" style="margin-bottom:6px">🃏 와일드 카드: 부위마다 내성·약점을 적어 주세요(비워 두면 섀도 공통값). 주 페르소나는 라운드마다 어썸 x1을 얻고, 다른 부위를 향한 공격을 대신 받을 수 있어요.${window.VPWild?.mainButtons?.(s)||''}<label class="f" style="margin-top:6px"><span>보조 페르소나가 맞으면</span><select ${attr('wildRedirect')}>${[['smart','유리한 쪽 자동'],['always','항상 주 페르소나가 대신'],['off','맞은 부위가 그대로']].map(([v,l])=>`<option value="${v}" ${(s.wildRedirect||'smart')===v?'selected':''}>${l}</option>`).join('')}</select></label></div>`:''}
    <div class="vp-ed-g">${area('전술','tactics',s.tactics,2)}${area('추가 규칙 · 기믹','extra',s.extra,3)}${area('메모','notes',s.notes,2)}</div>
    <div class="row" style="margin-bottom:6px"><b class="small">부위</b>${miss.length?`<span class="small warn">높이 ${miss.join(', ')}에 부위가 없습니다</span>`:''}<button class="btn xs right" data-a="vpPartAdd" data-v="${esc(id)}">＋ 부위 추가</button></div>
-   ${s.parts.map((p,i)=>`<div class="vp-ed-p" style="--pc:${PCOLORS[i%10]}"><div class="vp-ed-pg">${txt('이름',`parts.${i}.name`,p.name)}${num('시작 높이',`parts.${i}.lo`,p.lo,1,10)}${num('끝 높이',`parts.${i}.hi`,p.hi,1,10)}${num('주사위',`parts.${i}.dice`,p.dice,0,30)}${num('HP',`parts.${i}.hp`,p.hp,1,999)}${num('두뇌',`parts.${i}.brains`,p.brains,0,30,1)}<button class="btn xs danger" data-a="vpPartDel" data-v="${esc(id)}" data-i="${i}" ${s.parts.length<2?'disabled':''} aria-label="${esc(p.name||'부위')} 삭제">✕</button></div>${txt('특성',`parts.${i}.q`,p.q,'예: 공격(물리), 방어')}</div>`).join('')}`,foot:`<button class="btn pri" data-a="mClose">완료</button>`};
+   ${s.parts.map((p,i)=>`<div class="vp-ed-p" style="--pc:${PCOLORS[i%10]}"><div class="vp-ed-pg">${txt('이름',`parts.${i}.name`,p.name)}${num('시작 높이',`parts.${i}.lo`,p.lo,1,10)}${num('끝 높이',`parts.${i}.hi`,p.hi,1,10)}${num('주사위',`parts.${i}.dice`,p.dice,0,30)}${num('HP',`parts.${i}.hp`,p.hp,1,999)}${num('두뇌',`parts.${i}.brains`,p.brains,0,30,1)}<button class="btn xs danger" data-a="vpPartDel" data-v="${esc(id)}" data-i="${i}" ${s.parts.length<2?'disabled':''} aria-label="${esc(p.name||'부위')} 삭제">✕</button></div>${txt('특성',`parts.${i}.q`,p.q,'예: 공격(물리), 방어')}${s.wildCard?`<div class="vp-ed-g">${txt('이 페르소나 내성',`parts.${i}.res`,p.res,'예: 화염')}${txt('이 페르소나 약점',`parts.${i}.weak`,p.weak,'예: 빙결')}</div>`:''}</div>`).join('')}`,foot:`<button class="btn pri" data-a="mClose">완료</button>`};
  }
  const saveSoon=()=>{clearTimeout(UI.gT);UI.gT=setTimeout(()=>{gmSave();rerender()},400)};
  const commit=()=>{gmSave();drawModal();rerender()};
@@ -38395,4 +38400,339 @@ function conHook(){const el=document.getElementById('vgxCon');if(!el)return;cons
 setInterval(()=>{try{conHook()}catch(_){}},900);
 try{place()}catch(e){console.warn('vwb',e)}
 })();
-</script><!--/vwb--></body> </html> 
+</script><!--/vwb--><script id="vp-wildcard">
+/* VELVET WILD CARD — 부록 C 와일드 카드(플레이어 스프레드) + 부록 B '와일드 카드' 섀도(GM).
+   플레이어: 덱의 페르소나를 스프레드 슬롯에 장착하면, 전투용 '스프레드 페르소나'(wildSpread)가 자동으로 만들어진다.
+   슬롯 = 피격 부위. 주사위·HP = 슬롯 + 장착 페르소나, 내성·약점은 슬롯마다 다르다.
+   GM: 섀도에 와일드 카드를 켜면 부위(=페르소나)마다 내성·약점을 따로 두고, 라운드마다 주 페르소나를 고른다. */
+(()=>{
+'use strict';
+if(typeof S==='undefined'||typeof A==='undefined')return;
+const N=v=>Number.isFinite(+v)?+v:0;
+const H=v=>String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+const SUM=a=>a.reduce((x,y)=>x+(+y||0),0);
+const nid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-3);
+/* 부록 C 표 */
+const GRADE={base:{d:3,hp:2,l:'기본'},core:{d:3,hp:2,l:'핵심'},E:{d:4,hp:3,rel:1,l:'E'},D:{d:5,hp:4,rel:2,l:'D'},C:{d:6,hp:5,rel:3,l:'C'},B:{d:7,hp:6,rel:4,l:'B'},A:{d:7,hp:7,rel:5,ex:1,l:'A'}};
+const GRADES=['base','E','D','C','B','A'];
+const slotStat=h=>{h=Math.max(1,N(h));return h===1?{d:0,hp:1}:h===2?{d:2,hp:2}:h===3?{d:5,hp:3}:h===4?{d:7,hp:4}:{d:9+2*(h-5),hp:h}};
+const WUI={edit:'',modal:false};
+const PLAYM=!!window.VELVET_PLAY;
+
+/* ---------- 데이터 ---------- */
+const W=c=>c&&c.wild&&c.wild.on?c.wild:null;
+const spreadIdx=c=>(c?.personas||[]).findIndex(p=>p&&p.wildSpread);
+const deck=c=>(c?.personas||[]).filter(p=>p&&!p.wildSpread);
+const pOf=(c,id)=>id?deck(c).find(p=>p.id===id):null;
+const gradeKey=P=>P?.wild?.core?'core':GRADE[P?.wild?.grade]?P.wild.grade:'base';
+const lvCap=P=>P?.wild?.core?5:3;
+const lvOf=P=>Math.max(0,Math.min(N(P?.level),lvCap(P)));
+function traitsOf(P){return (P?.parts||[]).flatMap(p=>p.traits||[]).filter(t=>t&&!t.sac);}
+function pexOf(P){const o={};(P?.parts||[]).forEach(p=>Object.entries(p.pex||{}).forEach(([k,v])=>{if(N(v))o[k]=N(o[k])+N(v)}));return o;}
+const cost=t=>typeof traitCost==='function'?traitCost(t):SUM(Object.values(t.ex||{}));
+function wpCost(P){const ts=traitsOf(P);return Math.max(0,ts.length-1)+SUM(ts.map(cost))+SUM(Object.values(pexOf(P)));}
+/* 무료: 특성 1개(비용 계산에서 이미 빠짐) + 아르카나 추가 효과 1랭크(A등급 +1) · 광대는 특성 1개 더 */
+function wpCredit(P){
+  const ts=traitsOf(P),g=GRADE[gradeKey(P)];
+  const exr=SUM(ts.map(t=>SUM(Object.values(t.ex||{}))))+SUM(Object.values(pexOf(P)));
+  const fool=(typeof arcRen==='function'?arcRen(P.arcana):P.arcana)==='광대'&&ts.length>=2?1:0;
+  return Math.min(exr,1+(g.ex||0))+fool;
+}
+const wpDice=P=>GRADE[gradeKey(P)].d+lvOf(P)+wpCredit(P)-wpCost(P);
+const wpHP=P=>GRADE[gradeKey(P)].hp+lvOf(P);
+function ensure(c){
+  const w=c.wild||={};w.on=!!w.on;w.redirect||='smart';
+  if(!Array.isArray(w.slots))w.slots=Object.values(w.slots||{});
+  if(!w.slots.length)w.slots=[2,3,3,2].map(h=>({id:nid(),hits:h,pid:''}));
+  w.slots.forEach(s=>{s.id||=nid();s.hits=Math.max(1,N(s.hits)||1);s.pid=s.pid||''});
+  deck(c).forEach(P=>{P.wild||={};P.wild.grade=GRADE[P.wild.grade]&&P.wild.grade!=='core'?P.wild.grade:'base';P.wild.dmg=N(P.wild.dmg)});
+  return w;
+}
+function mergedPart(c,slot,prev){
+  const P=pOf(c,slot.pid),st=slotStat(slot.hits),hits=Math.max(1,N(slot.hits));
+  const part={id:slot.id,name:P?(P.name||'이름 없는 페르소나'):'빈 슬롯',hits,traits:P?JSON.parse(JSON.stringify(traitsOf(P))):[],pex:P?pexOf(P):{},
+    diceAdj:0,hpAdj:0,dmg:0,over:0,note:'',wildSlot:true,wildPid:P?.id||'',wildArc:P?(typeof arcRen==='function'?arcRen(P.arcana):P.arcana)||'':'',aff:P?{...(P.aff||{})}:{}};
+  const pc=typeof partCost==='function'?partCost(part):0;
+  part.diceAdj=st.d+(P?wpDice(P):0)-hits*3+pc;
+  part.hpAdj=st.hp+(P?wpHP(P):0)-(2+hits);
+  if(prev)for(const k of Object.keys(prev))if(!(k in part))part[k]=prev[k];
+  /* 피해 이월: 같은 페르소나면 그대로, 교체되면 슬롯 HP만큼 슬롯에 남기고 나머지는 덱으로 (부록 C '피해 입은 페르소나 교체하기') */
+  if(prev&&prev.wildPid===part.wildPid){part.dmg=N(prev.dmg);part.over=N(prev.over);}
+  else{
+    let carry=0;
+    if(prev){const out=pOf(c,prev.wildPid),keep=Math.min(N(prev.dmg),slotStat(prev.hits).hp);carry=keep;if(out){out.wild||={};out.wild.dmg=N(out.wild.dmg)+Math.max(0,N(prev.dmg)-keep);}}
+    if(P){P.wild||={};carry+=N(P.wild.dmg);P.wild.dmg=0;}
+    part.dmg=carry;
+  }
+  return part;
+}
+/* 스프레드 페르소나를 슬롯·덱에서 다시 만든다. 바뀐 게 있으면 true */
+function sync(c){
+  if(!c)return false;const w=W(c);if(!w)return false;ensure(c);
+  let si=spreadIdx(c);
+  const before=si>=0?JSON.stringify(c.personas[si]):'';
+  if(si<0){const P=typeof blankPersona==='function'?blankPersona(3):{id:nid(),aff:{},buffs:{},parts:[]};Object.assign(P,{name:'와일드 카드 스프레드',wildSpread:true,parts:[]});c.personas.push(P);si=c.personas.length-1;}
+  const SP=c.personas[si];SP.wildSpread=true;SP.model=3;SP.evolved=false;SP.level=0;SP.aff={};SP.arcana=SP.arcana||c.info?.arcana||'';SP.name=SP.name||'와일드 카드 스프레드';
+  const old=new Map((SP.parts||[]).map(p=>[p.id,p]));
+  SP.parts=w.slots.map(s=>mergedPart(c,s,old.get(s.id)));
+  for(const [id,p] of old)if(!w.slots.some(s=>s.id===id)){const out=pOf(c,p.wildPid);if(out){out.wild||={};out.wild.dmg=N(out.wild.dmg)+N(p.dmg);}}
+  if(!SP.parts.length)SP.parts=[mergedPart(c,{id:nid(),hits:10,pid:''})];
+  return JSON.stringify(SP)!==before;
+}
+function snap(c){
+  if(!W(c))return false;const si=spreadIdx(c);if(si<0)return false;
+  if(WUI.edit&&(S.tab==='persona'||WUI.modal)&&c.personas[c.ap]?.id===WUI.edit)return false;
+  WUI.edit='';if(c.ap!==si){c.ap=si;return true}return false;
+}
+function checks(c){
+  const w=W(c),out=[];if(!w)return out;
+  const sl=w.slots,tot=SUM(sl.map(s=>s.hits));
+  if(sl.length<3||sl.length>6)out.push(['b',`슬롯은 3~6개여야 해요 (지금 ${sl.length}개)`]);
+  if(tot!==10)out.push(['b',`슬롯 피격 번호 합계가 ${tot}이에요 (정확히 10)`]);
+  const used={};sl.forEach((s,i)=>{if(!s.pid){out.push(['w',`슬롯 ${i+1}이 비어 있어요`]);return}if(used[s.pid])out.push(['b',`같은 페르소나가 슬롯 ${used[s.pid]}·${i+1}에 함께 들어 있어요`]);used[s.pid]=i+1;
+    const P=pOf(c,s.pid);if(!P)return;const st=slotStat(s.hits),d=wpDice(P);
+    if(st.d+d>10)out.push(['b',`${P.name||'페르소나'}: 슬롯 ${st.d}d + 페르소나 ${d}d = ${st.d+d}d (10d 초과 장착 불가)`]);
+    if(d<0)out.push(['b',`${P.name||'페르소나'}: 특성·추가 효과가 등급 주사위를 넘어요 (${d}d)`]);
+    if(N(P.level)>lvCap(P))out.push(['w',`${P.name||'페르소나'}: 레벨 상한 ${lvCap(P)} (초과분은 보류)`]);
+    if(s.hits>5)out.push(['w',`슬롯 ${i+1}: 룰북 표는 5칸까지예요`]);});
+  const cores=deck(c).filter(P=>P.wild?.core);
+  if(!cores.length)out.push(['w','핵심 페르소나를 정해 주세요 (자신의 아르카나, 최대 레벨 5)']);
+  if(cores.length>1)out.push(['b','핵심 페르소나는 하나뿐이에요']);
+  const core=cores[0];if(core){const at=sl.find(s=>s.pid===core.id),mx=Math.max(...sl.map(s=>s.hits));
+    if(!at)out.push(['w','핵심 페르소나가 스프레드에 없어요']);else if(at.hits<mx)out.push(['b','핵심 페르소나는 가장 큰 슬롯에 있어야 해요']);
+    const arc=c.info?.arcana;if(arc&&core.arcana&&core.arcana!==arc)out.push(['w',`핵심 페르소나 아르카나(${core.arcana})가 캐릭터(${arc})와 달라요`]);}
+  const rels=(c.rels||[]).map(r=>({a:typeof arcRen==='function'?arcRen(r.arcana):r.arcana,lv:N(r.level)}));
+  deck(c).forEach(P=>{const a=P.arcana||c.info?.arcana,g=GRADE[gradeKey(P)];if(!a||P.wild?.core||a==='광대'||a===c.info?.arcana)return;
+    const r=rels.filter(x=>x.a===a).sort((x,y)=>y.lv-x.lv)[0];
+    if(!r)out.push(['w',`${P.name||'페르소나'}: ${a} 관계가 없어요 (자기·관계·광대 아르카나만 사용 가능)`]);
+    else if(g.rel&&r.lv<g.rel)out.push(['w',`${P.name||'페르소나'}: ${g.l}등급은 ${a} 관계 ${g.rel}레벨 필요 (지금 ${r.lv})`]);});
+  if(!out.length)out.push(['g','스프레드 구성이 규칙에 맞아요']);
+  return out;
+}
+
+/* ---------- 전투 연동 (VELVET COMBAT DAMAGE의 hit/takeDamage에서 부른다) ---------- */
+const partHp=(obj,who,p)=>who==='c'?(typeof partHP==='function'?partHP(obj,p):0):N(p.hp)+N(p.over)-N(p.dmg);
+function affMap(obj,who,p){
+  if(who==='c'&&obj?.wildSpread&&p?.wildSlot)return p.aff||{};
+  if(who!=='c'&&who!=='h'&&obj?.wildCard&&p&&(String(p.res||'').trim()||String(p.weak||'').trim())&&typeof plAffS==='function')return plAffS(p);
+  return null;
+}
+function declared(id){try{const d=window.__VP_oreBridge?.getData?.();return [...new Set((d?.actors?.[id]?.actions||[]).map(a=>a?.partIndex).filter(Number.isInteger))]}catch(e){return []}}
+function toughOf(who,p){return who==='c'?N(p?.pex?.['강인함']):N((typeof parseQualities==='function'?parseQualities(p?.q||''):{pex:{}}).pex?.['강인함']);}
+function estimate(obj,who,p,e){
+  const elem=(typeof elOf==='function'&&elOf(e?.source?.elem)||{}).k||String(e?.source?.elem||'물리');
+  let aff=(affMap(obj,who,p)||(who==='c'?obj.aff:typeof plAffS==='function'?plAffS(obj):{})||{})[elem]||'';if(elem==='만능'&&aff==='res')aff='';
+  const w=N(e?.match?.w),base=Math.max(0,w-1+N(e?.source?.power));let dmg=Math.max(0,base-toughOf(who,p));
+  if(aff==='weak')dmg=Math.max(w,dmg+w);if(aff==='res')dmg=Math.min(dmg,w);
+  const hp=partHp(obj,who,p);return {dmg,breaks:hp>0&&dmg>=hp?1:0,hp};
+}
+function redirect(c,who,obj,index,e){
+  if(who==='h'||!obj)return null;let mode,active;
+  if(who==='c'){if(!obj.wildSpread)return null;mode=c?.wild?.redirect||'smart';active=declared('c_'+c.id);}
+  else{if(!obj.wildCard)return null;mode=obj.wildRedirect||'smart';active=Number.isInteger(obj.wildMain)?[obj.wildMain]:declared('s_'+obj.id);}
+  const ps=Array.isArray(obj.parts)?obj.parts:Object.values(obj.parts||{});
+  if(mode==='off'||!active.length||active.includes(index)||!ps[index])return null;
+  const alive=active.filter(i=>ps[i]&&partHp(obj,who,ps[i])>0);if(!alive.length)return null;
+  let to=alive[0];
+  if(mode==='smart'){
+    const score=i=>{const r=estimate(obj,who,ps[i],e);return r.breaks*1000+r.dmg};
+    to=alive.reduce((b,i)=>score(i)<score(b)?i:b,alive[0]);
+    if(score(to)>=score(index))return null;
+  }
+  const from=ps[index]?.name||'슬롯',dest=ps[to]?.name||'활성 페르소나';
+  return {index:to,note:`🃏 와일드 카드: ${from} 대신 활성 페르소나 ${dest}이(가) 받음`};
+}
+/* 0 HP가 된 슬롯의 아르카나와 같은 관계가 마지막 피해만큼 피드백 (자기·광대 아르카나는 기존 능력치 피해 규칙) */
+function feedback(c,obj,p,amount){
+  if(!obj?.wildSpread||!p?.wildArc||amount<=0)return;
+  const arc=p.wildArc;if(arc==='광대'||arc===c.info?.arcana)return;
+  const r=(c.rels||[]).find(r=>(typeof arcRen==='function'?arcRen(r.arcana):r.arcana)===arc);if(r)r.shock=N(r.shock)+Math.floor(amount);
+}
+window.VPWild={sync,affMap,redirect,feedback,slotStat,wpDice,wpHP,GRADE};
+
+/* 와일드 카드는 아르카나 강화를 쓸 수 없다 */
+if(typeof partBoost==='function'){const pb=partBoost;partBoost=function(c,p){if(p?.wildSlot)return {dice:0,ex:[]};return pb.apply(this,arguments)};}
+
+/* 편집할 때마다 스프레드를 다시 계산하고, 페르소나 탭을 떠나면 전투용 스프레드로 돌아간다 */
+if(typeof touch==='function'){const tb=touch;touch=function(){try{const c=C();if(c&&W(c)&&!isRO()){sync(c);snap(c)}}catch(e){console.warn('wild sync',e)}return tb.apply(this,arguments)};}
+if(typeof render==='function'){const rb=render;render=function(){try{const c=C();if(c&&W(c)&&!isRO()&&(sync(c)|snap(c)))touch(false)}catch(e){console.warn('wild render',e)}return rb.apply(this,arguments)};}
+
+/* 다른 페르소나 버튼을 누르면 그 페르소나를 편집 중인 것으로 본다 */
+if(typeof A.setAP==='function'){const sa=A.setAP;A.setAP=function(e){try{const c=C(),P=c?.personas?.[+e.dataset.v];if(W(c)&&P&&!P.wildSpread)WUI.edit=P.id;else WUI.edit=''}catch(_){}return sa.apply(this,arguments)};}
+/* ---------- 플레이어 UI (페르소나 탭 상단) ---------- */
+function slotRow(c,s,i,lo){
+  const P=pOf(c,s.pid),st=slotStat(s.hits),SP=c.personas[spreadIdx(c)],part=SP?.parts?.find(p=>p.id===s.id);
+  const pool=part&&typeof partPool==='function'?partPool(SP,part):st.d,mx=part&&typeof partHPMax==='function'?partHPMax(SP,part):st.hp,cur=part&&typeof partHP==='function'?partHP(SP,part):mx;
+  const aff=P?Object.entries(P.aff||{}):[],res=aff.filter(([,v])=>v==='res').map(([k])=>k),wk=aff.filter(([,v])=>v==='weak').map(([k])=>k);
+  const hi=lo+s.hits-1,ro=isRO();
+  const opts=[['','(비어 있음)'],...deck(c).map(p=>[p.id,`${p.name||'이름 없음'} · ${p.arcana||c.info?.arcana||'?'}-${GRADE[gradeKey(p)].l}`])];
+  return `<div class="vpw-slot" style="--pc:${typeof PCOLORS!=='undefined'?PCOLORS[i%10]:'#888'}">
+   <div class="vpw-rng">${lo===hi?lo:`${lo}–${hi}`}</div>
+   <div class="vpw-body">
+    <div class="row" style="gap:6px;flex-wrap:wrap">
+     ${ro?`<b>${H(P?.name||'비어 있음')}</b>`:`<select data-wk="pid" data-i="${i}">${opts.map(([v,l])=>`<option value="${H(v)}" ${v===s.pid?'selected':''}>${H(l)}</option>`).join('')}</select>`}
+     <span class="chip">슬롯 ${s.hits}칸 · ${st.d}d/${st.hp}HP</span>
+     ${P?`<span class="chip">합계 ${pool}d · HP ${Math.max(0,cur)}/${mx}</span>`:''}
+     ${P?.wild?.core?'<span class="chip">★ 핵심</span>':''}
+    </div>
+    ${P?`<div class="small muted">${res.length?`내성 ${H(res.join(', '))}`:''}${res.length&&wk.length?' · ':''}${wk.length?`약점 ${H(wk.join(', '))}`:''}${!res.length&&!wk.length?'내성·약점 없음':''} · ${H(traitsOf(P).map(t=>t.name||t.elem||t.type).filter(Boolean).join(', ')||'특성 없음')}</div>`:''}
+   </div>
+   ${ro?'':`<div class="vpw-ctl"><button class="btn xs" data-a="vpwHits" data-i="${i}" data-d="-1" title="칸 줄이기">−</button><button class="btn xs" data-a="vpwHits" data-i="${i}" data-d="1" title="칸 늘리기">＋</button><button class="btn xs" data-a="vpwSlotMove" data-i="${i}" data-d="-1" title="위로" ${i?'':'disabled'}>↑</button><button class="btn xs danger" data-a="vpwSlotDel" data-i="${i}" ${c.wild.slots.length<=3?'disabled':''} title="슬롯 삭제">✕</button></div>`}
+  </div>`;
+}
+function deckRow(c,P){
+  const w=c.wild,where=w.slots.findIndex(s=>s.pid===P.id),ro=isRO(),g=gradeKey(P),idx=c.personas.indexOf(P);
+  return `<div class="vpw-card ${where>=0?'on':''}">
+   <div class="row" style="gap:6px;flex-wrap:wrap"><b>${H(P.name||'이름 없는 페르소나')}</b><span class="chip">${H(P.arcana||c.info?.arcana||'아르카나?')}</span>
+    ${where>=0?`<span class="chip">슬롯 ${where+1}</span>`:'<span class="chip muted">덱</span>'}${N(P.wild?.dmg)?`<span class="chip warn">피해 ${N(P.wild.dmg)}</span>`:''}</div>
+   <div class="row small" style="gap:6px;flex-wrap:wrap;margin-top:4px">
+    ${ro?`<span>${GRADE[g].l}등급</span>`:`<select data-wk="grade" data-v="${H(P.id)}" ${P.wild?.core?'disabled':''}>${GRADES.map(k=>`<option value="${k}" ${k===(P.wild?.grade||'base')?'selected':''}>${GRADE[k].l}${k==='base'?'':'등급'}</option>`).join('')}</select>
+    <label class="chk"><input type="checkbox" data-wk="core" data-v="${H(P.id)}" ${P.wild?.core?'checked':''}> 핵심</label>`}
+    <span>Lv ${N(P.level)}/${lvCap(P)}</span>${ro?'':`<button class="btn xs" data-a="vpwLv" data-v="${H(P.id)}" data-d="-1">−</button><button class="btn xs" data-a="vpwLv" data-v="${H(P.id)}" data-d="1">＋</button>`}
+    <span>페르소나 ${wpDice(P)}d · ${wpHP(P)} HP</span>
+    ${ro?'':`<button class="btn xs" data-a="vpwEdit" data-v="${idx}">✎ 특성·내성 편집</button>${N(P.wild?.dmg)?`<button class="btn xs" data-a="vpwHealDeck" data-v="${H(P.id)}">피해 지우기</button>`:''}`}
+   </div></div>`;
+}
+function panel(c){
+  const w=W(c),ro=isRO();
+  if(!w){if(ro)return '';return `<div class="panel full vpw"><div class="ph"><h3>🃏 와일드 카드</h3><span class="sub">부록 C · 선택 규칙</span>
+    <button class="btn sm right" data-a="vpwOn">와일드 카드로 플레이</button></div>
+    <p class="small muted">여러 페르소나를 스프레드(슬롯 3~6개)에 장착해 전투해요. 켜면 지금 페르소나들이 덱이 되고, 전투에는 스프레드가 쓰여요.</p></div>`;}
+  const si=spreadIdx(c),editing=c.personas[c.ap]&&!c.personas[c.ap].wildSpread?c.personas[c.ap]:null;
+  let lo=1;const rows=w.slots.map((s,i)=>{const h=slotRow(c,s,i,lo);lo+=s.hits;return h}).join('');
+  const ck=checks(c);
+  return `<div class="panel full vpw"><div class="ph"><h3>🃏 와일드 카드 스프레드</h3><span class="sub">부록 C · 슬롯 = 피격 부위</span>
+    <span class="right row" style="gap:6px">${ro?'':`<button class="btn sm" data-a="vpwSlotAdd" ${w.slots.length>=6?'disabled':''}>＋ 슬롯</button><button class="btn sm" data-a="vpwNew">＋ 새 페르소나</button><button class="btn sm danger" data-a="vpwOff">끄기</button>`}</span></div>
+    ${editing&&!WUI.modal?`<div class="vpw-note small" style="margin-bottom:8px">✎ 덱 페르소나 <b>${H(editing.name||'이름 없음')}</b>을(를) 편집 중이에요. 등급 주사위로 계산하니 아래 편집기의 '총 주사위'는 무시하세요. 특성은 부위 1개에 모아 두면 편해요. <button class="btn xs pri" data-a="vpwBack">스프레드로 돌아가기</button></div>`:''}
+    <div class="vpw-grid">${rows}</div>
+    <div class="row small" style="gap:8px;margin-top:8px;flex-wrap:wrap"><span>비활성 슬롯이 맞으면</span>
+     ${ro?`<b>${{smart:'유리한 쪽 자동',always:'항상 활성 페르소나가 대신',off:'맞은 슬롯이 그대로'}[w.redirect]}</b>`:`<select data-wk="redirect">${[['smart','유리한 쪽 자동 (덜 아픈 쪽)'],['always','항상 활성 페르소나가 대신'],['off','맞은 슬롯이 그대로']].map(([v,l])=>`<option value="${v}" ${w.redirect===v?'selected':''}>${l}</option>`).join('')}</select>`}
+     <span class="muted">활성 = 이번 라운드에 행동을 선언한 슬롯</span></div>
+    <ul class="vlist" style="margin-top:8px">${ck.map(([t,m])=>`<li class="${t==='b'?'bad':t==='w'?'warn':t==='g'?'good':'muted'}">${H(m)}</li>`).join('')}</ul>
+    <details style="margin-top:8px" ${deck(c).length<=6?'open':''}><summary class="small"><b>덱 (${deck(c).length})</b> · 등급 기본/핵심 3d·2HP, E 4d·3, D 5d·4, C 6d·5, B 7d·6, A 7d·7(+추가 효과 1)</summary>
+     <div class="vpw-deck">${deck(c).map(P=>deckRow(c,P)).join('')||'<div class="small muted">덱이 비어 있어요</div>'}</div></details>
+    <p class="tiny muted">슬롯 주사위 1칸 0d·1HP / 2칸 2d·2HP / 3칸 5d·3HP / 4칸 7d·4HP / 5칸 9d·5HP. 합계 10d 초과 장착 불가. 아르카나 강화는 쓸 수 없고, 슬롯이 0 HP가 되면 같은 아르카나 관계가 마지막 피해만큼 피드백을 받아요. 교체할 때 피해는 슬롯 HP만큼 슬롯에 남고 나머지는 덱으로 가요.</p>
+  </div>`;
+}
+if(typeof paneFor==='function'){const pf=paneFor;paneFor=function(k,c){const html=pf.apply(this,arguments);if(k!=='persona'||!c)return html;try{return panel(c)+html}catch(e){console.warn('wild panel',e);return html}};}
+const css=document.createElement('style');css.textContent=`
+.vpw-grid{display:grid;gap:6px}.vpw-slot{display:grid;grid-template-columns:54px 1fr auto;gap:8px;align-items:center;border-left:5px solid var(--pc);background:#ffffff0a;padding:6px 8px;border-radius:6px}
+.vpw-rng{font-weight:900;font-size:18px;text-align:center}.vpw-ctl{display:flex;gap:3px}.vpw-slot select{max-width:260px}
+.vpw-note{background:#ffffff10;border-left:3px solid var(--acc,#4fc3ff);padding:6px 10px;border-radius:4px}
+.vpw-dlg{max-width:min(1100px,96vw)!important;width:min(1100px,96vw)}
+.vpw-deck{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:6px;margin-top:6px}.vpw-card{border:1px solid var(--line,#444);border-radius:6px;padding:6px 8px}.vpw-card.on{border-color:var(--acc,#4fc3ff)}
+`;document.head.appendChild(css);
+
+const me=()=>{const c=C();return c&&!isRO()?c:null};
+const redraw=()=>{try{if(typeof M!=='undefined'&&M.open&&(M.fn===spreadModal||M.fn===editorModal))drawModal()}catch(e){}};
+const done=c=>{sync(c);touch();render();redraw()};
+/* 플레이툴: 시트 대신 모달로 스프레드와 덱 페르소나를 편집한다 */
+function spreadModal(){
+  WUI.modal=true;const c=(WUI.cid&&(S.chars[WUI.cid]||S.remote?.[WUI.cid]))||C();
+  if(!c)return {title:'와일드 카드',body:''};
+  const mine=c===C()&&!isRO();
+  if(!mine){const w=W(c);if(!w)return {title:'와일드 카드',body:'<p class="small muted">이 캐릭터는 와일드 카드를 쓰지 않아요.</p>',foot:'<button class="btn" data-a="mClose">닫기</button>'};}
+  return {title:`🃏 ${H(c.info?.name||'캐릭터')} · 와일드 카드`,dialogClass:'vpw-dlg',body:(mine?'':'<p class="small muted">보기 전용이에요.</p>')+(mine?panel(c):roPanel(c)),foot:'<button class="btn pri" data-a="mClose">완료</button>'};
+}
+function roPanel(c){const w=W(c);let lo=1;return `<div class="vpw-grid">${w.slots.map((s,i)=>{const P=pOf(c,s.pid),hi=lo+s.hits-1,r=lo===hi?lo:`${lo}–${hi}`;lo=hi+1;return `<div class="vpw-slot" style="--pc:${PCOLORS[i%10]}"><div class="vpw-rng">${r}</div><div class="vpw-body"><b>${H(P?.name||'비어 있음')}</b></div><span></span></div>`}).join('')}</div>`;}
+function editorModal(){
+  WUI.modal=true;const c=me();if(!c||!WUI.edit)return spreadModal();
+  const i=c.personas.findIndex(p=>p.id===WUI.edit);if(i<0)return spreadModal();if(c.ap!==i)c.ap=i;
+  let body='';try{body=PANES.persona(c)}catch(e){body='<p class="bad">편집기를 열 수 없어요: '+H(e.message)+'</p>'}
+  const P=c.personas[i];
+  return {title:`✎ ${H(P.name||'페르소나')} · 덱 페르소나 편집`,dialogClass:'vpw-dlg vpw-ed',body:`<div class="vpw-note small" style="margin-bottom:8px">${GRADE[gradeKey(P)].l}${gradeKey(P)==='base'||gradeKey(P)==='core'?'':'등급'} · 페르소나 ${wpDice(P)}d · ${wpHP(P)} HP — 와일드 카드 페르소나는 등급으로 주사위를 정하니 아래 '총 주사위'는 무시하세요. 특성과 내성·약점만 고치면 돼요.</div>`+body,foot:'<button class="btn pri" data-a="vpwModalBack">← 스프레드로</button>'};
+}
+if(typeof closeModal==='function'){const cm=closeModal;closeModal=function(){const was=WUI.modal;const r=cm.apply(this,arguments);if(was){WUI.modal=false;WUI.edit='';try{const c=me();if(c&&W(c)){sync(c);if(snap(c))touch(false)}}catch(e){}}return r};}
+if(typeof render==='function'){const rr=render;render=function(){const r=rr.apply(this,arguments);redraw();return r};}
+window.VPWild.actBtn=()=>{try{const c=C();if(!c||isRO())return '';return `<button class="btn xs" data-a="vpwOpen" title="와일드 카드 스프레드" style="margin-left:6px">🃏${W(c)?' 스프레드':''}</button>`}catch(e){return ''}};
+if(typeof plPersonaStatusHTML==='function'){const ps=plPersonaStatusHTML;plPersonaStatusHTML=function(c){const r=ps.apply(this,arguments);try{if(r&&typeof r.body==='string'&&c&&(W(c)||c===C()&&!isRO()))r.body=r.body.replace('<footer class="prs-footer">',`<footer class="prs-footer"><button data-a="vpwOpen" data-v="${H(c.id)}"><kbd>🃏</kbd>${W(c)?'와일드 카드 스프레드':'와일드 카드'}</button>`)}catch(e){}return r};}
+if(typeof RO_OK!=='undefined')['vpwOpen','vpwMain','vpwMainPick','vpwMainClose'].forEach(k=>RO_OK.add(k));
+Object.assign(A,{
+  vpwOn:()=>{const c=me();if(!c)return;const w=ensure(c);w.on=true;
+    const d=deck(c);if(d.length&&!d.some(P=>P.wild?.core)){const own=d.find(P=>!P.arcana||P.arcana===c.info?.arcana)||d[0];own.wild.core=true;}
+    if(!w.slots.some(s=>s.pid)){const order=[...d].sort((a,b)=>Number(!!b.wild?.core)-Number(!!a.wild?.core));const bySize=w.slots.map((s,i)=>i).sort((a,b)=>w.slots[b].hits-w.slots[a].hits);order.forEach((P,k)=>{if(bySize[k]!=null)w.slots[bySize[k]].pid=P.id});}
+    WUI.edit='';sync(c);snap(c);touch();render();toast('와일드 카드 ON · 전투에는 스프레드가 쓰여요');},
+  vpwOff:()=>{const c=me();if(!c||!confirm('와일드 카드를 끌까요? 덱 페르소나는 그대로 남아요.'))return;c.wild.on=false;const si=spreadIdx(c);if(si>=0)c.personas.splice(si,1);c.ap=0;touch();render();},
+  vpwBack:()=>{const c=me();if(!c)return;WUI.edit='';snap(c);touch(false);render();},
+  vpwEdit:e=>{const c=me();if(!c)return;const i=+e.dataset.v;if(!c.personas[i])return;WUI.edit=c.personas[i].id;c.ap=i;
+    if(WUI.modal||PLAYM){touch(false);openModal(editorModal);return}
+    S.settings.view='edit';S.tab='persona';saveLocal();touch(false);render();},
+  vpwNew:()=>{const c=me();if(!c)return;const P=blankPersona(3);P.name='새 페르소나';P.arcana=c.info?.arcana||'';P.parts=[mkPart('본체',10)];P.wild={grade:'base',dmg:0};c.personas.push(P);WUI.edit=P.id;c.ap=c.personas.length-1;
+    if(WUI.modal||PLAYM){sync(c);touch(false);openModal(editorModal);return}
+    S.settings.view='edit';saveLocal();done(c);},
+  vpwOpen:e=>{const c=e?.dataset?.v?(S.chars[e.dataset.v]||S.remote?.[e.dataset.v]):C();if(!c)return;WUI.cid=c.id;WUI.edit='';openModal(spreadModal);},
+  vpwModalBack:()=>{WUI.edit='';const c=me();if(c){snap(c);touch(false)}openModal(spreadModal);},
+  vpwSlotAdd:()=>{const c=me();if(!c)return;const sl=c.wild.slots;if(sl.length>=6)return;const big=sl.reduce((b,s,i)=>s.hits>sl[b].hits?i:b,0);if(sl[big].hits<2)return toast('나눌 수 있는 큰 슬롯이 없어요',1);sl[big].hits--;sl.push({id:nid(),hits:1,pid:''});done(c);},
+  vpwSlotDel:e=>{const c=me();if(!c)return;const sl=c.wild.slots,i=+e.dataset.i;if(sl.length<=3||!sl[i])return;const gone=sl.splice(i,1)[0];sl[Math.max(0,i-1)].hits+=gone.hits;done(c);},
+  vpwSlotMove:e=>{const c=me();if(!c)return;const sl=c.wild.slots,i=+e.dataset.i,j=i+N(e.dataset.d);if(!sl[i]||!sl[j])return;[sl[i],sl[j]]=[sl[j],sl[i]];done(c);},
+  vpwHits:e=>{const c=me();if(!c)return;const sl=c.wild.slots,i=+e.dataset.i,d=N(e.dataset.d),s=sl[i];if(!s)return;
+    const tot=SUM(sl.map(x=>x.hits));if(d<0&&s.hits<=1)return;
+    if(d>0&&tot>=10){const k=[i+1,i-1,...sl.map((_,j)=>j)].find(j=>j!==i&&sl[j]&&sl[j].hits>1);if(k==null)return toast('줄일 수 있는 다른 슬롯이 없어요',1);sl[k].hits--;}
+    else if(d<0&&tot<=10){const k=sl[i+1]?i+1:i-1;if(sl[k])sl[k].hits++;}
+    s.hits+=d;done(c);},
+  vpwLv:e=>{const c=me();if(!c)return;const P=pOf(c,e.dataset.v);if(!P)return;P.level=Math.max(0,Math.min(lvCap(P),N(P.level)+N(e.dataset.d)));done(c);},
+  vpwHealDeck:e=>{const c=me();if(!c)return;const P=pOf(c,e.dataset.v);if(!P)return;P.wild.dmg=0;done(c);}
+});
+document.addEventListener('change',ev=>{
+  const el=ev.target,k=el?.dataset?.wk;if(!k)return;const c=me();if(!c||!W(c))return;const w=c.wild;
+  if(k==='pid'){const i=+el.dataset.i,v=el.value;const other=w.slots.find((s,j)=>j!==i&&s.pid===v&&v);if(other)other.pid=w.slots[i].pid;w.slots[i].pid=v;}
+  else if(k==='redirect')w.redirect=el.value;
+  else if(k==='grade'){const P=pOf(c,el.dataset.v);if(P)P.wild.grade=el.value;}
+  else if(k==='core'){const P=pOf(c,el.dataset.v);if(P){deck(c).forEach(x=>{if(x.wild)x.wild.core=false});P.wild.core=el.checked;if(el.checked)P.level=Math.min(N(P.level),5);}}
+  else return;
+  done(c);
+});
+
+/* ---------- GM: 와일드 카드 섀도 ---------- */
+const WILD_DEX={
+  '파스칼':{q:'공격(물리, 확정 다운(2)), 방어(상급 방어(3), 간섭(3)), 중장갑(1)',res:'화염',weak:'빙결'},
+  '치론누푸':{q:'공격(화염, 범위 x3), 유용: 옴니카쟈, 유용: 공포의 울부짖음(전체 대상(3))',res:'질풍',weak:'화염'},
+  '프로스트 에이스':{q:'공격(빙결, 집어삼키기(3)), 공격(전격, 범위 x1, 상태이상: 대전 x1), 유용: 영웅의 심장(효과 강화 x1), 강인함 x1',res:'빙결',weak:'축복'},
+  '쿠 훌린':{q:'공격(물리, 관통력(2), 상태이상: 출혈 x1), 방어(반격 피해 x3), 유용: 꿰뚫기, 유용: 토크, 강인함 x2',res:'물리',weak:'주원'},
+  '픽시':{q:'공격(모든 속성(3), 위력 x1), 유용: 픽시 가루(선제 행동(2), 효과 강화 x2), 치유 x4(무제한 회복(2))',res:'주원',weak:''}
+};
+const bare=n=>String(n||'').replace(/\(.*?\)\s*$/,'').trim();
+/* 도감 '와일드 카드'에 부위(페르소나)별 특성·내성·약점을 채운다 */
+try{const src=(DB.shadows||[]).find(s=>/^와일드 카드/.test(s.name||''));if(src){src.wildCard=true;src.res='없음';src.weak='없음';src.parts.forEach(p=>{const d=WILD_DEX[bare(p.name)];if(d){p.q=d.q;p.res=d.res;p.weak=d.weak}})}}catch(e){console.warn('wild dex',e)}
+if(typeof shadowInst==='function'){const si=shadowInst;shadowInst=function(src){const s=si.apply(this,arguments);try{if(src?.wildCard){s.wildCard=true;s.wildRedirect='smart';s.parts.forEach((p,i)=>{const q=src.parts?.[i];if(q){p.res=q.res||'';p.weak=q.weak||''}})}}catch(e){}return s};}
+const shById=id=>(S.gm?.shadows||[]).find(s=>s.id===id);
+const curRound=()=>{try{return N(window.__VP_oreBridge?.getData?.()?.round)||N(S.gm?.round)||1}catch(e){return 1}};
+const alivePart=p=>N(p.hp)+N(p.over)-N(p.dmg)>0;
+/* 주 페르소나: 그 라운드 어썸 x1. 다음 선택 때 쓰지 않은 1점은 회수한다 */
+function setMain(s,i){
+  if(!s||!s.parts?.[i])return;const round=curRound();
+  if(s.wildAwRound&&s.wildAwRound!==round&&N(s.awesome)>=N(s.wildAwLeft)&&N(s.wildAwLeft)>0)s.awesome=Math.max(0,N(s.awesome)-1);
+  if(s.wildAwRound!==round){s.awesome=N(s.awesome)+1;s.wildAwLeft=N(s.awesome);s.wildAwRound=round;}
+  s.wildMain=i;s.wildMainRound=round;
+  if(typeof gmSave==='function')gmSave();try{plDirty('battle')}catch(e){}
+  toast(`${s.name} · 주 페르소나 ${bare(s.parts[i].name)} (어썸 +1)`);
+}
+function mainButtons(s){
+  if(!s?.wildCard)return '';const cur=s.wildMainRound===curRound()?s.wildMain:null;
+  return `<div class="row small" style="gap:4px;flex-wrap:wrap;margin-top:4px"><b>🃏 주 페르소나</b>${s.parts.map((p,i)=>`<button class="btn xs ${i===cur?'pri':''}" data-a="vpwMain" data-v="${H(s.id)}" data-i="${i}" ${alivePart(p)?'':'disabled'}>${H(bare(p.name)||'부위 '+(i+1))}</button>`).join('')}</div>`;
+}
+window.VPWild.mainButtons=mainButtons;
+/* GM 진행 버튼: 선언 단계에 주 페르소나가 정해지지 않은 와일드 카드 섀도가 있으면 먼저 묻는다 */
+window.VPWild.pendingMain=d=>{
+  if(!d||d.phase!=='declare')return null;const round=N(d.round)||1;
+  for(const o of d.order||[]){if(!String(o.id).startsWith('s_')||d.actors?.[o.id])continue;const s=shById(String(o.id).slice(2));
+    if(s?.wildCard&&s.wildMainRound!==round&&s.parts.some(alivePart))return {t:`🃏 주 페르소나 · ${s.name}`,a:'vpwMainPick',k:'go',sub:'라운드 시작 · 어썸 x1 · 다른 슬롯 대신 맞기'};}
+  return null;
+};
+Object.assign(A,{
+  vpwMain:e=>{const s=shById(e.dataset.v);setMain(s,+e.dataset.i);try{drawModal()}catch(_){}try{rerender()}catch(_){}},
+  vpwMainPick:()=>{
+    const d=window.__VP_oreBridge?.getData?.();const round=N(d?.round)||1;
+    const s=(d?.order||[]).map(o=>String(o.id).startsWith('s_')?shById(String(o.id).slice(2)):null).find(s=>s?.wildCard&&s.wildMainRound!==round);
+    if(!s)return;
+    openModal(()=>({title:`🃏 ${H(s.name)} · 주 페르소나 소환`,body:`<p class="small">이번 라운드의 주 페르소나는 어썸 x1을 얻고, 다른 보조 페르소나를 향한 공격을 대신 받을 수 있어요 (부록 B 규칙 3).</p>
+      <div class="vpw-grid">${s.parts.map((p,i)=>`<button class="btn ${alivePart(p)?'':'ghost'}" data-a="vpwMainClose" data-v="${H(s.id)}" data-i="${i}" ${alivePart(p)?'':'disabled'} style="justify-content:flex-start;text-align:left"><b>${N(p.lo)}–${N(p.hi)} ${H(bare(p.name))}</b>&nbsp;<span class="small muted">${p.res?`내성 ${H(p.res)} `:''}${p.weak?`약점 ${H(p.weak)} `:''}· ${Math.max(0,N(p.hp)+N(p.over)-N(p.dmg))}/${N(p.hp)} HP</span></button>`).join('')}</div>`,foot:'<button class="btn" data-a="mClose">나중에</button>'}));
+  },
+  vpwMainClose:e=>{const s=shById(e.dataset.v);setMain(s,+e.dataset.i);closeModal();try{rerender()}catch(_){}}
+});
+if(typeof shadowCard==='function'){const sc=shadowCard;shadowCard=function(s){const html=sc.apply(this,arguments);if(!s?.wildCard)return html;const i=html.lastIndexOf('</div>');return i<0?html:html.slice(0,i)+mainButtons(s)+html.slice(i)};}
+/* 섀도 상세 수정: 와일드 카드 체크를 바꾸면 폼을 다시 그린다 */
+document.addEventListener('change',ev=>{const el=ev.target;if(el?.dataset?.gk==='wildCard'||el?.dataset?.gk==='wildRedirect')setTimeout(()=>{try{drawModal()}catch(e){}},450)});
+})();
+</script>
+</body> </html> 

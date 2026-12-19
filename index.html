@@ -29747,6 +29747,14 @@ html[data-theme="p4"] .pm-big{display:block;position:fixed;inset:0;pointer-event
 html[data-theme="p4"] .pm-big::before,html[data-theme="p4"] .pm-big::after{content:"";position:absolute;inset:0;-webkit-backdrop-filter:saturate(.35) blur(2px);backdrop-filter:saturate(.35) blur(2px);background:rgba(40,28,14,.42);clip-path:inset(0 0 79vh)}
 html[data-theme="p4"] .pm-big::after{clip-path:inset(79vh 0 0)}
 html[data-theme="p4"] .pm-big b{position:absolute;z-index:1;left:calc(50% - 88vh);top:0;font:900 40vh/1 'Hahmlet','Noto Sans KR',serif;letter-spacing:-.045em;white-space:nowrap;color:#fdf000;transform:skewY(-3deg) skewX(-11deg);transform-origin:0 100%;text-shadow:-.25vh 0 #18e000,.25vh 0 #ff0030}
+/* what the chosen item does, and the keys: under the strip on the right, level like the strip */
+html[data-theme="p4"] .pm-big :is(.p4-tip,.p4-keys){position:absolute;z-index:1;left:calc(50% + 22vh);right:0;margin:0;font-family:'Noto Sans KR',sans-serif;font-weight:800;font-style:italic;color:#fff;white-space:nowrap}
+html[data-theme="p4"] .pm-big .p4-tip{top:82.4vh;max-width:88vh;height:5.4vh;padding-left:5vh;font-size:max(13px,2.5vh);line-height:5.4vh;background:linear-gradient(90deg,rgba(255,236,150,.26) 60%,transparent);border-radius:2.7vh 0 0 2.7vh}
+html[data-theme="p4"] .pm-big .p4-tip::before{content:"";position:absolute;left:1.7vh;top:50%;width:2.4vh;height:2.4vh;translate:0 -50%;background:#fdf000;clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%)}
+html[data-theme="p4"] .pm-big .p4-keys{top:89.2vh;padding-left:5vh;font-size:max(12px,2vh);line-height:3vh}
+html[data-theme="p4"] .pm-big .p4-keys kbd{display:inline-block;margin:0 .5em 0 0;padding:0 .55em;font:inherit;font-style:normal;font-size:.85em;color:#1c140c;background:#fff;border-radius:99px}
+html[data-theme="p4"] .pm-big .p4-keys kbd+kbd,html[data-theme="p4"] .pm-big .p4-keys kbd:nth-of-type(2){margin-left:1.3em}
+@media (hover:none){html[data-theme="p4"] .pm-big .p4-keys{display:none}}
 /* labels: three columns of four in fixed cells, so a label growing never moves its neighbours; sheared, not rotated (the base line climbs, the stems lean) */
 html[data-theme="p4"] #vpMenu .pm-box{z-index:3;left:50%;top:51.5%}
 html[data-theme="p4"] #vpMenu .pm-lay{position:absolute;inset:0;pointer-events:none;z-index:2}
@@ -29893,7 +29901,11 @@ function items(){return[
 function joinRoom(){const v=(prompt('들어갈 방 코드를 입력해 줘')||'').trim();if(!v)return;try{FB.join(v)}catch(e){toast?.('방 입장 실패: '+e.message,1)}}
 function leaveRoom(){const room=S.settings.room;if(!room||!confirm(`방 "${room}"에서 나갈까?\n다시 들어오려면 방 코드를 입력하면 돼.`))return;
   try{FB.leave()}catch(e){toast?.('방 나가기 실패: '+e.message,1)}}
-function paint(){const m=G.menu;if(!m)return;m.querySelectorAll('.vc').forEach((c,i)=>c.classList.toggle('on',i===G.sel))}
+/* P4: one line about the chosen item, under the strip (in .pm-big, filled by paint) */
+const TIPS={RESUME:'메뉴를 닫고 하던 화면으로 돌아간다.',SCENE:'인물들이 서서 대화하는 장면으로 간다.',BATTLE:'전투 화면으로 간다.','TOWN MAP':'타운맵을 펼쳐 장소를 둘러본다.',CALENDAR:'날짜와 일정을 확인한다.',ARCHIVE:'만난 인물들의 정보를 살펴본다.',
+  LOG:'지나간 대화를 다시 읽는다.',BGM:'배경음악을 켜고 끄거나 소리 크기를 바꾼다.',HELP:'화면 사용법을 차근차근 배운다.',SETTINGS:'내 캐릭터 그림과 총공격 컷, 화면을 설정한다.',JOIN:'방 코드를 입력해 다른 사람들과 함께한다.',LEAVE:'지금 있는 방에서 나간다.',EXIT:'캐릭터 선택 화면으로 돌아간다.'};
+const tipOf=it=>it?(it[1]==='던전'?'던전 지도를 펼친다.':TIPS[it[0]]||''):'';
+function paint(){const m=G.menu;if(!m)return;m.querySelectorAll('.vc').forEach((c,i)=>c.classList.toggle('on',i===G.sel));const t=G.menuBig?.querySelector('.p4-tip>span');if(t)t.textContent=tipOf(G.items[G.sel])}
 function open(){pmKill();close(true);G.items=items();G.sel=0;const m=document.createElement('div');m.id='vpMenu';m.className='vp-gf-menu';
   m.innerHTML=`<svg class="pm-defs" width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="pmDuo" color-interpolation-filters="sRGB"><feColorMatrix values=".3 .59 .11 0 0  .3 .59 .11 0 0  .3 .59 .11 0 0  0 0 0 1 0"/><feComponentTransfer><feFuncR type="table" tableValues=".02 .05 .1 .22 .42"/><feFuncG type="table" tableValues=".1 .2 .34 .52 .7"/><feFuncB type="table" tableValues=".38 .56 .78 .92 .98"/></feComponentTransfer></filter><filter id="pmYel" color-interpolation-filters="sRGB"><feColorMatrix values=".3 .59 .11 0 0  .3 .59 .11 0 0  .3 .59 .11 0 0  0 0 0 1 0"/><feComponentTransfer><feFuncR type="table" tableValues=".9 1 1 1 1"/><feFuncG type="table" tableValues=".36 .66 .86 .97 1"/><feFuncB type="table" tableValues="0 0 .1 .4 .8"/></feComponentTransfer></filter></svg><div class="vp-gf-dim"></div><div class="pm-ring"><i></i><i></i><i></i></div><div class="pm-box"><div class="pm-head"><b>${[...'MENU'].map(c=>`<i>${c}</i>`).join('')}</b></div><div class="pm-list">${G.items.map(([en,ko,k],i)=>`<div class="vc" role="button" data-i="${i}" style="--i:${i};--o:${[0,26,8,40,16,34,4,30,12,44,6,22][i%12]}px"><span class="pm-no">${String(i+1).padStart(2,'0')}</span><b class="pm-ko"><span>${esc(ko)}</span></b><span class="vc-sub">${esc(k)}</span><span class="pm-en">${en}</span></div>`).join('')}</div></div>`;
   pmFocus(m);
@@ -29930,7 +29942,8 @@ function pmBig(m){const q=new URLSearchParams(location.search).get('p3title');if
   const qs=new URLSearchParams(location.search).get('p3side');if(qs)try{localStorage.setItem('p3side',qs.toUpperCase())}catch(e){}
   let side='D';try{const x=localStorage.getItem('p3side');if(/^[A-D]$/.test(x))side=x}catch(e){}
   const mk=cls=>{const d=document.createElement('div');d.className=cls;d.dataset.v=v;d.dataset.out=out;d.dataset.side=side;d.setAttribute('aria-hidden','true');d.style.setProperty('--ba',ba.toFixed(2)+'deg');d.innerHTML='<b>MENU</b>';return d};
-  G.menuBig?.remove();G.menuBig=mk('pm-big');document.body.append(G.menuBig)}
+  G.menuBig?.remove();G.menuBig=mk('pm-big');document.body.append(G.menuBig);
+  if(isP4()){G.menuBig.insertAdjacentHTML('beforeend','<p class="p4-tip"><span></span></p><p class="p4-keys"><kbd>Enter</kbd>결정<kbd>Esc</kbd>닫기</p>');paint()}}
 /* P4: the labels are painted by full-screen copies of the list (see the P4 block in vp-gf-css). The real .vc rows stay invisible on top and keep all the input;
    the copies use .vx so nothing that looks for .vc finds them, and they mirror each row's on / press / hit class. The last copy is the light (m.lit): it sits outside
    the menu element, because only there can it add to the finished picture (a blend mode cannot reach out of the menu's own group). */
@@ -29959,7 +29972,7 @@ const P4SKY_FS=`precision highp float;uniform vec2 R;uniform float T;uniform sam
 vec3 n3(vec2 p){return texture2D(N,p).rgb;}
 vec2 den(vec2 p){p+=.05*(vec2(n3(p*.8+.3).r,n3(p*.8+vec2(.65,.1)).r)-.5)+.016*(vec2(n3(p*2.7).r,n3(p*2.7+.4).r)-.5);
  float a=n3(p*.52+vec2(.13,.42)).r,b=n3(p*.47+vec2(.71,.18)).g,c=n3(p*.95+vec2(.2,.6)).g,f=n3(p*.8).b;
- float body=(a-.5)*1.5+(b-.52)*.8;return vec2(body+(c-.5)*.30+(f-.5)*.12+.015,body*.42+b*.5+c*.34+f*.07);}
+ float body=(a-.5)*1.5+(b-.52)*.8;return vec2(body+(c-.5)*.30+(f-.5)*.12+.04,body*.42+b*.5+c*.34+f*.07);}
 void main(){vec2 p=gl_FragCoord.xy/R.y;float ax=p.x-.5*R.x/R.y,t=T*.0075;
  vec3 sky=mix(vec3(.02,.80,.95),vec3(.0,.46,.90),smoothstep(-.9,1.1,ax*.5+p.y*1.-.35));
  vec2 q=vec2(p.x-t,p.y*1.12);vec2 d=den(q);
@@ -29967,7 +29980,7 @@ void main(){vec2 p=gl_FragCoord.xy/R.y;float ax=p.x-.5*R.x/R.y,t=T*.0075;
  vec2 L=normalize(vec2(-.45,.9));
  float r1=d.y-den(q+L*.016).y,r2=d.y-den(q+L*.05).y,r3=d.y-den(q+L*.12).y;
  float lit=.60+r1*1.1+r2*1.15+r3*1.0-max(d.x-.15,0.)*.30;
- vec3 c=mix(vec3(.58,.70,.91),vec3(.78,.87,.96),smoothstep(.0,.60,lit));c=mix(c,vec3(.95,.985,.985),smoothstep(.50,1.0,lit));
+ vec3 c=mix(vec3(.50,.64,.89),vec3(.71,.82,.95),smoothstep(.0,.60,lit));c=mix(c,vec3(.90,.95,.975),smoothstep(.52,1.05,lit));
  c=mix(c,sky,.06);
  gl_FragColor=vec4(mix(sky,c,a*.96),1.);}`;
 /* P3 water as a real shader: caustics from an iterated sine warp, cut into three flat tone steps (crisp, cel-shaded), brightest and densest
@@ -30014,7 +30027,7 @@ function pmGL(m){const p4=isP4();if(!p4&&!pmP3())return;const ring=m.querySelect
   const uR=gl.getUniformLocation(pr,'R'),uT=gl.getUniformLocation(pr,'T');
   ring.classList.add('gl');ring.prepend(cv);
   const size=()=>{const d=Math.min(devicePixelRatio||1,1.5),w=Math.round(cv.clientWidth*d),h=Math.round(cv.clientHeight*d);if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;gl.viewport(0,0,w,h)}gl.uniform2f(uR,w,h)};
-  const still=matchMedia('(prefers-reduced-motion: reduce)').matches,t0=performance.now()-Math.random()*4e4;
+  const still=matchMedia('(prefers-reduced-motion: reduce)').matches,t0=performance.now()-Math.random()*(p4?4e5:4e4);
   const draw=now=>{if(!cv.isConnected){gl.getExtension('WEBGL_lose_context')?.loseContext();return}size();gl.uniform1f(uT,(now-t0)/1000);gl.drawArrays(gl.TRIANGLES,0,3);if(!still)requestAnimationFrame(draw)};
   requestAnimationFrame(draw)}
 function close(now){const m=G.menu,b=G.menuBig;G.menu=null;G.menuBig=null;if(!m&&!b)return;

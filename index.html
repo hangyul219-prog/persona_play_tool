@@ -6209,7 +6209,7 @@ const AOA_VFX=Object.freeze({impact01:"data:image/avif;base64,AAAAIGZ0eXBhdmlmAA
    let id=String(opt.id||('ore_'+(action.epoch||'x')+'_'+(action.round||0)+'_'+action.id)).replace(/[.#$\/\[\]]/g,'_');if(id.length>180){let hash=2166136261;for(const c of id)hash=Math.imul(hash^c.charCodeAt(0),16777619);id=id.slice(0,145)+'_'+(hash>>>0).toString(36);}
    const fresh=plBtModel(),actor=plBtFind(action.actor,fresh),target=plBtFind(opt.target||action.target,fresh);if(!target)throw Error('적용 대상이 전투맵에 없어');
    const frozenTarget=action.targetStates?.[opt.target||action.target];
-   const event={v:5,id,flowActionId:action.flowActionId||action.id||'',by:ME(),at:Date.now(),actor:action.actor||'',target:'v5:'+(opt.target||action.target),actorName:actor?.name||'',targetName:target?.name||'',kind:opt.kind||action.type,key:action.key||'',traitName:opt.traitName||action.label||'',match:{w:Number(opt.w??action.w),h:Number(opt.h??action.h)},source:{elem:opt.elem||'물리',power:Number(opt.power)||0,damageType:opt.damageType||'x',armor:opt.armor!==false},area:opt.area||null,heal:opt.heal||null,maintenance:opt.maintenance||null,epoch:action.epoch||'',round:action.round||0,ail:opt.ail||'',ailRank:Number(opt.ailRank)||0,ailDice:opt.ailDice||[],targetMode:opt.targetMode||frozenTarget?.mode||'persona',targetPersonaId:target.kind==='c'?(opt.targetPersonaId??frozenTarget?.personaId??PER(target.c)?.id??''):'',targetPersonaIndex:target.kind==='c'?Number(opt.targetPersonaIndex??frozenTarget?.personaIndex??target.c.ap)||0:0,single:!!opt.single,called:!!opt.called,hitPart:Number.isInteger(opt.hitPart)?opt.hitPart:null,tiltPart:Number.isInteger(opt.tiltPart)?opt.tiltPart:null,splash:Number(opt.splash)||0,criticalDice:opt.criticalDice||[],criticalDamage:Number(opt.criticalDamage)||0,ailResElem:opt.ailResElem||'',awesome:Number(opt.awesome)||0,bossDownApproved:!!opt.bossDownApproved,analysisKind:opt.analysisKind||'',manualNote:opt.manualNote||'',deferIncoming:!!opt.deferIncoming,targetBuffs:opt.targetBuffs||null,mentalKind:opt.mentalKind||'',senseTarget:opt.senseTarget||'',attuneElem:opt.attuneElem||'',attuneDir:opt.attuneDir||'',deadlyElem:opt.deadlyElem||'',recoil:Number(opt.recoil)||0,recoilName:opt.recoilName||'',partIndex:Number.isInteger(opt.partIndex)?opt.partIndex:null,amount:Number(opt.amount)||0,consumeDrain:!!opt.consumeDrain,healName:opt.healName||'',navKind:opt.navKind||'',nullElem:opt.nullElem||'',effLevel:Number(opt.effLevel)||0,reviveDiff:Number(opt.reviveDiff)||0,healRanks:Number(opt.healRanks)||0,reviveHalf:!!opt.reviveHalf,deadlyUse:opt.deadlyUse||null,sleepDiff:Number(opt.sleepDiff)||0};
+   const event={v:5,id,flowActionId:action.flowActionId||action.id||'',by:ME(),at:Date.now(),actor:action.actor||'',target:'v5:'+(opt.target||action.target),actorName:actor?.name||'',targetName:target?.name||'',kind:opt.kind||action.type,key:action.key||'',traitName:opt.traitName||action.label||'',match:{w:Number(opt.w??action.w),h:Number(opt.h??action.h)},source:{elem:opt.elem||'물리',power:Number(opt.power)||0,damageType:opt.damageType||'x',armor:opt.armor!==false},area:opt.area||null,heal:opt.heal||null,maintenance:opt.maintenance||null,epoch:action.epoch||'',round:action.round||0,ail:opt.ail||'',ailRank:Number(opt.ailRank)||0,ailDice:opt.ailDice||[],targetMode:opt.targetMode||frozenTarget?.mode||'persona',targetPersonaId:target.kind==='c'?(opt.targetPersonaId??frozenTarget?.personaId??PER(target.c)?.id??''):'',targetPersonaIndex:target.kind==='c'?Number(opt.targetPersonaIndex??frozenTarget?.personaIndex??target.c.ap)||0:0,single:!!opt.single,called:!!opt.called,hitPart:Number.isInteger(opt.hitPart)?opt.hitPart:null,tiltPart:Number.isInteger(opt.tiltPart)?opt.tiltPart:null,splash:Number(opt.splash)||0,criticalDice:opt.criticalDice||[],criticalDamage:Number(opt.criticalDamage)||0,ailResElem:opt.ailResElem||'',awesome:Number(opt.awesome)||0,bossDownApproved:!!opt.bossDownApproved,analysisKind:opt.analysisKind||'',manualNote:opt.manualNote||'',deferIncoming:!!opt.deferIncoming,targetBuffs:opt.targetBuffs||null,mentalKind:opt.mentalKind||'',senseTarget:opt.senseTarget||'',attuneElem:opt.attuneElem||'',attuneDir:opt.attuneDir||'',deadlyElem:opt.deadlyElem||'',recoil:Number(opt.recoil)||0,recoilName:opt.recoilName||'',partIndex:Number.isInteger(opt.partIndex)?opt.partIndex:null,amount:Number(opt.amount)||0,consumeDrain:!!opt.consumeDrain,healName:opt.healName||'',navKind:opt.navKind||'',nullElem:opt.nullElem||'',effLevel:Number(opt.effLevel)||0,reviveDiff:Number(opt.reviveDiff)||0,healRanks:Number(opt.healRanks)||0,reviveHalf:!!opt.reviveHalf,actorMight:actor?.kind==='s'&&actor.s?.greater?Math.max(1,Math.floor(Number(actor.s.power)||1)):0,useStamp:opt.useStamp||null,deadlyUse:opt.deadlyUse||null,sleepDiff:Number(opt.sleepDiff)||0};
    const defense=(action.blockedBy||[]).filter(b=>b.target===(opt.target||action.target)).map(b=>({count:Number(b.count)||0,name:String(b.name||''),actor:String(b.actor||'')}));if(defense.length)event.defense=defense;
    if(opt.areaResisted)event.areaResisted=true;
    if(!Number.isInteger(event.match.w)||!Number.isInteger(event.match.h)||event.match.w<1||event.match.h<1||event.match.h>10)throw Error('효과 세트의 폭과 높이를 확인해 줘');
@@ -6593,10 +6593,12 @@ function hit(c,who,e){
   let wildNote='';if(!Number.isInteger(e.tiltPart)&&!Number.isInteger(e.hitPart)&&window.VPWild){try{const r=window.VPWild.redirect(c,who,obj,index,e);if(r&&Number.isInteger(r.index)&&r.index>=0&&r.index<ps.length&&r.index!==index){index=r.index;wildNote=r.note||'';}}catch(err){console.warn('wild redirect',err)}}
   const p=ps[index],elem=(elOf(e.source?.elem)||{}).k||String(e.source?.elem||'물리');
   if(obj.nullify&&obj.nullify.charges>0&&(obj.nullify.elem===elem||obj.nullify.elem==='전체')){
-    obj.nullify.charges=Math.max(0,number(obj.nullify.charges)-1);
+    // 상급 섀도의 공격을 막으면 권능마다 한 회분을 더 쓴다 (치명적인 힘과 같은 규칙)
+    const spent=1+Math.max(0,number(e.actorMight));
+    obj.nullify.charges=Math.max(0,number(obj.nullify.charges)-spent);
     if(obj.nullify.charges<=0)obj.nullify=null;
     const beforeN=Math.max(0,hp(obj,p,who));
-    return {kind:'attack',name:p.name||'부위',index,dmg:0,actual:0,splash:0,before:beforeN,after:beforeN,aff:'',tough:0,base:0,brokenParts:[],ailApplied:false,ail:'',blocked:true,nullified:true,damageInfo:{labels:[`🛡 무효화(${elem}): 공격 완전 취소!`],element:elem,base:0,tough:0,aff:''},revealed:[]};
+    return {kind:'attack',name:p.name||'부위',index,dmg:0,actual:0,splash:0,before:beforeN,after:beforeN,aff:'',tough:0,base:0,brokenParts:[],ailApplied:false,ail:'',blocked:true,nullified:true,damageInfo:{labels:[`🛡 무효화(${elem}): 공격 완전 취소!${spent>1?` (권능으로 ${spent}회분 소모)`:''}`],element:elem,base:0,tough:0,aff:''},revealed:[]};
   }
   let aff=obj.polymorph?.rounds>0?'':(((window.VPWild?.affMap?.(obj,who,p))||(who==='c'?obj.aff:plAffS(obj)))?.[elem]||'');
   if(!obj.polymorph?.rounds&&obj.attune&&obj.attune.hits>0&&obj.attune.elem===elem){
@@ -6622,7 +6624,7 @@ function hit(c,who,e){
   if(!radial&&!e.deferIncoming)consume(obj,['라쿠카쟈','라쿤다']);
   return {kind:'attack',name:p.name||'부위',index,dmg:o.dmg,actual,splash:splashActual,before,after:Math.max(0,hp(obj,p,who)),aff:o.aff,tough:o.tough,base:o.base,brokenParts,ailApplied,ail:ailApplied?obj.ailment:'',damageInfo:info,revealed:who==='s'&&['weak','res'].includes(o.aff)?[elem]:[]};
 }
-const BATTLE_STATES=['boostPower','immobilize','invisible','mental','uniqueMove','senseMark','flight','mastery','attune','advantagePool','drainReady','gigantic','jinx','navMark','nullify','overdrive','polymorph','reviveCount','sleep'];
+const BATTLE_STATES=['boostPower','immobilize','invisible','mental','uniqueMove','senseMark','flight','mastery','attune','advantagePool','drainReady','gigantic','jinx','navMark','nullify','overdrive','polymorph','sleep'];
 function lifecycle(c,who,e){
   const obj=objFor(c,who);
   const marker=e.kind==='oreBattleStart'?'_vpBattleEpoch':'_vpBattleEndEpoch';
@@ -6637,7 +6639,7 @@ function lifecycle(c,who,e){
   return {kind:'maintenance',name:e.kind==='oreBattleStart'?'새 전투 준비':'전투 종료 정리',dmg:0,changed:true};
 }
 /* 소진 기록이 아직 유효한가: 같은 전투이거나 같은 시간 슬롯. 게임 날짜를 안 쓰면 전투마다 새로 센다 */
-function deadlyLive(rec,now){return !!rec&&(String(rec.epoch||'')===String(now?.epoch||'')||!!rec.slot&&rec.slot===now?.slot);}
+function stampLive(rec,now){return !!rec&&(String(rec.epoch||'')===String(now?.epoch||'')||!!rec.slot&&rec.slot===now?.slot);}
 /* 치명적인 힘(룰북 112쪽): 높이가 닿는 부위와 부위별 난이도. 상급 섀도·페르소나는 고른 부위 하나, 고르지 않으면 성공할 수 있는 가장 높은 부위 */
 function deadlyPlan(obj,who,elem,h,pick){
   const ps=who==='h'?[]:safeParts(obj?.parts),rs=who==='c'?ranges(obj):ps,auth=who==='s'&&obj?.greater?Math.max(1,number(obj.power,1)):0;
@@ -6780,10 +6782,11 @@ function extraEffect(c,who,e){
   }
   if(e.kind==='oreRecoil'){
     const idx=Math.max(0,Math.min(ps.length-1,number(e.partIndex,0))),amt=Math.max(0,Math.floor(number(e.recoil,0)));
-    const use=e.deadlyUse;if(use?.key){const old=obj.deadlySpent?.[use.key];obj.deadlySpent={...(obj.deadlySpent||{}),[use.key]:{n:(deadlyLive(old,use)?number(old.n):0)+Math.max(1,number(use.cost,1)),slot:String(use.slot||''),epoch:String(use.epoch||''),last:String(use.last||'')}};}
+    const use=e.deadlyUse;if(use?.key){const old=obj.deadlySpent?.[use.key];obj.deadlySpent={...(obj.deadlySpent||{}),[use.key]:{n:(stampLive(old,use)?number(old.n):0)+Math.max(1,number(use.cost,1)),slot:String(use.slot||''),epoch:String(use.epoch||''),last:String(use.last||'')}};}
     const actual=amt?takeDamage(c,who,idx,amt,amt):0;
     return {kind:'maintenance',name:String(e.recoilName||'반동 피해'),index:idx,dmg:amt,actual,changed:actual>0||!!use?.key};
   }
+  if(e.kind==='oreReviveReset'){const had=number(obj.reviveCount)>0;obj.reviveCount=0;return {kind:'maintenance',name:'부활 난이도 되돌림',dmg:0,changed:had};}
   if(e.kind==='oreDeadlyReset'){
     const key=String(e.deadlyUse?.key||''),had=number(obj.deadlySpent?.[key]?.n)>0;if(key)obj.deadlySpent={...(obj.deadlySpent||{}),[key]:{n:0,slot:'',epoch:'',last:''}};
     return {kind:'maintenance',name:'치명적인 힘 사용 횟수 되돌림',dmg:0,changed:had};
@@ -6852,7 +6855,7 @@ function extraEffect(c,who,e){
   if(e.kind==='oreRevive'){
     const w=Math.max(2,Math.floor(number(e.match?.w,2))),h=Math.max(1,Math.floor(number(e.match?.h,1))),diff=Math.min(9,number(e.reviveDiff,0)),healRanks=Math.max(0,number(e.healRanks,0));
     if(h<diff)return {kind:'effect',name:`부활 실패 (높이 ${h} < 난이도 ${diff})`,reviveOk:false,dmg:0,changed:false};
-    const idx=ps.findIndex(p=>!p.wildUlt&&hp(obj,p,who)<=0);
+    const broken=p=>!!p&&!p.wildUlt&&hp(obj,p,who)<=0,idx=broken(ps[e.hitPart])?e.hitPart:ps.findIndex(broken);
     if(idx<0)return {kind:'effect',name:'부활할 파괴된 부위가 없음',reviveOk:false,dmg:0,changed:false};
     const p=ps[idx],maxHp=Math.max(1,who==='c'?partHPMax(obj,p):number(p.hp)),restore=Math.min(maxHp,(e.reviveHalf?Math.floor(maxHp/2):0)+w+healRanks);
     p.over=0;p.dmg=Math.max(0,maxHp-restore);
@@ -6860,7 +6863,9 @@ function extraEffect(c,who,e){
     return {kind:'heal',name:`부활! ${p.name||'부위'} ${restore} HP 복구`,index:idx,healed:restore,reviveOk:true,revived:true,dmg:0,changed:true};
   }
   if(e.kind==='oreReviveTrack'){
-    obj.reviveCount=number(obj.reviveCount)+1;
+    // 부활 난이도는 전투가 끝나도 시간 슬롯 동안 쌓인다 (룰북 121쪽)
+    const stamp={slot:String(e.useStamp?.slot||''),epoch:String(e.useStamp?.epoch||e.epoch||'')};
+    obj.reviveCount=(stampLive(obj.reviveStamp,stamp)?number(obj.reviveCount):0)+1;obj.reviveStamp=stamp;
     const recoil=number(e.recoil,0),idx=Math.max(0,Math.min(ps.length-1,number(e.partIndex,0)));
     const actual=recoil>0?takeDamage(c,who,idx,recoil,recoil):0;
     return {kind:'maintenance',name:`부활 누적 (${obj.reviveCount}회 · 다음 난이도 ${Math.min(9,obj.reviveCount*3)})`,dmg:recoil,actual,changed:true};
@@ -7031,7 +7036,7 @@ function resolveEffect(c,who,e){
 }
 function capture(c,who,out){
   const obj=objFor(c,who);obj._vpCombatAt=Math.max(Date.now(),number(obj._vpCombatAt)+1,number(c.updated));
-  const combat={};for(const k of ['buffs','buffStamp','ailment','ailRounds','ailPart','ailApplied','ailAppliedRound','ailResElem','down','downRounds','awesome','battleAwesome','healsUsed','boostPower','immobilize','invisible','mental','uniqueMove','senseMark','flight','mastery','attune','advantagePool','deadlySpent','drainReady','gigantic','jinx','navMark','nullify','overdrive','polymorph','reviveCount','sleep','_vpBattleEpoch','_vpBattleEndEpoch','_vpHealUsed','shattered','_vpBossDownUsed','_vpDotRound','_vpAilRound','_vpDownRound','_vpCombatAt'])if(obj[k]!==undefined)combat[k]=obj[k];
+  const combat={};for(const k of ['buffs','buffStamp','ailment','ailRounds','ailPart','ailApplied','ailAppliedRound','ailResElem','down','downRounds','awesome','battleAwesome','healsUsed','boostPower','immobilize','invisible','mental','uniqueMove','senseMark','flight','mastery','attune','advantagePool','deadlySpent','drainReady','gigantic','jinx','navMark','nullify','overdrive','polymorph','reviveCount','reviveStamp','sleep','_vpBattleEpoch','_vpBattleEndEpoch','_vpHealUsed','shattered','_vpBossDownUsed','_vpDotRound','_vpAilRound','_vpDownRound','_vpCombatAt'])if(obj[k]!==undefined)combat[k]=obj[k];
   const health=who==='h'?{statDmg:c.statDmg||{},armorDmg:number(c.gear?.armorDmg)}:{parts:safeParts(obj.parts).map(p=>({id:p.id||'',dmg:number(p.dmg),over:number(p.over)})),...(who==='c'?{statDmg:c.statDmg||{}}:{})};return {...out,combat:JSON.parse(JSON.stringify(combat)),combatAt:obj._vpCombatAt,combatMode:who==='h'?'human':'persona',personaId:who==='c'?useP(c)?.id||'':'',personaIndex:who==='c'?number(c.ap):0,health,charUpdated:number(c.updated),charCombat:who==='c'?{down:!!c.combat?.down,downRounds:number(c.combat?.downRounds)}:null};
 }
 function acceptResult(target,result){
@@ -7219,7 +7224,7 @@ async function adjustAwesome(opt){
     await new Promise(done=>setTimeout(done,100));
   }return {queued:true,id};
 }
-window.__VPImpactV3={bind,deadlyPlan,applyOne,hitForChar,hitForShadow,acceptResult,adjustAwesome,resultMessage,mirrorCharacter:(ref,id)=>mirrorOwner(ref,id),damageFor,localDamage:(c,p,index,amount,raw)=>{const current=c.ap;try{const i=c.personas.indexOf(p);if(i<0)return 0;c.ap=i;return takeDamage(c,'c',index,amount,raw);}finally{c.ap=current;}}};
+window.__VPImpactV3={bind,deadlyPlan,stampLive,applyOne,hitForChar,hitForShadow,acceptResult,adjustAwesome,resultMessage,mirrorCharacter:(ref,id)=>mirrorOwner(ref,id),damageFor,localDamage:(c,p,index,amount,raw)=>{const current=c.ap;try{const i=c.personas.indexOf(p);if(i<0)return 0;c.ap=i;return takeDamage(c,'c',index,amount,raw);}finally{c.ap=current;}}};
 })();
 
 /* Awesome is reachable in battle and in both persona/combat sheet views. */
@@ -8095,13 +8100,20 @@ window.__VPImpactV3={bind,deadlyPlan,applyOne,hitForChar,hitForShadow,acceptResu
    return (elOf(fallback)||{}).k||fallback||'';
  }
  // 치명적인 힘 사용 횟수: 1회 + 높이·폭에 쓰지 않은 효과 강화 단계. 소진은 시간 슬롯이 끝날 때까지 남는다 (룰북 113쪽)
- function deadlySlot(){try{if(typeof WB==='undefined'||!WB.data?.wx?.cfg?.date||typeof plSlotOf!=='function')return '';const t=new Date(gNow()),name=plSlotOf(t);if(t.getHours()<5)t.setDate(t.getDate()-1);return [t.getFullYear(),t.getMonth()+1,t.getDate(),name].join('-');}catch(e){return '';}}
+ function timeSlot(){try{if(typeof WB==='undefined'||!WB.data?.wx?.cfg?.date||typeof plSlotOf!=='function')return '';const t=new Date(gNow()),name=plSlotOf(t);if(t.getHours()<5)t.setDate(t.getDate()-1);return [t.getFullYear(),t.getMonth()+1,t.getDate(),name].join('-');}catch(e){return '';}}
  function deadlyUses(id,a){
    const td=traitData(id,a),r=actorRef(id),obj=r?.kind==='c'?PER(r.c):r?.s,tid=r?.kind==='c'&&(a.traitId||td.trait?.id);
    const key=String(tid?'t_'+tid:'p_'+(td.part?.id||a.partIndex)+'_'+nint(a.traitIndex)).replace(/[.#$\/[\]]/g,c=>'_'+c.charCodeAt(0).toString(16));
-   const stamp={key,slot:deadlySlot(),epoch:String(ore.data?.epoch||''),last:[ore.data?.epoch,ore.data?.round,a.id].join('_')},rec=obj?.deadlySpent?.[key];
-   const live=!!rec&&nint(rec.n)>0&&(String(rec.epoch||'')===stamp.epoch||!!rec.slot&&rec.slot===stamp.slot),max=1+Math.max(0,nint(actionEx(id,a)['효과 강화'])-Math.max(0,nint(a.mods?.enhanceW))-Math.max(0,nint(a.mods?.enhanceH)));
+   const stamp={key,slot:timeSlot(),epoch:String(ore.data?.epoch||''),last:[ore.data?.epoch,ore.data?.round,a.id].join('_')},rec=obj?.deadlySpent?.[key];
+   const live=nint(rec?.n)>0&&window.__VPImpactV3.stampLive(rec,stamp),max=1+Math.max(0,nint(actionEx(id,a)['효과 강화'])-Math.max(0,nint(a.mods?.enhanceW))-Math.max(0,nint(a.mods?.enhanceH)));
    return {...stamp,max,spent:live?nint(rec.n):0,left:Math.max(0,max-(live?nint(rec.n):0)),mine:live&&rec.last===stamp.last};
+ }
+ const useStamp=()=>({slot:timeSlot(),epoch:String(ore.data?.epoch||'')});
+ function reviveUses(id){const r=actorRef(id),obj=r?.kind==='c'?PER(r.c):r?.s,count=window.__VPImpactV3.stampLive(obj?.reviveStamp,useStamp())?nint(obj?.reviveCount):0;return {count,diff:Math.min(9,count*3)};}
+ const isRevive=(id,a)=>a?.type==='useful'&&usefulKind(traitData(id,a).trait?.name||a.label)==='revive';
+ function reviveInfo(a){
+   if(!isRevive(a.actor,a))return null;const r=actorRef(a.target||a.actor),c=r?.kind==='c',obj=c?PER(r.c):r?.s,rs=c&&obj?ranges(obj):obj?.parts||[];
+   return {...reviveUses(a.actor),parts:(obj?.parts||[]).map((p,index)=>({index,name:p.name||'부위 '+(index+1),lo:nint(rs[index]?.lo,1),hi:nint(rs[index]?.hi,1),broken:!p.wildUlt&&(c?partHP(obj,p):nint(p.hp)+nint(p.over)-nint(p.dmg))<=0})).filter(p=>p.broken)};
  }
  const isDeadly=(id,a)=>a?.type==='useful'&&usefulKind(traitData(id,a).trait?.name||a.label)==='deadly';
  function deadlyInfo(a){
@@ -8109,12 +8121,13 @@ window.__VPImpactV3={bind,deadlyPlan,applyOne,hitForChar,hitForShadow,acceptResu
    const single=who==='s'&&r.s.greater||who==='c'&&defenderMode(a.target)!=='human',plan=single?window.__VPImpactV3?.deadlyPlan?.(who==='c'?PER(r.c):r.s,who,extractUsefulElem(label,traitData(a.actor,a).trait?.elem||'축복')||'축복',nint(a.h),a.deadlyPart):null;
    return {...uses,cost:1+(who==='s'&&r.s.greater?Math.max(1,nint(r.s.power,1)):0),parts:plan?plan.parts.filter(p=>p.reach):[]};
  }
- async function deadlyReset(el){
-   if(!gm()||!ready())return;const a=(ore.data.queue||[]).find(q=>q.id===String(el?.dataset?.action||''));if(!a||!isDeadly(a.actor,a))return;
-   try{await window.__VP_oreEvent(ruleScopeAction(a,ore.data),{id:'ore_deadly_reset_'+ore.data.epoch+'_'+a.id+'_'+now(),target:a.actor,kind:'oreDeadlyReset',w:2,h:1,targetMode:'persona',deadlyUse:{key:deadlyUses(a.actor,a).key}});say('치명적인 힘 사용 횟수를 되돌렸어');refresh();}
+ // GM: 이 행동 특성의 시간 슬롯 기록(치명적인 힘 횟수 · 부활 난이도)을 지운다
+ async function usesReset(el){
+   if(!gm()||!ready())return;const a=(ore.data.queue||[]).find(q=>q.id===String(el?.dataset?.action||''));const revive=!!a&&isRevive(a.actor,a);if(!a||!revive&&!isDeadly(a.actor,a))return;
+   try{await window.__VP_oreEvent(ruleScopeAction(a,ore.data),{id:'ore_uses_reset_'+ore.data.epoch+'_'+a.id+'_'+now(),target:a.actor,kind:revive?'oreReviveReset':'oreDeadlyReset',w:2,h:1,targetMode:'persona',deadlyUse:revive?null:{key:deadlyUses(a.actor,a).key}});say(revive?'부활 난이도를 되돌렸어':'치명적인 힘 사용 횟수를 되돌렸어');refresh();}
    catch(e){say('되돌리지 못했어: '+(e.message||e),true);}
  }
- A.oreDeadlyReset=el=>{void deadlyReset(el)};
+ A.oreUsesReset=el=>{void usesReset(el)};
  function induceKind(a,label){
    const s=String(a?.mentalKind||label||'');
    if(/매혹/.test(s))return '매혹';
@@ -8634,11 +8647,11 @@ window.__VPImpactV3={bind,deadlyPlan,applyOne,hitForChar,hitForShadow,acceptResu
    if(uKind==='overdrive')return outcomeEvent(a,d,{id:'ore_od_'+d.epoch+'_'+d.round+'_'+a.id,target:a.actor,kind:'oreOverdrive',w:a.w,h:a.h,partIndex:a.partIndex??0,traitName:uLabel});
    if(uKind==='polymorph'){const out=[],tg=supportTargets(a);for(const target of tg)out.push(await outcomeEvent(a,d,{id:'ore_poly_'+d.epoch+'_'+d.round+'_'+a.id+'_'+target,target,kind:'orePolymorph',w:a.w,h:a.h,traitName:uLabel}));return out.length===1?out[0]:out;}
    if(uKind==='revive'){
-     const tgt=a.target||a.actor,ac=entityCombat(a.actor),revDiff=Math.min(9,nint(ac.reviveCount)*3);
+     const tgt=a.target||a.actor,revDiff=reviveUses(a.actor).diff;
      const ref=actorRef(a.actor),P=ref?.kind==='c'?PER(ref.c):null;
      const healRanks=P?(P.parts||[]).reduce((sum,pt)=>sum+(pt.traits||[]).reduce((s2,tr)=>s2+(tr.type==='치유'?Math.max(1,intRule(tr.rank)||intRule(tr.ex?.['치유'])):nint(tr.ex?.['치유'])),0),0):0;
-     const res=await outcomeEvent(a,d,{id:'ore_revive_'+d.epoch+'_'+d.round+'_'+a.id+'_'+tgt,target:tgt,kind:'oreRevive',w:a.w,h:a.h,reviveDiff:revDiff,healRanks,reviveHalf:!!traitData(a.actor,a).part?.wildUlt,traitName:uLabel});
-     if(res?.reviveOk)await outcomeEvent(a,d,{id:'ore_revtrack_'+d.epoch+'_'+d.round+'_'+a.id,target:a.actor,kind:'oreReviveTrack',w:2,h:1,partIndex:a.partIndex??0,recoil:revDiff>=9?a.w*2:0});
+     const res=await outcomeEvent(a,d,{id:'ore_revive_'+d.epoch+'_'+d.round+'_'+a.id+'_'+tgt,target:tgt,kind:'oreRevive',w:a.w,h:a.h,hitPart:Number.isInteger(a.revivePart)?a.revivePart:null,reviveDiff:revDiff,healRanks,reviveHalf:!!traitData(a.actor,a).part?.wildUlt,traitName:uLabel});
+     if(res?.reviveOk)await outcomeEvent(a,d,{id:'ore_revtrack_'+d.epoch+'_'+d.round+'_'+a.id,target:a.actor,kind:'oreReviveTrack',w:2,h:1,targetMode:'persona',useStamp:useStamp(),partIndex:a.partIndex??0,recoil:revDiff>=9?a.w*2:0});
      return res;
    }
    if(uKind==='superstr'){
@@ -9044,8 +9057,9 @@ window.__VPImpactV3={bind,deadlyPlan,applyOne,hitForChar,hitForShadow,acceptResu
    const s=scopeNow(),id=String(el.dataset.action||''),field=String(el.dataset.field||''),value=el.type==='checkbox'?!!el.checked:el.value;if(!ready()||ore.data.phase!=='resolve')return;
    await txn(d=>{if(!sameScope(s,d)||d.phase!=='resolve')return;const a=d.queue?.find(a=>a.id===id);if(!a||!['ready','error',...(['guard','defense'].includes(a.type)?['done']:[])].includes(a.status)||d.healPlans?.[id])return;if(a.execution&&!(a.status==='done'&&['guard','defense'].includes(a.type)&&!a.locked)){say('처리를 시작한 행동은 설정을 바꿀 수 없어. 같은 설정으로 재시도하거나 남은 효과를 취소해 줘',true);return;}const own=a.actor===ownActor()||gm();
      if(field==='tiltPart'){if(a.target!==ownActor()&&!gm())return;const n=value===''?null:Number(value);if(n!=null&&(!Number.isInteger(n)||n<0||n>=orePartCount(a.target)))return;a.tiltPart=n;}
+     else if(field==='revivePart'){if(!own&&(a.target||a.actor)!==ownActor())return;const n=value===''?null:Number(value);if(a.locked||n!=null&&(!Number.isInteger(n)||n<0||n>=orePartCount(a.target||a.actor)))return;a.revivePart=n;}
      else if(!own)return;
-     else if(field==='target'){if(a.locked||!isValidTarget(a.actor,value,a.type,a)||a.sprayGroup)return;a.target=value;a.tiltPart=null;a.deadlyPart=null;}
+     else if(field==='target'){if(a.locked||!isValidTarget(a.actor,value,a.type,a)||a.sprayGroup)return;a.target=value;a.tiltPart=null;a.deadlyPart=null;a.revivePart=null;}
      else if(field==='manualOnly'&&gm()){a.manualOnly=!!value;a.manualApproved=false;}
      else if(field==='holdDefense')a.holdDefense=!!value;
      else if(field==='controlElem'&&isEarlyControl(a)&&['물리','화염','빙결','전격','질풍','염동','핵열','축복','주원','만능'].includes(value))a.controlElem=value;
@@ -9222,7 +9236,7 @@ window.__VPImpactV3={bind,deadlyPlan,applyOne,hitForChar,hitForShadow,acceptResu
    bind,getData:()=>ore.data,getPending:()=>ore.pending,getFocus:()=>ore.focus,setFocus:id=>{ore.focus=id;refresh()},
    getAppend:()=>!!ore.append,setAppend:v=>{ore.append=!!v;refresh()},
    currentDeclaration,declarationActor,canDeclare,declarationError,ownActor,isValidTarget,selectTarget,
-   traitData,actionEx,actorData,recordRoll,assign,noRoll,minimumPool,multiPenalty,entityCombat,refresh,isEarlyControl,defenseChoiceCapacity,unusedRollSets,bonusActions,bonusTargets,backupCandidates,setWear,interceptChoices,healingChoices,supportTargets,rallyPools,rallyAwards,allOutEligible,deadlyInfo,actionRequiresGM,controlElement,oreTrait,looseSets,setEnhance:async(actor,actionId,field,delta)=>{const s=scopeNow();if(!ready()||ore.data.phase!=='roll'||actor!==ownActor()&&!gm())return;if(!['enhanceW','enhanceH'].includes(field))return;await txn(d=>{if(!sameScope(s,d)||d.phase!=='roll')return;const a=d.actors?.[actor]?.actions?.find(x=>x.id===actionId);if(!a)return;const ex=actionEx(actor,a),eff=Math.max(0,intRule(ex['효과 강화'])),areaG=['guard','defense'].includes(a.type)&&nint(ex['범위'])>0;if(!eff||field==='enhanceW'&&areaG)return;a.mods||={};const other=field==='enhanceW'?'enhanceH':'enhanceW';const maxHere=Math.max(0,eff-Math.max(0,nint(a.mods[other])));const next=Math.max(0,Math.min(maxHere,nint(a.mods[field])+delta));a.mods[field]=next;bumpRevision(d);return d;});},commitBonus:async(u)=>{ore.bonusUI={actor:u.actor,key:u.key,target:u.target,targets:u.targets||null,set:u.set};await bonusCommit();return !ore.bonusUI;},
+   traitData,actionEx,actorData,recordRoll,assign,noRoll,minimumPool,multiPenalty,entityCombat,refresh,isEarlyControl,defenseChoiceCapacity,unusedRollSets,bonusActions,bonusTargets,backupCandidates,setWear,interceptChoices,healingChoices,supportTargets,rallyPools,rallyAwards,allOutEligible,deadlyInfo,reviveInfo,actionRequiresGM,controlElement,oreTrait,looseSets,setEnhance:async(actor,actionId,field,delta)=>{const s=scopeNow();if(!ready()||ore.data.phase!=='roll'||actor!==ownActor()&&!gm())return;if(!['enhanceW','enhanceH'].includes(field))return;await txn(d=>{if(!sameScope(s,d)||d.phase!=='roll')return;const a=d.actors?.[actor]?.actions?.find(x=>x.id===actionId);if(!a)return;const ex=actionEx(actor,a),eff=Math.max(0,intRule(ex['효과 강화'])),areaG=['guard','defense'].includes(a.type)&&nint(ex['범위'])>0;if(!eff||field==='enhanceW'&&areaG)return;a.mods||={};const other=field==='enhanceW'?'enhanceH':'enhanceW';const maxHere=Math.max(0,eff-Math.max(0,nint(a.mods[other])));const next=Math.max(0,Math.min(maxHere,nint(a.mods[field])+delta));a.mods[field]=next;bumpRevision(d);return d;});},commitBonus:async(u)=>{ore.bonusUI={actor:u.actor,key:u.key,target:u.target,targets:u.targets||null,set:u.set};await bonusCommit();return !ore.bonusUI;},
    spendAwesome:async(id)=>{
      const r=actorRef(id);if(!r)return false;
      if(r.kind==='s'){
@@ -14364,7 +14378,7 @@ html[data-theme=p5] .vr .vr-bubble .vr-more{--mm:var(--vrx-p5m);--mc:#d4192a;rig
  let ENC={};
  watch('play/gmx/encounters',v=>{ENC=v||{};setTimeout(()=>{try{conPaint()}catch(e){}},0)});
  const sceneOfScreen=()=>{const bg=PL.map?.screenBg;if(!bg)return '';return Object.entries(PL.scenes||{}).find(([,s])=>s?.bg===bg)?.[0]||''};
- function cleanShadow(s){const n=JSON.parse(JSON.stringify(s));(n.parts||[]).forEach(p=>{p.dmg=0;delete p.over});n.down=0;n.ailment='';n.revealed=false;delete n.buffs;delete n.buffStamp;for(const k of ['boostPower','immobilize','invisible','mental','uniqueMove','senseMark','flight','mastery','attune','advantagePool','drainReady','gigantic','jinx','navMark','nullify','overdrive','polymorph','reviveCount','sleep','deadlySpent'])delete n[k];n.awesome=Math.max(N(n.awesome),N(n.power)*3);return n}
+ function cleanShadow(s){const n=JSON.parse(JSON.stringify(s));(n.parts||[]).forEach(p=>{p.dmg=0;delete p.over});n.down=0;n.ailment='';n.revealed=false;delete n.buffs;delete n.buffStamp;for(const k of ['boostPower','immobilize','invisible','mental','uniqueMove','senseMark','flight','mastery','attune','advantagePool','drainReady','gigantic','jinx','navMark','nullify','overdrive','polymorph','reviveCount','reviveStamp','sleep','deadlySpent'])delete n[k];n.awesome=Math.max(N(n.awesome),N(n.power)*3);return n}
  A.vgxEncSave=()=>{
    if(!gm()||!FB.ref)return say('GM으로 방에 들어가야 해',1);
    const list=(S.gm?.shadows||[]).filter(s=>!s.npc);if(!list.length)return say('저장할 적이 없어. 먼저 도감에서 섀도를 추가해 줘',1);
@@ -37355,7 +37369,17 @@ function resolveControlsHtml(cur,d,M,gm,me){
     blocks.push(`<div class="rsx-tilt-box"><div class="rsx-tilt-hd"><span>💀 치명적인 힘</span><small>남은 횟수 ${dl.left}/${dl.max}</small></div>`+
       (dl.parts.length?`<div class="rsx-tilt-chips">${chip('',pick==null,'자동')}${dl.parts.map(p=>chip(p.index,pick===p.index,`${p.lo===p.hi?p.lo:p.lo+'–'+p.hi} ${esc(p.name)}${gm?` (난이도 ${p.diff})`:''}`)).join('')}</div>`:'')+
       `<div class="rsx-tilt-note">${dl.left?`성공하면 ${dl.cost}회분이 소진돼요.`:'⚠ 소진됐어요. 이 시간 슬롯에는 효과가 없어요.'}</div>`+
-      (gm&&dl.spent?`<div class="rsx-btns"><button type="button" class="rsx-btn" data-a="oreDeadlyReset" data-action="${esc(cur.id)}">↺ 사용 횟수 되돌리기</button></div>`:'')+`</div>`);
+      (gm&&dl.spent?`<div class="rsx-btns"><button type="button" class="rsx-btn" data-a="oreUsesReset" data-action="${esc(cur.id)}">↺ 사용 횟수 되돌리기</button></div>`:'')+`</div>`);
+  }
+
+  // 3c. 부활: 되살릴 부위(치유처럼 받는 쪽도 고를 수 있다)와 이번 시간 슬롯에 쌓인 난이도
+  const rv=own||(cur.target||cur.actor)===me?bridge?.reviveInfo?.(cur):null;
+  if(rv){
+    const pick=rv.parts.some(p=>p.index===cur.revivePart)?cur.revivePart:rv.parts[0]?.index;
+    blocks.push(`<div class="rsx-tilt-box"><div class="rsx-tilt-hd"><span>✚ 부활할 부위</span><small>난이도 ${rv.diff}</small></div>`+
+      (rv.parts.length?`<div class="rsx-tilt-chips">${rv.parts.map(p=>`<button type="button" class="rsx-tilt-chip${pick===p.index?' on':''}" data-a="rsxRuleChip" data-action="${esc(cur.id)}" data-field="revivePart" data-v="${p.index}">${p.lo===p.hi?p.lo:p.lo+'–'+p.hi} ${esc(p.name)}</button>`).join('')}</div>`:'<div class="rsx-tilt-note">파괴된 부위가 없어요.</div>')+
+      (rv.count?`<div class="rsx-tilt-note">이 시간 슬롯에 ${rv.count}번 부활시켜 난이도가 올랐어요.${rv.diff>=9?' 성공하면 부활을 쓴 부위가 폭×2 피해를 받아요.':''}</div>`:'')+
+      (gm&&rv.count?`<div class="rsx-btns"><button type="button" class="rsx-btn" data-a="oreUsesReset" data-action="${esc(cur.id)}">↺ 부활 난이도 되돌리기</button></div>`:'')+`</div>`);
   }
 
   // 4. Cursed Weakness resistance suppression element

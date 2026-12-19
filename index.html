@@ -29757,6 +29757,7 @@ html[data-theme="p4"] #vpMenu{-webkit-backdrop-filter:url(#pmYel);backdrop-filte
 html[data-theme="p4"] #vpMenu .p4-arc{position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(#ff9d00 22.2vh,#fff8cf 0 22.8vh,transparent 0 77.2vh,#fff8cf 0 77.8vh,#ff9d00 0)}/* strip edges */
 html[data-theme="p4"] #vpMenu .vp-gf-dim{animation:none;background:radial-gradient(ellipse 60% 70% at 92% 104%,rgba(242,130,1,.85),rgba(244,145,0,.6) 35%,rgba(244,196,0,0) 75%),rgba(250,238,0,.72)}
 html[data-theme="p4"] #vpMenu .p4-sky{position:absolute;inset:0;clip-path:var(--p4-sky);pointer-events:none;background:linear-gradient(90deg,#3fd0f4,#0b93ee)}
+html[data-theme="p4"] #vpMenu .p4-sky.gl{clip-path:none;background:none}/* the shader cuts the wedge itself: a clip on a live canvas is a separate GPU mask, and when the browser dropped one of its tiles the sky showed as a plain box for a frame */
 html[data-theme="p4"] #vpMenu .p4-sky canvas{position:absolute;left:0;top:21vh;width:100%;height:58vh;display:block}
 html[data-theme="p4"] #vpMenu .pm-head,html[data-theme="p4"] #vpMenu :is(.pm-no,.pm-en){display:none}
 /* the game outside the strip: P3's treatment, in a warm ink. Two halves that meet in the middle and part exactly with the strip's edges (same clip, same curve), so nothing is ever left ungraded */
@@ -30086,7 +30087,9 @@ vec3 n3(vec2 p){return texture2D(N,p).rgb;}
 vec2 den(vec2 p){p+=.05*(vec2(n3(p*.8+.3).r,n3(p*.8+vec2(.65,.1)).r)-.5)+.016*(vec2(n3(p*2.7).r,n3(p*2.7+.4).r)-.5);
  float a=n3(p*.52+vec2(.13,.42)).r,b=n3(p*.47+vec2(.71,.18)).g,c=n3(p*.95+vec2(.2,.6)).g,f=n3(p*.8).b;
  float body=(a-.5)*1.5+(b-.52)*.8;return vec2(body+(c-.5)*.30+(f-.5)*.12+.04,body*.42+b*.5+c*.34+f*.07);}
-void main(){vec2 p=gl_FragCoord.xy/R.y;float ax=p.x-.5*R.x/R.y,t=T*.0075;
+/* the wedge, same corners as --p4-sky (vh; the canvas spans 21vh to 79vh): distance to its two edges in pixels, so they are smooth */
+float cut(vec2 p,float ax){float x=ax*58.+90.,y=79.-p.y*58.,k=R.y/58.;vec2 s=vec2(148.2,77.3)/290.,d=vec2(y-90.+x*s.x,90.-x*s.y-y)*k/sqrt(1.+s*s);return clamp(min(d.x,d.y)+.5,0.,1.);}
+void main(){vec2 p=gl_FragCoord.xy/R.y;float ax=p.x-.5*R.x/R.y,t=T*.0075;float m=cut(p,ax);if(m<=0.){gl_FragColor=vec4(0.);return;}
  vec3 sky=mix(vec3(.02,.80,.95),vec3(.0,.46,.90),smoothstep(-.9,1.1,ax*.5+p.y*1.-.35));
  vec2 q=vec2(p.x-t,p.y*1.12);vec2 d=den(q);
  float a=smoothstep(-.02,mix(.10,.26,n3(q*.7+.5).r),d.x);
@@ -30095,7 +30098,7 @@ void main(){vec2 p=gl_FragCoord.xy/R.y;float ax=p.x-.5*R.x/R.y,t=T*.0075;
  float lit=.60+r1*1.1+r2*1.15+r3*1.0-max(d.x-.15,0.)*.30;
  vec3 c=mix(vec3(.50,.64,.89),vec3(.71,.82,.95),smoothstep(.0,.60,lit));c=mix(c,vec3(.90,.95,.975),smoothstep(.52,1.05,lit));
  c=mix(c,sky,.06);
- gl_FragColor=vec4(mix(sky,c,a*.96),1.);}`;
+ gl_FragColor=vec4(mix(sky,c,a*.96),1.)*m;}`;
 /* P3 water as a real shader: caustics from an iterated sine warp, cut into three flat tone steps (crisp, cel-shaded), brightest and densest
    at the top and thinning into small slivers lower down, a hair of per-channel offset at the edges. Drawn on a canvas in the screen-blended
    .pm-ring over the CSS blue duotone (the DOM itself can't be sampled). Stops when the menu closes; one still frame with reduced motion;
@@ -30142,7 +30145,8 @@ function pmGL(m){const p4=isP4();if(!p4&&!pmP3())return;const ring=m.querySelect
   const size=()=>{const d=Math.min(devicePixelRatio||1,1.5),w=Math.round(cv.clientWidth*d),h=Math.round(cv.clientHeight*d);if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;gl.viewport(0,0,w,h)}gl.uniform2f(uR,w,h)};
   const still=matchMedia('(prefers-reduced-motion: reduce)').matches,t0=performance.now()-Math.random()*(p4?4e5:4e4);
   const draw=now=>{if(!cv.isConnected){gl.getExtension('WEBGL_lose_context')?.loseContext();return}size();gl.uniform1f(uT,(now-t0)/1000);gl.drawArrays(gl.TRIANGLES,0,3);if(!still)requestAnimationFrame(draw)};
-  requestAnimationFrame(draw)}
+  if(p4)cv.addEventListener('webglcontextlost',()=>{ring.classList.remove('gl');cv.remove()});/* back to the plain CSS sky */
+  draw(performance.now())}/* at once: the first frame must already have its sky */
 function close(now){const m=G.menu,b=G.menuBig;G.menu=null;G.menuBig=null;if(!m&&!b)return;
   const gone=()=>{m?.remove();b?.remove();m?.lit?.remove()};if(now||!(pmP3()||isP4()||isP5())||!m)return gone();
   [m,b,m.lit].forEach(e=>e?.classList.remove('pm-in'));pmTrans(m,false,b);setTimeout(gone,isP4()||isP5()?150:pmRM()?160:250)}

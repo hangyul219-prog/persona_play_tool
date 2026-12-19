@@ -6457,7 +6457,7 @@ const me=()=>typeof ME==='function'?ME():'';
 const active=()=>!!(FB.ref&&S.settings.room);
 const number=(v,d=0)=>v==null||v===''?d:Number.isFinite(+v)?+v:d;
 const safeParts=s=>Array.isArray(s)?s:Object.values(s||{});
-const useP=c=>PER(c);
+const useP=c=>window.VPWild?.combatPersona?.(c)||PER(c);
 const announce=(msg,bad=false,detailed=false)=>{try{
   const box=detailed&&typeof document.querySelector==='function'&&document.querySelector('#toasts');
   if(!box){toast(msg,bad?1:0);return;}
@@ -6496,7 +6496,7 @@ function takeDamage(c,who,index,amount,feedback=amount){
   if(who==='c'&&!obj.wildSpread)feedbackDamage(c,obj,index,feedback);let left=Math.max(0,Math.floor(amount)),actual=0;
   const order=[index];for(let d=1;d<ps.length;d++){if(index-d>=0)order.push(index-d);if(index+d<ps.length)order.push(index+d);}
   for(const i of order){
-    const p=ps[i];if(!p||left<=0)continue;
+    const p=ps[i];if(!p||left<=0||p.wildUlt)continue;
     const before=hp(obj,p,who);if(before<=0)continue;
     const over=Math.min(Math.max(0,number(p.over)),left);p.over=Math.max(0,number(p.over)-over);left-=over;actual+=over;
     const used=Math.min(Math.max(0,hp(obj,p,who)),left);p.dmg=number(p.dmg)+used;left-=used;actual+=used;
@@ -6586,7 +6586,7 @@ function hit(c,who,e){
   }
   const obj=objFor(c,who),ps=safeParts(obj?.parts),w=number(e.match?.w),h=number(e.match?.h);
   if(!ps.length||w<(e.single?1:2)||h<1||h>10)throw Error('피격 부위 또는 성공 세트의 폭·높이가 올바르지 않아');
-  let index=Number.isInteger(e.tiltPart)?e.tiltPart:Number.isInteger(e.hitPart)?e.hitPart:targetIndex(obj,who,h);if(index<0||index>=ps.length)throw Error('피격 높이에 해당하는 부위가 없어');
+  let index=Number.isInteger(e.tiltPart)?e.tiltPart:Number.isInteger(e.hitPart)?e.hitPart:targetIndex(obj,who,h);if(index<0||index>=ps.length)throw Error('피격 높이에 해당하는 부위가 없어');if(ps[index]?.wildUlt)throw Error('궁극의 페르소나는 공격 대상이 될 수 없어');
   if(e.called){const rs=who==='c'?ranges(obj):ps.map(p=>({lo:p.lo,hi:p.hi}));if(!rs[index]||h<rs[index].lo)throw Error('부위 지정 공격의 최소 높이에 미달했어');}
   // 와일드 카드: 비활성 슬롯이 맞으면 활성(선언한/주) 페르소나가 대신 받을 수 있다 (부록 C · 부록 B 규칙 3)
   let wildNote='';if(!Number.isInteger(e.tiltPart)&&!Number.isInteger(e.hitPart)&&window.VPWild){try{const r=window.VPWild.redirect(c,who,obj,index,e);if(r&&Number.isInteger(r.index)&&r.index>=0&&r.index<ps.length&&r.index!==index){index=r.index;wildNote=r.note||'';}}catch(err){console.warn('wild redirect',err)}}
@@ -18773,7 +18773,7 @@ A.rApply=function(){const post=R.post,c=typeof C==='function'?C():null;if(post?.
    <div class="vp-ed-g">${txt('이름','name',s.name)}<label class="f"><span>아르카나</span><input type="text" list="vpArcDL" maxlength="24" ${attr('arcana')} value="${esc(s.arcana||'')}" style="max-width:none"></label>
     ${txt('내성','res',s.res,'예: 화염, 빙결')}${txt('약점','weak',s.weak,'예: 질풍')}${txt('가장 좋아하는 것','fav',s.fav,'','full')}</div>
    <div class="vp-ed-n">${num('AP','ap',s.ap,0,99)}${num('권능','power',s.power,0,99)}${num('어썸','awesome',s.awesome,0,99)}<label class="chk" style="align-self:end"><input type="checkbox" ${attr('greater')} ${s.greater?'checked':''}> 상급 섀도</label><label class="chk" style="align-self:end" title="부록 B: 부위 = 페르소나, 부위마다 내성·약점, 라운드마다 주 페르소나"><input type="checkbox" ${attr('wildCard')} ${s.wildCard?'checked':''}> 🃏 와일드 카드</label></div>
-   ${s.wildCard?`<div class="vpw-note small" style="margin-bottom:6px">🃏 와일드 카드: 부위마다 내성·약점을 적어 주세요(비워 두면 섀도 공통값). 주 페르소나는 라운드마다 어썸 x1을 얻고, 다른 부위를 향한 공격을 대신 받을 수 있어요.${window.VPWild?.mainButtons?.(s)||''}<label class="f" style="margin-top:6px"><span>보조 페르소나가 맞으면</span><select ${attr('wildRedirect')}>${[['smart','유리한 쪽 자동'],['always','항상 주 페르소나가 대신'],['off','맞은 부위가 그대로']].map(([v,l])=>`<option value="${v}" ${(s.wildRedirect||'smart')===v?'selected':''}>${l}</option>`).join('')}</select></label></div>`:''}
+   ${s.wildCard?`<div class="vpw-note small" style="margin-bottom:6px">🃏 와일드 카드: 부위마다 내성·약점을 적어 주세요(비워 두면 섀도 공통값). 주 페르소나는 라운드마다 어썸 x1을 얻고, 다른 부위를 향한 공격을 대신 받을 수 있어요.${window.VPWild?.mainButtons?.(s)||''}<label class="f" style="margin-top:6px"><span>보조 페르소나가 맞으면</span><select ${attr('wildRedirect')}>${[['smart','유리한 쪽 자동'],['always','항상 주 페르소나가 대신'],['off','맞은 부위가 그대로']].map(([v,l])=>`<option value="${v}" ${(s.wildRedirect||'smart')===v?'selected':''}>${l}</option>`).join('')}</select></label>${window.VPWild?.ultFields?.(s,attr)||''}</div>`:''}
    <div class="vp-ed-g">${area('전술','tactics',s.tactics,2)}${area('추가 규칙 · 기믹','extra',s.extra,3)}${area('메모','notes',s.notes,2)}</div>
    <div class="row" style="margin-bottom:6px"><b class="small">부위</b>${miss.length?`<span class="small warn">높이 ${miss.join(', ')}에 부위가 없습니다</span>`:''}<button class="btn xs right" data-a="vpPartAdd" data-v="${esc(id)}">＋ 부위 추가</button></div>
    ${s.parts.map((p,i)=>`<div class="vp-ed-p" style="--pc:${PCOLORS[i%10]}"><div class="vp-ed-pg">${txt('이름',`parts.${i}.name`,p.name)}${num('시작 높이',`parts.${i}.lo`,p.lo,1,10)}${num('끝 높이',`parts.${i}.hi`,p.hi,1,10)}${num('주사위',`parts.${i}.dice`,p.dice,0,30)}${num('HP',`parts.${i}.hp`,p.hp,1,999)}${num('두뇌',`parts.${i}.brains`,p.brains,0,30,1)}<button class="btn xs danger" data-a="vpPartDel" data-v="${esc(id)}" data-i="${i}" ${s.parts.length<2?'disabled':''} aria-label="${esc(p.name||'부위')} 삭제">✕</button></div>${txt('특성',`parts.${i}.q`,p.q,'예: 공격(물리), 방어')}${s.wildCard?`<div class="vp-ed-g">${txt('이 페르소나 내성',`parts.${i}.res`,p.res,'예: 화염')}${txt('이 페르소나 약점',`parts.${i}.weak`,p.weak,'예: 빙결')}</div>`:''}</div>`).join('')}`,foot:`<button class="btn pri" data-a="mClose">완료</button>`};
@@ -38535,7 +38535,7 @@ function redirect(c,who,obj,index,e){
   else{if(!obj.wildCard)return null;mode=obj.wildRedirect||'smart';active=Number.isInteger(obj.wildMain)&&sameBattle(obj)?[obj.wildMain]:declared('s_'+obj.id);}
   const ps=Array.isArray(obj.parts)?obj.parts:Object.values(obj.parts||{});
   if(mode==='off'||!active.length||active.includes(index)||!ps[index])return null;
-  const alive=active.filter(i=>ps[i]&&partHp(obj,who,ps[i])>0);if(!alive.length)return null;
+  const alive=active.filter(i=>ps[i]&&!ps[i].wildUlt&&partHp(obj,who,ps[i])>0);if(!alive.length)return null;
   let to=alive[0];
   if(mode==='smart'){
     const score=i=>{const r=estimate(obj,who,ps[i],e);return r.breaks*1000+r.dmg};
@@ -38551,7 +38551,9 @@ function feedback(c,obj,p,amount){
   const arc=p.wildArc;if(arc==='광대'||arc===c.info?.arcana)return;
   const r=(c.rels||[]).find(r=>(typeof arcRen==='function'?arcRen(r.arcana):r.arcana)===arc);if(r)r.shock=N(r.shock)+Math.floor(amount);
 }
-window.VPWild={sync,affMap,redirect,feedback,slotStat,wpDice,wpHP,GRADE};
+/* 피해·회복·상태이상은 편집 중인 덱 페르소나가 아니라 항상 스프레드에 들어간다 */
+function combatPersona(c){if(!W(c))return null;const si=spreadIdx(c);return si>=0?c.personas[si]:null;}
+window.VPWild={combatPersona,sync,affMap,redirect,feedback,slotStat,wpDice,wpHP,GRADE};
 
 /* 와일드 카드는 아르카나 강화를 쓸 수 없다 */
 if(typeof partBoost==='function'){const pb=partBoost;partBoost=function(c,p){if(p?.wildSlot)return {dice:0,ex:[]};return pb.apply(this,arguments)};}
@@ -38741,6 +38743,113 @@ Object.assign(A,{
 if(typeof shadowCard==='function'){const sc=shadowCard;shadowCard=function(s){const html=sc.apply(this,arguments);if(!s?.wildCard)return html;const i=html.lastIndexOf('</div>');return i<0?html:html.slice(0,i)+mainButtons(s)+html.slice(i)};}
 /* 섀도 상세 수정: 와일드 카드 체크를 바꾸면 폼을 다시 그린다 */
 document.addEventListener('change',ev=>{const el=ev.target;if(el?.dataset?.gk==='wildCard'||el?.dataset?.gk==='wildRedirect')setTimeout(()=>{try{drawModal()}catch(e){}},450)});
+
+/* ───── 궁극의 소환 (부록 B 와일드 카드 · 특수 주사위 풀) ─────
+   분노: 1MORE 공격·유용 세트의 대상 +1, 페르소나 0 HP +5, 하나만 남으면 매 라운드 +4.
+   10이 되면 다음 턴 행동 하나로 궁극의 페르소나를 부른다(분노 −10, 초과분 유지).
+   궁극의 페르소나는 그 라운드의 주 페르소나(선천적 어썸 x1)가 되지만 공격 대상이 될 수 없다. */
+const ULT_DEX={name:'루시프로스트',dice:8,q:'공격(만능, 관통력(3), 범위 x6, 상태이상: 저주성 약화 x3), 유용: 구원(효과 강화 x1), 유용: 부활'};
+try{const src=(DB.shadows||[]).find(s=>/^와일드 카드/.test(s.name||''));if(src)src.wildUlt={...ULT_DEX};}catch(e){}
+if(typeof shadowInst==='function'){const si2=shadowInst;shadowInst=function(src){const s=si2.apply(this,arguments);try{if(src?.wildUlt)s.wildUlt={...src.wildUlt};}catch(e){}return s};}
+const isGM=()=>{try{return typeof plIsGM==='function'?!!plIsGM():true}catch(e){return false}};
+const oreData=()=>{try{return window.__VP_oreBridge?.getData?.()||null}catch(e){return null}};
+const inBattle=(s,d)=>!!d&&d.active!==false&&(d.order||[]).some(o=>String(o.id)==='s_'+s.id);
+const ultOf=s=>{const u=s?.wildUlt;return u&&String(u.name||'').trim()&&N(u.dice)>0?u:null;};
+const ultIdx=s=>(s?.parts||[]).findIndex(p=>p?.wildUlt);
+const rageOf=s=>Math.max(0,N(s?.wildRage));
+const save=()=>{try{if(typeof gmSave==='function')gmSave()}catch(e){}try{plDirty('battle')}catch(e){}};
+function addRage(s,n,why){s.wildRage=Math.max(0,rageOf(s)+n);if(n>0){const before=rageOf(s)-n;if(before<10&&rageOf(s)>=10&&ultOf(s))toast(`🃏 ${s.name} 분노 ${rageOf(s)} · 궁극의 소환 가능`);else toast(`🃏 ${s.name} 분노 +${n} (${why}) → ${rageOf(s)}`);}}
+function dropUlt(s){const i=ultIdx(s);if(i<0)return false;s.parts.splice(i,1);if(s.wildMain===i)s.wildMain=null;return true;}
+function summon(s){
+  const u=ultOf(s);if(!s||!u)return toast('궁극의 페르소나가 정해지지 않았어',1);
+  if(ultIdx(s)>=0)return toast('이미 소환되어 있어',1);
+  if(rageOf(s)<10)return toast(`분노가 부족해 (${rageOf(s)}/10)`,1);
+  const d=oreData(),round=N(d?.round)||curRound();
+  s.wildRage=rageOf(s)-10;
+  s.parts.push({id:'wult_'+Date.now().toString(36),name:String(u.name),lo:0,hi:0,dice:N(u.dice),hp:1,dmg:0,over:0,q:String(u.q||''),res:'',weak:'',wildUlt:true});
+  s.wildUltRound=round;s.wildUltEpoch=curEpoch();
+  setMain(s,s.parts.length-1);
+  toast(`✨ ${s.name} · 궁극의 소환: ${u.name} (이번 라운드 주 페르소나 · 공격 대상 아님)`);
+}
+/* GM 클라이언트에서만 분노를 센다. 같은 일을 두 번 세지 않도록 처리한 행동·부위를 기록한다 */
+function rageTick(){
+  if(!isGM())return;const d=oreData();let dirty=false;
+  for(const s of S.gm?.shadows||[]){
+    if(!s?.wildCard)continue;
+    const ep=curEpoch(),round=N(d?.round)||1,fighting=inBattle(s,d);
+    /* 궁극의 페르소나는 소환한 라운드가 끝나면 돌아간다 */
+    if(ultIdx(s)>=0&&(!fighting||String(s.wildUltEpoch||'')!==ep||N(s.wildUltRound)!==round)){dropUlt(s);dirty=true;toast(`${s.name} · 궁극의 페르소나가 돌아갔어`);}
+    if(!fighting)continue;
+    if(String(s.wildRageEpoch||'')!==ep){s.wildRageEpoch=ep;s.wildRage=0;s.wildRageSeen={};s.wildRageBroken=(s.parts||[]).filter(p=>!p.wildUlt&&!alivePart(p)).map(p=>p.id||p.name);s.wildRageLone=0;dirty=true;}
+    const seen=s.wildRageSeen||={};const me='s_'+s.id;
+    for(const a of d?.queue||[]){
+      if(!a||a.status!=='done'||a.cancelled||String(a.actor||'').startsWith('s_'))continue;
+      const tg=[a.target,...(Array.isArray(a.targets)?a.targets:[])].map(String);if(!tg.includes(me))continue;
+      const key=String(a.id||'');if(!key||seen[key])continue;
+      if(a.type==='useful'){seen[key]=1;addRage(s,1,'유용 세트의 대상');dirty=true;}
+      else if(a.oneMore&&a.type==='attack'){seen[key]=1;addRage(s,1,'1MORE 공격의 대상');dirty=true;}
+    }
+    const broken=s.wildRageBroken||=[];
+    for(const p of s.parts||[]){if(p.wildUlt)continue;const k=p.id||p.name;const down=!alivePart(p),was=broken.includes(k);
+      if(down&&!was){broken.push(k);addRage(s,5,`${bare(p.name)} 0 HP`);dirty=true;}
+      else if(!down&&was){broken.splice(broken.indexOf(k),1);dirty=true;}}
+    const alive=(s.parts||[]).filter(p=>!p.wildUlt&&alivePart(p)).length;
+    if(alive===1&&d?.phase==='declare'&&N(s.wildRageLone)!==round){s.wildRageLone=round;addRage(s,4,'페르소나 하나만 남음');dirty=true;}
+  }
+  if(dirty)save();
+}
+setInterval(()=>{try{rageTick()}catch(e){console.warn('wild rage',e)}},1200);
+function rageHTML(s){
+  if(!s?.wildCard)return '';const r=rageOf(s),u=ultOf(s),on=ultIdx(s)>=0;
+  return `<div class="vpw-rage" data-vpw-sid="${H(s.id)}"><span class="vpw-rage-l">🃏 분노</span><i class="vpw-rage-bar"><i style="width:${Math.min(100,r*10)}%"></i></i><b>${r}/10</b>
+    <button class="btn xs" data-a="vpwRage" data-v="${H(s.id)}" data-d="-1">−</button><button class="btn xs" data-a="vpwRage" data-v="${H(s.id)}" data-d="1">＋</button>
+    ${on?`<span class="vpw-ult-on">✨ ${H(u?.name||'궁극의 페르소나')} 소환 중</span>`:u?`<button class="btn xs ${r>=10?'pri':''}" data-a="vpwUlt" data-v="${H(s.id)}" ${r>=10?'':'disabled'} title="다음 턴 행동 하나를 써서 소환 · 분노 −10">✨ 궁극의 소환 · ${H(u.name)}</button>`:'<span class="small muted">궁극의 페르소나 없음</span>'}</div>`;
+}
+/* 상세 수정: 궁극의 페르소나 칸 */
+window.VPWild.ultFields=(s,attr)=>{
+  if(!s?.wildCard||typeof attr!=='function')return '';const u=s.wildUlt||{};
+  const t=(l,k,v,ph,type='text')=>`<label class="f"><span>${l}</span><input type="${type}" ${attr(k)} ${type==='number'?'data-n="1" min="0" max="20"':''} value="${H(v??'')}" placeholder="${H(ph)}"></label>`;
+  return `<div class="vpw-ult-ed"><b>✨ 궁극의 소환</b> <span class="small muted">분노 10마다 한 번 · 소환한 라운드의 주 페르소나(어썸 x1) · 공격 대상 아님 · 이름을 비우면 사용 안 함</span>
+    <div class="vp-ed-g">${t('궁극의 페르소나','wildUlt.name',u.name,'예: 루시프로스트')}${t('주사위','wildUlt.dice',u.dice,'8','number')}</div>
+    <div class="vp-ed-g">${t('특성 (이 중 하나를 사용)','wildUlt.q',u.q,'예: 공격(만능, 범위 x6), 유용: 구원')}</div>${rageHTML(s)}</div>`;
+};
+window.VPWild.rageHTML=rageHTML;window.VPWild.summon=summon;window.VPWild.rageTick=rageTick;
+/* GM 진행 버튼: 분노가 10 이상이면 선언 전에 궁극의 소환을 알려 준다 */
+{const pm=window.VPWild.pendingMain;window.VPWild.pendingMain=d=>{
+  if(!d||d.phase!=='declare'||d.initialized===false)return null;const round=N(d.round)||1;
+  for(const o of d.order||[]){if(!String(o.id).startsWith('s_')||d.actors?.[o.id])continue;const s=shById(String(o.id).slice(2));
+    if(s?.wildCard&&ultOf(s)&&rageOf(s)>=10&&ultIdx(s)<0&&N(s.wildUltAsk)!==round)return {t:`✨ 궁극의 소환 · ${s.name}`,a:'vpwUltAsk',k:'go',sub:`분노 ${rageOf(s)}/10 · ${ultOf(s).name}`,v:s.id};}
+  return pm(d);
+};}
+Object.assign(A,{
+  vpwRage:e=>{const s=shById(e.dataset.v);if(!s)return;s.wildRage=Math.max(0,rageOf(s)+N(e.dataset.d));save();try{drawModal()}catch(_){}try{rerender()}catch(_){}paintCon();},
+  vpwUlt:e=>{const s=shById(e.dataset.v);if(!s)return;summon(s);save();try{closeModal()}catch(_){}try{rerender()}catch(_){}paintCon();},
+  vpwUltAsk:()=>{
+    const d=oreData(),round=N(d?.round)||1;
+    const s=(d?.order||[]).map(o=>String(o.id).startsWith('s_')?shById(String(o.id).slice(2)):null).find(s=>s?.wildCard&&ultOf(s)&&rageOf(s)>=10&&ultIdx(s)<0&&N(s.wildUltAsk)!==round);
+    if(!s)return;const u=ultOf(s);
+    openModal(()=>({title:`✨ ${H(s.name)} · 궁극의 소환`,body:`<p class="small">분노 ${rageOf(s)}/10. 이번 턴 행동 하나를 써서 <b>${H(u.name)}</b>(${N(u.dice)}d)을(를) 부를 수 있어요. 소환하면 분노가 10 줄고, 이번 라운드의 주 페르소나가 되어 어썸 x1을 얻지만 공격 대상이 될 수 없어요. 라운드가 끝나면 돌아가요.</p>
+      <p class="small muted">특성: ${H(u.q||'')}</p>`,foot:`<button class="btn" data-a="vpwUltLater" data-v="${H(s.id)}">이번 라운드는 안 함</button><button class="btn pri" data-a="vpwUlt" data-v="${H(s.id)}">✨ 소환</button>`}));
+  },
+  vpwUltLater:e=>{const s=shById(e.dataset.v);if(s){s.wildUltAsk=N(oreData()?.round)||1;save();}closeModal();try{rerender()}catch(_){}}
+});
+/* 주 페르소나 선택에는 궁극의 페르소나를 넣지 않는다(소환으로만 정해진다) */
+{const mb=window.VPWild.mainButtons;window.VPWild.mainButtons=s=>{const i=ultIdx(s);if(i<0)return mb(s);const p=s.parts.splice(i,1)[0];try{return mb(s)}finally{s.parts.splice(i,0,p)}};}
+/* GM 콘솔 · 적 탭 카드에 분노 게이지를 붙인다 */
+function paintCon(){
+  const con=document.getElementById('vgxCon');if(!con)return;
+  con.querySelectorAll('.vgx-sh').forEach(card=>{
+    const ed=card.querySelector('[data-a="gmEdit"]'),ref=card.querySelector('[data-p^="s_"]');const id=ed?.dataset?.v||(ref?String(ref.dataset.p).slice(2):'');const s=id&&shById(id);
+    const old=card.querySelector('.vpw-rage');
+    if(!s?.wildCard){old?.remove();return;}
+    const html=rageHTML(s);if(old&&old.outerHTML.length&&old.dataset.sig===String(rageOf(s))+ultIdx(s)+(ultOf(s)?.name||''))return;
+    old?.remove();const wrap=document.createElement('div');wrap.innerHTML=html;const el=wrap.firstElementChild;el.dataset.sig=String(rageOf(s))+ultIdx(s)+(ultOf(s)?.name||'');
+    const acts=card.querySelector('.vgx-acts');(acts||card).insertAdjacentElement(acts?'afterend':'beforeend',el);
+  });
+}
+setInterval(()=>{try{paintCon()}catch(e){}},700);
+if(typeof shadowCard==='function'){const sc2=shadowCard;shadowCard=function(s){const html=sc2.apply(this,arguments);if(!s?.wildCard)return html;const i=html.lastIndexOf('</div>');return i<0?html:html.slice(0,i)+rageHTML(s)+html.slice(i)};}
+{const st=document.createElement('style');st.textContent=`.vpw-rage{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:6px 0 2px;font-size:12px}.vpw-rage-l{font-weight:700}.vpw-rage-bar{position:relative;display:inline-block;width:90px;height:7px;border-radius:4px;background:#ffffff22;overflow:hidden}.vpw-rage-bar>i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#ff7a3d,#ff2a55)}.vpw-ult-on{color:#ffd76a;font-weight:700}.vpw-ult-ed{margin-top:8px;padding-top:6px;border-top:1px dashed #ffffff33}`;document.head.appendChild(st);}
 })();
 </script>
 </body> </html> 

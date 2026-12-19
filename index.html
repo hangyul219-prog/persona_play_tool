@@ -29770,12 +29770,18 @@ html[data-theme="p4"] #vpMenu .ly .vx{color:#f7ee00;--s:.42vh}
 html[data-theme="p4"] #vpMenu .ly .pm-ko>span{text-shadow:var(--s) calc(var(--s) * .7) 0 rgba(24,14,30,.82)}
 html[data-theme="p4"] .p4-lit{position:fixed;inset:0;z-index:2147480501;pointer-events:none;mix-blend-mode:plus-lighter;clip-path:inset(22.8vh 0)}
 html[data-theme="p4"] .p4-lit .pm-box{position:absolute;left:50%;top:51.5%;transform:translate(-50%,-50%)}
-html[data-theme="p4"] .p4-lit .vx>i{display:none;position:absolute;left:-3.4vh;top:-7.4vh;width:21vh;height:22vh;mix-blend-mode:plus-lighter}
-html[data-theme="p4"] .p4-lit .vx.on>i{display:block}
+html[data-theme="p4"] :is(.p4-lit,.lg) .vx>i{display:none;position:absolute;left:-3.4vh;top:-7.4vh;width:21vh;height:22vh;mix-blend-mode:plus-lighter}
+html[data-theme="p4"] :is(.p4-lit,.lg) .vx.on>i{display:block}
 /* three flat triangles, crisp edges: the wedge itself and two small copies thrown across it, one red on the lower edge, one faint green on the upper edge */
-html[data-theme="p4"] .p4-lit .vx>i:nth-child(1){background:rgb(0,47,200);clip-path:polygon(0 6.74vh,21vh 5vh,2.73vh 17.4vh)}
-html[data-theme="p4"] .p4-lit .vx>i:nth-child(2){background:rgb(185,0,20);clip-path:polygon(7.1vh 10.5vh,16.8vh 8.5vh,11vh 14.7vh)}
-html[data-theme="p4"] .p4-lit .vx>i:nth-child(3){background:rgb(0,45,0);clip-path:polygon(15.25vh 2.6vh,15.9vh 6.5vh,10.5vh 6.7vh)}
+html[data-theme="p4"] :is(.p4-lit,.lg) .vx>i:nth-child(1){background:rgb(0,47,200);clip-path:polygon(0 6.74vh,21vh 5vh,2.73vh 17.4vh)}
+html[data-theme="p4"] :is(.p4-lit,.lg) .vx>i:nth-child(2){background:rgb(185,0,20);clip-path:polygon(7.1vh 10.5vh,16.8vh 8.5vh,11vh 14.7vh)}
+html[data-theme="p4"] :is(.p4-lit,.lg) .vx>i:nth-child(3){background:rgb(0,45,0);clip-path:polygon(15.25vh 2.6vh,15.9vh 6.5vh,10.5vh 6.7vh)}
+/* bloom: the same triangles out of focus, BEHIND the labels and the crisp light, so it only touches the ground */
+html[data-theme="p4"] #vpMenu .lg{filter:blur(2.2vh)}
+html[data-theme="p4"] #vpMenu .lg .vx>i{mix-blend-mode:normal}
+html[data-theme="p4"] #vpMenu .lg .vx>i:nth-child(1){background:rgba(255,250,232,.42)}
+html[data-theme="p4"] #vpMenu .lg .vx>i:nth-child(2){background:rgba(255,130,175,.75);scale:1.25;transform-origin:11.6vh 11.2vh}
+html[data-theme="p4"] #vpMenu .lg .vx>i:nth-child(3){background:rgba(190,255,235,.5);scale:1.2;transform-origin:14vh 5.3vh}
 @supports not (mix-blend-mode:plus-lighter){html[data-theme="p4"] .p4-lit,html[data-theme="p4"] .p4-lit .vx>i{mix-blend-mode:screen}}
 /* moving the choice (100ms, no overshoot): the wedge is simply there; the label lands from 1.3x while its colour copies run together */
 html[data-theme="p4"] #vpMenu .vx.on .pm-ko>span{animation:p4Land .1s cubic-bezier(.2,.7,.3,1) both}
@@ -29923,8 +29929,9 @@ function pmBig(m){const q=new URLSearchParams(location.search).get('p3title');if
    the copies use .vx so nothing that looks for .vc finds them, and they mirror each row's on / press / hit class. The last copy is the light (m.lit): it sits outside
    the menu element, because only there can it add to the finished picture (a blend mode cannot reach out of the menu's own group). */
 function pmP4(m){if(!isP4())return;const rows=[...m.querySelectorAll('.vc')],src=m.querySelector('.pm-box'),sets=[];
-  for(const k of ['lc','lm','ly','p4-lit']){const l=document.createElement('div');l.className=k==='p4-lit'?k:'pm-lay '+k;l.setAttribute('aria-hidden','true');const b=src.cloneNode(true);b.querySelectorAll('.vc').forEach(c=>{c.classList.replace('vc','vx');c.removeAttribute('role')});
-    if(k==='p4-lit'){b.querySelector('.pm-head').remove();b.querySelectorAll('.vx').forEach(x=>x.innerHTML='<i></i><i></i><i></i>');m.lit=l;document.body.append(l)}else m.append(l);l.append(b);sets.push([...l.querySelectorAll('.vx')])}
+  for(const k of ['lg','lc','lm','ly','p4-lit']){const l=document.createElement('div');l.className=k==='p4-lit'?k:'pm-lay '+k;l.setAttribute('aria-hidden','true');const b=src.cloneNode(true);b.querySelectorAll('.vc').forEach(c=>{c.classList.replace('vc','vx');c.removeAttribute('role')});
+    if(k==='lg'||k==='p4-lit'){b.querySelector('.pm-head').remove();b.querySelectorAll('.vx').forEach(x=>x.innerHTML='<i></i><i></i><i></i>')}
+    if(k==='p4-lit'){m.lit=l;document.body.append(l)}else m.append(l);l.append(b);sets.push([...l.querySelectorAll('.vx')])}
   const el=(c,t='div')=>{const d=document.createElement(t);if(c)d.className=c;return d};m.append(el('p4-arc'));m.querySelector('.vp-gf-dim').after(el('p4-sky'));
   const ring=m.querySelector('.pm-ring');[[38,17,-3],[62,23,-14],[81,19,-9],[104,26,-20]].forEach(([x,t,l])=>{const p=el('','b');p.style.cssText=`--x:${x}%;--t:${t}s;--l:${l}s`;ring.append(p)});
   new MutationObserver(rs=>rs.forEach(r=>{const i=rows.indexOf(r.target);if(i>=0)for(const s of sets)for(const c of ['on','press','hit'])s[i].classList.toggle(c,r.target.classList.contains(c))})).observe(src,{subtree:true,attributes:true,attributeFilter:['class']})}

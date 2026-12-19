@@ -29746,7 +29746,7 @@ html[data-theme="p4"] #vpMenu .pm-head,html[data-theme="p4"] #vpMenu :is(.pm-no,
 html[data-theme="p4"] .pm-big{display:block;position:fixed;inset:0;pointer-events:none;z-index:2147480499;overflow:hidden}
 html[data-theme="p4"] .pm-big::before,html[data-theme="p4"] .pm-big::after{content:"";position:absolute;inset:0;-webkit-backdrop-filter:saturate(.35) blur(2px);backdrop-filter:saturate(.35) blur(2px);background:rgba(40,28,14,.42);clip-path:inset(0 0 79vh)}
 html[data-theme="p4"] .pm-big::after{clip-path:inset(79vh 0 0)}
-html[data-theme="p4"] .pm-big b{position:absolute;z-index:1;left:calc(50% - 88vh);top:0;font:900 40vh/1 'Hahmlet','Noto Sans KR',serif;letter-spacing:-.045em;white-space:nowrap;color:#fdf000;transform:skewY(-3deg) skewX(-11deg);transform-origin:0 100%;text-shadow:-.5vh 0 #18e000,.5vh 0 #ff0030}
+html[data-theme="p4"] .pm-big b{position:absolute;z-index:1;left:calc(50% - 88vh);top:0;font:900 40vh/1 'Hahmlet','Noto Sans KR',serif;letter-spacing:-.045em;white-space:nowrap;color:#fdf000;transform:skewY(-3deg) skewX(-11deg);transform-origin:0 100%;text-shadow:-.16vh 0 rgba(24,224,0,.7),.16vh 0 rgba(255,0,48,.7)}
 /* labels: three columns of four in fixed cells, so a label growing never moves its neighbours; sheared, not rotated (the base line climbs, the stems lean) */
 html[data-theme="p4"] #vpMenu .pm-box{z-index:3;left:50%;top:51.5%}
 html[data-theme="p4"] #vpMenu .pm-lay{position:absolute;inset:0;pointer-events:none;z-index:2}
@@ -29762,8 +29762,8 @@ html[data-theme="p4"] #vpMenu .vc-sub{display:none}
 html[data-theme="p4"] #vpMenu .vc.on .vc-sub:not(:empty){display:block;position:absolute;left:100%;top:50%;translate:.6vh -50%;padding:.35em .8em;font:700 max(12px,1.5vh)/1.2 'Noto Sans KR',sans-serif;color:#fff;opacity:1;background:rgba(32,24,20,.86);border-radius:99px}
 /* the label copies */
 html[data-theme="p4"] #vpMenu :is(.lc,.lm){clip-path:var(--p4-yel)}html[data-theme="p4"] #vpMenu .lm{mix-blend-mode:multiply}
-html[data-theme="p4"] #vpMenu .lc .vx{color:#0e0;/* cyan already multiplied with the yellow: the field is see-through, so a real multiply would let blue leak in */--d:-1.2px}
-html[data-theme="p4"] #vpMenu .lm .vx{color:#f0f;--d:1.2px}
+html[data-theme="p4"] #vpMenu .lc .vx{color:#0e0;/* cyan already multiplied with the yellow: the field is see-through, so a real multiply would let blue leak in */--d:-.45px}
+html[data-theme="p4"] #vpMenu .lm .vx{color:#f0f;--d:.45px}
 html[data-theme="p4"] #vpMenu :is(.lc,.lm) .pm-ko>span{translate:var(--d) 0}
 html[data-theme="p4"] #vpMenu .ly{clip-path:var(--p4-sky)}
 html[data-theme="p4"] #vpMenu .ly .vx{color:#f7ee00;--s:.42vh}
@@ -29795,13 +29795,14 @@ html[data-theme="p4"] #vpMenu .ly .vx.on.press .pm-ko>span{--s:.9vh;translate:no
 @keyframes p4Hit{0%{scale:.95;translate:calc(var(--d) * 4) 0}40%{scale:1.1;translate:calc(var(--d) * 8) 0}100%{scale:1}}
 /* quiet life in the empty parts: the sky drifts, three flowers turn slowly, a few petals cross */
 html[data-theme="p4"] #vpMenu .pm-ring{position:absolute;inset:0;pointer-events:none;z-index:1}
-html[data-theme="p4"] #vpMenu .pm-ring>i{position:absolute;width:var(--w);height:var(--w);background:var(--c);-webkit-mask:var(--m) 50%/contain no-repeat;mask:var(--m) 50%/contain no-repeat;
-  --m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-50 -50 100 100' fill='%23000'%3E%3Cpath d='M0-8C-8-13-14-25-13-35A13 13 0 0 1 13-35C14-25 8-13 0-8' transform='rotate(0)'/%3E%3Cpath d='M0-8C-8-13-14-25-13-35A13 13 0 0 1 13-35C14-25 8-13 0-8' transform='rotate(60)'/%3E%3Cpath d='M0-8C-8-13-14-25-13-35A13 13 0 0 1 13-35C14-25 8-13 0-8' transform='rotate(120)'/%3E%3Cpath d='M0-8C-8-13-14-25-13-35A13 13 0 0 1 13-35C14-25 8-13 0-8' transform='rotate(180)'/%3E%3Cpath d='M0-8C-8-13-14-25-13-35A13 13 0 0 1 13-35C14-25 8-13 0-8' transform='rotate(240)'/%3E%3Cpath d='M0-8C-8-13-14-25-13-35A13 13 0 0 1 13-35C14-25 8-13 0-8' transform='rotate(300)'/%3E%3C/svg%3E")}
-html[data-theme="p4"] #vpMenu .pm-ring>i:nth-child(1){--w:24vh;--c:#f4c400;left:calc(50% + var(--x1));top:var(--y1);animation:p4Turn 70s linear infinite}
-html[data-theme="p4"] #vpMenu .pm-ring>i:nth-child(2){--w:20vh;left:calc(50% + var(--x2));top:var(--y2);animation:p4Turn 46s linear infinite reverse;-webkit-mask:none;mask:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-50 -50 100 100' fill='%23fff'%3E%3Cpath d='M0-8C-8-13-14-25-13-35A13 13 0 0 1 13-35C14-25 8-13 0-8' transform='rotate(0)'/%3E%3Cpath d='M0-8C-8-13-14-25-13-35A13 13 0 0 1 13-35C14-25 8-13 0-8' transform='rotate(60)'/%3E%3Cpath d='M0-8C-8-13-14-25-13-35A13 13 0 0 1 13-35C14-25 8-13 0-8' transform='rotate(120)'/%3E%3Cpath d='M0-8C-8-13-14-25-13-35A13 13 0 0 1 13-35C14-25 8-13 0-8' transform='rotate(180)'/%3E%3Cpath d='M0-8C-8-13-14-25-13-35A13 13 0 0 1 13-35C14-25 8-13 0-8' transform='rotate(240)'/%3E%3Cpath d='M0-8C-8-13-14-25-13-35A13 13 0 0 1 13-35C14-25 8-13 0-8' transform='rotate(300)'/%3E%3C/svg%3E") 50%/contain no-repeat;filter:drop-shadow(-.3vh 0 #18e000) drop-shadow(.3vh 0 #ff0030)}
-html[data-theme="p4"] #vpMenu .pm-ring>i:nth-child(3){--w:7vh;--c:#2a161c;left:calc(50% + var(--x2) - 6vh);top:calc(var(--y2) + 14vh);animation:p4Turn 30s linear infinite}
+html[data-theme="p4"] #vpMenu .pm-ring>i{position:absolute;width:var(--w);height:var(--w)}
+html[data-theme="p4"] #vpMenu .pm-ring>i::before{content:"";position:absolute;inset:0;background:var(--f) 50%/contain no-repeat;animation:p4Turn var(--t) linear infinite}/* six round-ended petals on a solid hub; the colour fringe sits on the parent so it does not turn with the flower */
+html[data-theme="p4"] #vpMenu .pm-ring>i:nth-child(1){--w:25vh;--t:33s;left:calc(50% + var(--x1));top:var(--y1);--f:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-50 -50 100 100' fill='%23f4c400'%3E%3Ccircle r='7.6'/%3E%3Cpath id='p' d='M-2.3-6L-12.1-25.1A13.6 13.6 0 1 1 12.1-25.1L2.3-6'/%3E%3Cuse href='%23p' transform='rotate(60)'/%3E%3Cuse href='%23p' transform='rotate(120)'/%3E%3Cuse href='%23p' transform='rotate(180)'/%3E%3Cuse href='%23p' transform='rotate(240)'/%3E%3Cuse href='%23p' transform='rotate(300)'/%3E%3C/svg%3E")}
+html[data-theme="p4"] #vpMenu .pm-ring>i:nth-child(2){--w:21vh;--t:18s;left:calc(50% + var(--x2));top:var(--y2);--f:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-50 -50 100 100' fill='%23fff'%3E%3Ccircle r='7.6'/%3E%3Cpath id='p' d='M-2.3-6L-10.9-28.8A11.8 11.8 0 1 1 10.9-28.8L2.3-6'/%3E%3Cuse href='%23p' transform='rotate(60)'/%3E%3Cuse href='%23p' transform='rotate(120)'/%3E%3Cuse href='%23p' transform='rotate(180)'/%3E%3Cuse href='%23p' transform='rotate(240)'/%3E%3Cuse href='%23p' transform='rotate(300)'/%3E%3C/svg%3E");filter:drop-shadow(-.14vh -.2vh 0 #c81028) drop-shadow(.24vh .04vh 0 #35e03a)}
+html[data-theme="p4"] #vpMenu .pm-ring>i:nth-child(2)::before{animation-direction:reverse}
+html[data-theme="p4"] #vpMenu .pm-ring>i:nth-child(3){--w:9vh;--t:7s;left:calc(50% + var(--x2) - 5vh);top:calc(var(--y2) + 13vh);--f:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-50 -50 100 100' fill='%2316121f'%3E%3Ccircle r='7.6'/%3E%3Cpath id='p' d='M-2.3-6L-10.9-28.8A11.8 11.8 0 1 1 10.9-28.8L2.3-6'/%3E%3Cuse href='%23p' transform='rotate(60)'/%3E%3Cuse href='%23p' transform='rotate(120)'/%3E%3Cuse href='%23p' transform='rotate(180)'/%3E%3Cuse href='%23p' transform='rotate(240)'/%3E%3Cuse href='%23p' transform='rotate(300)'/%3E%3C/svg%3E")}
 html[data-theme="p4"] #vpMenu{--x1:-84vh;--y1:25vh;--x2:66vh;--y2:53vh}
-html[data-theme="p4"] #vpMenu .pm-ring>b{position:absolute;left:var(--x);top:20vh;width:2.6vh;height:1.3vh;background:#fff000;border-radius:100% 0;animation:p4Petal var(--t) linear var(--l) infinite}
+html[data-theme="p4"] #vpMenu .pm-ring>b{position:absolute;left:var(--x);top:20vh;width:var(--w);aspect-ratio:100/68;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 -16 100 68' fill='%23f7ee00'%3E%3Cpath d='M0 0C35-6 65-18 100 36C65 42 35 54 0 0Z'/%3E%3C/svg%3E") 50%/contain no-repeat;animation:p4Petal var(--t) linear var(--l) infinite}
 @keyframes p4Turn{to{rotate:360deg}}
 @keyframes p4Petal{from{transform:translate(0,-4vh) rotate3d(1,.4,.6,0deg)}to{transform:translate(-46vh,64vh) rotate3d(1,.4,.6,900deg)}}
 /* open: one movement only. The picture is already complete and is uncovered from its middle line, like a TV switching on; the grading outside parts with it, at full strength from the first frame */
@@ -29933,7 +29934,7 @@ function pmP4(m){if(!isP4())return;const rows=[...m.querySelectorAll('.vc')],src
     if(k==='lg'||k==='p4-lit'){b.querySelector('.pm-head').remove();b.querySelectorAll('.vx').forEach(x=>x.innerHTML='<i></i><i></i><i></i>')}
     if(k==='p4-lit'){m.lit=l;document.body.append(l)}else m.append(l);l.append(b);sets.push([...l.querySelectorAll('.vx')])}
   const el=(c,t='div')=>{const d=document.createElement(t);if(c)d.className=c;return d};m.append(el('p4-arc'));m.querySelector('.vp-gf-dim').after(el('p4-sky'));
-  const ring=m.querySelector('.pm-ring');[[38,17,-3],[62,23,-14],[81,19,-9],[104,26,-20]].forEach(([x,t,l])=>{const p=el('','b');p.style.cssText=`--x:${x}%;--t:${t}s;--l:${l}s`;ring.append(p)});
+  const ring=m.querySelector('.pm-ring');[[38,17,-3,5],[62,23,-14,7.5],[81,19,-9,4],[104,26,-20,6.5]].forEach(([x,t,l,w])=>{const p=el('','b');p.style.cssText=`--x:${x}%;--t:${t}s;--l:${l}s;--w:${w}vh`;ring.append(p)});
   new MutationObserver(rs=>rs.forEach(r=>{const i=rows.indexOf(r.target);if(i>=0)for(const s of sets)for(const c of ['on','press','hit'])s[i].classList.toggle(c,r.target.classList.contains(c))})).observe(src,{subtree:true,attributes:true,attributeFilter:['class']})}
 /* P4 sky: heaped clouds from warped noise, lit from the upper left and cut into a few flat tones, drifting slowly. */
 const P4SKY_FS=`precision highp float;uniform vec2 R;uniform float T;

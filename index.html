@@ -29941,19 +29941,35 @@ function pmP4(m){if(!isP4())return;const rows=[...m.querySelectorAll('.vc')],src
   const el=(c,t='div')=>{const d=document.createElement(t);if(c)d.className=c;return d};m.append(el('p4-arc'));m.querySelector('.vp-gf-dim').after(el('p4-sky'));
   const ring=m.querySelector('.pm-ring');[[38,17,-3,5],[62,23,-14,7.5],[81,19,-9,4],[104,26,-20,6.5]].forEach(([x,t,l,w])=>{const p=el('','b');p.style.cssText=`--x:${x}%;--t:${t}s;--l:${l}s;--w:${w}vh`;ring.append(p)});
   new MutationObserver(rs=>rs.forEach(r=>{const i=rows.indexOf(r.target);if(i>=0)m.classList.add('pm-mv');if(i>=0)for(const s of sets)for(const c of ['on','press','hit'])s[i].classList.toggle(c,r.target.classList.contains(c))})).observe(src,{subtree:true,attributes:true,attributeFilter:['class']})}
-/* P4 sky: heaped clouds from warped noise, lit from the upper left and cut into a few flat tones, drifting slowly. */
-const P4SKY_FS=`precision highp float;uniform vec2 R;uniform float T;
-float h(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x*43.7);}
-float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
-float bil(vec2 p){float s=0.,a=.5;for(int k=0;k<5;k++){s+=a*(1.-abs(2.*n(p)-1.));p=mat2(1.6,1.2,-1.2,1.6)*p+3.1;a*=.5;}return s;}
-float den(vec2 p,float t){vec2 q=p+.10*vec2(n(p*3.1+t),n(p*3.1+9.-t*.8));return n(q*1.5+vec2(4.,1.7))*.62+n(q*3.3+2.)*.2+bil(q*3.)*.42;}
-void main(){vec2 p=gl_FragCoord.xy/R.y;float ax=p.x-.5*R.x/R.y;float t=T*.05;
- vec3 sky=mix(vec3(.12,.80,.96),vec3(.0,.55,.94),smoothstep(-1.1,1.3,ax+.4*p.y));
- vec2 q=vec2(p.x-T*.022,p.y*1.35);float d=den(q,t),l=den(q+vec2(-.05,.075),t);
- float e=smoothstep(.70,.725,d),haze=smoothstep(.60,.72,d);
- float lit=(d-l)*3.2+.42+(.95-d)*.5;float s=.5*smoothstep(.30,.42,lit)+.5*smoothstep(.50,.62,lit);
- vec3 c=mix(vec3(.58,.82,.97),vec3(.93,.98,1.),s);
- gl_FragColor=vec4(mix(mix(sky,vec3(.45,.85,.98),haze*.55),c,e),1.);}`;
+/* P4 sky: heaped fair-weather clouds. P4TILE_FS paints one repeating noise tile when the menu opens (r: broad shapes, g: round puffs from cell noise, b: fine crumbs);
+   every frame then only reads that tile: den().x is the cloud with its billowed outline, den().y a smooth relief that is lit from the upper left at three widths,
+   so each heap gets a white crown and a bluish underside. */
+const P4TILE_FS=`precision highp float;uniform vec2 R;
+vec2 h2(vec2 p){vec3 q=fract(p.xyx*vec3(.1031,.1030,.0973));q+=dot(q,q.yzx+33.33);return fract((q.xx+q.yz)*q.zy);}
+float vn(vec2 u,float f){vec2 p=u*f,i=floor(p),w=fract(p);w=w*w*(3.-2.*w);
+ #define H(o) h2(mod(i+o,f)+f*1.7).x
+ return mix(mix(H(vec2(0)),H(vec2(1,0)),w.x),mix(H(vec2(0,1)),H(vec2(1,1)),w.x),w.y);}
+float wo(vec2 u,float f){vec2 p=u*f,i=floor(p),w=fract(p);float d=1.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 o=vec2(x,y),q=o+h2(mod(i+o,f)+f*3.1)-w;d=min(d,dot(q,q));}return 1.-sqrt(d);}
+void main(){vec2 u=gl_FragCoord.xy/R;
+ float big=vn(u,4.)*.55+vn(u+.37,8.)*.3+vn(u+.11,16.)*.15;
+ float puff=wo(u,9.)*.55+wo(u+.21,19.)*.28+wo(u+.43,39.)*.17;
+ float fine=wo(u+.6,40.)*.5+wo(u+.3,83.)*.3+vn(u,120.)*.2;
+ gl_FragColor=vec4(big,puff,fine,1.);}`;
+const P4SKY_FS=`precision highp float;uniform vec2 R;uniform float T;uniform sampler2D N;
+vec3 n3(vec2 p){return texture2D(N,p).rgb;}
+vec2 den(vec2 p){p+=.05*(vec2(n3(p*.8+.3).r,n3(p*.8+vec2(.65,.1)).r)-.5)+.016*(vec2(n3(p*2.7).r,n3(p*2.7+.4).r)-.5);
+ float a=n3(p*.52+vec2(.13,.42)).r,b=n3(p*.47+vec2(.71,.18)).g,c=n3(p*.95+vec2(.2,.6)).g,f=n3(p*.8).b;
+ float body=(a-.5)*1.5+(b-.52)*.8;return vec2(body+(c-.5)*.30+(f-.5)*.12+.015,body*.42+b*.5+c*.34+f*.07);}
+void main(){vec2 p=gl_FragCoord.xy/R.y;float ax=p.x-.5*R.x/R.y,t=T*.0075;
+ vec3 sky=mix(vec3(.02,.80,.95),vec3(.0,.46,.90),smoothstep(-.9,1.1,ax*.5+p.y*1.-.35));
+ vec2 q=vec2(p.x-t,p.y*1.12);vec2 d=den(q);
+ float a=smoothstep(-.02,mix(.10,.26,n3(q*.7+.5).r),d.x);
+ vec2 L=normalize(vec2(-.45,.9));
+ float r1=d.y-den(q+L*.016).y,r2=d.y-den(q+L*.05).y,r3=d.y-den(q+L*.12).y;
+ float lit=.60+r1*1.1+r2*1.15+r3*1.0-max(d.x-.15,0.)*.30;
+ vec3 c=mix(vec3(.58,.70,.91),vec3(.78,.87,.96),smoothstep(.0,.60,lit));c=mix(c,vec3(.95,.985,.985),smoothstep(.50,1.0,lit));
+ c=mix(c,sky,.06);
+ gl_FragColor=vec4(mix(sky,c,a*.96),1.);}`;
 /* P3 water as a real shader: caustics from an iterated sine warp, cut into three flat tone steps (crisp, cel-shaded), brightest and densest
    at the top and thinning into small slivers lower down, a hair of per-channel offset at the edges. Drawn on a canvas in the screen-blended
    .pm-ring over the CSS blue duotone (the DOM itself can't be sampled). Stops when the menu closes; one still frame with reduced motion;
@@ -29992,11 +30008,14 @@ function pmGL(m){const p4=isP4();if(!p4&&!pmP3())return;const ring=m.querySelect
   const pr=gl.createProgram();gl.attachShader(pr,vs);gl.attachShader(pr,fs);gl.linkProgram(pr);if(!gl.getProgramParameter(pr,gl.LINK_STATUS))return;gl.useProgram(pr);
   const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
   const la=gl.getAttribLocation(pr,'a');gl.enableVertexAttribArray(la);gl.vertexAttribPointer(la,2,gl.FLOAT,false,0,0);
+  if(p4){const tf=sh(gl.FRAGMENT_SHADER,P4TILE_FS),tp=gl.createProgram(),n=512;if(!tf)return;gl.attachShader(tp,vs);gl.attachShader(tp,tf);gl.bindAttribLocation(tp,la,'a');gl.linkProgram(tp);if(!gl.getProgramParameter(tp,gl.LINK_STATUS))return;
+    gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,n,n,0,gl.RGBA,gl.UNSIGNED_BYTE,null);const fb=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,gl.getParameter(gl.TEXTURE_BINDING_2D),0);
+    gl.viewport(0,0,n,n);gl.useProgram(tp);gl.uniform2f(gl.getUniformLocation(tp,'R'),n,n);gl.drawArrays(gl.TRIANGLES,0,3);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.generateMipmap(gl.TEXTURE_2D);gl.useProgram(pr)}
   const uR=gl.getUniformLocation(pr,'R'),uT=gl.getUniformLocation(pr,'T');
   ring.classList.add('gl');ring.prepend(cv);
   const size=()=>{const d=Math.min(devicePixelRatio||1,1.5),w=Math.round(cv.clientWidth*d),h=Math.round(cv.clientHeight*d);if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;gl.viewport(0,0,w,h)}gl.uniform2f(uR,w,h)};
   const still=matchMedia('(prefers-reduced-motion: reduce)').matches,t0=performance.now()-Math.random()*4e4;
-  const draw=now=>{if(!cv.isConnected)return;size();gl.uniform1f(uT,(now-t0)/1000);gl.drawArrays(gl.TRIANGLES,0,3);if(!still)requestAnimationFrame(draw)};
+  const draw=now=>{if(!cv.isConnected){gl.getExtension('WEBGL_lose_context')?.loseContext();return}size();gl.uniform1f(uT,(now-t0)/1000);gl.drawArrays(gl.TRIANGLES,0,3);if(!still)requestAnimationFrame(draw)};
   requestAnimationFrame(draw)}
 function close(now){const m=G.menu,b=G.menuBig;G.menu=null;G.menuBig=null;if(!m&&!b)return;
   const gone=()=>{m?.remove();b?.remove();m?.lit?.remove()};if(now||!(pmP3()||isP4())||!m)return gone();

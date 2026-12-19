@@ -30015,13 +30015,13 @@ function p5Torn(pts,amp,seed,step){const r=p5Rnd(seed);r();const o=[];pts.forEac
     for(let k=1;k<m;k++){const t=(k+r()*.7-.35)/m,d=(r()*2-1)*amp*(r()<.14?2.4:1);o.push([x+(X-x)*t-(Y-y)/L*d,y+(Y-y)*t+(X-x)/L*d])}});return o}
 let p5Paper='';
 /* everything that stands still behind the labels, in one picture. Units are vh, x = 0 is the middle of the screen. The star paper only shows at the right edge; between it and
-   the items lies a big flat black sheet, also torn, so the eye has somewhere to rest */
+   the items lies a big flat black sheet, also torn, so the eye has somewhere to rest. The star paper is see-through: the reddened game goes on moving behind it */
 function p5Star(){if(p5Paper)return p5Paper;const r=p5Rnd(4711);let g='';const P=a=>a.map(q=>q[0].toFixed(1)+','+q[1].toFixed(1)).join(' ');const cells=[];
   for(let x=30;x<280;x+=27)for(let y=-25;y<135;y+=27)cells.push([x+r()*18-9,y+r()*18-9,r()]);cells.sort((a,b)=>a[2]-b[2]);
   for(const[x,y]of cells){const R=19+r()*15,a=r()*72,c=r()<.35?'#3d3d3d':'#858585',n=3+Math.floor(r()*2);
     for(let k=0;k<n*2;k++){const q=R*(1-k/(n*2));g+=`<polygon fill="${k%2?c:'#000'}" points="${P(Array.from({length:10},(_,i)=>{const z=(a+36*i)*Math.PI/180,e=i%2?q*.5:q;return[x+e*Math.sin(z),y-e*Math.cos(z)]}))}"/>`}}
-  const top=60,bot=26,sheet=`<polygon points="${P(p5Torn([[top-5,-30],[280,-30],[280,130],[bot-8,130]],.9,91,2.4))}"/><clipPath id="p5pc"><polygon points="${P(p5Torn([[top,-30],[280,-30],[280,130],[bot,130]],.8,37,2.2))}"/></clipPath><g clip-path="url(#p5pc)">${g}<linearGradient id="p5fd"><stop offset="0" stop-opacity="0"/><stop offset=".35" stop-opacity=".62"/></linearGradient><path fill="url(#p5fd)" d="M80-30H280V130H80Z"/></g>`;/* wide windows show a lot of paper: it sinks into the dark past the 16:9 edge */
-  const mass=`<polygon fill="#080808" points="${P(p5Torn([[-21,-30],[74,-30],[40,130],[-44,130]],1.1,53,2.6))}"/>`;
+  const top=52,bot=20,sheet=`<clipPath id="p5pc"><polygon points="${P(p5Torn([[top,-30],[280,-30],[280,130],[bot,130]],.8,37,2.2))}"/></clipPath><g clip-path="url(#p5pc)" opacity=".5">${g}<linearGradient id="p5fd"><stop offset="0" stop-opacity="0"/><stop offset=".35" stop-opacity=".3"/></linearGradient><path fill="url(#p5fd)" d="M80-30H280V130H80Z"/></g>`;/* wide windows show a lot of paper: it sinks into the dark past the 16:9 edge */
+  const mass=`<polygon fill="#080808" points="${P(p5Torn([[-16,-30],[62,-30],[29,130],[-35,130]],1.1,53,2.6))}"/>`;
   return p5Paper=`<svg viewBox="-60 -30 340 160" aria-hidden="true">${sheet}${mass}</svg>`}
 const P5HOLE=[[[-3,62],[30,48],[53,27],[57,35],[45,66],[24,103],[-3,103]],[[-3,39],[27,31],[56,-3],[75,-3],[67,42],[52,103],[-3,103]],[[-3,15],[13,-3],[91,-3],[84,48],[75,103],[-3,103]],[[-3,-3],[97,-3],[94,50],[89,103],[-3,103]]];
 function pmP5(m){if(!isP5())return;const rows=[...m.querySelectorAll('.vc')],list=m.querySelector('.pm-list'),off=[4,-5,3,-2,5,-3,2,-6,1,6,-5,3],rot=[-2,-4,1.5,-3,2,-2.5,2.5,-1.5,-4,1,-3,-1];list.style.setProperty('--n',rows.length);

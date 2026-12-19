@@ -7100,6 +7100,8 @@ async function applyPc(key,e,scope={root:live.ref,generation:live.generation}){
         if(!lifecycle)throw Error('이 효과의 페르소나가 삭제되었어');
         index=valid(personas[selected])?selected:personas.findIndex(valid);
       }
+      // 와일드 카드: 덱 페르소나를 편집하는 동안 맞아도 전투 효과는 항상 스프레드에 들어간다 (어썸 직접 조정은 고른 페르소나 그대로)
+      if(c.wild?.on&&e.kind!=='oreAwesomeAdjust'&&!personas[index]?.wildSpread){const spread=personas.findIndex(p=>p?.wildSpread);if(spread>=0)index=spread;}
       if(index<0)out={kind:'maintenance',name:'페르소나 없음 · 전투 정리 생략',changed:false,skipped:true,dmg:0};
       else c.ap=index;
     }
@@ -38529,7 +38531,7 @@ function estimate(obj,who,p,e){
 function redirect(c,who,obj,index,e){
   if(who==='h'||!obj)return null;let mode,active;
   if(who==='c'){if(!obj.wildSpread)return null;mode=c?.wild?.redirect||'smart';active=declared('c_'+c.id);}
-  else{if(!obj.wildCard)return null;mode=obj.wildRedirect||'smart';active=Number.isInteger(obj.wildMain)?[obj.wildMain]:declared('s_'+obj.id);}
+  else{if(!obj.wildCard)return null;mode=obj.wildRedirect||'smart';active=Number.isInteger(obj.wildMain)&&sameBattle(obj)?[obj.wildMain]:declared('s_'+obj.id);}
   const ps=Array.isArray(obj.parts)?obj.parts:Object.values(obj.parts||{});
   if(mode==='off'||!active.length||active.includes(index)||!ps[index])return null;
   const alive=active.filter(i=>ps[i]&&partHp(obj,who,ps[i])>0);if(!alive.length)return null;
@@ -38697,33 +38699,38 @@ try{const src=(DB.shadows||[]).find(s=>/^와일드 카드/.test(s.name||''));if(
 if(typeof shadowInst==='function'){const si=shadowInst;shadowInst=function(src){const s=si.apply(this,arguments);try{if(src?.wildCard){s.wildCard=true;s.wildRedirect='smart';s.parts.forEach((p,i)=>{const q=src.parts?.[i];if(q){p.res=q.res||'';p.weak=q.weak||''}})}}catch(e){}return s};}
 const shById=id=>(S.gm?.shadows||[]).find(s=>s.id===id);
 const curRound=()=>{try{return N(window.__VP_oreBridge?.getData?.()?.round)||N(S.gm?.round)||1}catch(e){return 1}};
+/* 라운드 번호는 전투마다 1부터 다시 시작하므로 어느 전투에서 골랐는지도 함께 본다 */
+const curEpoch=()=>{try{return String(window.__VP_oreBridge?.getData?.()?.epoch||'')}catch(e){return ''}};
+const sameBattle=s=>String(s?.wildEpoch||'')===curEpoch();
+const mainPicked=(s,round)=>sameBattle(s)&&s.wildMainRound===round;
 const alivePart=p=>N(p.hp)+N(p.over)-N(p.dmg)>0;
 /* 주 페르소나: 그 라운드 어썸 x1. 다음 선택 때 쓰지 않은 1점은 회수한다 */
 function setMain(s,i){
   if(!s||!s.parts?.[i])return;const round=curRound();
-  if(s.wildAwRound&&s.wildAwRound!==round&&N(s.awesome)>=N(s.wildAwLeft)&&N(s.wildAwLeft)>0)s.awesome=Math.max(0,N(s.awesome)-1);
-  if(s.wildAwRound!==round){s.awesome=N(s.awesome)+1;s.wildAwLeft=N(s.awesome);s.wildAwRound=round;}
+  if(!sameBattle(s)){s.wildEpoch=curEpoch();s.wildAwRound=0;s.wildAwLeft=0;}
+  if(s.wildAwRound&&s.wildAwRound!==round&&N(s.awesome)>=N(s.wildAwLeft)&&N(s.wildAwLeft)>0){s.awesome=Math.max(0,N(s.awesome)-1);s.battleAwesome=Math.max(0,N(s.battleAwesome)-1);}
+  if(s.wildAwRound!==round){s.awesome=N(s.awesome)+1;s.battleAwesome=N(s.battleAwesome)+1;s.wildAwLeft=N(s.awesome);s.wildAwRound=round;}
   s.wildMain=i;s.wildMainRound=round;
   if(typeof gmSave==='function')gmSave();try{plDirty('battle')}catch(e){}
   toast(`${s.name} · 주 페르소나 ${bare(s.parts[i].name)} (어썸 +1)`);
 }
 function mainButtons(s){
-  if(!s?.wildCard)return '';const cur=s.wildMainRound===curRound()?s.wildMain:null;
+  if(!s?.wildCard)return '';const cur=mainPicked(s,curRound())?s.wildMain:null;
   return `<div class="row small" style="gap:4px;flex-wrap:wrap;margin-top:4px"><b>🃏 주 페르소나</b>${s.parts.map((p,i)=>`<button class="btn xs ${i===cur?'pri':''}" data-a="vpwMain" data-v="${H(s.id)}" data-i="${i}" ${alivePart(p)?'':'disabled'}>${H(bare(p.name)||'부위 '+(i+1))}</button>`).join('')}</div>`;
 }
 window.VPWild.mainButtons=mainButtons;
 /* GM 진행 버튼: 선언 단계에 주 페르소나가 정해지지 않은 와일드 카드 섀도가 있으면 먼저 묻는다 */
 window.VPWild.pendingMain=d=>{
-  if(!d||d.phase!=='declare')return null;const round=N(d.round)||1;
+  if(!d||d.phase!=='declare'||d.initialized===false)return null;const round=N(d.round)||1;
   for(const o of d.order||[]){if(!String(o.id).startsWith('s_')||d.actors?.[o.id])continue;const s=shById(String(o.id).slice(2));
-    if(s?.wildCard&&s.wildMainRound!==round&&s.parts.some(alivePart))return {t:`🃏 주 페르소나 · ${s.name}`,a:'vpwMainPick',k:'go',sub:'라운드 시작 · 어썸 x1 · 다른 슬롯 대신 맞기'};}
+    if(s?.wildCard&&!mainPicked(s,round)&&s.parts.some(alivePart))return {t:`🃏 주 페르소나 · ${s.name}`,a:'vpwMainPick',k:'go',sub:'라운드 시작 · 어썸 x1 · 다른 슬롯 대신 맞기'};}
   return null;
 };
 Object.assign(A,{
   vpwMain:e=>{const s=shById(e.dataset.v);setMain(s,+e.dataset.i);try{drawModal()}catch(_){}try{rerender()}catch(_){}},
   vpwMainPick:()=>{
     const d=window.__VP_oreBridge?.getData?.();const round=N(d?.round)||1;
-    const s=(d?.order||[]).map(o=>String(o.id).startsWith('s_')?shById(String(o.id).slice(2)):null).find(s=>s?.wildCard&&s.wildMainRound!==round);
+    const s=(d?.order||[]).map(o=>String(o.id).startsWith('s_')?shById(String(o.id).slice(2)):null).find(s=>s?.wildCard&&!mainPicked(s,round)&&s.parts.some(alivePart));
     if(!s)return;
     openModal(()=>({title:`🃏 ${H(s.name)} · 주 페르소나 소환`,body:`<p class="small">이번 라운드의 주 페르소나는 어썸 x1을 얻고, 다른 보조 페르소나를 향한 공격을 대신 받을 수 있어요 (부록 B 규칙 3).</p>
       <div class="vpw-grid">${s.parts.map((p,i)=>`<button class="btn ${alivePart(p)?'':'ghost'}" data-a="vpwMainClose" data-v="${H(s.id)}" data-i="${i}" ${alivePart(p)?'':'disabled'} style="justify-content:flex-start;text-align:left"><b>${N(p.lo)}–${N(p.hi)} ${H(bare(p.name))}</b>&nbsp;<span class="small muted">${p.res?`내성 ${H(p.res)} `:''}${p.weak?`약점 ${H(p.weak)} `:''}· ${Math.max(0,N(p.hp)+N(p.over)-N(p.dmg))}/${N(p.hp)} HP</span></button>`).join('')}</div>`,foot:'<button class="btn" data-a="mClose">나중에</button>'}));

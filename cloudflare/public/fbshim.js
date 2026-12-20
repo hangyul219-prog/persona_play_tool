@@ -94,13 +94,43 @@
     return { v: list.length ? Object.fromEntries(list) : null, order: list.map(e => e[0]) };
   }
 
+  // ---- daily limit warning: the free plan stops every room once a day's row reads or writes are used up ----
+  // The server counts and tells every page; only the room's GM sees it, in the sheet and in the play tool alike.
+  const usage = window.VELVET_USAGE = {
+    now: null, shown: "",
+    got(u, conn) { this.now = u; this.conn = conn; this.paint(); if (u.pct >= 50) this.timer ??= setInterval(() => this.paint(), 5000) }, // who is GM can be known later than this
+    gm() { try { return window.VELVET_PLAY ? !!plIsGM() : !!sheetIsRoomGM() } catch (e) { return false } },
+    paint() {
+      if (typeof document === "undefined" || !document.body) return;
+      const u = this.now, today = new Date(Date.now() + (this.conn?.offset || 0)).toISOString().slice(0, 10);
+      const level = u && u.day === today ? u.pct >= 80 ? 80 : u.pct >= 50 ? 50 : 0 : 0, id = u && u.day + ":" + level;
+      let seen = ""; try { seen = localStorage.getItem("velvet.useSeen") || "" } catch (e) { }
+      let el = document.getElementById("vuse");
+      if (!level || seen === id || !this.gm()) { el?.remove(); this.shown = ""; return }
+      const sig = id + u.pct + u.of; if (el && this.shown === sig) return; this.shown = sig;
+      if (!el) {
+        el = document.createElement("div"); el.id = "vuse"; el.setAttribute("role", "status");
+        el.innerHTML = "<style>#vuse{position:fixed;left:50%;top:max(10px,env(safe-area-inset-top));transform:translateX(-50%);z-index:100000;display:flex;align-items:center;gap:12px;box-sizing:border-box;word-break:keep-all;width:max-content;max-width:min(560px,calc(100vw - 20px));padding:9px 8px 9px 14px;background:#11141c;color:#f3f4f6;border:1px solid #ffcf3a;border-left-width:6px;font:500 13px/1.5 'Noto Sans KR',sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.4)}#vuse.hot{border-color:#ff5c5c}#vuse b{color:#ffcf3a;font-weight:700}#vuse.hot b{color:#ff8a8a}#vuse span{display:block;color:#c3c7d1;font-size:12px}#vuse button{flex:none;width:40px;height:40px;border:0;background:none;color:inherit;font-size:17px;cursor:pointer}#vuse button:hover{background:rgba(255,255,255,.12)}</style><div><b></b><span></span></div><button type=\"button\" aria-label=\"경고 닫기\" title=\"닫기\">✕</button>";
+        el.querySelector("button").onclick = () => { try { localStorage.setItem("velvet.useSeen", el.dataset.id) } catch (e) { } el.remove(); this.shown = "" };
+        document.body.append(el);
+      }
+      el.dataset.id = id; el.classList.toggle("hot", level === 80);
+      const at = new Date(Date.parse(u.day) + 864e5).toLocaleTimeString("ko-KR", { hour: "numeric", minute: "2-digit" });
+      el.querySelector("b").textContent = `오늘 서버 사용량이 한도의 약 ${u.pct}%야.`;
+      el.querySelector("span").textContent = (u.of === "w" ? "기록을 한꺼번에 지우는 건 미뤄 줘." : "새로고침과 기록 다운로드를 줄여 줘.") + (level === 80 ? ` 다 쓰면 ${at}까지 모든 방이 멈춰.` : ` ${at}에 초기화돼.`);
+    },
+  };
+
   // ---- connection ----
   // Listening to "the last n" of a list (chat, logs) asks the server for just those: a whole room's chat is thousands
-  // of row reads, and the free plan allows 5M a day. winOf: that n, or 0 when the query needs the whole list.
-  const winOf = q => q.limit && q.limit.last && !q.end && (!q.by || q.by === "key") ? q.limit.n : 0;
+  // of row reads, and the free plan allows 5M a day. winOf: that n, or 0 when the query needs the whole list. ordOf: the
+  // child it sorts by, "" for keys.
+  const winOf = q => q.limit && q.limit.last && !q.end && (!q.by || q.by === "key" || q.by === "child" && !q.start) ? q.limit.n : 0;
+  const ordOf = q => q.by === "child" ? q.child : "";
   function Conn(key) {
     this.key = key; this.cache = null; this.complete = new Set(); this.subs = new Map();
     this.win = new Map(); // path -> last n asked for (0: everything)
+    this.ord = new Map(); // path -> what those are sorted by; two different orders on one path: everything
     this.part = new Map(); // path -> last n held, when that is not everything
     this.waits = []; // once() calls answered by a subscription already on its way
     this.pending = new Map(); this.seq = 0; this.listeners = new Set(); this.connected = false;
@@ -131,23 +161,25 @@
   Conn.prototype.setConnected = function (on) { this.connected = on; this.notify(".info") };
   Conn.prototype.onMsg = function (m) {
     if (m.t === "hi") {
-      this.offset = m.now - Date.now(); this.retry = 0; this.told = false; this.setConnected(true);
+      this.offset = m.now - Date.now(); if (m.use) usage.got(m.use, this); this.retry = 0; this.told = false; this.setConnected(true);
       for (const p of this.subs.keys()) this.ask(p);
       for (const x of [...this.pending.values()].sort((a, b) => a.m.id - b.m.id)) {
         // a transaction step may have been applied with its ack lost: don't repeat it, let the transaction re-read
         if (x.m.op === "cas" || x.m.op === "casm") { this.pending.delete(x.m.id); x.fail(Object.assign(new Error("reconnected"), { retry: true })) }
         else this.raw(x.m);
       }
+    } else if (m.t === "use") { usage.got(m.use, this);
     } else if (m.t === "resub") { // the server woke from hibernation and lost our subscriptions; one message, so none are missed
       this.raw({ op: "subs", ps: [...this.subs.keys()] });
     } else if (m.t === "d") {
       const kids = m.v && typeof m.v === "object" ? Object.keys(m.v) : [];
       if (m.w && kids.length >= m.w) { // there may be older ones we do not hold
+        if ((this.ord.get(m.p) || "") !== (m.o || "") || !this.win.get(m.p) && this.subs.has(m.p)) return; // since then more was asked for
         if (this.covered(m.p)) for (const k of kids) this.cache = setIn(this.cache, split(m.p + "/" + k), m.v[k]); // a wider subscription has them
         else { this.cache = setIn(this.cache, split(m.p), m.v); this.part.set(m.p, m.w) }
       } else { this.cache = setIn(this.cache, split(m.p), m.v); this.part.delete(m.p); this.complete.add(m.p) }
       this.reapply(); this.notify(m.p);
-      this.waits = this.waits.filter(w => !(this.covered(w.p, w.n) && (w.ok(this.data(w.p)), true)));
+      this.waits = this.waits.filter(w => !(this.covered(w.p, w.n, w.o) && (w.ok(this.data(w.p)), true)));
     } else if (m.t === "w") {
       for (const [p, v] of m.ops) this.cache = setIn(this.cache, split(p), v);
       this.reapply();
@@ -169,7 +201,7 @@
       else if (m.op === "upd") for (const k in m.v) this.cache = setIn(this.cache, split(m.p + "/" + k), m.v[k]);
     }
   };
-  Conn.prototype.ask = function (p) { this.raw({ op: "sub", p, w: this.win.get(p) || undefined }) };
+  Conn.prototype.ask = function (p) { const w = this.win.get(p) || undefined; this.raw({ op: "sub", p, w, o: w && this.ord.get(p) || undefined }) };
   Conn.prototype.refill = function (p) { // something was deleted from a list we hold the end of: fetch the end again, so older ones move up
     for (const [q, n] of this.part) if (overlaps(p, q)) {
       const v = getIn(this.cache, split(q));
@@ -177,9 +209,9 @@
       clearTimeout(this.refillT); this.refillT = setTimeout(() => { for (const r of this.part.keys()) if (this.subs.has(r)) this.ask(r) }, 300);
     }
   };
-  Conn.prototype.covered = function (p, n) { // n: the last n are enough
+  Conn.prototype.covered = function (p, n, o) { // n: the last n are enough, in order o
     if (p.startsWith(".info")) return true;
-    if (n && this.part.get(p) >= n) return true;
+    if (n && this.part.get(p) >= n && (this.ord.get(p) || "") === (o || "")) return true;
     for (const c of this.complete) if (c === "" || p === c || p.startsWith(c + "/")) return true;
     return false;
   };
@@ -188,17 +220,19 @@
     if (p === ".info/serverTimeOffset") return this.offset;
     return getIn(this.cache, split(p));
   };
-  Conn.prototype.sub = function (p, n = 0) {
+  Conn.prototype.sub = function (p, n = 0, o = "") {
     if (p.startsWith(".info")) return;
     const c = this.subs.get(p) || 0, had = this.win.get(p); this.subs.set(p, c + 1);
+    if (c && this.ord.get(p) !== o) n = 0;
     if (c && (had === 0 || n && had >= n)) return; // what was asked for is enough
-    this.win.set(p, n); this.ask(p);
+    this.win.set(p, n); if (!c) this.ord.set(p, o);
+    this.ask(p);
   };
   Conn.prototype.unsub = function (p) {
     if (p.startsWith(".info")) return;
     const n = (this.subs.get(p) || 0) - 1;
     if (n > 0) return void this.subs.set(p, n);
-    this.subs.delete(p); this.complete.delete(p); this.win.delete(p); this.part.delete(p); this.raw({ op: "unsub", p });
+    this.subs.delete(p); this.complete.delete(p); this.win.delete(p); this.ord.delete(p); this.part.delete(p); this.raw({ op: "unsub", p });
     // drop data nobody listens to any more (a room left behind), unless another subscription still covers it
     if (![...this.subs.keys()].some(q => overlaps(q, p))) this.cache = setIn(this.cache, split(p), null);
   };
@@ -209,7 +243,7 @@
     for (const L of hit) if (L.type === "value") this.fire(L);
   };
   Conn.prototype.fire = function (L) {
-    if (!this.listeners.has(L) || !this.covered(L.ref.path, winOf(L.ref.q))) return;
+    if (!this.listeners.has(L) || !this.covered(L.ref.path, winOf(L.ref.q), ordOf(L.ref.q))) return;
     const { v, order } = view(L.ref.q, this.data(L.ref.path));
     if (L.type === "value") {
       if (L.seen && same(L.last, v)) return;
@@ -292,7 +326,7 @@
     if (typeof cancel === "object" && cancel) { ctx = cancel; cancel = null }
     const L = { ref: this, type, cb: ctx ? cb.bind(ctx) : cb, orig: cb, qk: JSON.stringify(this.q) };
     const c = this.db.conn;
-    c.listeners.add(L); c.sub(this.path, winOf(this.q));
+    c.listeners.add(L); c.sub(this.path, winOf(this.q), ordOf(this.q));
     queueMicrotask(() => c.fire(L));
     return cb;
   };
@@ -307,9 +341,9 @@
     const c = this.db.conn;
     let p;
     if (type === "value") {
-      const n = winOf(this.q), w = c.win.get(this.path);
-      p = c.covered(this.path, n) ? Promise.resolve(c.data(this.path))
-        : c.subs.has(this.path) && (w === 0 || n && w >= n) ? new Promise(ok => c.waits.push({ p: this.path, n, ok }))
+      const n = winOf(this.q), o = ordOf(this.q), w = c.win.get(this.path);
+      p = c.covered(this.path, n, o) ? Promise.resolve(c.data(this.path))
+        : c.subs.has(this.path) && (w === 0 || n && w >= n && c.ord.get(this.path) === o) ? new Promise(ok => c.waits.push({ p: this.path, n, o, ok }))
         : c.call({ op: "get", p: this.path, q: hasQuery(this.q) ? this.q : undefined }).then(m => m.v ?? null);
       p = p.then(d => { const { v, order } = view(this.q, d); return new Snap(this.plain(), v, order) });
     } else p = new Promise(ok => { const f = this.on(type, s => { this.off(type, f); ok(s) }) });

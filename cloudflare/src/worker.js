@@ -80,6 +80,24 @@ export class Group extends DurableObject {
     }
     return out;
   }
+  // get(p) narrowed by a query. The first or last n children in key order are read straight from their rows
+  // (the free plan allows 5M row reads a day, and a room's chat has thousands); any other query reads all of p.
+  query(p, q) {
+    if (!q) return this.get(p);
+    p = split(p).join("/");
+    const all = () => queryValue(q, this.get(p)), n = q.limit?.n;
+    if (p === "" || !n || q.end || (q.by && q.by !== "key") || this.ancestorRow(p)) return all();
+    // number-like keys sort before all others, which is not the row order: leave those to queryValue
+    for (const d of ["", "-"]) if (this.x("SELECT 1 FROM t WHERE p>=? AND p<? LIMIT 1", p + "/" + d + "0", p + "/" + d + ":").length) return all();
+    const from = p + "/" + (q.start?.[0] ?? ""), dir = q.limit.last ? "DESC" : "ASC";
+    const rows = this.x(`SELECT p,v FROM t WHERE p>=? AND p<? ORDER BY p ${dir} LIMIT ?`, from, p + "/\uffff", n), out = {};
+    for (const r of rows) {
+      const k = r.p.slice(p.length + 1);
+      if (k.includes("/")) return all(); // a child big enough to be cut into rows of its own
+      out[k] = JSON.parse(r.v);
+    }
+    return rows.length ? out : null;
+  }
   shallow(p) { // like Firebase: every child key maps to true. Rows are listed, never parsed: get() of img runs out of memory
     p = split(p).join("/");
     const a = this.ancestorRow(p);
@@ -162,15 +180,25 @@ export class Group extends DurableObject {
       const s = this.subs.get(ws); // none after a wake until the page's "subs" arrives; until then it gets every write
       switch (m.op) {
         case "subs": this.subs.set(ws, new Set(m.ps)); break;
-        case "sub": s?.add(m.p); ws.send(JSON.stringify({ t: "d", p: m.p, v: this.get(m.p) })); break;
+        case "sub": // w: only the last w children are wanted (limitToLast)
+          s?.add(m.p);
+          ws.send(JSON.stringify({ t: "d", p: m.p, w: m.w, v: this.query(m.p, m.w && { limit: { n: m.w, last: true } }) }));
+          break;
         case "unsub": s?.delete(m.p); break;
-        case "get": { const v = this.get(m.p); ack({ v: m.q ? queryValue(m.q, v) : v }); break }
+        case "get": ack({ v: this.query(m.p, m.q) }); break;
         case "set": this.apply(ws, [[m.p, m.v]]); ack({}); break;
         case "upd": this.apply(ws, Object.entries(m.v || {}).map(([k, v]) => [m.p + "/" + k, v])); ack({}); break;
         case "cas": { // transaction step: write only if the value is still what the client computed from
           const cur = this.get(m.p);
           if (canon(cur) !== canon(norm(m.e))) ack({ ok: false, v: cur });
           else { this.apply(ws, [[m.p, m.v]]); ack({ ok: true }) }
+          break;
+        }
+        case "casm": { // the same over several paths below p, all or nothing: e and v map each path to its old and new value
+          const cur = {}; let same = true;
+          for (const k in m.e) if (canon(cur[k] = this.get(m.p + "/" + k)) !== canon(norm(m.e[k]))) same = false;
+          if (!same) ack({ ok: false, v: cur });
+          else { this.apply(ws, Object.entries(m.v || {}).map(([k, v]) => [m.p + "/" + k, v])); ack({ ok: true }) }
           break;
         }
         case "od": case "odc": { // onDisconnect: kept on the socket so it survives hibernation

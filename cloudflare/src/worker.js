@@ -6,6 +6,9 @@ import { norm, canon, getIn, setIn, split, overlaps, queryValue } from "./tree.j
 // A stored object is cut into child rows once its JSON passes this size, so a small write rewrites ~1 row
 // (the free plan allows 100k row writes a day) and no row nears SQLite's 8 MB cap.
 const ROW_MAX = 128 * 1024;
+// One read builds the whole value in memory, and an object has 128 MB: a read past this would crash the object for
+// everyone in the group (GET /api/rest/<code>/velvet.json pulls every picture). Refused instead; smaller parts still read.
+const READ_MAX = 32 * 2 ** 20;
 const keyOk = k => typeof k === "string" && k.length >= 6 && k.length <= 200;
 
 export default {
@@ -43,7 +46,6 @@ export class Group extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
     this.sql = ctx.storage.sql;
-    this.w = 0; // rows written by this object since it woke (the free plan allows 100k a day)
     // create only when missing: even a no-op CREATE fails once the daily write quota is used up, and reads must keep working
     if (!this.x("SELECT 1 FROM sqlite_master WHERE name='t'").length)
       this.x("CREATE TABLE t(p TEXT PRIMARY KEY, v TEXT NOT NULL) WITHOUT ROWID"); // one b-tree: one row written per write
@@ -52,7 +54,7 @@ export class Group extends DurableObject {
   }
 
   // ---- storage: rows hold JSON at paths; no row path is an ancestor of another ----
-  x(q, ...b) { const c = this.sql.exec(q, ...b), r = c.toArray(); this.w += c.rowsWritten; return r }
+  x(q, ...b) { return this.sql.exec(q, ...b).toArray() }
   row(p) { return this.x("SELECT v FROM t WHERE p=?", p)[0]?.v }
   ancestorRow(p) { // nearest row at p or above it
     const parts = split(p);
@@ -70,6 +72,8 @@ export class Group extends DurableObject {
     p = split(p).join("/");
     const a = this.ancestorRow(p);
     if (a) return getIn(a.v, a.rel);
+    const n = (p === "" ? this.x("SELECT sum(length(v)) n FROM t") : this.x("SELECT sum(length(v)) n FROM t WHERE p>? AND p<?", p + "/", p + "0"))[0].n || 0;
+    if (n > READ_MAX) throw Error(`too big to read at once (${n} chars): read a smaller part`); // sized by SQLite, before any row is loaded
     let out = null; // built in place: setIn copies along the path, which is quadratic over thousands of rows
     const base = split(p).length;
     for (const r of this.below(p)) {
@@ -134,7 +138,8 @@ export class Group extends DurableObject {
     }
     if (url.pathname.startsWith("/api/rest/")) { // GET only; the play tool's media scan uses ?shallow=true
       const path = decodeURIComponent(url.pathname.split("/").slice(4).join("/").replace(/\.json$/, ""));
-      const v = url.searchParams.get("shallow") === "true" ? this.shallow(path) : this.get(path);
+      let v;
+      try { v = url.searchParams.get("shallow") === "true" ? this.shallow(path) : this.get(path) } catch (e) { return new Response(String(e.message || e), { status: 413 }) }
       return Response.json(v, { headers: { "Cache-Control": "no-store" } });
     }
     return new Response("not found", { status: 404 });

@@ -98,6 +98,14 @@ assert.equal(imgs.k6, true);
 await db.ref("velvet/aud/a1").set({ d: "z".repeat(200000), n: 1 }); // split into deeper rows
 assert.deepEqual(await (await fetch(base.origin + "/api/rest/" + encodeURIComponent(code) + "/velvet/aud.json?shallow=true")).json(), { a1: true });
 
+// a read too big for the object's memory is refused, not crashed on; a shallow read and smaller parts still work
+for (let i = 0; i < 33; i++) await db.ref("velvet/huge/k" + i).set("h".repeat(2 ** 20));
+const tooBig = await fetch(base.origin + "/api/rest/" + encodeURIComponent(code) + "/velvet/huge.json");
+assert.equal(tooBig.status, 413);
+assert.equal(Object.keys(await (await fetch(base.origin + "/api/rest/" + encodeURIComponent(code) + "/velvet/huge.json?shallow=true")).json()).length, 33);
+assert.equal((await db.ref("velvet/huge/k0").once("value")).val().length, 2 ** 20);
+await db.ref("velvet/huge").remove();
+
 // a write made right after subscribing survives the subscription's (older) first data
 const fresh = [];
 db.ref("velvet/race").on("value", s => fresh.push(s.val()));

@@ -3391,6 +3391,7 @@ body.vbh.tk-log-ov.ooc-open #vpDuxBrHud,body.vbh.tk-log-ov.ooc-open #vpRuxGmBar{
 .tk-log.ov .ln .av2{width:28px;height:28px}
 body.vbh .tk-log.ov .ln{padding-right:36px}/* the 잡담 tab sits on this edge */
 .tk-log-hd button:disabled{opacity:.6;cursor:wait}
+.tk-log-hd .tk-older{flex:1 0 100%}
 .town{--town-accent:#ef1738;--town-ink:#fff;position:relative}
 [data-theme=p3] .town{--town-accent:#009fff}
 [data-theme=p4] .town{--town-accent:#ffe000;--town-ink:#0b0b0d}
@@ -12959,7 +12960,7 @@ A.plOocSend=()=>{
 // Battle lines belong to the log only; they never take over the standing stage.
 const isBattleTalk=m=>m&&(m.via==='battle'||m.via==='dungeon');
 const prevTalkNew=plTalkNew;
-plTalkNew=function(m){if(isBattleTalk(m)){safe(()=>DIALOGUE.seen.add(plTalkKey(m)),'seen');if(PL.talkLog)plDirty('talk');return}return prevTalkNew.apply(this,arguments)};
+plTalkNew=function(m){if(m?.k&&PAST.ref===FB.ref&&PAST.talk.size)PAST.talk.set(m.k,m);if(isBattleTalk(m)){safe(()=>DIALOGUE.seen.add(plTalkKey(m)),'seen');if(PL.talkLog)plDirty('talk');return}return prevTalkNew.apply(this,arguments)};
 const prevSeed=plTalkSeed;
 plTalkSeed=function(){const all=PL.talk;PL.talk=all.filter(m=>!isBattleTalk(m));try{return prevSeed.apply(this,arguments)}finally{PL.talk=all;all.forEach(m=>DIALOGUE.seen.add(plTalkKey(m)))}};
 const prevRows=plTalkRows;
@@ -12976,7 +12977,11 @@ plLogSpeaker=function(m){
 };
 
 /* ---------- past battle quotes: lines said before this patch live only in the 잡담 history ---------- */
-const PAST={list:[],ref:null,at:0,busy:null};
+// The open log starts with the latest lines (PL.talk); "이전 대화 더 보기" reads older ones a page at a time, because the whole
+// history is tens of thousands of lines and each is a paid row read. Push keys start with their time, so the 잡담 lines of the
+// same stretch are found by key.
+const PAST={list:[],talk:new Map,ref:null,busy:null,from:null,end:false};
+const PAST_PAGE=200;
 const oocSpeech=m=>m&&m.fromTab==='battle'?String(m.speech||window.__VPCombatSpeechParse?.(m.txt)||'').trim():'';
 function pastSpeaker(m){
   if(m.as)return m.as;
@@ -12994,6 +12999,7 @@ function oocAsTalk(m){
 function oocSource(){const seen=new Map;for(const m of [...PAST.list,...(PL.ooc||[])])if(m)seen.set(m.k||m.uid+'|'+m.t,m);return[...seen.values()]}
 // Lines logged by this patch are stored in play/talk with the same author and time as their 잡담 message.
 function withPast(list,source=oocSource()){
+  if(list===PL.talk&&PAST.ref===FB.ref&&PAST.talk.size){source=source.filter(m=>!m.k||m.k>=PAST.from);for(const m of list)if(m.k)PAST.talk.set(m.k,m);const loose=list.filter(m=>!m.k);list=[...PAST.talk.values(),...loose].sort((a,b)=>(+a.t||0)-(+b.t||0)||String(a.k).localeCompare(String(b.k)))}
   const have=new Set(list.filter(isBattleTalk).map(m=>m.uid+'|'+(+m.t)));
   const extra=source.filter(m=>oocSpeech(m)&&!have.has(m.uid+'|'+(+m.t))).map(oocAsTalk);
   return extra.length?[...list,...extra].sort((a,b)=>(+a.t||0)-(+b.t||0)||String(a.k).localeCompare(String(b.k))):list;
@@ -13010,12 +13016,36 @@ async function oocAll(ref){
   }
   const list=take(await path.once('value'));OOC.ref=ref;OOC.list=list;return list.slice();
 }
-function fetchPast(force){
+const rowsOf=snap=>{const out=[];snap.forEach(x=>{const v=x.val();if(v)out.push({...v,k:x.key})});return out};
+// older: one page further back; otherwise only what belongs next to the lines already on screen
+function fetchPast(older){
   if(!inRoom())return Promise.resolve();
-  const ref=FB.ref;if(!force&&PAST.ref===ref&&Date.now()-PAST.at<20000)return PAST.busy||Promise.resolve();
-  PAST.busy=oocAll(ref).then(list=>{if(FB.ref!==ref)return;PAST.list=list;PAST.ref=ref;PAST.at=Date.now();plDirty('talk')}).catch(e=>console.warn('past battle lines',e)).finally(()=>{PAST.busy=null});
-  return PAST.busy;
+  const ref=FB.ref;if(PAST.ref!==ref)Object.assign(PAST,{list:[],talk:new Map,ref,busy:null,from:null,end:false});
+  if(PAST.busy||!older&&PAST.from!==null)return PAST.busy||Promise.resolve();
+  const job=(async()=>{
+    const held=[...PAST.talk.keys(),...PL.talk.map(m=>m.k)].filter(Boolean).sort();
+    let first=held[0]||'',end=!first,page=[];
+    if(older&&first){
+      page=rowsOf(await ref.child('play/talk').orderByKey().endAt(first).limitToLast(PAST_PAGE+1).once('value'));
+      end=page.length<=PAST_PAGE;first=page[0]?.k||first;
+    }
+    const from=end?'':first.slice(0,8),to=PAST.from;
+    let q=ref.child('play/ooc').orderByKey();if(from)q=q.startAt(from);if(to)q=q.endAt(to);
+    const ooc=rowsOf(await (from||to?q:ref.child('play/ooc')).once('value'));
+    if(PAST.ref!==ref)return;
+    if(older||!PAST.talk.size)for(const m of PL.talk)if(m.k)PAST.talk.set(m.k,m);
+    for(const m of page)PAST.talk.set(m.k,m);
+    PAST.list=[...ooc,...PAST.list];PAST.from=from;PAST.end=end;
+  })().catch(e=>{console.warn('past lines',e);if(older)toast('이전 대화를 불러오지 못했어: '+e.message,1)}).finally(()=>{if(PAST.busy===job)PAST.busy=null;plDirty('talk')});
+  PAST.busy=job;plDirty('talk');return job;
 }
+A.plLogOlder=()=>{void fetchPast(true)};
+const prevLogHead=plLogHead;
+plLogHead=function(){
+  const h=prevLogHead.apply(this,arguments);
+  if(!inRoom()||PAST.ref===FB.ref&&PAST.end)return h;
+  return h.replace(/<\/div>\s*$/,`<button class="pl-btn sm tk-older" data-a="plLogOlder" ${PAST.busy?'disabled':''}><span>${PAST.busy?'불러오는 중…':'↑ 이전 대화 더 보기'}</span></button></div>`);
+};
 const prevTalkLog=A.plTalkLog;
 A.plTalkLog=function(){const out=prevTalkLog.apply(this,arguments);if(PL.talkLog)void fetchPast();return out};
 const prevFullTalk=plFullTalk;
@@ -19519,12 +19549,17 @@ A.rApply=function(){const post=R.post,c=typeof C==='function'?C():null;if(post?.
  V.watch('play/vp11/lastResult',v=>{RES=v||null});
  async function tally(){
    const ref=FB.ref,get=p=>ref.child(p).once('value').then(s=>s.val());
-   const [cs,im,fl]=await Promise.all([get('play/combat'),get('play/combatImpacts'),get('play/oreFlow')]);
+   const [cs,fl]=await Promise.all([get('play/combat'),get('play/oreFlow')]);
    const epoch=cs?.epoch||fl?.epoch||'',start=lastStart||+SORTIE.saved?.at||0,rows={};
+   // the latest 500 effects hold the whole battle unless its own are the oldest of them; only then read every battle so far
+   const ours=e=>epoch?e.epoch===epoch:(+e.at||0)>=start,fx=ref.child('play/combatImpacts');
+   let im=(await fx.orderByChild('at').limitToLast(500).once('value')).val()||{};
+   const old=Object.values(im).sort((a,b)=>(+a?.at||0)-(+b?.at||0));
+   if(old.length>=500&&old.slice(0,100).some(e=>e&&ours(e)))im=(await fx.once('value')).val();
    const row=id=>rows[id]||(rows[id]={dealt:0,taken:0,hits:0,best:0,bestName:'',sup:0,guard:0});
    for(const e of Object.values(im||{})){
      if(!e||!e.result||e.result.cancelled||e.result.saved===false)continue;
-     if(epoch?e.epoch!==epoch:(+e.at||0)<start)continue;
+     if(!ours(e))continue;
      const a=String(e.actor||''),t=String(e.target||'').replace(/^v5:/,''),dmg=Math.max(0,+e.result.dmg||0),kind=String(e.result.kind||e.kind||'');
      if(dmg>0&&kind!=='heal'){if(a){const r=row(a);r.dealt+=dmg;r.hits++;if(dmg>r.best){r.best=dmg;r.bestName=String(e.traitName||'').slice(0,24)}}if(t)row(t).taken+=dmg}
      else if(a&&!/^ore(Battle|Round|Actor|Action|Incoming)/.test(String(e.kind||'')))row(a).sup++;
@@ -22157,11 +22192,12 @@ Object.assign(window.VPD_ART||(window.VPD_ART={}),{"cut-p3": "assets/dial-cut-p3
     const head = plLogHead(msgs.length), n = msgs.length, end = L._n || 0;
     const same = L._drawn && end <= n && (end === 0 || plTalkKey(msgs[end - 1]) === L._k);  // what is drawn is still the start of the log
     if (same && end === n && L._head === head) return;
+    const high = L.scrollHeight, older = L._drawn && n > end && n && plTalkKey(msgs[n - 1]) === L._k;  // only lines before the ones drawn: keep those in place
     const atEnd = !L._drawn || L.scrollHeight - L.scrollTop - L.clientHeight < 40, top = L.scrollTop;
     if (same) {
       if (L._head !== head) L.querySelector(':scope>.tk-log-hd').outerHTML = head;
       if (end < n) L.insertAdjacentHTML('beforeend', plTalkRows(msgs.slice(end)));
-    } else { L.innerHTML = head + plTalkRows(msgs); if (L._drawn) L.scrollTop = top }  // a line was edited or removed: redraw in place
+    } else { L.innerHTML = head + plTalkRows(msgs); if (L._drawn) L.scrollTop = top + (older ? L.scrollHeight - high : 0) }  // a line was edited or removed: redraw in place
     L._head = head; L._n = n; L._k = n ? plTalkKey(msgs[n - 1]) : '';
     if (atEnd) L.scrollTop = L.scrollHeight;
     L._drawn = true;

@@ -20,7 +20,7 @@ const R = []; const ok = (lab, c, v = '') => { R.push(!!c); console.log((c ? 'OK
   await pg.waitForTimeout(1500);
   // skip title / gates: the shortcut only listens once the play screen is up; count the toggles instead of drawing them
   await pg.evaluate(() => {
-    document.querySelectorAll('#vr,.gate,#wizroot').forEach((e) => e.remove()); const vt = document.getElementById('vt'); if (vt) vt.style.display = 'none'; PL.tab = 'talk';
+    document.querySelectorAll('#vr,.gate,#wizroot').forEach((e) => e.remove()); const vt = document.getElementById('vt'); if (vt) vt.style.display = 'none'; if (!document.querySelector('#app .pl')) plShell(); PL.tab = 'talk'; plDirty('all');
   });
   // the real thing first: Shift+Z opens the 잡담 panel and Shift+Z again closes it
   await pg.evaluate(() => document.activeElement?.blur?.());
@@ -53,9 +53,9 @@ const R = []; const ok = (lab, c, v = '') => { R.push(!!c); console.log((c ? 'OK
   ok('Shift+Z/X while typing just types', JSON.stringify(await n()) === '{"c":2,"l":2,"tab":0}' && await pg.inputValue('#__t') === 'ZX', [await n(), await pg.inputValue('#__t')]);
   await pg.keyboard.press('Alt+KeyZ'); ok('Alt+Z still works while typing', (await n()).c === 3);
   await pg.evaluate(() => document.activeElement.blur());
-  // other tabs: Shift+X goes to the standing tab with the log open
+  // other tabs: Shift+X toggles the log right there, without changing screens
   await pg.evaluate(() => { PL.tab = 'battle'; PL.talkLog = false; });
-  await pg.keyboard.press('Shift+KeyX'); ok('Shift+X from another tab -> standing tab + log', await pg.evaluate(() => __n.tab[0] === 'talk' && PL.talkLog === true));
+  const l0 = (await n()).l; await pg.keyboard.press('Shift+KeyX'); ok('Shift+X on another tab toggles the log, no screen change', (await n()).l === l0 + 1 && (await n()).tab === 0, await n());
   await b.close(); srv.close(); console.log('errors:', errs.slice(0, 5));
   const pass = R.every(Boolean); console.log(pass ? 'PASS' : 'FAILED'); process.exit(pass ? 0 : 1);
 })().catch((e) => { console.error(e); process.exit(1); });

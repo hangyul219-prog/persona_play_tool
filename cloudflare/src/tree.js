@@ -36,7 +36,7 @@ export const overlaps = (a, b) => a === b || a === "" || b === "" || a.startsWit
 // Firebase query order and filters (orderByChild/Key/Value, startAt/endAt/equalTo, limitToFirst/Last);
 // the browser copy is in public/fbshim.js, and tests/shim.test.mjs checks both give the same answer.
 const INT = /^-?(0|[1-9]\d{0,9})$/;
-const isIntKey = k => INT.test(k) && +k >= -2147483648 && +k <= 2147483647;
+export const isIntKey = k => INT.test(k) && +k >= -2147483648 && +k <= 2147483647;
 export function keyCmp(a, b) {
   const ia = isIntKey(a), ib = isIntKey(b);
   if (ia && ib) return +a - +b;

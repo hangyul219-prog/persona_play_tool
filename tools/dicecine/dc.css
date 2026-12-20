@@ -1,0 +1,226 @@
+/* VELVET dice cinematic (#dcx-fx). Layout and motion only: the look comes from the Gemini art in __DC_ART and the 3D dice. */
+#dcx-fx{--sz:min(calc(30vh / var(--rows)),calc(78vw / var(--cols)),150px);--bh:calc(var(--rows) * var(--sz) * 1.18 + 9vh);--tilt:-4deg;--k:#fff;--ks:#e60012;--y:#ffe600;
+  position:fixed;inset:0;z-index:52;pointer-events:none;overflow:hidden;color:#fff;font-family:'Noto Sans KR',sans-serif;isolation:isolate}
+#dcx-fx.th-p4{--tilt:0deg;--k:#ffd600;--ks:#111;--y:#111}
+#dcx-fx.th-p3{--tilt:-2deg;--k:#fff;--ks:#1d5bff;--y:#fff}
+#dcx-fx .dcx-stage,#dcx-fx .dcx-flash,#dcx-fx .dcx-pfx,#dcx-fx .dcx-gl{position:absolute;inset:0;width:100%;height:100%}
+#dcx-fx .dcx-shade{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 50%,rgba(0,0,0,.72),rgba(0,0,0,.25) 75%);animation:dcxFade .2s both}
+#dcx-fx.th-p3 .dcx-shade{background:radial-gradient(ellipse at 50% 50%,rgba(2,10,48,.82),rgba(2,10,48,.3) 75%)}
+#dcx-fx.th-p4 .dcx-shade{background:repeating-linear-gradient(0deg,rgba(0,0,0,.18) 0 2px,transparent 2px 4px),radial-gradient(ellipse at 50% 50%,rgba(0,0,0,.7),rgba(0,0,0,.25) 75%)}
+/* decor behind the band (P5 bolt, P4 hazard ribbon, P3 glass shards) wipes in */
+#dcx-fx .dcx-deco{position:absolute;left:-12vw;width:124vw;top:50%;height:min(70vh,64vw);object-fit:fill;transform:translateY(-50%) rotate(var(--tilt));animation:dcxWipe .34s .04s cubic-bezier(.2,.9,.2,1) both}
+#dcx-fx .dcx-band{position:absolute;left:-6vw;right:-6vw;top:calc(50% - var(--bh) / 2);height:var(--bh);transform:rotate(var(--tilt));transform-origin:0 50%;animation:dcxBand .26s .1s cubic-bezier(.2,.9,.2,1) both}
+#dcx-fx .dcx-band img{width:100%;height:100%;object-fit:fill;display:block}
+#dcx-fx .dcx-band:not(:has(img)){background:#f4f1ea}
+#dcx-fx.th-p4 .dcx-band:not(:has(img)){background:repeating-linear-gradient(0deg,rgba(255,255,255,.07) 0 2px,transparent 2px 4px),linear-gradient(180deg,#ffd600 0 10px,#111 10px 16px,#123a4a 16px,#0c2230 calc(100% - 16px),#111 calc(100% - 16px) calc(100% - 10px),#ffd600 calc(100% - 10px))}
+#dcx-fx.th-p3 .dcx-band:not(:has(img)){background:radial-gradient(circle at 20% 30%,rgba(255,255,255,.18) 0 3px,transparent 4px) 0 0/90px 70px,radial-gradient(circle at 70% 60%,rgba(140,240,255,.25) 0 5px,transparent 6px) 0 0/130px 110px,linear-gradient(180deg,#5ff4ff 0 5px,#1d5bff 5px 9px,#0c2b8f 9px,#051457 55%,#0c2b8f calc(100% - 9px),#1d5bff calc(100% - 9px) calc(100% - 5px),#5ff4ff calc(100% - 5px))}
+#dcx-fx.th-p4 .dcx-word.txt{color:#ffd600;-webkit-text-stroke:4px #111;text-shadow:8px 8px 0 #111,10px 10px 0 #ff3b1f}
+#dcx-fx.th-p3 .dcx-word.txt{font-family:Rajdhani,Anton,sans-serif;font-weight:700;letter-spacing:.04em;color:#fff;-webkit-text-stroke:0;text-shadow:0 0 24px #5ff4ff,4px 4px 0 #1d5bff}
+#dcx-fx .dcx-head{position:absolute;left:7vw;top:calc(50% - var(--bh) / 2 - 9vh);display:flex;align-items:baseline;gap:14px;transform:rotate(var(--tilt));animation:dcxSlide .3s .16s cubic-bezier(.2,.9,.2,1) both}
+#dcx-fx .dcx-kick{font:400 clamp(30px,6vh,58px)/1 Anton,'Bebas Neue',sans-serif;color:var(--k);-webkit-text-stroke:2px #000;paint-order:stroke;text-shadow:4px 4px 0 var(--ks);font-style:italic;letter-spacing:1px}
+#dcx-fx .dcx-who{font:400 clamp(16px,2.6vh,24px)/1.2 'Black Han Sans',sans-serif;background:#000;color:#fff;padding:3px 12px;transform:skewX(-12deg);max-width:34vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#dcx-fx .dcx-pool{font:400 clamp(22px,3.6vh,36px)/1 Anton,sans-serif;color:var(--y);-webkit-text-stroke:2px #000;paint-order:stroke}
+#dcx-fx.th-p4 .dcx-pool{color:#ffd600}
+#dcx-fx .dcx-label{position:absolute;right:7vw;top:calc(50% + var(--bh) / 2 - 4.6vh);max-width:60vw;padding:4px 14px;background:#000;color:#fff;font:400 clamp(14px,2.3vh,20px)/1.3 'Black Han Sans',sans-serif;transform:rotate(var(--tilt)) skewX(-10deg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;animation:dcxSlideR .3s .22s cubic-bezier(.2,.9,.2,1) both}
+#dcx-fx .dcx-row{position:absolute;left:50%;top:50%;display:grid;grid-template-columns:repeat(var(--cols),var(--sz));gap:calc(var(--sz) * .12) calc(var(--sz) * .16);transform:translate(-50%,-50%)}
+#dcx-fx .dcx-slot{position:relative;width:var(--sz);height:var(--sz);display:grid;place-items:center}
+#dcx-fx .dcx-slot span{font:400 calc(var(--sz) * .56)/1 Anton,sans-serif;color:#fff;background:#111;width:78%;height:78%;display:grid;place-items:center;clip-path:polygon(50% 0,100% 38%,82% 100%,18% 100%,0 38%);opacity:0}
+#dcx-fx .dcx-slot[data-set] span{background:var(--c);color:#000}
+#dcx-fx .dcx-slot.in span{animation:dcxPop .3s cubic-bezier(.2,1.6,.4,1) both}
+#dcx-fx.d3 .dcx-slot span{visibility:hidden}
+#dcx-fx .dcx-none{grid-column:1/-1;font:400 22px 'Black Han Sans',sans-serif;color:#000}
+/* verdict lettering */
+#dcx-fx .dcx-verdict{position:absolute;z-index:2;left:50%;top:calc(50% + var(--bh) / 2 - 7vh);width:min(64vw,760px);height:24vh;transform:translateX(-50%);display:grid;justify-items:center}
+#dcx-fx .dcx-word{grid-area:1/1;height:19vh;max-width:100%;object-fit:contain;opacity:0;filter:drop-shadow(0 6px 0 rgba(0,0,0,.45))}
+#dcx-fx .dcx-word.txt{font:400 15vh/1 Anton,sans-serif;font-style:italic;color:#fff;-webkit-text-stroke:3px #000;paint-order:stroke;text-shadow:6px 6px 0 var(--ks)}
+#dcx-fx .dcx-sub{grid-area:2/1;justify-self:center;align-self:start;margin-top:-1.6vh;padding:5px 16px 7px;background:#000;color:#fff;font:400 clamp(15px,2.4vh,22px)/1.2 'Black Han Sans',sans-serif;transform:rotate(-3deg) skewX(-10deg);opacity:0}
+#dcx-fx .dcx-sub:empty{display:none}
+#dcx-fx.v-on .dcx-sub{animation:dcxSlideR .26s .18s both}
+#dcx-fx.v-pre .w-win{animation:dcxSlam .36s cubic-bezier(.2,1.4,.4,1) both}
+#dcx-fx.v-crit .w-win{animation:dcxShatter .14s both}
+#dcx-fx.t-win.v-on .w-win{animation:dcxSlam .38s cubic-bezier(.2,1.4,.4,1) both}
+#dcx-fx.v-crit .w-crit{height:23vh;animation:dcxSlamBig .46s cubic-bezier(.2,1.5,.4,1) both,dcxWobble .09s .46s steps(2) 6}
+#dcx-fx.t-fail.v-on .w-fail{animation:dcxDroop .9s cubic-bezier(.3,1.3,.5,1) both}
+#dcx-fx.t-fumble.v-on .w-fumble{animation:dcxSlam .3s cubic-bezier(.2,1.4,.4,1) both,dcxJitter .07s .3s steps(2) 14}
+/* sets: numbers on burst art */
+#dcx-fx .dcx-sets{position:absolute;left:50%;top:calc(50% + var(--bh) / 2 + 15vh);transform:translateX(-50%);display:flex;gap:1.6vw;justify-content:center;flex-wrap:wrap;width:92vw}
+#dcx-fx .dcx-set{position:relative;display:grid;place-items:center;width:clamp(96px,16vh,150px);aspect-ratio:1;opacity:0}
+#dcx-fx .dcx-set img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+#dcx-fx .dcx-set b{position:relative;font:400 clamp(28px,5.4vh,50px)/1 Anton,sans-serif;color:var(--y);-webkit-text-stroke:2px #000;paint-order:stroke;transform:rotate(-8deg);font-style:italic}
+#dcx-fx.th-p4 .dcx-set b{-webkit-text-stroke:0}
+#dcx-fx .dcx-set b small{font-size:.6em;margin:0 2px}
+#dcx-fx .dcx-set>small{position:absolute;bottom:-4px;left:50%;transform:translateX(-50%);white-space:nowrap;background:#000;color:#fff;font:700 11px/1.4 'Noto Sans KR',sans-serif;padding:1px 8px;border-bottom:3px solid var(--c)}
+#dcx-fx.v-on .dcx-set{animation:dcxPopSpin .4s calc(.16s + var(--i) * .09s) cubic-bezier(.2,1.5,.4,1) both}
+#dcx-fx.t-crit:not(.v-crit) .dcx-set{animation:none}
+/* outcome moods */
+#dcx-fx.t-fail.v-on .dcx-gl,#dcx-fx.t-fail.v-on .dcx-band,#dcx-fx.t-fail.v-on .dcx-deco{filter:grayscale(.9) brightness(.7);transition:filter .6s}
+#dcx-fx.t-fumble.v-on .dcx-gl{transform:rotate(5deg) translateY(3vh);transition:transform .25s cubic-bezier(.3,1.6,.5,1)}
+#dcx-fx.t-fumble.v-on .dcx-band,#dcx-fx.t-fumble.v-on .dcx-deco{filter:grayscale(1) contrast(1.3) brightness(.6);transition:filter .2s}
+#dcx-fx .dcx-crack{position:absolute;left:50%;top:50%;width:min(110vh,96vw);transform:translate(-50%,-50%);opacity:0;mix-blend-mode:screen}
+#dcx-fx.v-on .dcx-crack{animation:dcxCrack .22s cubic-bezier(.2,1.4,.4,1) both}
+#dcx-fx .dcx-flash{background:#fff;opacity:0}
+#dcx-fx.v-on .dcx-flash{animation:dcxFlash .2s both}
+#dcx-fx.v-crit .dcx-flash{animation:dcxFlashBig .42s both}
+#dcx-fx.t-fumble.v-on .dcx-flash{background:#e60012;mix-blend-mode:multiply;animation:dcxFlash .3s both}
+#dcx-fx.t-fail.v-on .dcx-flash{animation:none}
+#dcx-fx.v-crit .dcx-band{animation:dcxInvert .16s steps(1) both}
+#dcx-fx.out .dcx-stage{animation:dcxOut .34s cubic-bezier(.6,0,.8,.4) both}
+#dcx-fx .dcx-x{position:absolute;right:14px;top:14px;width:40px;height:40px;pointer-events:auto;background:#000;color:#fff;border:2px solid #fff;font:400 26px/1 Anton,sans-serif;cursor:pointer;transform:rotate(-6deg)}
+#dcx-fx .dcx-x:focus-visible{outline:3px solid var(--k);outline-offset:2px}
+#dcx-fx .dcx-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@keyframes dcxFade{from{opacity:0}}
+@keyframes dcxWipe{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+@keyframes dcxBand{from{transform:rotate(var(--tilt)) scaleX(0)}}
+@keyframes dcxSlide{from{opacity:0;transform:translateX(-40vw) rotate(var(--tilt)) skewX(-20deg)}}
+@keyframes dcxSlideR{from{opacity:0;transform:translateX(30vw) skewX(-20deg)}to{opacity:1}}
+@keyframes dcxPop{0%{opacity:0;transform:scale(1.8) rotate(-30deg)}100%{opacity:1;transform:none}}
+@keyframes dcxSlam{0%{opacity:0;transform:scale(2.6) rotate(-22deg)}55%{opacity:1;transform:scale(.9) rotate(-4deg)}100%{opacity:1;transform:scale(1) rotate(-7deg)}}
+@keyframes dcxSlamBig{0%{opacity:0;transform:scale(3.4) rotate(18deg)}50%{opacity:1;transform:scale(.88) rotate(-9deg)}100%{opacity:1;transform:scale(1.04) rotate(-6deg)}}
+@keyframes dcxShatter{to{opacity:0;transform:scale(1.4) rotate(-7deg);filter:blur(6px)}}
+@keyframes dcxWobble{0%{translate:-6px 3px}100%{translate:5px -4px}}
+@keyframes dcxJitter{0%{translate:-5px 0;skew:-6deg}100%{translate:5px 2px;skew:5deg}}
+@keyframes dcxDroop{0%{opacity:0;transform:translateY(-30vh) rotate(-4deg)}45%{opacity:1;transform:translateY(0) rotate(-4deg)}100%{opacity:1;transform:translateY(1.5vh) rotate(9deg);filter:grayscale(1) brightness(.85)}}
+@keyframes dcxPopSpin{0%{opacity:0;transform:scale(0) rotate(-120deg)}100%{opacity:1;transform:none}}
+@keyframes dcxCrack{0%{opacity:0;transform:translate(-50%,-50%) scale(1.7)}100%{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+@keyframes dcxFlash{0%{opacity:.7}100%{opacity:0}}
+@keyframes dcxFlashBig{0%{opacity:1}100%{opacity:0}}
+@keyframes dcxInvert{0%{filter:invert(1)}100%{filter:none}}
+@keyframes dcxOut{to{opacity:0;transform:translateX(-6vw) skewX(-8deg)}}
+#dcx-fx.calm *,#dcx-fx.calm .dcx-stage{animation:none!important;transition:none!important}
+#dcx-fx.calm .dcx-slot span,#dcx-fx.calm.v-on .dcx-word.w-win,#dcx-fx.calm.v-on .dcx-sub,#dcx-fx.calm.v-on .dcx-set{opacity:1}
+#dcx-fx.calm.t-crit .w-win{display:none}
+#dcx-fx.calm.v-on.t-crit .w-crit,#dcx-fx.calm.v-on.t-fail .w-fail,#dcx-fx.calm.v-on.t-fumble .w-fumble{opacity:1}
+#dcx-fx.calm .dcx-crack{display:none}
+@media(prefers-reduced-motion:reduce){#dcx-fx *{animation:none!important;transition:none!important}}
+/* the roll window: a game command menu (series art for the plate and the ROLL slab when present, flat fallbacks otherwise) */
+body.dcx-on #dock .roller,body.dcx-on #dock>.dcx-rdeco,body.dcx-on #dock>.dcx-mini{opacity:0;pointer-events:none;transition:opacity .15s}
+#dock .roller.dcx-roller{--a:#e60012;--ink:#fff;--row:rgba(0,0,0,.82);--rowh:#e60012;--rowink:#fff;position:relative;display:flex!important;flex-direction:column;width:min(392px,calc(100vw - 28px))!important;max-height:calc(100vh - 110px)!important;overflow:visible!important;
+  padding:20px 22px 18px 24px!important;background:none!important;border:0!important;border-radius:0!important;box-shadow:none!important;color:var(--ink);isolation:isolate;font-family:'Noto Sans KR',sans-serif}
+#dock .roller.dcx-roller.th-p4{--a:#ffd600;--row:rgba(10,10,10,.8);--rowh:#ffd600;--rowink:#fff}
+#dock .roller.dcx-roller.th-p3{--a:#5ff4ff;--row:rgba(4,16,64,.5);--rowh:rgba(95,244,255,.28);--rowink:#fff}
+#dock .dcx-roller .vr-plate{position:absolute;left:-16px;top:-14px;width:calc(100% + 34px);height:calc(100% + 30px);object-fit:fill;z-index:-1;pointer-events:none}
+#dock .dcx-roller:not(:has(>.vr-plate))::before{content:"";position:absolute;inset:-6px;z-index:-2;background:var(--a);clip-path:polygon(evenodd,1% 3%,100% 0,98% 100%,0 97%,1% 3%,calc(2% + 5px) calc(4% + 5px),calc(99% - 5px) calc(1% + 6px),calc(97% - 5px) calc(98% - 6px),calc(1% + 6px) calc(95% - 5px),calc(2% + 5px) calc(4% + 5px))}
+#dock .dcx-roller:not(:has(>.vr-plate))::after{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(rgba(255,255,255,.08) 1px,transparent 1.5px) 0 0/7px 7px,rgba(8,8,8,.74);-webkit-backdrop-filter:blur(12px) saturate(1.3);backdrop-filter:blur(12px) saturate(1.3);clip-path:polygon(2% 4%,99% 1%,97% 98%,1% 95%)}
+#dock .dcx-roller.th-p4:not(:has(>.vr-plate))::after{background:repeating-linear-gradient(0deg,rgba(255,255,255,.05) 0 2px,transparent 2px 4px),rgba(18,18,18,.72)}
+#dock .dcx-roller.th-p3:not(:has(>.vr-plate))::before{background:linear-gradient(160deg,#5ff4ff,#1d5bff)}
+#dock .dcx-roller.th-p3:not(:has(>.vr-plate))::after{-webkit-backdrop-filter:blur(16px) saturate(1.5);backdrop-filter:blur(16px) saturate(1.5)}
+#dock .dcx-roller.th-p3:not(:has(>.vr-plate))::after{background:linear-gradient(115deg,rgba(255,255,255,.14),transparent 30%),linear-gradient(170deg,rgba(20,60,170,.55),rgba(3,12,52,.7))}
+/* title: ORE ROLL + action name */
+#dock .dcx-roller>*{flex:none}
+#dock .dcx-roller .vr-top{display:flex;align-items:center;gap:8px}
+#dock .dcx-roller .vr-kick{display:flex;align-items:center;font:400 28px/1 Anton,sans-serif;letter-spacing:.02em}
+#dock .dcx-roller.th-p5 .vr-kick i{display:inline-block;font-style:normal;padding:2px 4px 1px;margin-right:1px;box-shadow:2px 2px 0 #000}
+#dock .dcx-roller.th-p5 .vr-kick .k0{background:#fff;color:#000;transform:rotate(-7deg)}
+#dock .dcx-roller.th-p5 .vr-kick .k1{background:#000;color:#fff;outline:2px solid #fff;outline-offset:-2px;transform:rotate(5deg) translateY(2px)}
+#dock .dcx-roller.th-p5 .vr-kick .k2{background:#e60012;color:#fff;transform:rotate(-3deg);font-size:.9em}
+#dock .dcx-roller.th-p5 .vr-kick .k3{background:#fff;color:#e60012;font-family:'Times New Roman',serif;font-weight:900;transform:rotate(8deg)}
+#dock .dcx-roller.th-p5 .vr-kick .sp{width:6px;box-shadow:none}
+#dock .dcx-roller.th-p4 .vr-kick{color:#ffd600;-webkit-text-stroke:2px #111;paint-order:stroke;text-shadow:4px 4px 0 #111;font-style:italic;transform:skewX(-8deg)}
+#dock .dcx-roller.th-p3 .vr-kick{font:700 italic 30px/1 Rajdhani,sans-serif;letter-spacing:.1em;color:#fff;text-shadow:0 0 14px #5ff4ff,0 0 2px #5ff4ff}
+#dock .dcx-roller .vr-ctl{margin-left:auto;display:flex;gap:6px}
+#dock .dcx-roller .vr-ctl .btn{all:unset;cursor:pointer;white-space:nowrap;font:800 11px/1 'Noto Sans KR',sans-serif;padding:6px 9px;background:#000;color:#fff;box-shadow:inset 0 0 0 2px #fff;transform:skewX(-10deg)}
+#dock .dcx-roller .vr-ctl .btn:hover,#dock .dcx-roller .vr-ctl .btn:focus-visible{background:var(--a);color:#000}
+#dock .dcx-roller.th-p3 .vr-ctl .btn{background:transparent;box-shadow:inset 0 0 0 1px var(--a)}
+#dock .dcx-roller .vr-title{align-self:flex-start;display:inline-block;margin:8px 0 2px;padding:3px 14px 3px 10px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:400 20px/1.25 'Black Han Sans',sans-serif;background:#fff;color:#000;transform:rotate(-2deg) skewX(-10deg);box-shadow:4px 4px 0 var(--a)}
+#dock .dcx-roller.th-p4 .vr-title{background:#ffd600;box-shadow:4px 4px 0 #000}
+#dock .dcx-roller.th-p3 .vr-title{background:none;color:#fff;transform:none;box-shadow:none;border-bottom:2px solid var(--a);padding-left:0}
+/* the pool counter */
+#dock .dcx-roller .vr-pool{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;margin:2px 0 6px}
+#dock .dcx-roller .vr-pool button{all:unset;cursor:pointer;width:40px;height:52px;background:var(--a);clip-path:polygon(100% 0,0 50%,100% 100%);font-size:0;transition:transform .1s;justify-self:center}
+#dock .dcx-roller .vr-pool button+div+button{clip-path:polygon(0 0,100% 50%,0 100%)}
+#dock .dcx-roller .vr-pool button:hover{transform:scale(1.15)}
+#dock .dcx-roller .vr-pool button:active{transform:scale(.9)}
+#dock .dcx-roller .vr-pool button:focus-visible{outline:3px solid #fff}
+#dock .dcx-roller .vr-num{position:relative;display:grid;place-items:center;height:104px}
+#dock .dcx-roller .vr-num img{position:absolute;height:112px;width:112px;object-fit:contain;animation:dcxSpinSlow 18s linear infinite}
+#dock .dcx-roller .vr-num b{position:relative;font:400 68px/1 Anton,sans-serif;color:#ffe600;-webkit-text-stroke:3px #000;paint-order:stroke;font-style:italic;transform:rotate(-6deg);}
+#dock .dcx-roller .vr-num b.pop{animation:dcxPop .28s cubic-bezier(.2,1.6,.4,1)}
+#dock .dcx-roller.th-p4 .vr-num b{color:#ffd600;-webkit-text-stroke:3px #111;text-shadow:5px 5px 0 #000}
+#dock .dcx-roller.th-p4 .vr-num:has(img) b{color:#111;-webkit-text-stroke:0;text-shadow:3px 3px 0 #fff}
+#dock .dcx-roller.th-p3 .vr-num b{color:#fff;-webkit-text-stroke:0;text-shadow:0 0 18px #5ff4ff;font-family:Rajdhani,sans-serif;font-weight:700}
+#dock .dcx-roller .vr-num small{position:absolute;right:calc(50% - 74px);bottom:22px;font:400 18px/1 Anton,sans-serif;color:#fff;-webkit-text-stroke:1px #000;paint-order:stroke}
+#dock .dcx-roller .vr-num em{position:absolute;bottom:-2px;font:800 11px/1.5 'Noto Sans KR',sans-serif;font-style:normal;background:#000;color:#fff;padding:0 8px}
+/* command rows */
+#dock .dcx-roller .vr-list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:5px 8px}
+#dock .dcx-roller .vr-row:not(.vr-st){grid-column:1/-1}
+#dock .dcx-roller .vr-row{display:flex;align-items:center;justify-content:space-between;gap:4px;min-height:30px;padding:1px 6px 1px 12px;background:var(--row);color:var(--rowink);transform:skewX(-12deg);transition:background .12s,transform .12s,color .12s}
+#dock .dcx-roller .vr-row>*{transform:skewX(12deg)}
+#dock .dcx-roller .vr-row:hover,#dock .dcx-roller .vr-row:focus-within{background:var(--rowh);transform:skewX(-12deg) translateX(6px)}
+#dock .dcx-roller.th-p4 .vr-row:hover,#dock .dcx-roller.th-p4 .vr-row:focus-within{color:#111}
+#dock .dcx-roller .vr-k{font:800 12.5px/1.1 'Noto Sans KR',sans-serif;white-space:nowrap}
+#dock .dcx-roller .vr-v{display:flex;align-items:center;gap:2px}
+#dock .dcx-roller .vr-v button{all:unset;cursor:pointer;width:22px;height:26px;display:grid;place-items:center;font-size:0;color:var(--a)}
+#dock .dcx-roller .vr-v button::before{content:"";width:11px;height:15px;background:currentColor;clip-path:polygon(100% 0,0 50%,100% 100%);transition:transform .1s}
+#dock .dcx-roller .vr-v button[data-d="1"]::before{clip-path:polygon(0 0,100% 50%,0 100%)}
+#dock .dcx-roller .vr-v button:hover::before{transform:scale(1.35)}
+#dock .dcx-roller .vr-row:hover .vr-v button{color:inherit}
+#dock .dcx-roller .vr-v button:focus-visible{outline:2px solid #fff}
+#dock .dcx-roller .vr-v b{min-width:22px;text-align:center;font:400 22px/1 Anton,sans-serif}
+#dock .dcx-roller .vr-row select{max-width:190px;background:#000;color:#fff;border:1px solid var(--a);border-radius:0;font-weight:700}
+#dock .dcx-roller .vr-tog{padding:0}
+#dock .dcx-roller .vr-tog label.chk{all:unset;cursor:pointer;display:flex;align-items:center;justify-content:space-between;width:100%;padding:1px 10px 1px 14px;font:800 13px/1 'Noto Sans KR',sans-serif;position:relative}
+#dock .dcx-roller .vr-tog input{position:absolute;opacity:0;width:1px;height:1px}
+#dock .dcx-roller .vr-tog:has(input:focus-visible){outline:2px solid #fff}
+#dock .dcx-roller .vr-on{font:400 15px/1 Anton,sans-serif;font-style:normal;padding:3px 7px;background:#333;color:#999;transform:rotate(-4deg)}
+#dock .dcx-roller .vr-on::after{content:"OFF"}
+#dock .dcx-roller .vr-tog:has(input:checked) .vr-on{background:var(--a);color:#000;animation:dcxPop .22s cubic-bezier(.2,1.6,.4,1)}
+#dock .dcx-roller .vr-tog:has(input:checked) .vr-on::after{content:"ON"}
+#dock .dcx-roller .vr-tags{justify-content:flex-start;flex-wrap:wrap;gap:4px;background:none}
+/* the ROLL slab */
+#dock .dcx-roller .vr-roll{position:relative;isolation:isolate;display:flex!important;align-items:center;justify-content:center;gap:14px;width:100%;min-height:76px;margin-top:14px;padding:6px 18px!important;
+  background:none!important;border:0!important;box-shadow:none!important;transform:none!important;overflow:visible!important;cursor:pointer;animation:dcxBreath 1.6s ease-in-out infinite}
+#dock .dcx-roller .vr-roll:not(:has(.vr-btnart))::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--a);clip-path:polygon(3% 8%,100% 0,95% 100%,0 88%);box-shadow:none}
+#dock .dcx-roller .vr-roll .vr-btnart{position:absolute;left:-10px;top:-8px;width:calc(100% + 20px);height:calc(100% + 16px);object-fit:fill;z-index:-1;pointer-events:none}
+#dock .dcx-roller .vr-roll::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(100deg,transparent 35%,rgba(255,255,255,.5) 50%,transparent 65%) no-repeat -120% 0/60% 100%;animation:dcxShine 2.4s ease-in-out infinite;mix-blend-mode:overlay}
+#dock .dcx-roller .vr-roll:hover{animation:none;transform:translate(-2px,-3px) scale(1.03)!important}
+#dock .dcx-roller .vr-roll:active{transform:translate(2px,2px) scale(.98)!important}
+#dock .dcx-roller .vr-roll:focus-visible{outline:3px solid #fff;outline-offset:4px}
+#dock .dcx-roller .vr-roll>*:not(img){transform:none!important}
+#dock .dcx-roller .vr-roll .gx-roll-k{font:400 40px/1 Anton,sans-serif;font-style:italic;color:#fff;-webkit-text-stroke:2px #000;paint-order:stroke;text-shadow:4px 4px 0 #000}
+#dock .dcx-roller.th-p4 .vr-roll .gx-roll-k{color:#111;-webkit-text-stroke:0;text-shadow:3px 3px 0 #fff}
+#dock .dcx-roller .vr-roll>b{font:400 40px/1 Anton,sans-serif;color:#fff;-webkit-text-stroke:2px #000;paint-order:stroke;display:flex;align-items:baseline}
+#dock .dcx-roller.th-p4 .vr-roll>b{color:#111;-webkit-text-stroke:0}
+#dock .dcx-roller .vr-roll .gx-roll-p{min-width:86px}
+#dock .dcx-roller .vr-after{flex:1 1 auto;min-height:70px;overflow:auto;margin-top:12px;padding-right:4px;scrollbar-width:thin;font-size:12px}
+/* after the roll: dice tiles, set picks, follow-up buttons */
+#dock .dcx-roller .vr-after .dice{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
+#dock .dcx-roller .vr-after .die{--r:-4deg;position:relative;width:42px;height:42px;display:grid;place-items:center;cursor:pointer;background:#fff!important;color:#000!important;box-shadow:3px 3px 0 #000;transform:rotate(var(--r));transition:transform .12s}
+#dock .dcx-roller .vr-after .die:nth-child(even){--r:5deg}
+#dock .dcx-roller .vr-after .die.roll{animation:dcxDieIn .34s cubic-bezier(.2,1.5,.4,1) both}
+@keyframes dcxDieIn{from{opacity:0;transform:translateY(-30px) scale(1.5) rotate(-40deg)}to{opacity:1;transform:rotate(var(--r))}}
+#dock .dcx-roller .vr-after .die .dock-die-art{display:none}
+#dock .dcx-roller .vr-after .die .dock-die-value{position:relative;inset:auto;font:400 24px/1 Anton,sans-serif;color:inherit!important;text-shadow:none!important}
+#dock .dcx-roller .vr-after .die.set{background:var(--dx-match,var(--a))!important;color:#fff!important;-webkit-text-stroke:1px #000;box-shadow:3px 3px 0 #000,0 0 0 2px #fff}
+#dock .dcx-roller .vr-after .die:hover{animation:none;transform:translateY(-4px) rotate(-8deg) scale(1.08)}
+#dock .dcx-roller .vr-after .die.aw{outline:none;animation:dcxBlink .6s steps(2) infinite}
+#dock .dcx-roller.th-p4 .vr-after .die:not(.set){background:#ffd600!important}
+#dock .dcx-roller.th-p3 .vr-after .die:not(.set){background:rgba(4,16,64,.9)!important;color:#fff!important;box-shadow:inset 0 0 0 2px var(--a),0 0 10px rgba(95,244,255,.4)}
+#dock .dcx-roller .vr-after .setr{display:flex;align-items:center;gap:10px;margin:0 0 6px;padding:6px 10px;background:var(--row);color:#fff;border:0!important;border-left:6px solid var(--sc,var(--a))!important;transform:skewX(-10deg);cursor:pointer;transition:transform .12s,background .12s}
+#dock .dcx-roller .vr-after .setr>*{transform:skewX(10deg)}
+#dock .dcx-roller .vr-after .setr:hover{transform:skewX(-10deg) translateX(6px);background:#1c1c1c}
+#dock .dcx-roller .vr-after .setr .wh{font:400 30px/1 Anton,sans-serif;color:var(--sc,var(--a));min-width:52px}
+#dock .dcx-roller .vr-after .good{background:var(--a);color:#000;padding:0 5px}
+#dock .dcx-roller .vr-after .bad{background:#555;color:#fff;padding:0 5px}
+#dock .dcx-roller .vr-after .btn{all:unset;cursor:pointer;display:inline-block;padding:7px 12px;margin:2px;background:#000;color:#fff;font:800 12px/1 'Noto Sans KR',sans-serif;box-shadow:inset 0 0 0 2px var(--a);transform:skewX(-10deg)}
+#dock .dcx-roller .vr-after .btn.pri{display:block;text-align:center;background:var(--a);color:#000;font-size:14px;padding:10px}
+#dock .dcx-roller .vr-after .btn:hover,#dock .dcx-roller .vr-after .btn:focus-visible{background:#fff;color:#000}
+#dock .dcx-roller .vr-after .muted{color:#bbb}
+#dock .dcx-roller .vr-after .warn{color:var(--a);font-weight:800}
+#dock .dcx-roller .vr-after .die.set.vr-white{background:#000!important;color:#fff!important;-webkit-text-stroke:0}
+@keyframes dcxBlink{50%{filter:brightness(1.8)}}
+/* entrance: only when the window opens, not on every re-render */
+#dock .dcx-roller.dcx-enter{animation:dcxRollerIn .32s cubic-bezier(.2,.9,.2,1) both}
+#dock .dcx-roller.dcx-enter .vr-row{animation:dcxRowIn .26s cubic-bezier(.2,.9,.2,1) both}
+#dock .dcx-roller.dcx-enter .vr-row:nth-child(2){animation-delay:.04s}#dock .dcx-roller.dcx-enter .vr-row:nth-child(3){animation-delay:.08s}#dock .dcx-roller.dcx-enter .vr-row:nth-child(4){animation-delay:.12s}#dock .dcx-roller.dcx-enter .vr-row:nth-child(n+5){animation-delay:.16s}
+#dock .dcx-rdeco{position:absolute;z-index:-1;object-fit:fill;pointer-events:none;transform:rotate(-6deg)}
+#dock .dcx-rdeco.dcx-enter{animation:dcxWipe .4s cubic-bezier(.2,.9,.2,1) both}
+#dock .dcx-mini{position:absolute;width:132px;height:132px;pointer-events:none;z-index:2;filter:drop-shadow(0 10px 0 rgba(0,0,0,.35))}
+#dock .dcx-mini.dcx-enter{animation:dcxPop .45s .1s cubic-bezier(.2,1.6,.4,1) both}
+#dock .roller.dcx-kick{animation:dcxKick .4s cubic-bezier(.3,1.6,.5,1)!important}
+@keyframes dcxKick{0%{transform:none}15%{transform:translate(-10px,4px) rotate(-1.5deg)}35%{transform:translate(8px,-3px) rotate(1deg)}60%{transform:translate(-4px,2px)}100%{transform:none}}
+@keyframes dcxRollerIn{from{opacity:0;transform:translateX(70px) skewX(-12deg)}}
+@keyframes dcxRowIn{from{opacity:0;transform:skewX(-12deg) translateX(60px)}}
+@keyframes dcxSpinSlow{to{transform:rotate(360deg)}}
+@keyframes dcxBreath{50%{transform:scale(1.025)!important}}
+@keyframes dcxShine{0%,40%{background-position:-120% 0}80%,100%{background-position:220% 0}}
+@media(prefers-reduced-motion:reduce){#dock .dcx-mini,#dock .dcx-rdeco{display:none}#dock .dcx-roller *,#dock .dcx-roller{animation:none!important}}

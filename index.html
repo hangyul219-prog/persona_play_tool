@@ -38796,4 +38796,548 @@ if(typeof shadowCard==='function'){const sc=shadowCard;shadowCard=function(s){co
 document.addEventListener('change',ev=>{const el=ev.target;if(el?.dataset?.gk==='wildCard'||el?.dataset?.gk==='wildRedirect')setTimeout(()=>{try{drawModal()}catch(e){}},450)});
 })();
 </script>
+<style id="vp-dc-css">
+/* VELVET dice cinematic (#dcx-fx). Layout and motion only: the look comes from the Gemini art in __DC_ART and the 3D dice. */
+#dcx-fx{--sz:min(calc(30vh / var(--rows)),calc(78vw / var(--cols)),150px);--bh:calc(var(--rows) * var(--sz) * 1.18 + 9vh);--tilt:-4deg;--k:#fff;--ks:#e60012;--y:#ffe600;
+  position:fixed;inset:0;z-index:52;pointer-events:none;overflow:hidden;color:#fff;font-family:'Noto Sans KR',sans-serif;isolation:isolate}
+#dcx-fx.th-p4{--tilt:0deg;--k:#ffd600;--ks:#111;--y:#111}
+#dcx-fx.th-p3{--tilt:-2deg;--k:#fff;--ks:#1d5bff;--y:#fff}
+#dcx-fx .dcx-stage,#dcx-fx .dcx-flash,#dcx-fx .dcx-pfx,#dcx-fx .dcx-gl{position:absolute;inset:0;width:100%;height:100%}
+#dcx-fx .dcx-shade{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 50%,rgba(0,0,0,.72),rgba(0,0,0,.25) 75%);animation:dcxFade .2s both}
+#dcx-fx.th-p3 .dcx-shade{background:radial-gradient(ellipse at 50% 50%,rgba(2,10,48,.82),rgba(2,10,48,.3) 75%)}
+#dcx-fx.th-p4 .dcx-shade{background:repeating-linear-gradient(0deg,rgba(0,0,0,.18) 0 2px,transparent 2px 4px),radial-gradient(ellipse at 50% 50%,rgba(0,0,0,.7),rgba(0,0,0,.25) 75%)}
+/* decor behind the band (P5 bolt, P4 hazard ribbon, P3 glass shards) wipes in */
+#dcx-fx .dcx-deco{position:absolute;left:-12vw;width:124vw;top:50%;height:min(70vh,64vw);object-fit:fill;transform:translateY(-50%) rotate(var(--tilt));animation:dcxWipe .34s .04s cubic-bezier(.2,.9,.2,1) both}
+#dcx-fx .dcx-band{position:absolute;left:-6vw;right:-6vw;top:calc(50% - var(--bh) / 2);height:var(--bh);transform:rotate(var(--tilt));transform-origin:0 50%;animation:dcxBand .26s .1s cubic-bezier(.2,.9,.2,1) both}
+#dcx-fx .dcx-band img{width:100%;height:100%;object-fit:fill;display:block}
+#dcx-fx .dcx-band:not(:has(img)){background:#f4f1ea}
+#dcx-fx.th-p4 .dcx-band:not(:has(img)){background:repeating-linear-gradient(0deg,rgba(255,255,255,.07) 0 2px,transparent 2px 4px),linear-gradient(180deg,#ffd600 0 10px,#111 10px 16px,#123a4a 16px,#0c2230 calc(100% - 16px),#111 calc(100% - 16px) calc(100% - 10px),#ffd600 calc(100% - 10px))}
+#dcx-fx.th-p3 .dcx-band:not(:has(img)){background:radial-gradient(circle at 20% 30%,rgba(255,255,255,.18) 0 3px,transparent 4px) 0 0/90px 70px,radial-gradient(circle at 70% 60%,rgba(140,240,255,.25) 0 5px,transparent 6px) 0 0/130px 110px,linear-gradient(180deg,#5ff4ff 0 5px,#1d5bff 5px 9px,#0c2b8f 9px,#051457 55%,#0c2b8f calc(100% - 9px),#1d5bff calc(100% - 9px) calc(100% - 5px),#5ff4ff calc(100% - 5px))}
+#dcx-fx.th-p4 .dcx-word.txt{color:#ffd600;-webkit-text-stroke:4px #111;text-shadow:8px 8px 0 #111,10px 10px 0 #ff3b1f}
+#dcx-fx.th-p3 .dcx-word.txt{font-family:Rajdhani,Anton,sans-serif;font-weight:700;letter-spacing:.04em;color:#fff;-webkit-text-stroke:0;text-shadow:0 0 24px #5ff4ff,4px 4px 0 #1d5bff}
+#dcx-fx .dcx-head{position:absolute;left:7vw;top:calc(50% - var(--bh) / 2 - 9vh);display:flex;align-items:baseline;gap:14px;transform:rotate(var(--tilt));animation:dcxSlide .3s .16s cubic-bezier(.2,.9,.2,1) both}
+#dcx-fx .dcx-kick{font:400 clamp(30px,6vh,58px)/1 Anton,'Bebas Neue',sans-serif;color:var(--k);-webkit-text-stroke:2px #000;paint-order:stroke;text-shadow:4px 4px 0 var(--ks);font-style:italic;letter-spacing:1px}
+#dcx-fx .dcx-who{font:400 clamp(16px,2.6vh,24px)/1.2 'Black Han Sans',sans-serif;background:#000;color:#fff;padding:3px 12px;transform:skewX(-12deg);max-width:34vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#dcx-fx .dcx-pool{font:400 clamp(22px,3.6vh,36px)/1 Anton,sans-serif;color:var(--y);-webkit-text-stroke:2px #000;paint-order:stroke}
+#dcx-fx.th-p4 .dcx-pool{color:#ffd600}
+#dcx-fx .dcx-label{position:absolute;right:7vw;top:calc(50% + var(--bh) / 2 - 4.6vh);max-width:60vw;padding:4px 14px;background:#000;color:#fff;font:400 clamp(14px,2.3vh,20px)/1.3 'Black Han Sans',sans-serif;transform:rotate(var(--tilt)) skewX(-10deg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;animation:dcxSlideR .3s .22s cubic-bezier(.2,.9,.2,1) both}
+#dcx-fx .dcx-row{position:absolute;left:50%;top:50%;display:grid;grid-template-columns:repeat(var(--cols),var(--sz));gap:calc(var(--sz) * .12) calc(var(--sz) * .16);transform:translate(-50%,-50%)}
+#dcx-fx .dcx-slot{position:relative;width:var(--sz);height:var(--sz);display:grid;place-items:center}
+#dcx-fx .dcx-slot span{font:400 calc(var(--sz) * .56)/1 Anton,sans-serif;color:#fff;background:#111;width:78%;height:78%;display:grid;place-items:center;clip-path:polygon(50% 0,100% 38%,82% 100%,18% 100%,0 38%);opacity:0}
+#dcx-fx .dcx-slot[data-set] span{background:var(--c);color:#000}
+#dcx-fx .dcx-slot.in span{animation:dcxPop .3s cubic-bezier(.2,1.6,.4,1) both}
+#dcx-fx.d3 .dcx-slot span{visibility:hidden}
+#dcx-fx .dcx-none{grid-column:1/-1;font:400 22px 'Black Han Sans',sans-serif;color:#000}
+/* verdict lettering */
+#dcx-fx .dcx-verdict{position:absolute;z-index:2;left:50%;top:calc(50% + var(--bh) / 2 - 7vh);width:min(64vw,760px);height:24vh;transform:translateX(-50%);display:grid;justify-items:center}
+#dcx-fx .dcx-word{grid-area:1/1;height:19vh;max-width:100%;object-fit:contain;opacity:0;filter:drop-shadow(0 6px 0 rgba(0,0,0,.45))}
+#dcx-fx .dcx-word.txt{font:400 15vh/1 Anton,sans-serif;font-style:italic;color:#fff;-webkit-text-stroke:3px #000;paint-order:stroke;text-shadow:6px 6px 0 var(--ks)}
+#dcx-fx .dcx-sub{grid-area:2/1;justify-self:center;align-self:start;margin-top:-1.6vh;padding:5px 16px 7px;background:#000;color:#fff;font:400 clamp(15px,2.4vh,22px)/1.2 'Black Han Sans',sans-serif;transform:rotate(-3deg) skewX(-10deg);opacity:0}
+#dcx-fx .dcx-sub:empty{display:none}
+#dcx-fx.v-on .dcx-sub{animation:dcxSlideR .26s .18s both}
+#dcx-fx.v-pre .w-win{animation:dcxSlam .36s cubic-bezier(.2,1.4,.4,1) both}
+#dcx-fx.v-crit .w-win{animation:dcxShatter .14s both}
+#dcx-fx.t-win.v-on .w-win{animation:dcxSlam .38s cubic-bezier(.2,1.4,.4,1) both}
+#dcx-fx.v-crit .w-crit{height:23vh;animation:dcxSlamBig .46s cubic-bezier(.2,1.5,.4,1) both,dcxWobble .09s .46s steps(2) 6}
+#dcx-fx.t-fail.v-on .w-fail{animation:dcxDroop .9s cubic-bezier(.3,1.3,.5,1) both}
+#dcx-fx.t-fumble.v-on .w-fumble{animation:dcxSlam .3s cubic-bezier(.2,1.4,.4,1) both,dcxJitter .07s .3s steps(2) 14}
+/* sets: numbers on burst art */
+#dcx-fx .dcx-sets{position:absolute;left:50%;top:calc(50% + var(--bh) / 2 + 15vh);transform:translateX(-50%);display:flex;gap:1.6vw;justify-content:center;flex-wrap:wrap;width:92vw}
+#dcx-fx .dcx-set{position:relative;display:grid;place-items:center;width:clamp(96px,16vh,150px);aspect-ratio:1;opacity:0}
+#dcx-fx .dcx-set img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+#dcx-fx .dcx-set b{position:relative;font:400 clamp(28px,5.4vh,50px)/1 Anton,sans-serif;color:var(--y);-webkit-text-stroke:2px #000;paint-order:stroke;transform:rotate(-8deg);font-style:italic}
+#dcx-fx.th-p4 .dcx-set b{-webkit-text-stroke:0}
+#dcx-fx .dcx-set b small{font-size:.6em;margin:0 2px}
+#dcx-fx .dcx-set>small{position:absolute;bottom:-4px;left:50%;transform:translateX(-50%);white-space:nowrap;background:#000;color:#fff;font:700 11px/1.4 'Noto Sans KR',sans-serif;padding:1px 8px;border-bottom:3px solid var(--c)}
+#dcx-fx.v-on .dcx-set{animation:dcxPopSpin .4s calc(.16s + var(--i) * .09s) cubic-bezier(.2,1.5,.4,1) both}
+#dcx-fx.t-crit:not(.v-crit) .dcx-set{animation:none}
+/* outcome moods */
+#dcx-fx.t-fail.v-on .dcx-gl,#dcx-fx.t-fail.v-on .dcx-band,#dcx-fx.t-fail.v-on .dcx-deco{filter:grayscale(.9) brightness(.7);transition:filter .6s}
+#dcx-fx.t-fumble.v-on .dcx-gl{transform:rotate(5deg) translateY(3vh);transition:transform .25s cubic-bezier(.3,1.6,.5,1)}
+#dcx-fx.t-fumble.v-on .dcx-band,#dcx-fx.t-fumble.v-on .dcx-deco{filter:grayscale(1) contrast(1.3) brightness(.6);transition:filter .2s}
+#dcx-fx .dcx-crack{position:absolute;left:50%;top:50%;width:min(110vh,96vw);transform:translate(-50%,-50%);opacity:0;mix-blend-mode:screen}
+#dcx-fx.v-on .dcx-crack{animation:dcxCrack .22s cubic-bezier(.2,1.4,.4,1) both}
+#dcx-fx .dcx-flash{background:#fff;opacity:0}
+#dcx-fx.v-on .dcx-flash{animation:dcxFlash .2s both}
+#dcx-fx.v-crit .dcx-flash{animation:dcxFlashBig .42s both}
+#dcx-fx.t-fumble.v-on .dcx-flash{background:#e60012;mix-blend-mode:multiply;animation:dcxFlash .3s both}
+#dcx-fx.t-fail.v-on .dcx-flash{animation:none}
+#dcx-fx.v-crit .dcx-band{animation:dcxInvert .16s steps(1) both}
+#dcx-fx.out .dcx-stage{animation:dcxOut .34s cubic-bezier(.6,0,.8,.4) both}
+#dcx-fx .dcx-x{position:absolute;right:14px;top:14px;width:40px;height:40px;pointer-events:auto;background:#000;color:#fff;border:2px solid #fff;font:400 26px/1 Anton,sans-serif;cursor:pointer;transform:rotate(-6deg)}
+#dcx-fx .dcx-x:focus-visible{outline:3px solid var(--k);outline-offset:2px}
+#dcx-fx .dcx-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@keyframes dcxFade{from{opacity:0}}
+@keyframes dcxWipe{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+@keyframes dcxBand{from{transform:rotate(var(--tilt)) scaleX(0)}}
+@keyframes dcxSlide{from{opacity:0;transform:translateX(-40vw) rotate(var(--tilt)) skewX(-20deg)}}
+@keyframes dcxSlideR{from{opacity:0;transform:translateX(30vw) skewX(-20deg)}to{opacity:1}}
+@keyframes dcxPop{0%{opacity:0;transform:scale(1.8) rotate(-30deg)}100%{opacity:1;transform:none}}
+@keyframes dcxSlam{0%{opacity:0;transform:scale(2.6) rotate(-22deg)}55%{opacity:1;transform:scale(.9) rotate(-4deg)}100%{opacity:1;transform:scale(1) rotate(-7deg)}}
+@keyframes dcxSlamBig{0%{opacity:0;transform:scale(3.4) rotate(18deg)}50%{opacity:1;transform:scale(.88) rotate(-9deg)}100%{opacity:1;transform:scale(1.04) rotate(-6deg)}}
+@keyframes dcxShatter{to{opacity:0;transform:scale(1.4) rotate(-7deg);filter:blur(6px)}}
+@keyframes dcxWobble{0%{translate:-6px 3px}100%{translate:5px -4px}}
+@keyframes dcxJitter{0%{translate:-5px 0;skew:-6deg}100%{translate:5px 2px;skew:5deg}}
+@keyframes dcxDroop{0%{opacity:0;transform:translateY(-30vh) rotate(-4deg)}45%{opacity:1;transform:translateY(0) rotate(-4deg)}100%{opacity:1;transform:translateY(1.5vh) rotate(9deg);filter:grayscale(1) brightness(.85)}}
+@keyframes dcxPopSpin{0%{opacity:0;transform:scale(0) rotate(-120deg)}100%{opacity:1;transform:none}}
+@keyframes dcxCrack{0%{opacity:0;transform:translate(-50%,-50%) scale(1.7)}100%{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+@keyframes dcxFlash{0%{opacity:.7}100%{opacity:0}}
+@keyframes dcxFlashBig{0%{opacity:1}100%{opacity:0}}
+@keyframes dcxInvert{0%{filter:invert(1)}100%{filter:none}}
+@keyframes dcxOut{to{opacity:0;transform:translateX(-6vw) skewX(-8deg)}}
+#dcx-fx.calm *,#dcx-fx.calm .dcx-stage{animation:none!important;transition:none!important}
+#dcx-fx.calm .dcx-slot span,#dcx-fx.calm.v-on .dcx-word.w-win,#dcx-fx.calm.v-on .dcx-sub,#dcx-fx.calm.v-on .dcx-set{opacity:1}
+#dcx-fx.calm.t-crit .w-win{display:none}
+#dcx-fx.calm.v-on.t-crit .w-crit,#dcx-fx.calm.v-on.t-fail .w-fail,#dcx-fx.calm.v-on.t-fumble .w-fumble{opacity:1}
+#dcx-fx.calm .dcx-crack{display:none}
+@media(prefers-reduced-motion:reduce){#dcx-fx *{animation:none!important;transition:none!important}}
+/* the roll window: a game command menu (series art for the plate and the ROLL slab when present, flat fallbacks otherwise) */
+body.dcx-on #dock .roller,body.dcx-on #dock>.dcx-rdeco,body.dcx-on #dock>.dcx-mini{opacity:0;pointer-events:none;transition:opacity .15s}
+#dock .roller.dcx-roller{--a:#e60012;--ink:#fff;--row:rgba(0,0,0,.82);--rowh:#e60012;--rowink:#fff;position:relative;display:flex!important;flex-direction:column;width:min(392px,calc(100vw - 28px))!important;max-height:calc(100vh - 110px)!important;overflow:visible!important;
+  padding:20px 22px 18px 24px!important;background:none!important;border:0!important;border-radius:0!important;box-shadow:none!important;color:var(--ink);isolation:isolate;font-family:'Noto Sans KR',sans-serif}
+#dock .roller.dcx-roller.th-p4{--a:#ffd600;--row:rgba(10,10,10,.8);--rowh:#ffd600;--rowink:#fff}
+#dock .roller.dcx-roller.th-p3{--a:#5ff4ff;--row:rgba(4,16,64,.5);--rowh:rgba(95,244,255,.28);--rowink:#fff}
+#dock .dcx-roller .vr-plate{position:absolute;left:-16px;top:-14px;width:calc(100% + 34px);height:calc(100% + 30px);object-fit:fill;z-index:-1;pointer-events:none}
+#dock .dcx-roller:not(:has(>.vr-plate))::before{content:"";position:absolute;inset:-6px;z-index:-2;background:var(--a);clip-path:polygon(evenodd,1% 3%,100% 0,98% 100%,0 97%,1% 3%,calc(2% + 5px) calc(4% + 5px),calc(99% - 5px) calc(1% + 6px),calc(97% - 5px) calc(98% - 6px),calc(1% + 6px) calc(95% - 5px),calc(2% + 5px) calc(4% + 5px))}
+#dock .dcx-roller:not(:has(>.vr-plate))::after{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(rgba(255,255,255,.08) 1px,transparent 1.5px) 0 0/7px 7px,rgba(8,8,8,.74);-webkit-backdrop-filter:blur(12px) saturate(1.3);backdrop-filter:blur(12px) saturate(1.3);clip-path:polygon(2% 4%,99% 1%,97% 98%,1% 95%)}
+#dock .dcx-roller.th-p4:not(:has(>.vr-plate))::after{background:repeating-linear-gradient(0deg,rgba(255,255,255,.05) 0 2px,transparent 2px 4px),rgba(18,18,18,.72)}
+#dock .dcx-roller.th-p3:not(:has(>.vr-plate))::before{background:linear-gradient(160deg,#5ff4ff,#1d5bff)}
+#dock .dcx-roller.th-p3:not(:has(>.vr-plate))::after{-webkit-backdrop-filter:blur(16px) saturate(1.5);backdrop-filter:blur(16px) saturate(1.5)}
+#dock .dcx-roller.th-p3:not(:has(>.vr-plate))::after{background:linear-gradient(115deg,rgba(255,255,255,.14),transparent 30%),linear-gradient(170deg,rgba(20,60,170,.55),rgba(3,12,52,.7))}
+/* title: ORE ROLL + action name */
+#dock .dcx-roller>*{flex:none}
+#dock .dcx-roller .vr-top{display:flex;align-items:center;gap:8px}
+#dock .dcx-roller .vr-kick{display:flex;align-items:center;font:400 28px/1 Anton,sans-serif;letter-spacing:.02em}
+#dock .dcx-roller.th-p5 .vr-kick i{display:inline-block;font-style:normal;padding:2px 4px 1px;margin-right:1px;box-shadow:2px 2px 0 #000}
+#dock .dcx-roller.th-p5 .vr-kick .k0{background:#fff;color:#000;transform:rotate(-7deg)}
+#dock .dcx-roller.th-p5 .vr-kick .k1{background:#000;color:#fff;outline:2px solid #fff;outline-offset:-2px;transform:rotate(5deg) translateY(2px)}
+#dock .dcx-roller.th-p5 .vr-kick .k2{background:#e60012;color:#fff;transform:rotate(-3deg);font-size:.9em}
+#dock .dcx-roller.th-p5 .vr-kick .k3{background:#fff;color:#e60012;font-family:'Times New Roman',serif;font-weight:900;transform:rotate(8deg)}
+#dock .dcx-roller.th-p5 .vr-kick .sp{width:6px;box-shadow:none}
+#dock .dcx-roller.th-p4 .vr-kick{color:#ffd600;-webkit-text-stroke:2px #111;paint-order:stroke;text-shadow:4px 4px 0 #111;font-style:italic;transform:skewX(-8deg)}
+#dock .dcx-roller.th-p3 .vr-kick{font:700 italic 30px/1 Rajdhani,sans-serif;letter-spacing:.1em;color:#fff;text-shadow:0 0 14px #5ff4ff,0 0 2px #5ff4ff}
+#dock .dcx-roller .vr-ctl{margin-left:auto;display:flex;gap:6px}
+#dock .dcx-roller .vr-ctl .btn{all:unset;cursor:pointer;white-space:nowrap;font:800 11px/1 'Noto Sans KR',sans-serif;padding:6px 9px;background:#000;color:#fff;box-shadow:inset 0 0 0 2px #fff;transform:skewX(-10deg)}
+#dock .dcx-roller .vr-ctl .btn:hover,#dock .dcx-roller .vr-ctl .btn:focus-visible{background:var(--a);color:#000}
+#dock .dcx-roller.th-p3 .vr-ctl .btn{background:transparent;box-shadow:inset 0 0 0 1px var(--a)}
+#dock .dcx-roller .vr-title{align-self:flex-start;display:inline-block;margin:8px 0 2px;padding:3px 14px 3px 10px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:400 20px/1.25 'Black Han Sans',sans-serif;background:#fff;color:#000;transform:rotate(-2deg) skewX(-10deg);box-shadow:4px 4px 0 var(--a)}
+#dock .dcx-roller.th-p4 .vr-title{background:#ffd600;box-shadow:4px 4px 0 #000}
+#dock .dcx-roller.th-p3 .vr-title{background:none;color:#fff;transform:none;box-shadow:none;border-bottom:2px solid var(--a);padding-left:0}
+/* the pool counter */
+#dock .dcx-roller .vr-pool{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;margin:2px 0 6px}
+#dock .dcx-roller .vr-pool button{all:unset;cursor:pointer;width:40px;height:52px;background:var(--a);clip-path:polygon(100% 0,0 50%,100% 100%);font-size:0;transition:transform .1s;justify-self:center}
+#dock .dcx-roller .vr-pool button+div+button{clip-path:polygon(0 0,100% 50%,0 100%)}
+#dock .dcx-roller .vr-pool button:hover{transform:scale(1.15)}
+#dock .dcx-roller .vr-pool button:active{transform:scale(.9)}
+#dock .dcx-roller .vr-pool button:focus-visible{outline:3px solid #fff}
+#dock .dcx-roller .vr-num{position:relative;display:grid;place-items:center;height:104px}
+#dock .dcx-roller .vr-num img{position:absolute;height:112px;width:112px;object-fit:contain;animation:dcxSpinSlow 18s linear infinite}
+#dock .dcx-roller .vr-num b{position:relative;font:400 68px/1 Anton,sans-serif;color:#ffe600;-webkit-text-stroke:3px #000;paint-order:stroke;font-style:italic;transform:rotate(-6deg);}
+#dock .dcx-roller .vr-num b.pop{animation:dcxPop .28s cubic-bezier(.2,1.6,.4,1)}
+#dock .dcx-roller.th-p4 .vr-num b{color:#ffd600;-webkit-text-stroke:3px #111;text-shadow:5px 5px 0 #000}
+#dock .dcx-roller.th-p4 .vr-num:has(img) b{color:#111;-webkit-text-stroke:0;text-shadow:3px 3px 0 #fff}
+#dock .dcx-roller.th-p3 .vr-num b{color:#fff;-webkit-text-stroke:0;text-shadow:0 0 18px #5ff4ff;font-family:Rajdhani,sans-serif;font-weight:700}
+#dock .dcx-roller .vr-num small{position:absolute;right:calc(50% - 74px);bottom:22px;font:400 18px/1 Anton,sans-serif;color:#fff;-webkit-text-stroke:1px #000;paint-order:stroke}
+#dock .dcx-roller .vr-num em{position:absolute;bottom:-2px;font:800 11px/1.5 'Noto Sans KR',sans-serif;font-style:normal;background:#000;color:#fff;padding:0 8px}
+/* command rows */
+#dock .dcx-roller .vr-list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:5px 8px}
+#dock .dcx-roller .vr-row:not(.vr-st){grid-column:1/-1}
+#dock .dcx-roller .vr-row{display:flex;align-items:center;justify-content:space-between;gap:4px;min-height:30px;padding:1px 6px 1px 12px;background:var(--row);color:var(--rowink);transform:skewX(-12deg);transition:background .12s,transform .12s,color .12s}
+#dock .dcx-roller .vr-row>*{transform:skewX(12deg)}
+#dock .dcx-roller .vr-row:hover,#dock .dcx-roller .vr-row:focus-within{background:var(--rowh);transform:skewX(-12deg) translateX(6px)}
+#dock .dcx-roller.th-p4 .vr-row:hover,#dock .dcx-roller.th-p4 .vr-row:focus-within{color:#111}
+#dock .dcx-roller .vr-k{font:800 12.5px/1.1 'Noto Sans KR',sans-serif;white-space:nowrap}
+#dock .dcx-roller .vr-v{display:flex;align-items:center;gap:2px}
+#dock .dcx-roller .vr-v button{all:unset;cursor:pointer;width:22px;height:26px;display:grid;place-items:center;font-size:0;color:var(--a)}
+#dock .dcx-roller .vr-v button::before{content:"";width:11px;height:15px;background:currentColor;clip-path:polygon(100% 0,0 50%,100% 100%);transition:transform .1s}
+#dock .dcx-roller .vr-v button[data-d="1"]::before{clip-path:polygon(0 0,100% 50%,0 100%)}
+#dock .dcx-roller .vr-v button:hover::before{transform:scale(1.35)}
+#dock .dcx-roller .vr-row:hover .vr-v button{color:inherit}
+#dock .dcx-roller .vr-v button:focus-visible{outline:2px solid #fff}
+#dock .dcx-roller .vr-v b{min-width:22px;text-align:center;font:400 22px/1 Anton,sans-serif}
+#dock .dcx-roller .vr-row select{max-width:190px;background:#000;color:#fff;border:1px solid var(--a);border-radius:0;font-weight:700}
+#dock .dcx-roller .vr-tog{padding:0}
+#dock .dcx-roller .vr-tog label.chk{all:unset;cursor:pointer;display:flex;align-items:center;justify-content:space-between;width:100%;padding:1px 10px 1px 14px;font:800 13px/1 'Noto Sans KR',sans-serif;position:relative}
+#dock .dcx-roller .vr-tog input{position:absolute;opacity:0;width:1px;height:1px}
+#dock .dcx-roller .vr-tog:has(input:focus-visible){outline:2px solid #fff}
+#dock .dcx-roller .vr-on{font:400 15px/1 Anton,sans-serif;font-style:normal;padding:3px 7px;background:#333;color:#999;transform:rotate(-4deg)}
+#dock .dcx-roller .vr-on::after{content:"OFF"}
+#dock .dcx-roller .vr-tog:has(input:checked) .vr-on{background:var(--a);color:#000;animation:dcxPop .22s cubic-bezier(.2,1.6,.4,1)}
+#dock .dcx-roller .vr-tog:has(input:checked) .vr-on::after{content:"ON"}
+#dock .dcx-roller .vr-tags{justify-content:flex-start;flex-wrap:wrap;gap:4px;background:none}
+/* the ROLL slab */
+#dock .dcx-roller .vr-roll{position:relative;isolation:isolate;display:flex!important;align-items:center;justify-content:center;gap:14px;width:100%;min-height:76px;margin-top:14px;padding:6px 18px!important;
+  background:none!important;border:0!important;box-shadow:none!important;transform:none!important;overflow:visible!important;cursor:pointer;animation:dcxBreath 1.6s ease-in-out infinite}
+#dock .dcx-roller .vr-roll:not(:has(.vr-btnart))::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--a);clip-path:polygon(3% 8%,100% 0,95% 100%,0 88%);box-shadow:none}
+#dock .dcx-roller .vr-roll .vr-btnart{position:absolute;left:-10px;top:-8px;width:calc(100% + 20px);height:calc(100% + 16px);object-fit:fill;z-index:-1;pointer-events:none}
+#dock .dcx-roller .vr-roll::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(100deg,transparent 35%,rgba(255,255,255,.5) 50%,transparent 65%) no-repeat -120% 0/60% 100%;animation:dcxShine 2.4s ease-in-out infinite;mix-blend-mode:overlay}
+#dock .dcx-roller .vr-roll:hover{animation:none;transform:translate(-2px,-3px) scale(1.03)!important}
+#dock .dcx-roller .vr-roll:active{transform:translate(2px,2px) scale(.98)!important}
+#dock .dcx-roller .vr-roll:focus-visible{outline:3px solid #fff;outline-offset:4px}
+#dock .dcx-roller .vr-roll>*:not(img){transform:none!important}
+#dock .dcx-roller .vr-roll .gx-roll-k{font:400 40px/1 Anton,sans-serif;font-style:italic;color:#fff;-webkit-text-stroke:2px #000;paint-order:stroke;text-shadow:4px 4px 0 #000}
+#dock .dcx-roller.th-p4 .vr-roll .gx-roll-k{color:#111;-webkit-text-stroke:0;text-shadow:3px 3px 0 #fff}
+#dock .dcx-roller .vr-roll>b{font:400 40px/1 Anton,sans-serif;color:#fff;-webkit-text-stroke:2px #000;paint-order:stroke;display:flex;align-items:baseline}
+#dock .dcx-roller.th-p4 .vr-roll>b{color:#111;-webkit-text-stroke:0}
+#dock .dcx-roller .vr-roll .gx-roll-p{min-width:86px}
+#dock .dcx-roller .vr-after{flex:1 1 auto;min-height:70px;overflow:auto;margin-top:12px;padding-right:4px;scrollbar-width:thin;font-size:12px}
+/* after the roll: dice tiles, set picks, follow-up buttons */
+#dock .dcx-roller .vr-after .dice{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
+#dock .dcx-roller .vr-after .die{--r:-4deg;position:relative;width:42px;height:42px;display:grid;place-items:center;cursor:pointer;background:#fff!important;color:#000!important;box-shadow:3px 3px 0 #000;transform:rotate(var(--r));transition:transform .12s}
+#dock .dcx-roller .vr-after .die:nth-child(even){--r:5deg}
+#dock .dcx-roller .vr-after .die.roll{animation:dcxDieIn .34s cubic-bezier(.2,1.5,.4,1) both}
+@keyframes dcxDieIn{from{opacity:0;transform:translateY(-30px) scale(1.5) rotate(-40deg)}to{opacity:1;transform:rotate(var(--r))}}
+#dock .dcx-roller .vr-after .die .dock-die-art{display:none}
+#dock .dcx-roller .vr-after .die .dock-die-value{position:relative;inset:auto;font:400 24px/1 Anton,sans-serif;color:inherit!important;text-shadow:none!important}
+#dock .dcx-roller .vr-after .die.set{background:var(--dx-match,var(--a))!important;color:#fff!important;-webkit-text-stroke:1px #000;box-shadow:3px 3px 0 #000,0 0 0 2px #fff}
+#dock .dcx-roller .vr-after .die:hover{animation:none;transform:translateY(-4px) rotate(-8deg) scale(1.08)}
+#dock .dcx-roller .vr-after .die.aw{outline:none;animation:dcxBlink .6s steps(2) infinite}
+#dock .dcx-roller.th-p4 .vr-after .die:not(.set){background:#ffd600!important}
+#dock .dcx-roller.th-p3 .vr-after .die:not(.set){background:rgba(4,16,64,.9)!important;color:#fff!important;box-shadow:inset 0 0 0 2px var(--a),0 0 10px rgba(95,244,255,.4)}
+#dock .dcx-roller .vr-after .setr{display:flex;align-items:center;gap:10px;margin:0 0 6px;padding:6px 10px;background:var(--row);color:#fff;border:0!important;border-left:6px solid var(--sc,var(--a))!important;transform:skewX(-10deg);cursor:pointer;transition:transform .12s,background .12s}
+#dock .dcx-roller .vr-after .setr>*{transform:skewX(10deg)}
+#dock .dcx-roller .vr-after .setr:hover{transform:skewX(-10deg) translateX(6px);background:#1c1c1c}
+#dock .dcx-roller .vr-after .setr .wh{font:400 30px/1 Anton,sans-serif;color:var(--sc,var(--a));min-width:52px}
+#dock .dcx-roller .vr-after .good{background:var(--a);color:#000;padding:0 5px}
+#dock .dcx-roller .vr-after .bad{background:#555;color:#fff;padding:0 5px}
+#dock .dcx-roller .vr-after .btn{all:unset;cursor:pointer;display:inline-block;padding:7px 12px;margin:2px;background:#000;color:#fff;font:800 12px/1 'Noto Sans KR',sans-serif;box-shadow:inset 0 0 0 2px var(--a);transform:skewX(-10deg)}
+#dock .dcx-roller .vr-after .btn.pri{display:block;text-align:center;background:var(--a);color:#000;font-size:14px;padding:10px}
+#dock .dcx-roller .vr-after .btn:hover,#dock .dcx-roller .vr-after .btn:focus-visible{background:#fff;color:#000}
+#dock .dcx-roller .vr-after .muted{color:#bbb}
+#dock .dcx-roller .vr-after .warn{color:var(--a);font-weight:800}
+#dock .dcx-roller .vr-after .die.set.vr-white{background:#000!important;color:#fff!important;-webkit-text-stroke:0}
+@keyframes dcxBlink{50%{filter:brightness(1.8)}}
+/* entrance: only when the window opens, not on every re-render */
+#dock .dcx-roller.dcx-enter{animation:dcxRollerIn .32s cubic-bezier(.2,.9,.2,1) both}
+#dock .dcx-roller.dcx-enter .vr-row{animation:dcxRowIn .26s cubic-bezier(.2,.9,.2,1) both}
+#dock .dcx-roller.dcx-enter .vr-row:nth-child(2){animation-delay:.04s}#dock .dcx-roller.dcx-enter .vr-row:nth-child(3){animation-delay:.08s}#dock .dcx-roller.dcx-enter .vr-row:nth-child(4){animation-delay:.12s}#dock .dcx-roller.dcx-enter .vr-row:nth-child(n+5){animation-delay:.16s}
+#dock .dcx-rdeco{position:absolute;z-index:-1;object-fit:fill;pointer-events:none;transform:rotate(-6deg)}
+#dock .dcx-rdeco.dcx-enter{animation:dcxWipe .4s cubic-bezier(.2,.9,.2,1) both}
+#dock .dcx-mini{position:absolute;width:132px;height:132px;pointer-events:none;z-index:2;filter:drop-shadow(0 10px 0 rgba(0,0,0,.35))}
+#dock .dcx-mini.dcx-enter{animation:dcxPop .45s .1s cubic-bezier(.2,1.6,.4,1) both}
+#dock .roller.dcx-kick{animation:dcxKick .4s cubic-bezier(.3,1.6,.5,1)!important}
+@keyframes dcxKick{0%{transform:none}15%{transform:translate(-10px,4px) rotate(-1.5deg)}35%{transform:translate(8px,-3px) rotate(1deg)}60%{transform:translate(-4px,2px)}100%{transform:none}}
+@keyframes dcxRollerIn{from{opacity:0;transform:translateX(70px) skewX(-12deg)}}
+@keyframes dcxRowIn{from{opacity:0;transform:skewX(-12deg) translateX(60px)}}
+@keyframes dcxSpinSlow{to{transform:rotate(360deg)}}
+@keyframes dcxBreath{50%{transform:scale(1.025)!important}}
+@keyframes dcxShine{0%,40%{background-position:-120% 0}80%,100%{background-position:220% 0}}
+@media(prefers-reduced-motion:reduce){#dock .dcx-mini,#dock .dcx-rdeco{display:none}#dock .dcx-roller *,#dock .dcx-roller{animation:none!important}}
+</style><script id="vp-dc-js">
+window.__DC_ART={"crack":"assets/dice-crack.webp","p3/band":"assets/dice-p3-band.webp","p3/burst":"assets/dice-p3-burst.webp","p3/deco":"assets/dice-p3-deco.webp","p3/w-crit":"assets/dice-p3-w-crit.webp","p3/w-fail":"assets/dice-p3-w-fail.webp","p3/w-fumble":"assets/dice-p3-w-fumble.webp","p3/w-win":"assets/dice-p3-w-win.webp","p4/band":"assets/dice-p4-band.webp","p4/burst":"assets/dice-p4-burst.webp","p4/deco":"assets/dice-p4-deco.webp","p4/w-crit":"assets/dice-p4-w-crit.webp","p4/w-fail":"assets/dice-p4-w-fail.webp","p4/w-fumble":"assets/dice-p4-w-fumble.webp","p4/w-win":"assets/dice-p4-w-win.webp","p5/band":"assets/dice-p5-band.webp","p5/burst":"assets/dice-p5-burst.webp","p5/deco":"assets/dice-p5-deco.webp","p5/w-crit":"assets/dice-p5-w-crit.webp","p5/w-fail":"assets/dice-p5-w-fail.webp","p5/w-fumble":"assets/dice-p5-w-fumble.webp","p5/w-win":"assets/dice-p5-w-win.webp"};
+/* VELVET dice cinematic: replaces plPlayDice with a cel-shaded three.js d10 roll and a per-series (P3/P4/P5) result cut-in.
+   Presentation only: the packet (dice values, matches, verdict) is decided before this runs and reaches every window the
+   same way as before (play/fxEvents); the tumble is seeded from the packet id so all windows see the same throw. */
+(()=>{
+'use strict';
+if(typeof window.plPlayDice!=='function')return;
+const ART=window.__DC_ART||{};
+const THREE_URL='https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js';
+const esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+const series=()=>{const t=document.documentElement.dataset.theme;return t==='p3'||t==='p4'?t:'p5'};
+// per series: loose die body, its outline, the colours matched sets take (set order), and the numeral style on the faces
+//  P5 black dice with a red outline and ransom-note numerals, P4 TV-yellow dice with chunky black numerals,
+//  P3 midnight-blue dice with a cyan halo and thin italic numerals
+const LOOK={
+  p5:{body:'#151515',line:'#e60012',setLine:'#000000',sets:['#e60012','#ffd400','#00b7ff','#b388ff','#ffffff'],face:'ransom'},
+  p4:{body:'#ffd600',line:'#111111',setLine:'#111111',sets:['#ff3b1f','#1a1a1a','#00a2ff','#ff4fa0','#33d17a'],face:'tv'},
+  p3:{body:'#14328f',line:'#030b2e',setLine:'#030b2e',sets:['#5ff4ff','#ffffff','#ffcc33','#ff5aa0','#9b7bff'],face:'tide',glow:'#5ff4ff'}};
+const WORD={win:'SUCCESS',crit:'CRITICAL',fail:'MISS',fumble:'FUMBLE'};
+const art=k=>ART[series()+'/'+k]||ART[k]||'';
+
+// ORE has no natural 20 / natural 1: a set of width 3+ that meets the difficulty is the critical, no set at all is the fumble
+function tierOf(v){
+  const m=(Array.isArray(v.matches)?v.matches:[]).filter(Boolean),ok=m.filter(s=>s.ok!==false),w=s=>+s.w||+s.rawWidth||0;
+  if(ok.some(s=>w(s)>=3))return'crit';
+  if(ok.length||v.always||v.kind==='heal')return'win';
+  return m.length||!v.dice.length?'fail':'fumble';
+}
+
+/* ---------------- sound: short synthesized hits, only when the table's sound is on ---------------- */
+let AC=null;
+// PL and S are top-level consts of the app script: global bindings, not window properties
+const PLref=()=>{try{return PL}catch(e){return{}}};
+const soundOff=()=>{try{return S.settings.playSound===false}catch(e){return false}};
+function sfx(kind){
+  try{
+    if(soundOff())return;
+    AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();
+    const t=AC.currentTime,out=AC.createGain();out.gain.value=.32;out.connect(AC.destination);
+    const noise=(dur,f,q,g0,type='bandpass')=>{const b=AC.createBuffer(1,AC.sampleRate*dur|0,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(1-i/d.length)**2;
+      const s=AC.createBufferSource(),fl=AC.createBiquadFilter(),g=AC.createGain();s.buffer=b;fl.type=type;fl.frequency.value=f;fl.Q.value=q;g.gain.value=g0;s.connect(fl).connect(g).connect(out);s.start(t)};
+    const tone=(f0,f1,dur,type,g0,at=0)=>{const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f0,t+at);o.frequency.exponentialRampToValueAtTime(f1,t+at+dur);
+      g.gain.setValueAtTime(g0,t+at);g.gain.exponentialRampToValueAtTime(.001,t+at+dur);o.connect(g).connect(out);o.start(t+at);o.stop(t+at+dur+.02)};
+    if(kind==='land'){noise(.07,2400+Math.random()*1600,3,.9);tone(180,90,.06,'triangle',.25)}
+    else if(kind==='whoosh')noise(.35,900,.7,.7,'lowpass');
+    else if(kind==='win'){noise(.18,3000,1,.5);tone(660,660,.09,'square',.12);tone(990,990,.22,'square',.12,.08)}
+    else if(kind==='crit'){noise(.6,1800,.5,1);tone(220,880,.25,'sawtooth',.16);tone(880,880,.4,'square',.1,.22);tone(1320,1320,.45,'square',.08,.3)}
+    else if(kind==='fail'){tone(330,150,.45,'triangle',.25)}
+    else if(kind==='fumble'){tone(110,40,.55,'sine',.7);noise(.5,5200,1.5,.6,'highpass')}
+  }catch(e){}
+}
+
+/* ---------------- three.js: cel-shaded d10 (toon ramp + inverted-hull outline) ---------------- */
+const G={T:null,ld:null,R:null,scene:null,cam:null,geo:null,ramp:null,tex:new Map,fail:false};
+function load(){
+  if(G.fail)return Promise.resolve(null);
+  return G.ld||=import(THREE_URL).then(T=>(G.T=T)).catch(e=>{console.warn('dice cinematic: three.js off',e);G.ld=null;G.fail=true;return null});
+}
+function init(){
+  if(G.R)return true;const T=G.T;
+  try{
+    const R=new T.WebGLRenderer({alpha:true,antialias:true,premultipliedAlpha:true});R.setPixelRatio(Math.min(2,devicePixelRatio||1));R.setClearColor(0,0);
+    R.domElement.className='dcx-gl';R.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();G.fail=true;G.R=null});
+    const sc=new T.Scene(),cam=new T.PerspectiveCamera(18,1,10,20000);
+    sc.add(new T.AmbientLight(0xffffff,.55));const k=new T.DirectionalLight(0xffffff,2.1);k.position.set(-.6,1,1.2);sc.add(k);
+    G.ramp=new T.DataTexture(new Uint8Array([70,150,255]),3,1,T.RedFormat);G.ramp.minFilter=G.ramp.magFilter=T.NearestFilter;G.ramp.needsUpdate=true;
+    Object.assign(G,{R,scene:sc,cam});return true;
+  }catch(e){console.warn('dice cinematic: WebGL off',e);G.fail=true;return false}
+}
+// pentagonal trapezohedron, radius ~1; faces grouped by normal, each with centre, upright direction and inner radius
+function d10(){
+  if(G.geo)return G.geo;const T=G.T,e=.105,c=Math.cos(Math.PI/5),h=e*(1+c)/(1-c),r=[];
+  for(let i=0;i<10;i++){const a=i*Math.PI/5;r.push([Math.cos(a),i%2?-e:e,Math.sin(a)])}
+  const P=[],tri=(a,b,c2)=>{const v=[a,b,c2].map(x=>new T.Vector3(...x)),n=new T.Vector3().subVectors(v[1],v[0]).cross(new T.Vector3().subVectors(v[2],v[0]));if(n.dot(v[0].clone().add(v[1]).add(v[2]))<0)v.reverse();for(const x of v)P.push(x.x,x.y,x.z)};
+  for(let k=0;k<5;k++){const a=r[2*k],b=r[2*k+1],c2=r[(2*k+2)%10],d2=r[(2*k+3)%10];tri([0,h,0],a,b);tri([0,h,0],b,c2);tri([0,-h,0],b,c2);tri([0,-h,0],c2,d2)}
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.computeVertexNormals();
+  const p=g.attributes.position,F=[];
+  for(let i=0;i<p.count;i+=3){const a=new T.Vector3().fromBufferAttribute(p,i),b=new T.Vector3().fromBufferAttribute(p,i+1),c2=new T.Vector3().fromBufferAttribute(p,i+2),n=new T.Vector3().subVectors(b,a).cross(new T.Vector3().subVectors(c2,a)).normalize();
+    let f=F.find(x=>x.n.dot(n)>.999);if(!f){f={n,v:[]};F.push(f)}for(const x of[a,b,c2])if(!f.v.some(y=>y.distanceTo(x)<1e-4))f.v.push(x)}
+  for(const f of F){const ap=f.v.reduce((m,x)=>Math.abs(x.y)>Math.abs(m.y)?x:m);f.c=f.v.reduce((s,x)=>s.add(x),new T.Vector3()).multiplyScalar(1/f.v.length).lerp(ap,.18);
+    const up=ap.clone().sub(f.c);f.u=up.sub(f.n.clone().multiplyScalar(up.dot(f.n))).normalize();f.r=Math.min(...f.v.map(x=>x.distanceTo(f.c)))}
+  return G.geo={g,F};// non-indexed, so normals are per facet: hard edges read as cel shading
+}
+function label(n,ink,face){
+  const k=face+ink+n;let t=G.tex.get(k);if(t)return t;const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d'),s=String(n),dark=ink!=='#ffffff';
+  g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';
+  if(face==='ransom'){// each numeral cut from a different "magazine": its own box colour, font and tilt
+    const box=[['#ffffff','#000000'],['#000000','#ffffff'],['#e60012','#ffffff'],['#ffffff','#e60012']][n%4],font=["900 84px 'Times New Roman',serif","400 88px Anton,sans-serif","400 86px 'Black Han Sans',sans-serif","900 italic 80px Georgia,serif"][(n*3)%4];
+    g.translate(64,66);g.rotate(((n*37)%17-8)*Math.PI/180);g.font=font;const w=Math.max(58,g.measureText(s).width+22);
+    g.fillStyle='#000';g.fillRect(-w/2-4,-50,w+8,100);g.fillStyle=box[0];g.fillRect(-w/2,-46,w,92);g.fillStyle=box[1];g.fillText(s,0,4);
+  }else if(face==='tv'){
+    g.font=`400 ${s.length>1?84:100}px 'Bebas Neue',Anton,sans-serif`;g.lineWidth=12;g.strokeStyle=dark?'#ffffff':'#111111';g.strokeText(s,64,72);g.fillStyle=ink;g.fillText(s,64,72);
+    g.fillStyle=ink;for(let y=20;y<112;y+=9)g.fillRect(100,y,14,3);// a little TV scanline tag
+  }else{
+    g.font=`700 italic ${s.length>1?74:92}px Rajdhani,'Gothic A1',sans-serif`;g.shadowColor=dark?'transparent':'#5ff4ff';g.shadowBlur=14;g.fillStyle=ink;g.fillText(s,62,70);g.shadowBlur=0;g.fillText(s,62,70);
+  }
+  if(n===6||n===9){g.setTransform(1,0,0,1,0,0);g.fillStyle=face==='ransom'?'#e60012':ink;g.fillRect(44,116,40,6)}
+  t=new G.T.CanvasTexture(c);t.colorSpace=G.T.SRGBColorSpace;t.anisotropy=4;G.tex.set(k,t);return t;
+}
+const lum=h=>{const n=parseInt(h.slice(1),16);return(.299*(n>>16)+.587*(n>>8&255)+.114*(n&255))/255};
+function die(look,setColor){
+  const T=G.T,{g,F}=d10(),body=setColor||look.body,ink=lum(body)>.55?'#111111':'#ffffff';
+  const m=new T.Mesh(g,new T.MeshToonMaterial({color:new T.Color(body),gradientMap:G.ramp}));
+  const hull=new T.Mesh(g,new T.MeshBasicMaterial({color:new T.Color(setColor?look.setLine:look.line),side:T.BackSide}));hull.scale.setScalar(1.08);m.add(hull);
+  if(look.glow){const halo=new T.Mesh(g,new T.MeshBasicMaterial({color:new T.Color(setColor||look.glow),side:T.BackSide,transparent:true,opacity:.32,blending:T.AdditiveBlending,depthWrite:false}));halo.scale.setScalar(1.2);m.add(halo)}
+  F.forEach((f,i)=>{const p=new T.Mesh(new T.PlaneGeometry(f.r*1.3,f.r*1.3),new T.MeshBasicMaterial({map:label(i+1,ink,look.face),transparent:true,alphaTest:.3,polygonOffset:true,polygonOffsetFactor:-2,depthWrite:false}));
+    const x=new T.Vector3().crossVectors(f.u,f.n);p.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(x,f.u,f.n));p.position.copy(f.c).addScaledVector(f.n,.004);m.add(p)});
+  m.userData.F=F;return m;
+}
+function drop(m){G.scene.remove(m);m.traverse(o=>{if(o!==m&&o.geometry&&o.geometry!==G.geo?.g)o.geometry.dispose();o.material?.dispose()})}
+// orientation that turns face i to the viewer, number upright, with a small twist
+function rest(F,i,V,tw){
+  const T=G.T,f=F[i],U=new T.Vector3(Math.sin(tw),Math.cos(tw),0);U.sub(V.clone().multiplyScalar(U.dot(V))).normalize();
+  const Bs=new T.Matrix4().makeBasis(new T.Vector3().crossVectors(f.u,f.n),f.u,f.n),Bd=new T.Matrix4().makeBasis(new T.Vector3().crossVectors(U,V),U,V);
+  return new T.Quaternion().setFromRotationMatrix(Bd.multiply(Bs.transpose()));
+}
+function seeded(id){let a=0;const s=String(id||Date.now());for(let i=0;i<s.length;i++)a=Math.imul(a^s.charCodeAt(i),2654435761)>>>0;
+  return()=>{a=a+0x6D2B79F5>>>0;let t=a;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}}
+
+/* ---------------- 2D sparks (landing dust, verdict shards) ---------------- */
+function sparks(cv){
+  const P=[],ctx=cv.getContext('2d');
+  return{burst(x,y,n,cols,speed=1,size=1){for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,v=(2+Math.random()*9)*speed;P.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-2*speed,r:Math.random()*6,vr:(Math.random()-.5)*.5,l:1,d:.012+Math.random()*.02,s:(4+Math.random()*12)*size,c:cols[i%cols.length]})}},
+    frame(){const W=cv.width=innerWidth,H=cv.height=innerHeight;ctx.clearRect(0,0,W,H);
+      for(const p of P){p.x+=p.vx;p.y+=p.vy;p.vy+=.35;p.vx*=.985;p.r+=p.vr;p.l-=p.d;if(p.l<=0)continue;
+        ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.r);ctx.globalAlpha=Math.min(1,p.l*1.6);ctx.fillStyle=p.c;ctx.strokeStyle='#000';ctx.lineWidth=2;
+        ctx.beginPath();ctx.moveTo(0,-p.s);ctx.lineTo(p.s*.38,p.s*.5);ctx.lineTo(-p.s*.32,p.s*.36);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore()}
+      for(let i=P.length-1;i>=0;i--)if(P[i].l<=0)P.splice(i,1);return P.length}};
+}
+
+/* ---------------- the cut-in ---------------- */
+let live=null;
+function play(v){
+  if(!v||!Array.isArray(v.dice)||v.dice.some(n=>!Number.isInteger(n)||n<1||n>10))return;
+  const PL=PLref();const seen=PL.dicePlayedIds||=new Set;if(v.id&&seen.has(v.id))return;
+  if(v.id){seen.add(v.id);if(seen.size>80)seen.delete(seen.values().next().value)}
+  PL.diceCancel?.();
+  const th=series(),look=LOOK[th],dice=[...v.dice],tier=tierOf(v),matches=(Array.isArray(v.matches)?v.matches:[]).filter(Boolean).map((s,i)=>({...s,color:look.sets[i%look.sets.length]}));
+  const fast=!!window.__VP_ORE_flowActive?.(),calm=reduced(),rnd=seeded(v.id||v.t);
+  const n=dice.length,cols=n<=7?Math.max(1,n):Math.ceil(n/(n<=14?2:3)),rows=Math.max(1,Math.ceil(n/cols));
+  const colorOf=val=>matches.find(s=>+(s.value??s.h)===val)?.color||'';
+  const root=document.createElement('section');root.id='dcx-fx';root.className=`th-${th} t-${tier}${fast?' fast':''}${calm?' calm':''}`;root.dataset.roll=v.id||'';
+  root.style.setProperty('--cols',cols);root.style.setProperty('--rows',rows);
+  const word=k=>art('w-'+k)?`<img class="dcx-word w-${k}" src="${art('w-'+k)}" alt="${WORD[k]}" draggable="false">`:`<b class="dcx-word w-${k} txt">${WORD[k]}</b>`;
+  const setsHtml=matches.map((s,i)=>`<span class="dcx-set" style="--c:${esc(s.color||'#fff')};--i:${i}">${art('burst')?`<img src="${art('burst')}" alt="" draggable="false">`:''}<b>${Number(s.w)||Number(s.rawWidth)||0}<small>×</small>${Number(s.h)||Number(s.value)||0}</b><small>폭 × 높이${s.dmg!=null?' · 대미지 '+Number(s.dmg):''}</small></span>`).join('')
+    ||(v.always&&!matches.length?'<span class="dcx-set" style="--c:#fff;--i:0"><b>2<small>×</small>1</b><small>항상 성공</small></span>':'');
+  root.innerHTML=`<div class="dcx-stage"><div class="dcx-shade"></div>${art('deco')?`<img class="dcx-deco" src="${art('deco')}" alt="" draggable="false">`:''}
+<div class="dcx-band">${art('band')?`<img src="${art('band')}" alt="" draggable="false">`:''}</div>
+<header class="dcx-head"><b class="dcx-kick">DICE ROLL</b><span class="dcx-who">${esc(v.who||'')}</span><span class="dcx-pool">${n}D10</span></header>
+<div class="dcx-label">${esc(v.label||'자유 굴림')}</div>
+<div class="dcx-row">${dice.map((val,i)=>`<i class="dcx-slot" style="--d:${i}" data-v="${val}"${colorOf(val)?` data-set style="--d:${i};--c:${esc(colorOf(val))}"`:''}><span>${val}</span></i>`).join('')||'<p class="dcx-none">굴릴 주사위가 없어요</p>'}</div>
+<div class="dcx-verdict">${tier==='crit'?word('win'):''}${word(tier)}<span class="dcx-sub">${esc(v.verdict||'')}</span></div>
+<div class="dcx-sets">${setsHtml}</div>
+${tier==='fumble'&&art('crack')?`<img class="dcx-crack" src="${art('crack')}" alt="" draggable="false">`:''}
+<canvas class="dcx-pfx"></canvas></div><div class="dcx-flash"></div>
+<button class="dcx-x" type="button" aria-label="주사위 연출 닫기">×</button>
+<p class="dcx-sr" role="status" aria-live="polite"></p>`;
+  document.body.appendChild(root);if(performance.now()-M.mine<2500)document.body.classList.add('dcx-on');
+  const stage=root.querySelector('.dcx-stage'),slots=[...root.querySelectorAll('.dcx-slot')],fx=sparks(root.querySelector('.dcx-pfx'));
+  const timers=[],later=(ms,fn)=>timers.push(setTimeout(fn,ms));
+  let raf=0,shake=0,freeze=0,frozenAt=0,set3d=null;
+  const cancel=()=>{timers.forEach(clearTimeout);cancelAnimationFrame(raf);set3d?.forEach(x=>drop(x.m));set3d=null;root.remove();document.body.classList.remove('dcx-on');window.plSfxStop?.('dice');if(PL.diceCancel===cancel)PL.diceCancel=null;if(live===api)live=null};
+  PL.diceCancel=cancel;root.querySelector('.dcx-x').addEventListener('click',cancel);
+  if(n)window.plSfxPlay?.('dice');
+
+  // beats (ms): dice land by `landed`, verdict at `verdict`, gone at `end`
+  const base=calm?0:fast?520:950,step=calm?0:Math.min(fast?40:70,(fast?320:620)/Math.max(1,n-1));
+  const landed=base+Math.max(0,n-1)*step+(calm?0:120),verdict=landed+(calm?0:fast?140:320),hold=calm?3200:fast?950:(tier==='crit'?3300:2700);
+  const end=verdict+(tier==='crit'&&!calm?420:0)+hold;
+
+  // 3D if three.js is ready; the 2D tiles are the fallback (and the reduced-motion view)
+  const use3d=!calm&&n>0&&G.T&&init();
+  if(use3d){
+    const cv=G.R.domElement;stage.insertBefore(cv,root.querySelector('.dcx-verdict'));root.classList.add('d3');
+    set3d=dice.map((val,i)=>{const m=die(look,colorOf(val));G.scene.add(m);
+      return{m,val,i,ax:new G.T.Vector3(rnd()-.5,rnd()-.5,rnd()-.5).normalize(),spin:(6+rnd()*5)*Math.PI*(rnd()<.5?-1:1),tw:(rnd()-.5)*.6,
+        dur:base+i*step,from:{x:.55+rnd()*.25,y:-.25-rnd()*.3},hit:0,set:!!colorOf(val)}});
+  }else if(!G.T&&!calm)load();
+  const t0=performance.now();
+  const frame=now=>{
+    raf=0;let t=now-t0;if(freeze&&now<freeze)t=frozenAt;// hit-stop
+    const W=innerWidth,H=innerHeight;
+    if(shake>.2){stage.style.transform=`translate(${(Math.random()-.5)*shake}px,${(Math.random()-.5)*shake}px)`;shake*=.86}else if(shake){shake=0;stage.style.transform=''}
+    if(set3d){
+      const R=G.R,cam=G.cam;if(R.domElement.width!==Math.round(W*R.getPixelRatio())||R.domElement.height!==Math.round(H*R.getPixelRatio()))R.setSize(W,H,false);
+      cam.aspect=W/H;cam.position.set(0,0,H/2/Math.tan(cam.fov*Math.PI/360));cam.lookAt(0,0,0);cam.updateProjectionMatrix();
+      for(const x of set3d){
+        const b=slots[x.i].getBoundingClientRect(),r=b.height*.48,fx2=b.left+b.width/2-W/2,fy=H/2-(b.top+b.height/2),k=Math.min(1,t/x.dur);
+        // thrown in from the lower right: a long arc, a hard first impact, two shrinking hops, settle
+        const hop=k<.5?(1-((k/.5)*2-1)**2)*1.9:k<.7?Math.sin((k-.5)/.2*Math.PI)*.5:k<.86?Math.sin((k-.7)/.16*Math.PI)*.14:0,e=1-(1-Math.min(1,k/.86))**3;
+        x.m.position.set(fx2+(x.from.x*W)*(1-e),fy+hop*r*1.4+(x.from.y*H)*(1-Math.min(1,k/.5))**2,0);
+        let s=r;if(x.pop){const q=(t-x.pop)/260;s=r*(q<1?1+.32*Math.sin(Math.min(1,q)*Math.PI):1.06)}if(x.dim)s=r*.86;x.m.scale.setScalar(Math.max(.001,s));
+        const V=new G.T.Vector3().subVectors(cam.position,x.m.position).normalize();x.q=x.q||rest(x.m.userData.F,x.val-1,V,x.tw);
+        x.m.quaternion.copy(x.q).multiply(new G.T.Quaternion().setFromAxisAngle(x.ax,x.spin*(1-Math.min(1,k/.86))**2.4));
+        if(!x.hit&&k>=.5){x.hit=1;shake=Math.max(shake,fast?4:7);sfx('land');fx.burst(b.left+b.width/2,b.top+b.height*.9,6,['#fff','#ddd'],.6,.5)}
+      }
+      G.R.render(G.scene,cam);
+    }
+    const alive=fx.frame();
+    if(root.isConnected&&(set3d||alive||shake))raf=requestAnimationFrame(frame);
+  };
+  const kick=()=>{if(!raf&&root.isConnected)raf=requestAnimationFrame(frame)};
+  if(!calm){later(30,()=>sfx('whoosh'));kick()}
+
+  // 2D tiles: land one by one (also the face values for screen readers)
+  slots.forEach((el,i)=>later(base+i*step,()=>{el.classList.add('in');if(!set3d&&!calm){sfx('land');shake=Math.max(shake,5);kick()}}));
+  later(landed,()=>{
+    root.classList.add('settled');
+    // matched dice pop in set order, the rest step back
+    if(set3d){matches.forEach((s,si)=>set3d.filter(x=>x.val===+(s.value??s.h)).forEach(x=>later(si*90,()=>{x.pop=performance.now()-t0})));set3d.filter(x=>!x.set).forEach(x=>x.dim=1);kick()}
+  });
+  const sr=root.querySelector('.dcx-sr');
+  const reveal=()=>{
+    root.classList.add('v-on');sr.textContent=`${WORD[tier]} ${v.verdict||''} · ${dice.join(', ')}`;
+    const cx=innerWidth/2,cy=innerHeight*.5;
+    if(calm)return;
+    if(tier==='win'){shake=10;sfx('win');fx.burst(cx,cy,26,th==='p4'?['#ffd600','#111','#fff']:th==='p3'?['#7ff3ff','#fff','#1d5bff']:['#e60012','#fff','#111'],1.1)}
+    else if(tier==='fail'){sfx('fail')}
+    else if(tier==='fumble'){shake=16;sfx('fumble');fx.burst(cx,cy,30,['#fff','#cfd8e3','#7a8696'],1.3,.8)}
+    kick();
+  };
+  if(tier==='crit'&&!calm){
+    // fake-out: it reads as a plain success for a beat, then hit-stop, white flash and the critical lands
+    later(verdict,()=>{root.classList.add('v-pre');sfx('win');shake=8;kick()});
+    later(verdict+420,()=>{freeze=performance.now()+130;frozenAt=performance.now()-t0;root.classList.add('v-crit');reveal();shake=22;sfx('crit');
+      const cx=innerWidth/2,cy=innerHeight*.5,cols=th==='p4'?['#ffd600','#111','#fff','#ff3b00']:th==='p3'?['#7ff3ff','#fff','#1d5bff','#c9f8ff']:['#e60012','#fff','#111','#ffe600'];
+      fx.burst(cx,cy,70,cols,1.8,1.2);later(160,()=>{fx.burst(cx*.5,cy,30,cols,1.3);fx.burst(cx*1.5,cy,30,cols,1.3);kick()})});
+  }else later(verdict,reveal);
+  later(end,()=>root.classList.add('out'));
+  later(end+(calm?0:340),cancel);
+  const api={root,tier,state:()=>set3d?set3d.map(x=>{const V=new G.T.Vector3().subVectors(G.cam.position,x.m.position).normalize();let bi=0,bd=-2;
+    x.m.userData.F.forEach((f,i)=>{const d=f.n.clone().applyQuaternion(x.m.quaternion).dot(V);if(d>bd){bd=d;bi=i}});return{val:x.val,face:bi+1,dot:+bd.toFixed(3)}}):null};
+  live=api;
+}
+window.plPlayDice=play;
+
+/* ---------------- the roll window: a live series die over the panel, series art behind it, a kick on ROLL ---------------- */
+const M={R:null,scene:null,cam:null,m:null,th:'',raf:0,spin:0,t:0,mine:-1e9,open:false,n:null};
+function mini(){
+  if(!G.T||!init())return null;const T=G.T;
+  if(!M.R){try{M.R=new T.WebGLRenderer({alpha:true,antialias:true});M.R.setPixelRatio(Math.min(2,devicePixelRatio||1));M.R.setSize(132,132);M.R.setClearColor(0,0);M.R.domElement.className='dcx-mini';
+    M.scene=new T.Scene();M.scene.add(new T.AmbientLight(0xffffff,.55));const k=new T.DirectionalLight(0xffffff,2.1);k.position.set(-.6,1,1.2);M.scene.add(k);
+    M.cam=new T.PerspectiveCamera(30,1,.1,50);M.cam.position.set(0,0,6.2)}catch(e){M.R=null;return null}}
+  const th=series();if(M.th!==th){if(M.m){M.scene.remove(M.m)}M.m=die(LOOK[th],'');M.scene.add(M.m);M.th=th}
+  return M.R.domElement;
+}
+function miniLoop(now){
+  M.raf=0;const cv=M.R?.domElement;if(!cv?.isConnected||document.hidden)return;
+  const dt=Math.min(.05,(now-(M.t||now))/1000);M.t=now;M.spin=Math.max(0,M.spin-dt*2.2);const w=.9+M.spin*14;
+  M.m.rotation.x+=dt*w*.7;M.m.rotation.y+=dt*w;M.m.position.y=Math.sin(now/420)*.12+(M.spin>0?Math.sin(M.spin*Math.PI)*.6:0);
+  M.R.render(M.scene,M.cam);M.raf=requestAnimationFrame(miniLoop);
+}
+// The roll window is rebuilt as a game command menu. The app's own controls (data-a buttons, data-r inputs) are moved, not
+// copied, into the new layout: the app's document-level click/change handlers keep driving them exactly as before.
+const KICK={p5:'ORE ROLL',p4:'ORE ROLL',p3:'ORE ROLL'};
+function kickHtml(th){// P5 cuts each letter from a different "magazine"; P4/P3 set it as one word
+  const t=KICK[th];return th==='p5'?[...t].map((c,i)=>c===' '?'<i class="sp"></i>':`<i class="k${(i*7)%4}">${esc(c)}</i>`).join(''):esc(t);
+}
+function labelOf(s){const st=s.querySelector('.step');let t='';s.childNodes.forEach(n=>{if(n!==st)t+=n.textContent});return t.trim()}
+function rebuild(r){
+  if(r.querySelector(':scope>.vr-top'))return;
+  const th=series(),kids=[...r.children],head=kids.find(k=>k.querySelector('[data-a="rClose"]'));
+  const roll=r.querySelector('[data-a="rRoll"]'),rollRow=roll&&kids.find(k=>k.contains(roll));
+  const isOpt=k=>k!==head&&k!==rollRow&&k.matches('.row')&&k.querySelector('.step,label.chk,select[data-r],.tag');
+  const opts=kids.filter(isOpt),after=kids.filter(k=>k!==head&&k!==rollRow&&!opts.includes(k));
+  const steps=opts.flatMap(o=>[...o.querySelectorAll(':scope>span')].filter(x=>x.querySelector('.step'))),pool=steps.find(x=>x.querySelector('[data-p="n"]'));
+  const el=(tag,cls,html)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(html!=null)e.innerHTML=html;return e};
+  const img=(cls,src)=>{const i=el('img',cls);i.src=src;i.alt='';i.draggable=false;return i};
+  const f=document.createDocumentFragment();
+  if(art('panel'))f.append(img('vr-plate',art('panel')));
+  const top=el('div','vr-top');top.append(el('span','vr-kick',kickHtml(th)));const ctl=el('div','vr-ctl');head?.querySelectorAll('button').forEach(b=>ctl.append(b));top.append(ctl);
+  f.append(top,el('div','vr-title',esc(head?.querySelector('b')?.textContent||'')));
+  if(pool){// the big counter shows the pool that will be thrown; the arrows step the base pool
+    const [dn,up]=pool.querySelectorAll('button'),base=pool.querySelector('.step b')?.textContent||'0',total=roll?.querySelector('b')?.firstChild?.textContent?.trim()||base;
+    const p=el('div','vr-pool');dn&&p.append(dn);const n=el('div','vr-num',`<b>${esc(total)}</b><small>D10</small><em>기본 ${esc(base)}</em>`);if(art('burst'))n.prepend(img('',art('burst')));p.append(n);up&&p.append(up);f.append(p);
+  }
+  const list=el('ul','vr-list');
+  steps.filter(x=>x!==pool).forEach(x=>{const li=el('li','vr-row vr-st');li.append(el('span','vr-k',esc(labelOf(x))));const v=el('span','vr-v');[...x.querySelector('.step').childNodes].forEach(n=>v.append(n));li.append(v);list.append(li)});
+  opts.forEach(o=>o.querySelectorAll('select[data-r]').forEach(sel=>{const li=el('li','vr-row');li.append(el('span','vr-k','관계'),sel);list.append(li)}));
+  opts.forEach(o=>o.querySelectorAll('label.chk').forEach(c=>{const li=el('li','vr-row vr-tog');c.append(el('i','vr-on'));li.append(c);list.append(li)}));
+  const tags=opts.flatMap(o=>[...o.querySelectorAll('.tag')]);if(tags.length){const li=el('li','vr-row vr-tags');tags.forEach(t=>li.append(t));list.append(li)}
+  f.append(list);
+  if(roll){roll.classList.add('vr-roll');if(art('rollbtn'))roll.prepend(img('vr-btnart',art('rollbtn')));f.append(roll)}
+  if(after.length){const a=el('div','vr-after');after.forEach(k=>a.append(k));f.append(a);
+    // the app colours sets from its own list; repaint them with the series palette the cut-in uses
+    const pal=LOOK[th].sets,map={};
+    a.querySelectorAll('.setr[data-i]').forEach(x=>{const m=/border-left:\s*5px solid ([^;]+)/.exec(x.getAttribute('style')||'');const c=pal[+x.dataset.i%pal.length];if(m)map[m[1].trim()]=c;x.style.setProperty('--sc',c)});
+    a.querySelectorAll('.die.set').forEach(d=>{const c=map[d.style.getPropertyValue('--dx-match').trim()];if(c)d.style.setProperty('--dx-match',c);if(/^#fff(fff)?$/i.test(c||''))d.classList.add('vr-white')})}
+  r.classList.remove('gx-roller');r.classList.add('dcx-roller','th-'+th);r.replaceChildren(f);
+}
+function dressRoller(){
+  const dock=document.getElementById('dock'),r=dock?.querySelector('.roller');
+  if(!r){dock?.querySelectorAll(':scope>.dcx-rdeco,:scope>.dcx-mini').forEach(x=>x.remove());M.open=false;return}
+  rebuild(r);const enter=!M.open;M.open=true;if(enter)r.classList.add('dcx-enter');
+  const nb=r.querySelector('.vr-num b');if(nb){if(M.n!==null&&M.n!==nb.textContent)nb.classList.add('pop');M.n=nb.textContent}
+  if(reduced())return;
+  const d=dock.getBoundingClientRect(),b=r.getBoundingClientRect();
+  let deco=dock.querySelector(':scope>.dcx-rdeco');const src=art('deco');
+  if(src){if(!deco){deco=document.createElement('img');deco.className='dcx-rdeco';deco.alt='';deco.draggable=false;dock.prepend(deco)}if(deco.getAttribute('src')!==src)deco.src=src;if(enter){deco.classList.remove('dcx-enter');void deco.offsetWidth;deco.classList.add('dcx-enter')}
+    Object.assign(deco.style,{left:b.left-d.left-b.width*.45+'px',top:b.top-d.top-b.height*.2+'px',width:b.width*1.9+'px',height:b.height*1.4+'px'})}
+  const cv=mini(),pool=r.querySelector('.vr-pool')?.getBoundingClientRect()||b;if(cv){if(cv.parentNode!==dock)dock.append(cv);if(enter){cv.classList.remove('dcx-enter');void cv.offsetWidth;cv.classList.add('dcx-enter')}
+    Object.assign(cv.style,{left:b.left-d.left-112+'px',top:pool.top-d.top+pool.height/2-66+'px'});if(!M.raf)M.raf=requestAnimationFrame(miniLoop)}
+}
+if(typeof window.renderDock==='function'){const rd=window.renderDock;window.renderDock=function(){const out=rd.apply(this,arguments);try{dressRoller()}catch(e){console.warn('dice roller dress',e)}return out}}
+addEventListener('resize',()=>{try{dressRoller()}catch(e){}});
+// ROLL: the panel jolts and flashes and the floating die spins up as the cut-in takes over
+document.addEventListener('click',e=>{const b=e.target.closest?.('#dock [data-a="rRoll"]');if(!b)return;const r=b.closest('.roller');M.spin=1;M.mine=performance.now();
+  if(r&&!reduced()){r.classList.remove('dcx-kick');void r.offsetWidth;r.classList.add('dcx-kick');setTimeout(()=>r.classList.remove('dcx-kick'),420)}},true);
+window.__VP_diceCine={play,tierOf,live:()=>live,load,ready:()=>!!G.T};
+// fetch three.js early so the first roll already tumbles in 3D
+setTimeout(()=>{if(!reduced())load().then(()=>{try{
+  // first roll would stall on shader compilation: compile the toon dice once now
+  if(G.T&&init()){const m=die(LOOK[series()],'');G.scene.add(m);G.R.compile(G.scene,G.cam);drop(m)}dressRoller()}catch(e){}})},1200);
+})();
+</script><!--/vp-dc-->
 </body> </html> 

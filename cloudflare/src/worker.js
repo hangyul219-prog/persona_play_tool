@@ -26,7 +26,16 @@ export default {
       server.accept(); server.close(4003, "등록되지 않은 그룹 코드야.");
       return new Response(null, { status: 101, webSocket: client });
     }
-    return env.GROUP.get(env.GROUP.idFromName("g:" + (hit?.[1] || key))).fetch(req);
+    // When the storage object cannot run at all (a daily limit of the free plan, or a crash on start), say why.
+    // Left uncaught, the visitor only sees "error code: 1101" and the page retries in silence.
+    try { return await env.GROUP.get(env.GROUP.idFromName("g:" + (hit?.[1] || key))).fetch(req) }
+    catch (e) {
+      const why = String(e?.message || e);
+      if (m[1] !== "ws") return new Response("storage unavailable: " + why, { status: 503, headers: { "Cache-Control": "no-store" } });
+      const [client, server] = Object.values(new WebSocketPair());
+      server.accept(); server.close(4008, why.slice(0, 100)); // a close reason holds at most 123 bytes
+      return new Response(null, { status: 101, webSocket: client });
+    }
   },
 };
 

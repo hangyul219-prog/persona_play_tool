@@ -110,6 +110,10 @@
         for (const x of this.pending.values()) x.fail(new Error(e.reason || "등록되지 않은 그룹 코드야."));
         return this.pending.clear();
       }
+      if (e.code === 4008 && !this.told) { // the storage cannot run right now: keep retrying, but say so once
+        this.told = true; console.warn("room storage unavailable:", e.reason);
+        if (typeof toast === "function") toast("서버 저장소가 멈춰 있어. 살아나면 저절로 다시 연결돼. (" + e.reason + ")", 1);
+      }
       setTimeout(() => this.open(), Math.min(10000, 500 * 2 ** this.retry++));
     };
   };
@@ -121,7 +125,7 @@
   Conn.prototype.setConnected = function (on) { this.connected = on; this.notify(".info") };
   Conn.prototype.onMsg = function (m) {
     if (m.t === "hi") {
-      this.offset = m.now - Date.now(); this.retry = 0; this.setConnected(true);
+      this.offset = m.now - Date.now(); this.retry = 0; this.told = false; this.setConnected(true);
       for (const p of this.subs.keys()) this.raw({ op: "sub", p });
       for (const x of [...this.pending.values()].sort((a, b) => a.m.id - b.m.id)) {
         // a transaction step may have been applied with its ack lost: don't repeat it, let the transaction re-read

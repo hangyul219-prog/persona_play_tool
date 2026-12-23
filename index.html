@@ -10924,7 +10924,10 @@ window.__VPImpactV3={bind,deadlyPlan,stampLive,applyOne,hitForChar,hitForShadow,
        ...String(s.extra||'').split(/\r?\n|·|;/).map(x=>x.trim()).filter(Boolean),
        ...(s.parts||[]).flatMap(p=>String(p.q||'').split(/[,;\n]/).map(x=>x.trim()).filter(x=>/기믹/.test(x)))
      ];
-     const gimLabels=rawGimmicks.filter((_,i)=>sgMap[String(i)]);
+     // 정보가 공개된 섀도(또는 GM 화면)는 '추가 규칙 · 기믹' 칸 전체와 부위의 기믹을 그대로 보여 준다
+     const opened=(typeof plIsGM==='function'&&plIsGM())||!!s.revealed||!!PL.scan?.[s.id]?.all;
+     const gimText=opened?[...String(s.extra||'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean),...(s.parts||[]).flatMap(p=>String(p.q||'').split(/[,;\n]/).map(x=>x.trim()).filter(x=>/기믹/.test(x)).map(x=>`${p.name||'부위'}: ${x}`))]:[];
+     const gimLabels=opened?[]:rawGimmicks.filter((_,i)=>sgMap[String(i)]);
      const scan=PL.scan?.[s.id]||{},aff=full?plAffS(s)||{}:{},affLabels=(full&&window.VPWild?.affEntries?.(s)||Object.entries(aff)).filter(([k,v])=>(scan.all||scan.el?.[k])&&['weak','res'].includes(v)).map(([k,v,who])=>(who?who+' ':'')+k+' '+(v==='weak'?'약점':'내성'));
      if(traitLabels.length||gimLabels.length||affLabels.length){
        html+=`<div class="tp-anlz">`+
@@ -10933,6 +10936,7 @@ window.__VPImpactV3={bind,deadlyPlan,stampLive,applyOne,hitForChar,hitForShadow,
          (gimLabels.length?`<div><b>분석 기믹</b> ${escS(gimLabels.join(' · '))}</div>`:'')+
        `</div>`;
      }
+     if(gimText.length)html+=`<div class="tp-gim${full?' full':''}"><b>추가 규칙 · 기믹</b>${gimText.map(l=>`<p>${escS(l)}</p>`).join('')}${full?'':'<i class="tp-gim-more">전체 내용은 상세에서</i>'}</div>`;
    }
    return html;
  }
@@ -39714,4 +39718,22 @@ setTimeout(()=>{if(!reduced())load().then(()=>{try{
  if(typeof plSettingsModal==='function'){const base=plSettingsModal;plSettingsModal=function(){const m=base.apply(this,arguments);try{if(m&&typeof m==='object'){const tag=`<span class="vp-build-set" style="margin-right:auto;align-self:center;font:600 11px/1.2 Consolas,D2Coding,monospace;letter-spacing:.04em;opacity:.8;user-select:text" title="배포 커밋 · 배포 시각"><b style="margin-right:6px">VER</b>${String(window.VP_BUILD).replace(/[<>&]/g,'')}</span>`;m.foot=tag+(m.foot||'');}}catch(e){}return m};}
 })();
 </script>
+<style id="vp-sh-detail">
+/* 섀도 추가 규칙 · 기믹 (정보 공개 시) */
+.tp-gim{background:rgba(26,16,4,.94);border-left:3px solid #f5b301;padding:5px 9px;font-size:11px;color:#fff4d6;line-height:1.45;max-width:300px;margin-top:4px}
+.tp-gim b{display:block;color:#ffcf4a;margin-bottom:2px;font-size:10.5px;letter-spacing:.04em}
+.tp-gim p{margin:0 0 2px;white-space:pre-wrap;word-break:keep-all}
+.tp-gim:not(.full){position:relative;max-height:96px;overflow:hidden;padding-bottom:16px}
+.tp-gim-more{position:absolute;left:0;right:0;bottom:0;padding:8px 9px 2px;font-style:normal;font-size:10px;color:#ffcf4a;background:linear-gradient(transparent,rgba(26,16,4,.98) 55%)}
+.pl-stat .tp-gim.full{max-height:240px;overflow:auto}
+/* 상세 창: 부위 표와 기믹을 크게 */
+.pl-stat .ps-list{max-width:80%;font-size:15px;padding:12px 26px 12px 14px}
+.pl-stat .ps-list div{padding:7px 0}
+.pl-stat .ps-list b{min-width:56px;font-size:16px}
+.pl-stat .ps-list em{font-size:13.5px}
+.pl-stat .ps-hp{font-size:15px}
+.pl-stat .tp-gim{max-width:80%;font-size:14px;padding:10px 14px;margin:10px 0;font-family:'Noto Sans KR',sans-serif;clip-path:polygon(0 0,100% 0,98.5% 100%,0 100%)}
+.pl-stat .tp-gim b{font-size:13px;margin-bottom:5px}
+.pl-stat .tp-anlz{max-width:80%}
+</style>
 </body> </html> 

@@ -10926,17 +10926,21 @@ window.__VPImpactV3={bind,deadlyPlan,stampLive,applyOne,hitForChar,hitForShadow,
      ];
      // 정보가 공개된 섀도(또는 GM 화면)는 '추가 규칙 · 기믹' 칸 전체와 부위의 기믹을 그대로 보여 준다
      const opened=(typeof plIsGM==='function'&&plIsGM())||!!s.revealed||!!PL.scan?.[s.id]?.all;
-     const gimText=opened?[...String(s.extra||'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean),...(s.parts||[]).flatMap(p=>String(p.q||'').split(/[,;\n]/).map(x=>x.trim()).filter(x=>/기믹/.test(x)).map(x=>`${p.name||'부위'}: ${x}`))]:[];
+     const gimText=opened?[...String(s.extra||'').split(/\r?\n|\s·\s/).map(x=>x.trim()).filter(Boolean),...(s.parts||[]).flatMap(p=>String(p.q||'').split(/[,;\n]/).map(x=>x.trim()).filter(x=>/기믹/.test(x)).map(x=>`${p.name||'부위'}: ${x}`))]:[];
      const gimLabels=opened?[]:rawGimmicks.filter((_,i)=>sgMap[String(i)]);
      const scan=PL.scan?.[s.id]||{},aff=full?plAffS(s)||{}:{},affLabels=(full&&window.VPWild?.affEntries?.(s)||Object.entries(aff)).filter(([k,v])=>(scan.all||scan.el?.[k])&&['weak','res'].includes(v)).map(([k,v,who])=>(who?who+' ':'')+k+' '+(v==='weak'?'약점':'내성'));
      if(traitLabels.length||gimLabels.length||affLabels.length){
-       html+=`<div class="tp-anlz">`+
-         (affLabels.length?`<div><b>분석 상성</b> ${escS(affLabels.join(' · '))}</div>`:'')+
-         (traitLabels.length?`<div><b>분석 특성</b> ${escS(traitLabels.join(' · '))}</div>`:'')+
-         (gimLabels.length?`<div><b>분석 기믹</b> ${escS(gimLabels.join(' · '))}</div>`:'')+
+       // 기믹은 한 줄에 하나씩, '이름: 설명'이면 이름을 굵게. 토큰 정보 창에서는 이름만 보여 주고 설명은 상세 창에서 본다
+       const gimSplit=g=>{const m=String(g).match(/^([^:：]{1,24})[:：]\s*(.*)$/s);return m?[m[1].trim(),m[2].trim()]:['',String(g)]};
+       const gimHtml=full?gimLabels.map(g=>{const[n,t]=gimSplit(g);return`<p>${n?`<em>${escS(n)}</em>`:''}${escS(t)}</p>`}).join('')
+         :`<p>${gimLabels.map(g=>{const[n,t]=gimSplit(g);return escS(n||(t.length>18?t.slice(0,18)+'…':t))}).join(' · ')}</p><i class="ta-more">설명은 상세에서</i>`;
+       html+=`<div class="tp-anlz${full?' full':''}">`+
+         (affLabels.length?`<div class="ta-row"><b>분석 상성</b><span>${escS(affLabels.join(' · '))}</span></div>`:'')+
+         (traitLabels.length?`<div class="ta-row"><b>분석 특성</b><span>${escS(traitLabels.join(' · '))}</span></div>`:'')+
+         (gimLabels.length?`<div class="ta-row ta-gim"><b>분석 기믹</b><div>${gimHtml}</div></div>`:'')+
        `</div>`;
      }
-     if(gimText.length)html+=`<div class="tp-gim${full?' full':''}"><b>추가 규칙 · 기믹</b>${gimText.map(l=>`<p>${escS(l)}</p>`).join('')}${full?'':'<i class="tp-gim-more">전체 내용은 상세에서</i>'}</div>`;
+     if(gimText.length){const sp=g=>{const m=String(g).match(/^([^:：]{1,24})[:：]\s*(.*)$/s);return m?[m[1].trim(),m[2].trim()]:['',String(g)]};html+=`<div class="tp-gim${full?' full':''}"><b>추가 규칙 · 기믹</b>${full?gimText.map(l=>{const[n,t]=sp(l);return`<p>${n?`<em>${escS(n)}</em>`:''}${escS(t)}</p>`}).join(''):`<p>${gimText.map(l=>{const[n,t]=sp(l);return escS(n||(t.length>24?t.slice(0,24)+'…':t))}).join(' · ')}</p><i class="tp-gim-more">설명은 상세에서</i>`}</div>`;}
    }
    return html;
  }
@@ -39725,6 +39729,8 @@ setTimeout(()=>{if(!reduced())load().then(()=>{try{
 .tp-gim{background:rgba(26,16,4,.94);border-left:3px solid #f5b301;padding:5px 9px;font-size:11px;color:#fff4d6;line-height:1.45;max-width:300px;margin-top:4px}
 .tp-gim b{display:block;color:#ffcf4a;margin-bottom:2px;font-size:10.5px;letter-spacing:.04em}
 .tp-gim p{margin:0 0 2px;white-space:pre-wrap;word-break:keep-all}
+.tp-gim em{font-style:normal;font-weight:700;color:#ffe08a;margin-right:5px}
+.pl-stat .tp-gim.full p{padding:3px 0;border-bottom:1px dashed rgba(255,207,74,.16)}
 .tp-gim:not(.full){position:relative;max-height:96px;overflow:hidden;padding-bottom:16px}
 .tp-gim-more{position:absolute;left:0;right:0;bottom:0;padding:8px 9px 2px;font-style:normal;font-size:10px;color:#ffcf4a;background:linear-gradient(transparent,rgba(26,16,4,.98) 55%)}
 .pl-stat .tp-gim.full{max-height:240px;overflow:auto}
@@ -39737,5 +39743,17 @@ setTimeout(()=>{if(!reduced())load().then(()=>{try{
 .pl-stat .tp-gim{max-width:80%;font-size:14px;padding:10px 14px;margin:10px 0;font-family:'Noto Sans KR',sans-serif;clip-path:polygon(0 0,100% 0,98.5% 100%,0 100%)}
 .pl-stat .tp-gim b{font-size:13px;margin-bottom:5px}
 .pl-stat .tp-anlz{max-width:80%}
+/* 분석 정보: 항목마다 줄을 나누고, 상세 창에서는 그림 위에 올라오되 그림을 다 덮지 않게 */
+.tp-anlz .ta-row{display:grid;grid-template-columns:auto 1fr;gap:2px 8px;align-items:start;padding:2px 0}
+.tp-anlz .ta-row+.ta-row{border-top:1px solid rgba(125,211,252,.18);margin-top:2px;padding-top:4px}
+.tp-anlz .ta-row>b{white-space:nowrap;margin:0}
+.tp-anlz .ta-gim p{margin:0 0 3px;word-break:keep-all}
+.tp-anlz .ta-gim em{font-style:normal;font-weight:700;color:#bae6fd;margin-right:5px}
+.tp-anlz .ta-more{display:block;font-style:normal;font-size:10px;color:#7dd3fc;opacity:.85}
+.pl-stat .tp-anlz.full,.pl-stat .tp-gim.full{position:relative;z-index:2;max-width:66%;max-height:260px;overflow:auto;background:rgba(8,14,26,.96);font-family:'Noto Sans KR',sans-serif;line-height:1.55}
+.pl-stat .tp-gim.full{background:rgba(26,16,4,.96)}
+.pl-stat .tp-anlz.full .ta-gim p{padding:3px 0;border-bottom:1px dashed rgba(125,211,252,.16)}
+.pl-stat .tp-anlz.full .ta-gim p:last-child{border-bottom:0}
+.pl-stat .ps-list{position:relative;z-index:2}
 </style>
 </body> </html> 

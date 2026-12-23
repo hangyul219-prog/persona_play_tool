@@ -14,6 +14,9 @@ while :; do
   mkdir -p public/play
   cp "$src/persona/index.html" public/index.html
   cp "$src/persona_play_tool/index.html" public/play/index.html
+  # 캐릭터 선택창 오른쪽 아래에 보이는 버전: 플레이 툴 커밋 번호 · 커밋 시각(KST)
+  ver=$(TZ=Asia/Seoul git -C "$src/persona_play_tool" log -1 --format='%h · %cd' --date=format-local:'%Y-%m-%d %H:%M')
+  sed -i "s|__VP_BUILD__|$ver KST|" public/play/index.html
   rm -rf public/play/assets && cp -r "$src/persona_play_tool/assets" public/play/assets
   python tools/cf_apply.py
   python tools/extract_inline.py

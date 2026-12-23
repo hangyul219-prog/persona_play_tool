@@ -39704,4 +39704,11 @@ setTimeout(()=>{if(!reduced())load().then(()=>{try{
   if(G.T&&init()){const m=die(LOOK[series()],'');G.scene.add(m);G.R.compile(G.scene,G.cam);drop(m)}dressRoller()}catch(e){}})},1200);
 })();
 </script><!--/vp-dc-->
+<script id="vp-build">
+/* 배포 버전: cloudflare/deploy.sh가 배포할 때 아래 자리표시를 커밋 번호와 시각(KST)으로 바꾼다. 로컬에서 열면 '로컬'로 보인다. */
+(()=>{const raw='__VP_BUILD__',local=raw.includes('VP_'+'BUILD');window.VP_BUILD=local?'로컬':raw;
+ const css=document.createElement('style');css.textContent='.vp-build{position:fixed;right:14px;bottom:10px;z-index:40;pointer-events:auto;user-select:text;font:600 11px/1.2 "Consolas","D2Coding",monospace;letter-spacing:.04em;color:rgba(255,255,255,.78);background:rgba(0,0,0,.55);padding:4px 8px;border-radius:3px;border-left:3px solid var(--vp-accent,#e60012)}.vp-build b{color:#fff;font-weight:800;margin-right:6px}';document.head.appendChild(css);
+ const put=()=>{const g=document.querySelector('.gate');if(!g){document.querySelector('.vp-build')?.remove();return}if(g.querySelector(':scope>.vp-build'))return;const el=document.createElement('div');el.className='vp-build';el.title='지금 열려 있는 플레이 툴 버전 (배포 커밋 · 배포 시각)';el.innerHTML='<b>VER</b>'+String(window.VP_BUILD).replace(/[<>&]/g,'');g.appendChild(el)};
+ new MutationObserver(()=>put()).observe(document.body,{childList:true,subtree:false});setInterval(put,1000);put();})();
+</script>
 </body> </html> 

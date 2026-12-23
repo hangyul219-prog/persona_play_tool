@@ -6749,13 +6749,17 @@ function extraEffect(c,who,e){
       updateShattered(c,who);
       return {kind:'effect',name:`치명적인 힘(${elem}) 즉사 성공! (반동 ${recoil})`,deadlyOk:true,recoil,dmg:0,changed:true};
     }
-    const idx=Math.max(0,targetIndex(obj,who,h)),p=ps[idx];
-    if(!p||hp(obj,p,who)<=0)return {kind:'effect',name:`치명적인 힘(${elem}) — 해당 부위 이미 파괴됨`,deadlyOk:false,dmg:0,changed:false};
-    const locs=Math.max(1,number(p.hi,1)-number(p.lo,1)+1);
+    // 룰: 높이가 닿는 피격부위(1~높이)에 있는 부위라면 무엇이든 고를 수 있다. 고른 부위가 없으면 높이 칸의 부위, 그게 이미 부서졌으면 닿는 부위 중 가장 높은 온전한 부위.
+    const span=(p,i)=>who==='c'?ranges(obj)[i]||{}:{lo:number(p.lo,99),hi:number(p.hi,-1)},reach=(p,i)=>p&&hp(obj,p,who)>0&&number(span(p,i).lo,99)<=h;
+    const asked=Number.isInteger(e.hitPart)&&reach(ps[e.hitPart],e.hitPart)?e.hitPart:-1,atH=targetIndex(obj,who,h);
+    let idx=asked>=0?asked:reach(ps[atH],atH)?atH:-1;if(idx<0)for(let i=ps.length-1;i>=0;i--)if(reach(ps[i],i)){idx=i;break;}
+    const p=ps[idx];
+    if(!p)return {kind:'effect',name:`치명적인 힘(${elem}) — 높이 ${h}로 닿는 온전한 부위가 없음`,deadlyOk:false,dmg:0,changed:false};
+    const sp=span(p,idx),locs=Math.max(1,number(sp.hi,1)-number(sp.lo,1)+1);
     const recoil=(auth+1)*locs;
-    p.dmg=Math.max(number(p.dmg),number(p.hp)+number(p.over));
-    updateShattered(c,who);
-    return {kind:'effect',name:`치명적인 힘(${elem}) — ${p.name||'부위'} 즉시 파괴! (반동 ${recoil})`,deadlyOk:true,recoil,dmg:0,changed:true};
+    // 페르소나 부위는 hp 칸이 없어 partHP로 계산하므로 남은 HP만큼 피해로 깎는다(부위 파괴 반동도 같은 길로 처리된다)
+    if(who==='c')takeDamage(c,who,idx,hp(obj,p,who),0);else{p.dmg=Math.max(number(p.dmg),number(p.hp)+number(p.over));updateShattered(c,who);}
+    return {kind:'effect',name:`치명적인 힘(${elem}) — ${p.name||'부위'} 즉시 파괴! (반동 ${recoil})`,index:idx,brokenParts:[idx],deadlyOk:true,recoil,dmg:0,changed:true};
   }
   if(e.kind==='oreRecoil'){
     const idx=Math.max(0,Math.min(ps.length-1,number(e.partIndex,0))),amt=Math.max(0,Math.floor(number(e.recoil,0)));
@@ -8123,7 +8127,7 @@ window.__VPImpactV3={bind,applyOne,hitForChar,hitForShadow,acceptResult,adjustAw
  function usedSetIndices(d,id,exclude=''){return new Set((d.queue||[]).filter(q=>q.actor===id&&q.id!==exclude).map(q=>q.originSetIndex??q.setIndex).filter(i=>i!=null&&i>=0));}
  function ruleScopeAction(a,d){return {...a,flowActionId:a.id,id:a.id+(a.attempt?'_attempt_'+a.attempt:''),round:d.round,epoch:d.epoch};}
  // 대기 · 도구 사용 중인 PC는 그 라운드에 인간으로 맞지만, 지속 효과까지 인간 쪽에 저장하면 다음 라운드에 페르소나로 싸울 때 사라진 것처럼 된다.
- const PERSONA_STATE_KINDS=new Set(['useful','oreNavMark','oreNullify','oreAttune','oreAwesomeGain','oreJinx','oreImmobilize','oreInduce','oreSleep','orePolymorph','oreRefresh','oreRevoke']);
+ const PERSONA_STATE_KINDS=new Set(['useful','oreNavMark','oreNullify','oreAttune','oreAwesomeGain','oreJinx','oreImmobilize','oreInduce','oreSleep','orePolymorph','oreRefresh','oreRevoke','oreDeadly']);
  function stateMode(kind,id){const r=actorRef(id),P=r?.kind==='c'?PER(r.c):null;if(!P)return '';if(kind==='oreRevive')return 'persona';if(kind==='oreCure')return P.ailment?'persona':'';return PERSONA_STATE_KINDS.has(kind)&&!oreShattered(P)?'persona':'';}
  function outcomeEvent(a,d,opt){return window.__VP_oreEvent(ruleScopeAction(a,d),{...opt,single:opt.single??!!a.allowSingle,targetMode:opt.targetMode||stateMode(opt.kind||a.type,opt.target||a.target)||(opt.kind==='heal'?'persona':opt.target===a.actor&&actionIsHuman(a)?'human':a.targetStates?.[opt.target||a.target]?.mode||defenderMode(opt.target||a.target))});}
  function supportTargets(a){
@@ -8559,7 +8563,7 @@ window.__VPImpactV3={bind,applyOne,hitForChar,hitForShadow,acceptResult,adjustAw
    if(uKind==='create'||uKind==='warp')return outcomeEvent(a,d,{id:'ore_adv_'+d.epoch+'_'+d.round+'_'+a.id,target:a.actor,kind:'oreCreateAdv',w:a.w,h:a.h,traitName:uLabel});
    if(uKind==='deadly'){
      const tgt=a.target,de=extractUsefulElem(uLabel,t.trait?.elem||'축복')||'축복';
-     const res=await outcomeEvent(a,d,{id:'ore_deadly_'+d.epoch+'_'+d.round+'_'+a.id+'_'+tgt,target:tgt,kind:'oreDeadly',w:a.w,h:a.h,deadlyElem:de,traitName:uLabel});
+     const res=await outcomeEvent(a,d,{id:'ore_deadly_'+d.epoch+'_'+d.round+'_'+a.id+'_'+tgt,target:tgt,kind:'oreDeadly',w:a.w,h:a.h,deadlyElem:de,traitName:uLabel,hitPart:Number.isInteger(a.calledPart)?a.calledPart:null});
      if(res?.deadlyOk&&nint(res.recoil)>0)await outcomeEvent(a,d,{id:'ore_deadly_rec_'+d.epoch+'_'+d.round+'_'+a.id,target:a.actor,kind:'oreRecoil',w:2,h:1,partIndex:a.partIndex??0,recoil:nint(res.recoil),recoilName:`치명적인 힘 반동 (${res.recoil})`});
      return res;
    }

@@ -39764,6 +39764,41 @@ setTimeout(()=>{if(!reduced())load().then(()=>{try{
  if(typeof plSettingsModal==='function'){const base=plSettingsModal;plSettingsModal=function(){const m=base.apply(this,arguments);try{if(m&&typeof m==='object'){const tag=`<span class="vp-build-set" style="margin-right:auto;align-self:center;font:600 11px/1.2 Consolas,D2Coding,monospace;letter-spacing:.04em;opacity:.8;user-select:text" title="배포 커밋 · 배포 시각"><b style="margin-right:6px">VER</b>${String(window.VP_BUILD).replace(/[<>&]/g,'')}</span>`;m.foot=tag+(m.foot||'');}}catch(e){}return m};}
 })();
 </script>
+<script id="vp-awlog">
+/* 어썸 급증 기록: 페르소나 어썸이나 인간 어썸이 한 번에 5 이상 오르면 그 순간의 상황을 이 기기에 남긴다.
+   원인을 모르는 어썸 복사를 나중에 고치려는 진단용. 설정 창 아래 '어썸 기록' 버튼으로 보고 복사한다. */
+(()=>{const KEY='vp.awlog',MAX=40,JUMP=5,snap=new Map(),toasts=[];
+ const load=()=>{try{return JSON.parse(localStorage.getItem(KEY)||'[]')}catch(_){return[]}};
+ const store=L=>{try{localStorage.setItem(KEY,JSON.stringify(L.slice(-MAX)))}catch(_){}};
+ const n=v=>Number.isFinite(+v)?+v:0;
+ const ctx=()=>{const o={};try{const d=window.__VP_oreBridge?.getData?.();if(d)o.battle={phase:d.phase,round:d.round,epoch:d.epoch,queue:(d.queue||[]).slice(-6).map(a=>[a.actor,a.type,a.label,a.status].join(' '))}}catch(_){}
+  try{o.room=S.settings?.room||'';o.me=typeof ME==='function'?ME():'';o.cur=S.cur||'';o.gm=typeof plIsGM==='function'?plIsGM():null;o.ver=window.VP_BUILD||''}catch(_){}
+  o.toasts=toasts.slice(-8);return o};
+ function check(source,stack){
+  let L=null;
+  try{for(const [where,map] of [['내 캐릭터',S.chars],['다른 사람 캐릭터',S.remote]])for(const c of Object.values(map||{})){if(!c||!c.id)continue;
+   const pools=[...(Array.isArray(c.personas)?c.personas:Object.values(c.personas||{})).filter(p=>p&&p.id).map(p=>['p:'+p.id,'페르소나 '+(p.name||''),n(p.awesome)]),['h','인간 '+(c.awesome?.stat||''),n(c.awesome?.n)]];
+   for(const [k,label,v] of pools){const key=c.id+'|'+k,prev=snap.get(key);snap.set(key,v);
+    if(prev!=null&&v-prev>=JUMP){L||=load();const e={t:Date.now(),char:c.info?.name||c.id,id:c.id,npc:!!c.npc,where,pool:label.trim(),before:prev,after:v,source,ctx:ctx()};if(stack)e.stack=String(stack).split('\n').slice(2,12).map(s=>s.trim()).join('\n');L.push(e);console.warn('[어썸 급증]',e)}}}}catch(e){console.warn('awlog',e)}
+  if(L)store(L);
+ }
+ window.__VP_awlogCheck=check;
+ if(typeof saveLocal==='function'){const base=saveLocal;saveLocal=function(){check('이 기기에서 저장',new Error().stack);return base.apply(this,arguments)}}
+ if(typeof toast==='function'){const base=toast;toast=function(m){try{toasts.push(new Date().toLocaleTimeString('ko-KR')+' '+String(m).slice(0,120));if(toasts.length>20)toasts.shift()}catch(_){}return base.apply(this,arguments)}}
+ setInterval(()=>check('동기화로 들어옴'),1500);
+ const esc=s=>String(s??'').replace(/[<>&"]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'})[c]);
+ window.__VP_awlogShow=()=>{document.querySelector('.vp-awlog')?.remove();const L=load(),box=document.createElement('div');box.className='vp-awlog';
+  box.style.cssText='position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center';
+  const rows=L.slice().reverse().map(e=>`<div style="border-bottom:1px solid rgba(255,255,255,.15);padding:8px 0"><b>${esc(new Date(e.t).toLocaleString('ko-KR'))}</b> · ${esc(e.char)}${e.npc?' (NPC)':''} · ${esc(e.pool)} 어썸 <b>${e.before} → ${e.after}</b><br><small>${esc(e.where)} · ${esc(e.source)}${e.ctx?.battle?` · 전투 ${esc(e.ctx.battle.phase)} ${e.ctx.battle.round}라운드`:''}</small>${e.ctx?.toasts?.length?`<br><small style="opacity:.7">${e.ctx.toasts.slice(-3).map(esc).join(' / ')}</small>`:''}</div>`).join('')||'<p>아직 기록이 없어요. 어썸이 한 번에 5 이상 오르면 여기에 남아요.</p>';
+  box.innerHTML=`<div style="background:#111;color:#eee;max-width:640px;width:92vw;max-height:80vh;overflow:auto;padding:16px 18px;border-left:4px solid #e60012;font:13px/1.5 sans-serif"><h3 style="margin:0 0 8px">어썸 급증 기록 <small style="opacity:.7">${L.length}건 · 이 기기에만 저장</small></h3>${rows}<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button type="button" class="btn xs" data-x="copy">전체 복사</button><button type="button" class="btn xs" data-x="clear">지우기</button><button type="button" class="btn xs pri" data-x="close">닫기</button></div></div>`;
+  box.addEventListener('click',async ev=>{const x=ev.target?.dataset?.x;if(ev.target===box||x==='close')box.remove();
+   if(x==='copy'){try{await navigator.clipboard.writeText(JSON.stringify(L,null,1));ev.target.textContent='복사했어요'}catch(_){ev.target.textContent='복사 실패'}}
+   if(x==='clear'&&confirm('어썸 기록을 지울까요?')){store([]);box.remove()}});
+  document.body.appendChild(box)};
+ if(typeof plSettingsModal==='function'){const base=plSettingsModal;plSettingsModal=function(){const m=base.apply(this,arguments);try{if(m&&typeof m==='object'){const c=load().length;m.foot=`<button type="button" class="btn xs" onclick="window.__VP_awlogShow()" title="어썸이 한 번에 5 이상 오른 순간의 기록">어썸 기록 ${c}건</button>`+(m.foot||'')}}catch(_){}return m}}
+})();
+</script>
+
 <style id="vp-sh-detail">
 /* 섀도 추가 규칙 · 기믹 (정보 공개 시) */
 .tp-gim{background:rgba(26,16,4,.94);border-left:3px solid #f5b301;padding:5px 9px;font-size:11px;color:#fff4d6;line-height:1.45;max-width:300px;margin-top:4px}

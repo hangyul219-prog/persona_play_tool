@@ -13384,10 +13384,10 @@ const tokOn=id=>!!PL.tok?.[id]?.on;
 function shadowSummary(s){const t=sum((s.parts||[]).map(p=>num(p.hp))),h=sum((s.parts||[]).map(p=>Math.max(0,num(p.hp)+num(p.over)-num(p.dmg))));return `HP ${h}/${t} · 부위 ${(s.parts||[]).length} · 선언 ${safe(()=>shBrains(s),'brains')??'-'}`}
 function charSummary(c){const P=PER(c),[h,t]=plPHP(P);const d=c.statDmg?.['지식']||{};const v=Math.max(0,num(c.stats?.['지식'])-num(d.s)-num(d.x))+num(c.skills?.['지략']);return `HP ${h}/${t} · 부위 ${P.parts.length} · 선언 ${v}`}
 function bnpcCard(kind,o){
-  const id=(kind==='s'?'s_':'c_')+o.id,on=tokOn(id),img=kind==='s'?pImg(PL.tok?.[id]?.img)||pImg(o.img)||safe(()=>artOf(o.name),'art')||'':pImg(o.play?.tokenImg)||plFace(o);
+  const id=(kind==='s'?'s_':'c_')+o.id,away=kind==='c'&&!!S.settings.room&&o.room!==S.settings.room,on=tokOn(id)&&!away,img=kind==='s'?pImg(PL.tok?.[id]?.img)||pImg(o.img)||safe(()=>artOf(o.name),'art')||'':pImg(o.play?.tokenImg)||plFace(o);
   const name=kind==='s'?o.name:o.info?.name,controlling=kind==='c'&&S.cur===o.id;
   return `<div class="vpn-card ${kind==='s'?'foe':'ally'} ${on?'on':''}"><span class="vpn-av" style="${img?`background-image:url('${H(img)}')`:''}">${img?'':H(String(name||'?').slice(0,1))}</span>
-    <div class="vpn-meta"><b>${H(name||'(이름 없음)')}</b><small>${kind==='s'?'섀도형 · 적 편':'PC형 · 아군 편'} · ${H(kind==='s'?shadowSummary(o):charSummary(o))}</small><em>${on?'● 전투맵에 있음':'○ 대기 중'}${controlling?' · 🎮 조작 중':''}</em></div>
+    <div class="vpn-meta"><b>${H(name||'(이름 없음)')}</b><small>${kind==='s'?'섀도형 · 적 편':'PC형 · 아군 편'} · ${H(kind==='s'?shadowSummary(o):charSummary(o))}</small><em>${away?'○ 다른 방 소속 · 배치하면 이 방으로 옮겨요':on?'● 전투맵에 있음':'○ 대기 중'}${controlling?' · 🎮 조작 중':''}</em></div>
     <div class="vpn-acts"><button class="btn xs" data-a="vpnEdit" data-k="${kind}" data-v="${H(o.id)}">✎ 수정</button><button class="btn xs ${on?'':'pri'}" data-a="vpnDeploy" data-v="${H(id)}">${on?'↩ 회수':'⚔ 배치'}</button>${kind==='c'?`<button class="btn xs" data-a="${controlling?'vpnRelease':'vpnControl'}" data-v="${H(o.id)}">${controlling?'↩ 조작 끝':'🎮 조작'}</button>`:''}<button class="btn xs" data-a="vpnDup" data-k="${kind}" data-v="${H(o.id)}">⧉ 복제</button><button class="btn xs danger" data-a="vpnDel" data-k="${kind}" data-v="${H(o.id)}">✕</button></div></div>`;
 }
 function bnpcTabHTML(){
@@ -13507,9 +13507,12 @@ Object.assign(A,{
   vpnPartAdd:()=>{const d=VPN.draft;if(!d||d.parts.length>=8)return;d.parts.push({name:'부위 '+(d.parts.length+1),hits:1,dice:d.kind==='s'?4:3,hp:3,q:'유용'});drawModal()},
   vpnPartDel:e=>{const d=VPN.draft;if(!d||d.parts.length<=1)return;d.parts.splice(+e.dataset.i,1);drawModal()},
   vpnImg:()=>{if(!VPN.draft)return;const d=VPN.draft;plPickImg({max:720,alpha:true},async url=>{toast('그림을 올리는 중이야.');const img=await pUpload(url);if(VPN.draft!==d)return;d.img=img;drawModal()})},
-  vpnDeploy:e=>{
+  vpnDeploy:async e=>{
     if(!needGM())return;const id=String(e.dataset.v||'');
-    const on=tokOn(id);(PL.popIds||=new Set).add(id);plTokWrite(id,on?{on:null}:{on:true});if(on&&PL.turn===id)plTurnWrite('');
+    /* PC형 NPC는 방에 속한 캐릭터만 전투맵에 오른다. 방에 들어가기 전에 만들었거나 다른 방에서 만든 NPC는
+       토큰만 켜지고 맵에는 안 나타났으므로, 배치할 때 지금 방으로 옮긴다. */
+    const room=S.settings.room||'',nc=id.startsWith('c_')&&S.chars[id.slice(2)],away=!!(room&&nc&&nc.npc&&nc.room!==room),on=tokOn(id)&&!away;
+    if(away&&nc&&nc.npc&&nc.room!==room){nc.room=room;nc.updated=Date.now();saveLocal();if(FB.db){try{await FB.pushNow(nc)}catch(_){FB.push(nc)}}plDirty('all');}(PL.popIds||=new Set).add(id);plTokWrite(id,on?{on:null}:{on:true});if(on&&PL.turn===id)plTurnWrite('');
     safe(()=>PSFX.whoosh(.4),'sfx');setTimeout(()=>drawModal(),120);
   },
   vpnDup:e=>{

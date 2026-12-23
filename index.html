@@ -39065,6 +39065,8 @@ function rageTick(){
   if(dirty)save();
 }
 setInterval(()=>{try{rageTick()}catch(e){console.warn('wild rage',e)}},1200);
+/* 주기 검사 사이에 GM이 바로 다음 라운드로 넘겨도 대상이 된 행동을 놓치지 않도록, 행동 결과가 처리될 때마다 한 번 더 센다 */
+if(typeof window.__VP_oreEvent==='function'&&!window.__VP_oreEvent.__rage){const base=window.__VP_oreEvent;const wrap=async function(){try{rageTick()}catch(e){}const r=await base.apply(this,arguments);try{rageTick()}catch(e){}return r};wrap.__rage=1;window.__VP_oreEvent=wrap;}
 function rageHTML(s){
   if(!s?.wildCard)return '';const r=rageOf(s),u=ultOf(s),on=ultIdx(s)>=0;
   return `<div class="vpw-rage" data-vpw-sid="${H(s.id)}"><span class="vpw-rage-l">🃏 분노</span><i class="vpw-rage-bar"><i style="width:${Math.min(100,r*10)}%"></i></i><b>${r}/10</b>

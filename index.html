@@ -5061,7 +5061,10 @@ const AOA_VFX=Object.freeze({impact01:"data:image/avif;base64,AAAAIGZ0eXBhdmlmAA
     return out;
   }
   function rulebookActions(c){
+    // 장착 중인 무기: 인간으로서 직접 공격한다 (근접 배짱+격투, 원거리 재주+조준)
+    const weapons=(c?.gear?.weapons||[]).filter(w=>w&&w.equip&&String(w.name||'').trim()&&w.id).map(w=>({key:'weapon:'+w.id,label:String(w.name).trim(),detail:`장착 무기 · ${w.range==='근접'?'배짱+격투':'재주+조준'}`,type:'attack',src:'rule',weaponId:w.id}));
     return [
+      ...weapons,
       {key:'analyze',label:'분석',detail:'약점 / 내성 파악',type:'analyze',src:'rule'},
       {key:'negotiate',label:'교섭',detail:'섀도와 대화',type:'negotiate',src:'rule'},
       {key:'item',label:'아이템',detail:'장비 / 소비품',type:'item',src:'rule'},
@@ -5503,6 +5506,14 @@ const AOA_VFX=Object.freeze({impact01:"data:image/avif;base64,AAAAIGZ0eXBhdmlmAA
       rollTraitAt(picked.partIndex,picked.traitIndex);
     }else{
       const ruleRolls={analyze:['지식','지략'],negotiate:['전달력','매혹'],escape:['끈기','체육']};
+      const wpn=picked.weaponId?(c.gear?.weapons||[]).find(w=>w.id===picked.weaponId):null;
+      if(wpn){
+        // 장착 무기: 근접은 배짱+격투, 원거리는 재주+조준, 명중 보정 주사위를 더한다
+        const ranged=wpn.range!=='근접',st=ranged?'재주':'배짱',sk=ranged?'조준':'격투',acc=parseInt(String(wpn.acc||'0').replace(/[^\-\d]/g,''),10)||0,props=String(wpn.props||''),pn=re=>+((props.match(re)||[])[1]||0),other=wpn.kind==='이세계',hb=c.combat?.buffs||{};
+        rollHuman(st,sk,{label:`${wpn.name} (${st}+${sk}${acc?` ${acc>0?'+':''}${acc}d`:''})`,n:statEff(st)+(c.skills?.[sk]||0)+acc,kind:'attack',power:(other?pn(/위력\s*x\s*(\d+)/):0)+((+hb['타루카쟈']||0)>0?2:0),fast:pn(/고속\s*x\s*(\d+)/),spray:other?pn(/연속 발동\s*x\s*(\d+)/):0,wdmg:wpn.dmg});
+        PLAYER_ROLL_CONTEXT={id:c.id,key:action.key,t:action.t};
+        return;
+      }
       const rule=ruleRolls[picked.type];
       if(!rule){
         const update={...action,roll:{sets:[],noRoll:true,t:Date.now()}};
@@ -8044,13 +8055,25 @@ window.__VPImpactV3={bind,deadlyPlan,stampLive,applyOne,hitForChar,hitForShadow,
  const clampRule=(v,min,max)=>Math.max(min,Math.min(max,intRule(v,min)));
  function sideOf(id){return String(id).startsWith('s_')?'shadow':'party';}
  function actorRef(id){return plBtFind(id,model());}
- function actionIsHuman(a){return a.partIndex==null&&['wait','analyze','negotiate','escape','item','humanAttack','humanGuard'].includes(a.type);}
+ function actionIsHuman(a){return a.partIndex==null&&(['wait','analyze','negotiate','escape','item','humanAttack','humanGuard'].includes(a.type)||isWeaponAction(a));}
+ /* 장착 무기 공격: 행동 키가 weapon:<무기 id> 이다. 무기를 공격 특성 하나로 바꿔 기존 공격 처리에 태운다 */
+ function isWeaponAction(a){return String(a?.key||'').startsWith('weapon:');}
+ function weaponOf(id,a){if(!isWeaponAction(a))return null;const c=actorRef(id)?.c,wid=String(a.key).slice(7);return (c?.gear?.weapons||[]).find(w=>String(w.id)===wid)||null;}
+ function weaponTrait(w){
+   const props=String(w.props||''),num=re=>Math.max(0,parseInt((props.match(re)||[])[1]||'0',10)||0),other=w.kind==='이세계';
+   const named=(String(w.dmg||'').match(/\(([^)]+)\)/)||[])[1]||'',el=named&&typeof elOf==='function'&&elOf(named.trim())?elOf(named.trim()).k:'물리';
+   const ex={};const fast=num(/고속\s*x\s*(\d+)/);if(fast)ex['고속']=fast;
+   // 현실 무기의 위력·연속 발동은 섀도에게 의미가 없다(VI장 무기). 마음을 쏟은 이세계 무기만 그대로 적용한다
+   if(other){const pw=num(/위력\s*x\s*(\d+)/),sp=num(/연속 발동\s*x\s*(\d+)/),ar=num(/범위\s*x?\s*(\d+)/);if(pw)ex['위력']=pw;if(sp)ex['연속 발동']=sp;if(ar)ex['범위']=ar;}
+   return {id:'weapon_'+w.id,type:'공격',name:String(w.name||'무기'),elem:el,ex,weapon:true};
+ }
+ function weaponPool(id,a){const w=weaponOf(id,a),c=actorRef(id)?.c;if(!w||!c)return 0;const ranged=w.range!=='근접',st=ranged?'재주':'배짱',sk=ranged?'조준':'격투',dmg=c.statDmg?.[st]||{},acc=parseInt(String(w.acc||'0').replace(/[^\-\d]/g,''),10)||0;return Math.max(0,nint(c.stats?.[st])-nint(dmg.s)-nint(dmg.x)+nint(c.skills?.[sk])+acc);}
  function oreShattered(p){const parts=p?.parts||[];return parts.length>0&&(parts.every(part=>partHP(p,part)<=0)||!!p.shattered&&parts.some(part=>partHP(p,part)<=0));}
  function defenderMode(id){if(!id.startsWith('c_'))return 'persona';const r=actorRef(id),p=r?.c?PER(r.c):null,actions=getActions(id).filter(a=>!a.oneMore);if(!p||oreShattered(p))return 'human';if(actions.some(a=>a.partIndex!=null))return 'persona';return actions.some(actionIsHuman)?'human':'persona';}
  function entityCombat(id,mode){const r=actorRef(id);if(r?.kind==='s')return r.s;return (mode||defenderMode(id))==='human'?(r?.c?.combat||{}):r?.c?PER(r.c):{};}
  function traitData(id,a){
    const r=actorRef(id);try{
-     if(r?.kind==='c'){const P=PER(r.c),part=a.partIndex==null?null:P?.parts?.[a.partIndex],state=actionIsHuman(a)?r.c.combat||{}:P;return {trait:a.traitSnapshot||part?.traits?.[a.traitIndex]||null,part,persona:P,record:r.c,buffs:state?.buffs||{},buffStamp:state?.buffStamp||{},ailment:state?.ailment||'',mode:actionIsHuman(a)?'human':'persona'};}
+     if(r?.kind==='c'){const P=PER(r.c),part=a.partIndex==null?null:P?.parts?.[a.partIndex],state=actionIsHuman(a)?r.c.combat||{}:P,wpn=weaponOf(id,a);return {trait:a.traitSnapshot||(wpn?weaponTrait(wpn):part?.traits?.[a.traitIndex])||null,part,persona:P,record:r.c,buffs:state?.buffs||{},buffStamp:state?.buffStamp||{},ailment:state?.ailment||'',mode:actionIsHuman(a)?'human':'persona'};}
      if(r?.kind==='s'){const part=r.s.parts?.[a.partIndex],parsed=parseQualities(part?.q||'');return {trait:a.traitSnapshot||parsed.traits?.[a.traitIndex]||null,part,record:r.s,partExtras:parsed.pex||{},buffs:r.s.buffs||{},buffStamp:r.s.buffStamp||{},ailment:r.s.ailment||'',mode:'persona'};}
    }catch(e){console.warn('ORE trait',e);}return {trait:null,buffs:{},buffStamp:{},ailment:'',mode:'persona'};
  }
@@ -8062,6 +8085,7 @@ window.__VPImpactV3={bind,deadlyPlan,stampLive,applyOne,hitForChar,hitForShadow,
  function actionFast(id,a,extra=0){const d=traitData(id,a),b=a.maintenanceDone&&a.effectBuffs?a.effectBuffs:d.buffs,ex=actionEx(id,a);return Math.max(0,nint(ex['고속'])+(nint(b['스쿠카쟈'])>0?2:0)-(nint(b['스쿤다'])>0?2:0)-(d.ailment==='동결'?1:0))+nint(window.__VPModGet?.(id)?.fast)+nint(extra);}
  function multiPenalty(id,actions=getActions(id)){return Math.max(0,actions.filter(a=>!a.oneMore&&a.type!=='wait').length-1);}
  function poolForAction(id,a){const d=traitData(id,a);if(a.partIndex!=null){if(!sourceFunctional(id,a))return 0;if(id.startsWith('s_'))return Math.max(0,intRule(d.part?.dice));let n=typeof partPool==='function'?partPool(d.persona,d.part):nint(d.part?.dice);if(typeof partBoost==='function')n+=nint(partBoost(d.record,d.part)?.dice);return Math.max(0,intRule(n));}
+   if(isWeaponAction(a))return weaponPool(id,a);
    const r=actorRef(id),c=r?.c,rule={analyze:['지식','지략'],negotiate:['전달력','매혹'],escape:['끈기','체육']}[a.type];if(!c||!rule)return null;
    const [st,sk]=rule,damage=c.statDmg?.[st]||{};return Math.max(0,nint(c.stats?.[st])-nint(damage.s)-nint(damage.x))+nint(c.skills?.[sk]);
  }
@@ -8325,7 +8349,7 @@ window.__VPImpactV3={bind,deadlyPlan,stampLive,applyOne,hitForChar,hitForShadow,
    return await txn(old=>{
      if(!sameScope(scope,old)||!(old?.phase==='roll'||payload.editing&&old.phase==='resolve')||!old.actors?.[id]||old.actors[id].rolled&&!payload.editing)return;if(payload.editing&&(old.queue||[]).some(a=>a.actor===id&&(a.status!=='ready'||a.oneMore)))return;
      const rec=old.actors[id],previousActions=rec.actions.map(a=>({...a})),first=rec.actions.find(a=>a.key===payload.key)||rec.actions[0];
-     rec.roll={dice:[...dice],sets:vals,widthShift:nint(payload.widthShift,vals.length?vals[0].w-dice.filter(n=>n===(vals[0].naturalH??vals[0].h)).length:0),heightShift:nint(payload.heightShift,vals.length?vals[0].h-(vals[0].naturalH??vals[0].h):0),noRoll:!!payload.noRoll,key:payload.key||'',fast:nint(payload.fast),extraFast:nint(payload.extraFast),power:nint(payload.power),powerBuff:nint(traitData(id,first).buffs['타루카쟈']),called:!!payload.called,calledPart:Number.isInteger(payload.calledPart)?payload.calledPart:null,calledKey:payload.key||'',diffH:nint(payload.diffH),diffW:nint(payload.diffW),native:payload.native||null,modBaked:!!payload.modBaked,criticalByAction:payload.criticalByAction||null,at:now()};
+     rec.roll={dice:[...dice],sets:vals,widthShift:nint(payload.widthShift,vals.length?vals[0].w-dice.filter(n=>n===(vals[0].naturalH??vals[0].h)).length:0),heightShift:nint(payload.heightShift,vals.length?vals[0].h-(vals[0].naturalH??vals[0].h):0),noRoll:!!payload.noRoll,key:payload.key||'',fast:nint(payload.fast),extraFast:nint(payload.extraFast),power:payload.power==null?null:nint(payload.power),powerBuff:nint(traitData(id,first).buffs['타루카쟈']),called:!!payload.called,calledPart:Number.isInteger(payload.calledPart)?payload.calledPart:null,calledKey:payload.key||'',diffH:nint(payload.diffH),diffW:nint(payload.diffW),native:payload.native||null,modBaked:!!payload.modBaked,criticalByAction:payload.criticalByAction||null,at:now()};
      const configs=payload.configs||{};for(const a of rec.actions){if(configs[a.id]||configs[a.key])a.mods={...(configs[a.id]||configs[a.key])};a.extraSets=[];a.setIndex=null;}
      rec.rolled=true;
      if(rec.actions.length===1){const a=rec.actions[0],td=traitData(id,a),valid=vals.findIndex(s=>s.ok!==false);a.setIndex=valid>=0?valid:a.type==='useful'&&nint(actionEx(id,a)['항상 성공'])&&!vals.length&&td.ailment!=='현기증'?-2:null;}
@@ -34753,7 +34777,7 @@ async function commitRoll(actor){
   try{
     ok=await bridge.recordRoll(actor,{
       dice:rawVals,sets,widthShift:0,heightShift:0,
-      key:first?.key||'',extraFast:0,power:0
+      key:first?.key||'',extraFast:0
     });
   }finally{st.committing=false;}
   if(ok){

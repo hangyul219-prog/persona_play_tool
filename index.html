@@ -39709,6 +39709,9 @@ setTimeout(()=>{if(!reduced())load().then(()=>{try{
 (()=>{const raw='__VP_BUILD__',local=raw.includes('VP_'+'BUILD');window.VP_BUILD=local?'로컬':raw;
  const css=document.createElement('style');css.textContent='.vp-build{position:fixed;left:14px;bottom:10px;z-index:40;pointer-events:auto;user-select:text;font:600 11px/1.2 "Consolas","D2Coding",monospace;letter-spacing:.04em;color:rgba(255,255,255,.78);background:rgba(0,0,0,.55);padding:4px 8px;border-radius:3px;border-left:3px solid var(--vp-accent,#e60012)}.vp-build b{color:#fff;font-weight:800;margin-right:6px}';document.head.appendChild(css);
  const put=()=>{const g=document.querySelector('.gate');if(!g){document.querySelector('.vp-build')?.remove();return}if(g.querySelector(':scope>.vp-build'))return;const el=document.createElement('div');el.className='vp-build';el.title='지금 열려 있는 플레이 툴 버전 (배포 커밋 · 배포 시각)';el.innerHTML='<b>VER</b>'+String(window.VP_BUILD).replace(/[<>&]/g,'');g.appendChild(el)};
- new MutationObserver(()=>put()).observe(document.body,{childList:true,subtree:false});setInterval(put,1000);put();})();
+ new MutationObserver(()=>put()).observe(document.body,{childList:true,subtree:false});setInterval(put,1000);put();
+ /* 플레이툴 설정 창 아래쪽(닫기 버튼 왼쪽)에도 같은 버전을 보여 준다. 어느 탭에서든 보인다 */
+ if(typeof plSettingsModal==='function'){const base=plSettingsModal;plSettingsModal=function(){const m=base.apply(this,arguments);try{if(m&&typeof m==='object'){const tag=`<span class="vp-build-set" style="margin-right:auto;align-self:center;font:600 11px/1.2 Consolas,D2Coding,monospace;letter-spacing:.04em;opacity:.8;user-select:text" title="배포 커밋 · 배포 시각"><b style="margin-right:6px">VER</b>${String(window.VP_BUILD).replace(/[<>&]/g,'')}</span>`;m.foot=tag+(m.foot||'');}}catch(e){}return m};}
+})();
 </script>
 </body> </html> 
